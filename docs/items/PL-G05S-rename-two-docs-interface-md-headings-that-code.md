@@ -4,9 +4,10 @@ title: Rename two docs/INTERFACE.md headings that code comments and a test cite:
 priority: P3
 effort: S
 status: ready
-classes: docs
+classes: defect, docs
 feature: prose-quality
 touches: docs/INTERFACE.md, src/anesthesia_sim/app/controller.py, src/anesthesia_sim/app/theme.py, tests/reference/test_mac_awake_washout_figures.py, docs/PARAMETERS.md, docs/VERIFICATION.md, .claude/rules/ui-reader.md
+deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-11-22
 payoff: a contributor looking for the 1 MAC line or the volumes with no supported range finds each under a heading that names it
 ---
@@ -45,3 +46,5 @@ live citation of either old name.
 **Reproduced 2026-11-23.** `docs/INTERFACE.md` still has both old headings.
 
 **Generator check.** A one-off: two headings left unrenamed by `PL-1VXY` because another branch was editing the comments that cite them.
+
+**Reclassified 2026-11-28.** From `docs` to `defect, docs`, under `PL-W0WC`'s definition of a defect. Each of the two headings names less than its section holds, so a contributor sent to it by a citation looks in the wrong place.

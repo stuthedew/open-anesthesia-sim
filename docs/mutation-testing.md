@@ -49,9 +49,9 @@ mutmut mutates every module under `src/`, with two exceptions.
 1. **A module that imports Qt**, which means `PySide6` or `pyqtgraph`. It is
    widget code, and its tests are integration tests that mutmut does not run.
 2. **A module left out for a stated reason.** `pyproject.toml` gives the
-   reason, by the module's path, in `[tool.diff_mutation.left_out]`. The one
-   entry on 2026-11-11 is `app/display_units.py`, which mutmut 3.8.0 cannot
-   wrap.
+   reason, by the module's path, in `[tool.diff_mutation.left_out]`. The table
+   has had no entry since 2026-11-28, when `app/display_units.py` went back
+   into the run (`PL-7YMX`).
 
 No list of the mutated modules is kept, so a new module that imports no Qt is
 mutated with no edit to any file. mutmut reads only `[tool.mutmut]`, so that
@@ -411,12 +411,18 @@ date.
   lists what `app/stylesheets.py` imports, and mutmut's copy of the module
   also imports mutmut's wrapper. It reads the source text too, so leaving it
   out hides no survivor (`PL-19M4`).
-- **mutmut cannot wrap an `Enum` that defines `__init__`.** `Enum` calls
+- **mutmut never mutates an `Enum` class's `__init__`.** `Enum` calls
   `__init__` for each member while the class is still being built, before the
-  table of mutants that mutmut's wrapper reads exists. Every import of the
-  module then raises `KeyError: '_mutmut_orig'`, and mutmut stops with `failed
-  to collect stats. runner returned 2`. `app/display_units.py` is left out of
-  the run for this reason (`PL-19M4`).
+  table of mutants that mutmut's wrapper reads exists. mutmut 3.8.0 wrapped it
+  anyway, so every import of `app/display_units.py` raised `KeyError:
+  '_mutmut_orig'` and the module was left out of the run (`PL-19M4`). mutmut
+  3.8.1 leaves `__init__` and `_generate_next_value_` unmutated in a class
+  whose base is `Enum`, `IntEnum`, `StrEnum`, `Flag` or `IntFlag`. So the
+  module is in the run again, and it has no mutants, because
+  `DisplayUnit.__init__` is its only function. The unit spellings are class
+  attributes, which mutmut never changes either. The typed spellings in
+  `tests/unit/test_display_units.py` are what hold them, and a member added
+  without its spellings typed there fails that file (`PL-7YMX`).
 - **A unit test that reads a file needs that file in the copy.** mutmut copies
   only what `[tool.mutmut] also_copy` in `pyproject.toml` names. A test that
   reads any other file fails inside `mutants/`, and mutmut then stops with

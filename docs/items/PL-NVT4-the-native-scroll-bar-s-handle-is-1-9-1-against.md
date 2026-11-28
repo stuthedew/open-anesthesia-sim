@@ -4,9 +4,10 @@ title: The native scroll bar's handle is ~1.9:1 against its own groove, a style-
 priority: P3
 effort: S
 status: ready
-classes: ux, docs
+classes: defect, ux, docs
 feature: chrome-colour-audit
 touches: src/anesthesia_sim/app/qt_widgets.py, tests/integration/test_dark_appearance.py, docs/INTERFACE.md
+deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-09-22
 payoff: docs/MODEL.md's claim to hold SC 1.4.11 is true of the scroll bar, or says why the scroll bar is outside it
 not-delegable: the done state forks on what WCAG's Understanding text for SC 1.4.11 says, read at source, and one branch is a route choice the brief reserves for the project owner, so no command can state it in advance
@@ -64,3 +65,5 @@ reach it, the section should say so. Otherwise a reader who measures the bar
 finds 1.9:1 under a claim that reads as covering it.
 
 **Checked 2026-11-22** against `d4e8200`: still applies. No requirement in `tools/contrast_check.py` measures the native scroll bar's handle, and `docs/INTERFACE.md` still lists SC 1.4.11 as held. One obstacle is gone. On 2026-11-22 the Understanding page for SC 1.4.11 at `www.w3.org` answered 200, and `tools/contrast_check.py` has read the same document in the W3C's GitHub repository since 2026-11-09, so the reading this item starts with can now be done.
+
+**Reclassified 2026-11-28.** From `ux, docs` to `defect, ux, docs`, under `PL-W0WC`'s definition of a defect. `docs/INTERFACE.md` states WCAG success criterion 1.4.11 as met while no requirement measures the scroll bar's handle against its groove. Either the interface fails the criterion there, or the section's claim has to say that the handle is outside it.

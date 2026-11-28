@@ -101,6 +101,50 @@ the product — does not enter the top band when it would outnumber the product
 work already there, except an item on the generator tier, which the checker
 pins at `P0` or `P1` too and `bin/docket set` raises on its own (`PL-06JJ`).
 
+**A defect is a work product that does not meet a requirement or
+specification that applies to it now.** ISO/IEC/IEEE 24765:2017, entry
+3.1081, defines a defect as an "imperfection or deficiency in a work product
+where that work product does not meet its requirements or specifications and
+needs to be either repaired or replaced", after IEEE 1044-2009. The ISTQB
+glossary, version 3.2, gives the same definition. The same standard defines a
+work product as an "artifact resulting from the execution of a process". Here
+that is everything the project writes and maintains: code, tests, data files,
+documents, tools and checks, item briefs, and anything published from the
+repository (project owner, 2026-11-28, ratified, over leaving `defect`
+undefined, `PL-W0WC`).
+
+Three cases need a ruling:
+
+1. A third-party package is not this project's work product. The pin, the
+   workaround and the code that uses the package are.
+2. A fault seen in generated output is a defect in the code that generates it.
+3. A closed item's brief records its own moment, so it is a defect only if it
+   was wrong when written (`.claude/rules/citation-drift.md`).
+
+The requirement can be a rule in `CLAUDE.md` or `.claude/rules/`, a
+specification in `docs/`, what a tool or check says it does, a claim a
+document makes about itself, the owner's decision on a name or a spelling, or
+the plain requirement that a statement be true. Class an item `defect` when
+its brief names both the work product and the requirement it fails. Planned
+new capability stays `feature` or `planning`, a change of structure that no
+rule requires stays `refactor`, and a measurement or a study is not a defect.
+
+**A known gap in expected test coverage is a defect** (project owner,
+2026-11-28, `PL-W0WC`). Coverage is expected where a stated rule asks for it:
+`.claude/rules/test-oracles.md`, the end-to-end and reference-case clauses of
+`CLAUDE.md`'s safety-critical standard, `docs/mutation-testing.md`'s rule for
+which modules are mutated, or what a check says it covers. A test suite is a
+work product too (24765 calls it "testware"). A suite that passes while a
+behaviour such a rule covers goes untested gives an assurance it does not
+have, and the class `test` alone does not say so. Class the item `defect`, and
+`safety` as well where the untested behaviour, if it were wrong, would put a
+wrong, stale, unreadable or mislabelled value in front of a user. A test that
+no stated rule asks for is test debt, which keeps the class `test`. Avgeriou,
+Kruchten, Ozkaya and Seaman define technical debt as a liability "limited to
+internal system qualities, primarily maintainability and evolvability"
+(Dagstuhl Seminar 16162, 2016, doi:10.4230/DagRep.6.4.110, page 112), and a
+missing test that no rule asks for is that kind of liability.
+
 **An item whose subject is a second copy of a fact the repository already
 holds is classed `defect`, and `safety` as well where the safety-critical
 standard applies, even while the copies agree.** `CLAUDE.md`'s bullet "A shared
@@ -108,6 +152,20 @@ fact has one source of truth" is the stated rule that each copy breaks, so
 `refactor` is left for a change of structure that no stated rule requires
 (project owner, 2026-10-24, ratified, over classing a copy `refactor` until
 the copies disagree, `PL-ZZ03`).
+
+**A reclassified item keeps its `added:` date** (project owner, 2026-11-28,
+`PL-W0WC`). The problem is as old as its filing. `bin/docket inflow`,
+`bin/docket hotspots` and the model review all date an item by `added:`, so
+re-classing an old item never shows it as a new defect in a trend. Write the
+change into the brief as a dated paragraph, `**Reclassified 2026-11-28.**`,
+that names the old and new classes, the requirement the work product fails,
+and the item whose rule it applies. Git history keeps who changed the field
+and when. Jira's change history keeps the same record for a field: the person,
+the time, and the old and new values (Atlassian, "Viewing an Issue's Change
+History", Jira 6.2 documentation). Herzig, Just and Zeller found 33.8% of over
+7,000 bug reports in five projects misclassified, and that the errors moved
+which files a bug-prediction model called defective (ICSE 2013, pages
+392-401). So read any count by class beside these paragraphs.
 
 **An item whose work is to search on purpose and file what it finds - an
 inventory, an audit, a survey - gets `sweep:`**, written with `bin/docket set
