@@ -5968,7 +5968,9 @@ This entry is the second `safety` finding from the adversarial review of `#784`,
 and the triage pass of 2026-09-21 placed it in this gate. The first, `PL-LHBY`
 above, was admitted on 2026-09-20 under the same exception. The review's five
 other findings are not here. Two are deferred below (`PL-WG73`, `PL-624C`), and
-three are classed `test` alone (`PL-FKN7`, `PL-R17Y`, `PL-RS3Z`).
+three were classed `test` alone (`PL-FKN7`, `PL-R17Y`, `PL-RS3Z`). On 2026-11-28
+`PL-W0WC` reclassified `PL-FKN7` and `PL-R17Y` as `safety` defects, and both joined
+the v0.7.0 frozen list.
 
 - PL-25DD (S) — **added 2026-09-21, `safety`.** The wash-in state line and the
   off-scale notice are placed one per run into two shared columns beside the
