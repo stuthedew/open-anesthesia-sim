@@ -1046,6 +1046,9 @@ GROUPED_NUMBER_RE = re.compile(r"(?<![\d.])\d{1,3}(?: \d{3})+(?:\.\d+)?(?![\d.])
 #: A citation of a section by its heading text in straight quotes, after one
 #: section mark, or of several headings after a double mark, separated by
 #: commas. `_untied_figures` reads no figure inside one.
+# regex: a section mark and the quoted headings after it are a flat token, searched for through
+# prose. Each citation reader below needs a code-spanned source before the mark, so none finds a
+# bare one.
 SECTION_CITATION_RE = re.compile(r'§{1,2}\s*"[^"\n]*"(?:\s*,\s*"[^"\n]*")*')
 # regex: an assertion in a marker is a flat `key = number` token.
 ASSERTION_RE = re.compile(r"^(?P<key>[A-Za-z_][\w.]*)\s*=\s*(?P<value>[-+]?\d+(?:\.\d+)?)$")
