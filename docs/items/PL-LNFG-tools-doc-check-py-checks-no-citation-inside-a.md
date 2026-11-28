@@ -3,16 +3,18 @@ id: PL-LNFG
 title: tools/doc_check.py checks no citation inside a data file's sources note, so a provenance note under src/anesthesia_sim/data/ can name a test file or a docs/MODEL.md section that does not exist and make check still passes; desflurane.json named a missing tests/reference/test_published_wash_in.py until PL-DBGT repaired it, and the notes cite as bare paths and as docs/MODEL.md, 'Section', a form check_citations does not read (split from PL-DBGT's 2026-09-19 re-scope)
 priority: P3
 effort: M
-status: ready
+status: done
 classes: defect, test
 feature: provenance
-touches: tools/doc_check.py, tests/unit
+touches: tools/doc_check.py, tests/unit/test_doc_check.py, docs/apparatus.md, docs/PARAMETERS.md
 blocked-by: PL-R417
 deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-10-05
+closed: 2026-11-28
+pr: 2375
 filed-pr: 1372
 payoff: a provenance note under src/anesthesia_sim/data/ that names a test or a docs/MODEL.md section that does not exist fails make check, instead of standing for weeks as desflurane's did
-verify: grep -q 'def test_a_data_note_citing_a_missing_path_or_section_is_an_error' tests/unit/test_doc_check.py
+tests: tests/unit/test_doc_check.py::test_a_note_naming_a_missing_test_file_is_an_error, tests/unit/test_doc_check.py::test_a_note_naming_a_missing_section_is_an_error, tests/unit/test_doc_check.py::test_this_repository_resolves_every_data_note_citation
 reenters: PL-4FBP
 ---
 
@@ -93,3 +95,5 @@ which the paragraph binding does not read. It stays its own item.
 **Checked 2026-11-22** against `d4e8200`: still applies. `tools/doc_check.py` reads data files only for the provenance table, and no `note` string is read for citations. Today all 34 citations of the form `docs/MODEL.md, 'Section'` under `src/anesthesia_sim/data/` resolve, and so do the bare test paths. The check will matter more soon. The planned split of `docs/MODEL.md` moves sections that the notes cite, such as 'Parameter provenance', 'Source hierarchy' and 'The early wash-in curve against the published figures', to new documents.
 
 **Reclassified 2026-11-28.** From `test` to `defect, test`, under `PL-W0WC`'s rule that a known gap in expected test coverage is a defect. A provenance note in `src/anesthesia_sim/data/` is the record that tells a reviewer what verifies a stored clinical value, and the check that holds every path a document cites to the tree does not read those notes. So `desflurane.json` named a test that did not exist for three weeks while every check passed. It is not `safety`: no value on screen depends on a note.
+
+**Done 2026-11-28.** `tools/doc_check.py`'s `check_data_note_citations` reads every string in every JSON file under `src/anesthesia_sim/data/`, so `provenance_gap` and `citation` strings are read as well as `note`s. It resolves each bare path whose first part is a directory the repository tracks, and each section title quoted after a Markdown document's path in the four forms the notes use: `DOC, 'Title'`, `DOC, section 'Title'`, `DOC's 'Title'` and `DOC 'Title'`. A title is matched the way `check_citations` matches a `§` mark. An error names the data file and the key path, such as `sources[3].note`. A file that is not valid JSON is declined by name. On `main` today it reads 75 path citations and 49 section titles, and all resolve, so the check is preventive, as this brief measured on 2026-10-05. The notes cite more documents than `docs/MODEL.md` now, since the split moved sections to `docs/PARAMETERS.md`, `docs/VERIFICATION.md` and `docs/INTERFACE.md`, and the check holds every one of them. Not read: a section named without quotation marks, such as `docs/machine-survey.md section (a1)`, or a title separated from its path by other words, such as "docs/MODEL.md states the rule under 'Breathing circuit'". Docs checked: `docs/apparatus.md` and `docs/PARAMETERS.md` now name the check; `docs/references/README.md` and `.claude/rules/citing-sources.md` say what a note must contain and make no claim about what checks it, so they stay as they are.

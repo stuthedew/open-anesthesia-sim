@@ -2189,6 +2189,11 @@ them needs judgment to decide. `src/anesthesia_sim/core/parameters.py` also
 checks the vocabulary and the `authority_for` rules when it loads a file, so a
 bad entry fails as soon as the file is read.
 
+The same tool's `check_data_note_citations` fails the build when a string in a
+data file names a repository path that does not exist, or quotes a section
+title after a document's path, as `docs/PARAMETERS.md, 'Source hierarchy'`,
+that the document does not hold.
+
 **`tier` and `adopted` are two fields because one field alone would decide
 nothing.** Every agent file cites primary measurements that it has explicitly
 *not* adopted, and so does the reference patient, which cites five. A check

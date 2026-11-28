@@ -2041,6 +2041,105 @@ def _short_citation(entry: object) -> str:
     return "(no citation)"
 
 
+#: A repository path written bare in a data file's string, such as
+#: `tests/reference/test_published_wash_in_and_elimination.py` or
+#: `docs/MODEL.md`. It starts where no word, slash, dot or colon comes before
+#: it, which keeps the paths inside a URL out, and it stops before a trailing
+#: period, comma or `'s`. `check_data_note_citations` reads a token as a
+#: citation only where its first part is a directory the repository tracks, so
+#: a unit such as `L/min` is not read as one.
+# regex: a search through free prose for a path-shaped token; no parser reads a
+# note's prose, and `_is_path_citation` reads only a token already cut out.
+DATA_NOTE_PATH_RE = re.compile(r"(?<![\w/.:-])(?:[\w-]+/)+(?:[\w-]+(?:\.[\w-]+)*)?")
+
+#: A section title quoted after a Markdown document's path in a data file's
+#: string: `docs/PARAMETERS.md, 'Source hierarchy'`, `, section 'Title'`,
+#: `docs/MODEL.md's 'Known limitations'`, or the path and the title with a
+#: space between. The title ends at the first quotation mark that no letter or
+#: digit follows, so the apostrophe in `'Desflurane's residual'` stays inside.
+# regex: a flat match of four fixed lead-ins and a quoted title, anchored where a
+# path ends; no parser reads a note's prose.
+DATA_NOTE_SECTION_RE = re.compile(r"(?:,\s+(?:section\s+)?|'s\s+|\s+)'(?P<title>.+?)'(?!\w)")
+
+
+def _strings_with_paths(value: object, path: str) -> Iterator[tuple[str, str]]:
+    """Yield every string in a JSON value with its key path, as `sources[3].note`."""
+    if isinstance(value, str):
+        yield path, value
+    elif isinstance(value, dict):
+        for key, child in value.items():
+            yield from _strings_with_paths(child, f"{path}.{key}" if path else str(key))
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            yield from _strings_with_paths(child, f"{path}[{index}]")
+
+
+def check_data_note_citations(root: Path, report: Report) -> None:
+    """Resolve every repository path and section title a data file's strings cite.
+
+    A `sources` note or a `provenance_gap` under `src/anesthesia_sim/data/` is
+    the record a reviewer reads to learn what verifies a stored value, and
+    `check_citations` reads only Markdown documents. The notes cite in forms of
+    their own: a path written bare, with no code span, and a section as the
+    document, a comma and the title in single quotes. So a note named
+    `tests/reference/test_published_wash_in.py`, which did not exist, for
+    three weeks with every check passing (`PL-DBGT`, `PL-LNFG`).
+
+    Two errors, each naming the data file and the key path of the string:
+
+    1. A path whose first part is a directory the repository tracks, and which
+       names no file or directory there.
+    2. A section title quoted after a Markdown document's path, as
+       `DATA_NOTE_SECTION_RE` reads one, which names no heading or `**Bold.**`
+       marker of that document. A title is matched as `check_citations`
+       matches a `§` mark, so a shortened heading still resolves.
+
+    A data file that is not valid JSON is declined by name, because none of
+    its citations can be read. A path that leaves the repository, such as one
+    in a URL, is not read, and neither is a section named without quotation
+    marks, such as `docs/machine-survey.md section (a1)`.
+    """
+    tracked = list(_walk(root))
+    top_directories = frozenset(
+        parts[0] for parts in (path.relative_to(root).parts for path in tracked) if len(parts) > 1
+    )
+    titles: dict[str, list[str]] = {}
+    for data_path in _walk(root, PACKAGE_ROOT / "data"):
+        if data_path.suffix != ".json":
+            continue
+        relative = data_path.relative_to(root).as_posix()
+        try:
+            document = json.loads(data_path.read_text(encoding="utf-8"))
+        except ValueError as error:  # `JSONDecodeError`, or bytes that are not UTF-8
+            report.declined.append(
+                f"{relative}: cannot be read as JSON ({error}), so no citation in it was checked"
+            )
+            continue
+        for key_path, text in _strings_with_paths(document, ""):
+            for match in DATA_NOTE_PATH_RE.finditer(text):
+                token = match.group().rstrip("/") or match.group()
+                if token.split("/", 1)[0] not in top_directories:
+                    continue
+                cited = root / token
+                if not os.path.exists(cited):
+                    report.errors.append(
+                        f"{relative} {key_path}: cites {token}, which does not exist; "
+                        "a provenance note must name only files the repository holds"
+                    )
+                    continue
+                section = DATA_NOTE_SECTION_RE.match(text, match.end())
+                if section is None or cited.suffix != ".md" or not cited.is_file():
+                    continue
+                if token not in titles:
+                    titles[token] = _headings(cited.read_text(encoding="utf-8"))
+                title = _normalized(section["title"])
+                if not _cites_heading(title, titles[token]):
+                    report.errors.append(
+                        f"{relative} {key_path}: cites {token}, '{title}', which names no "
+                        f"section of {token}; point the note at the section's current title"
+                    )
+
+
 def check_source_tiers(root: Path, report: Report) -> None:
     """Hold every data file's `sources` to `docs/PARAMETERS.md` § "Source hierarchy".
 
@@ -10969,6 +11068,7 @@ def _analyze(root: Path) -> Report:
     check_provenance(root, report)
     check_source_tiers(root, report)
     check_prose_provenance(root, report)
+    check_data_note_citations(root, report)
     check_untied_restatements(root, report)
     check_citations(root, documents, report)
     check_line_citations(root, documents, report)
