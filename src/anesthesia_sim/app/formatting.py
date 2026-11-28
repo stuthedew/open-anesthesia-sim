@@ -364,7 +364,7 @@ class AgentAmountPrecision:
         if self.decimals > finest:
             raise ValueError(
                 f"{self.decimals} decimals is finer than the {finest} that docs/INTERFACE.md "
-                f"section 'Displayed precision' derives for a {self.amount.value} in "
+                f"section 'Displayed precision' derives for the {self.amount.value} in "
                 f"{AGENT_AMOUNT_UNIT_DISPLAY[self.unit].recorded}. A finer count would claim a "
                 "resolution the model does "
                 "not support, so it is refused."

@@ -1915,8 +1915,13 @@ def test_a_precision_finer_than_its_derived_band_is_refused() -> None:
     assert coarser.resolution == 1.0
     assert coarser.finest_decimals == 1
 
-    with pytest.raises(ValueError, match="2 decimals is finer than the 1"):
+    with pytest.raises(ValueError) as refusal:
         AgentAmountPrecision(AgentAmount.STORED, AgentAmountUnit.LITRES_OF_VAPOUR, 2)
+    assert str(refusal.value) == (
+        "2 decimals is finer than the 1 that docs/INTERFACE.md section 'Displayed precision' "
+        "derives for the stored total in liters of vapor. A finer count would claim a "
+        "resolution the model does not support, so it is refused."
+    )
     with pytest.raises(ValueError, match="1 decimals is finer than the 0"):
         AgentAmountPrecision(AgentAmount.EXHAUSTED, AgentAmountUnit.MILLILITRES_OF_LIQUID, 1)
     with pytest.raises(ValueError, match="1 decimals is finer than the 0"):

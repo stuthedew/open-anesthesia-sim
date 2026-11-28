@@ -838,8 +838,12 @@ def test_a_price_entered_in_the_wrong_form_is_refused_where_it_is_built() -> Non
 
 
 def test_a_unit_the_cost_view_does_not_offer_is_refused() -> None:
-    with pytest.raises(SimulationConfigurationError, match="agent cost View shows"):
+    with pytest.raises(SimulationConfigurationError) as refusal:
         Preferences().with_agent_cost_unit(AgentAmountUnit.MILLILITRES_OF_VAPOUR)
+    assert str(refusal.value) == (
+        "the agent cost View shows milliliters of liquid, liters of vapor, and "
+        "<AgentAmountUnit.MILLILITRES_OF_VAPOUR: 'millilitres of vapour'> is not one of them"
+    )
 
 
 def test_a_price_keyed_under_another_agent_is_refused() -> None:
