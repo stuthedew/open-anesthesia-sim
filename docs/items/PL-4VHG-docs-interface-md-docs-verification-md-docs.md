@@ -10,6 +10,7 @@ touches: docs/INTERFACE.md, docs/VERIFICATION.md, docs/MODEL.md, docs/ARCHITECTU
 deferred-from: v0.7.0 - filed 2026-11-28 after the freeze; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-11-28
 closed: 2026-11-28
+pr: 2383
 filed-pr: 2378
 payoff: a contributor reading the specification documents can tell the person using the simulator from the person reading the document
 tests: tests/unit/test_layout_workspace.py::TestWorkspaceSetOperations::test_the_last_workspace_cannot_be_removed, tests/reference/test_interface_figures.py::test_the_isolated_time_constants_are_the_ones_printed

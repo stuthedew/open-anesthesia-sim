@@ -10,6 +10,7 @@ touches: .claude/rules/ui-reader.md, ROADMAP.md, docs/ARCHITECTURE.md, docs/INTE
 deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-11-22
 closed: 2026-11-28
+pr: 2383
 payoff: a contributor looking for the 1 MAC line or the volumes with no supported range finds each under a heading that names it
 tests: tests/unit/test_doc_check.py::test_a_figure_in_a_section_citation_is_no_figure_the_paragraph_states, tests/reference/test_mac_awake_washout_figures.py::test_the_mac_awake_washout_figures_match_the_model, tests/reference/test_interface_figures.py::test_the_mac_awake_band_takes_the_share_of_the_plot_printed
 ---

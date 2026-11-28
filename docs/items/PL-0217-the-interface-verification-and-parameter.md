@@ -10,6 +10,7 @@ touches: docs/INTERFACE.md, docs/VERIFICATION.md, docs/PARAMETERS.md, pyproject.
 deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-11-22
 closed: 2026-11-28
+pr: 2383
 payoff: a reader of the interface, verification and parameter documents meets one spelling of each word, so no one wonders whether two spellings mean two things
 verify: grep -qF '#### The exempt gridline gray' docs/INTERFACE.md
 ---
