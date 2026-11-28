@@ -714,6 +714,30 @@ published arrangement is neither of those things, and is not needed. So a
 fact taken from a source stays in this repository with its citation, even
 where the source itself cannot.
 
+**The corpus holds no anesthesia machine manual.** So no machine value that
+`docs/machine-survey.md` records can yet be checked against the manual page it
+came from.
+**A machine manual is requested one at a time, as the profile that needs it is built**,
+and never in bulk ahead of that work (project owner, 2026-09-20). A machine's
+profile is the set of its values that the simulator is given
+(`docs/machine-abstraction.md`). A session that needs a manual asks the project
+owner for it and names three things:
+
+1. The manufacturer and the model, such as the Dräger Perseus A500.
+2. The document and its revision: its title, its part or order number, and the
+   edition or date printed on it. A manufacturer revises a manual without
+   changing its title, so a value cited to "the Perseus manual" cannot be
+   checked later.
+3. The sections the profile needs, such as the technical data.
+
+A manual of a few hundred pages can be larger than 25 MiB, the largest file
+GitHub accepts through its web page. Such a file reaches the corpus by a push
+from the command line, which accepts a file of up to 100 MiB ("About large
+files on GitHub", GitHub Docs, read 2026-11-28). Like the two books in
+§ "Extraction notes", a manual gets a folder of its own in the corpus, with a
+catalogue of its chapters and page ranges, so that a later session opens only
+the section it needs. A value read from it then owes an extraction note.
+
 ## Extraction notes
 
 **Reading a source from the corpus therefore owes an extraction note in this

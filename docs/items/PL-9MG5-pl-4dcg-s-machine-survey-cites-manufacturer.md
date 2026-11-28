@@ -3,12 +3,14 @@ id: PL-9MG5
 title: PL-4DCG's machine survey cites manufacturer manuals the reference corpus does not hold, so every machine value it recorded is owner-attested rather than checkable
 priority: P2
 effort: S
-status: ready
+status: done
 classes: defect, docs
 feature: anesthesia-machine
 touches: docs/references/README.md
 deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-09-20
+closed: 2026-11-28
+pr: 2379
 payoff: stops the first machine profile stalling on five manuals nobody committed to needing, while keeping the per-profile source check that makes its values checkable rather than owner-attested
 verify: grep -qF 'is requested one at a time, as the profile that needs it is built' docs/references/README.md
 ---
@@ -141,3 +143,7 @@ no bill to pay until a profile is on the table.
 **Checked 2026-11-22** against `d4e8200`: still applies. `docs/references/README.md` § "Where owner-supplied full texts live now" (line 633) does not say that a machine manual is requested one at a time, as the profile that needs it is built. Nor does it say how to request one. No sentence in the file mentions a machine manual.
 
 **Reclassified 2026-11-28.** From `docs` to `defect, docs`, under `PL-W0WC`'s definition of a defect. The survey does not meet its own standard, that each recorded value can be checked against the manual revision it cites (`PL-4DCG`'s `not-delegable:` line), because the project holds none of the manuals.
+
+**Done 2026-11-28.** `docs/references/README.md` § "Where owner-supplied full texts live now" now says that the corpus holds no anesthesia machine manual, that a manual is requested one at a time as the profile that needs it is built (project owner, 2026-09-20), and what the request names: the manufacturer and model, the document and its revision, and the sections the profile needs. It states the two constraints `PL-5NR5` measured, checked again today against GitHub's own page, "About large files on GitHub" (`docs.github.com`, read 2026-11-28): a file added through the browser can be no larger than 25 MiB, and GitHub blocks files larger than 100 MiB, so a large manual arrives by a command-line push. It says the manual gets a folder and a catalogue of chapters and page ranges, like the two books, and that a value read from it owes an extraction note. No manual was obtained, as the re-scope requires.
+
+**Files checked in the docs sweep:** `docs/references/README.md` (the whole of § "Where owner-supplied full texts live now" and § "Extraction notes"), `docs/machine-survey.md` § "What is missing, and how the next session gets it" (which states the same one-at-a-time rule and needed no change), `docs/machine-abstraction.md` (its Question 4 still requires a source or a `provenance_gap` per value) and `.claude/rules/citing-sources.md` (which points at the README for what a note holds).
