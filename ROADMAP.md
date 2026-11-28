@@ -1780,7 +1780,7 @@ for the rule and for keeping the filing dates on 2026-11-28.
    is a check that the model conserves mass.
 
 9. **What a stored price records, and what a cost readout shows beside the cost**
-   (queue item `PL-VJZK`). `docs/INTERFACE.md` § "A cost at the reader's price"
+   (queue item `PL-VJZK`). `docs/INTERFACE.md` § "A cost at the user's price"
    states what a stored price carries, including its currency and the date on
    which it applied. It also states what a cost readout shows beside the cost:
    the modelled liquid volume that the cost multiplies, the price it used, and
@@ -3256,7 +3256,7 @@ eventual feature is recorded here as intent, rather than as an item in the
 queue. The item's brief keeps the measurement that the build will need
 first. The rule the build must satisfy is `docs/INTERFACE.md` § "Minimum
 displayed outputs" -> "What this list requires once the layout is the
-reader's".
+user's".
 
 *A window reopens where it was, as in Blender* (project owner, 2026-11-09:
 "Do whatever blender does", `PL-KYGF`). v0.6.0 left this out, because a
@@ -3291,7 +3291,7 @@ type. It is stated once, instead of being argued again for each mechanism.
 Any later floating mechanism must comply with the occlusion rule, rather
 than being ruled out ahead of time. **It is settled** (`PL-WLWY`, project
 owner, 2026-09-15), in `docs/INTERFACE.md` § "Minimum displayed outputs" ->
-"What this list requires once the layout is the reader's". That section also
+"What this list requires once the layout is the user's". That section also
 holds the rule's one exception: a question that blocks input to the
 application may cover a required value while every run waits (project owner,
 2026-11-28, ratified, `PL-JV5H`).
@@ -6589,7 +6589,7 @@ eventual feature is recorded as intent in planned-milestone item 34, not as an
 as a fixed one, as beat 3 of § "The cadence" says. Nothing that the entry
 guarded is lost with it. The rule that a break-out build must satisfy is
 `docs/INTERFACE.md` § "Minimum displayed outputs" -> "What this list requires once
-the layout is the reader's". Item 34's entry cites the brief for the Qt
+the layout is the user's". Item 34's entry cites the brief for the Qt
 measurement that the build will need first.
 
 **Five entries are deferred to Gate 3 on § "The cadence" beat 3's terms**

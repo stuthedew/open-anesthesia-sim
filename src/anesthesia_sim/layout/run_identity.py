@@ -5,7 +5,7 @@ A run used to be named by its position in the dashboard's drawing order, so
 Workspace that pins a run (`PL-WV9K` Q6) would then point at whatever run took
 that place, and show it as the run it remembers. The reader would see the
 correct number under the wrong patient context, which `docs/INTERFACE.md` § "What
-this list requires once the layout is the reader's" treats as a display
+this list requires once the layout is the user's" treats as a display
 failure.
 
 **A `RunId` is a session and a number.** The session is the application

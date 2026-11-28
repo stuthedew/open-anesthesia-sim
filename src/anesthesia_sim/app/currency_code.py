@@ -2,7 +2,7 @@
 
 `PL-93B3` and `PL-1P15` set the first rule, and `PL-7R8S` the second.
 
-`docs/INTERFACE.md` § "A cost at the reader's price" says that a price's currency
+`docs/INTERFACE.md` § "A cost at the user's price" says that a price's currency
 is stored and shown as its ISO 4217 alphabetic code. It is never shown as a
 sign such as "$" that several currencies share. The store refuses a code that
 is not three capital letters, and the formatters refuse to print one. Both

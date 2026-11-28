@@ -83,7 +83,7 @@ change. Undo goes back through
 several removals in turn, the latest first. The forms
 that add a mark sit below the lists and each run's standing on them. No window
 opens to edit a mark (§ "What this list requires once the layout is the
-reader's").
+user's").
 
 **The run halts on the simulation step that crossed a mark, at every playback
 rate.** Every step is tested for a crossing. At the faster rates, a halt is
@@ -219,7 +219,7 @@ because whether a step crosses it depends only on the step's two seconds.
 #### What a mark's row reports
 
 **The state of a mark is one of six outcomes.** Each of the last four has its
-own wording, because a reader would otherwise mistake it for one of the others.
+own wording, because a user would otherwise mistake it for one of the others.
 
 - **Still running**: nothing has happened yet, and the run can still reach the
   mark. A row in this state shows no words. Where two compared runs differ on a
@@ -272,7 +272,7 @@ own wording, because a reader would otherwise mistake it for one of the others.
   is not offered, because the next step would fail with the same error as the
   last one. So only a reset could reach the mark, and a reset is a different
   run. This outcome is worded differently from "Not reached within the supported
-  run length", because that is the outcome a reader would mistake it for. The
+  run length", because that is the outcome a user would mistake it for. The
   two stop a run for opposite reasons. At the supported run length, the model
   has answered the question and says that a longer run would not change the
   result. When a run stops on an error, the model could not answer at all.
@@ -374,17 +374,17 @@ the two start and end at the same values.
 **A timeline entry records an input, and says nothing about the patient.** The
 marks on the charts are labeled as inputs, and the list says so, because a
 vertical line on a chart of patient concentrations would otherwise invite the
-reader to see an event in the curves.
+user to see an event in the curves.
 
 **Bounds are displayed, not silent.** The charts and the list show when they
 leave adjustments out. A chart shows
 at most a fixed number of marks, and the list of setting changes at most a fixed
 number of lines, so a run may record more adjustments than either can show. A
-chart or a list that ended without a count would tell the reader that nothing
+chart or a list that ended without a count would tell the user that nothing
 else happened. Each chart shows the count of adjustments it leaves unmarked,
 because each chart has its own time window (§ "The chart's time base").
 
-**The list states its count where the reader can always see it.** A line under
+**The list states its count where the user can always see it.** A line under
 each run's heading gives the number of adjustments the run has, and how many
 earlier ones the list leaves out. Only the entries scroll, inside each run's own
 panel, so the heading and the count stay in view however long the list grows,
@@ -898,7 +898,7 @@ the third decides it:
   At $`Q=0`$ the tissue and venous compartments stop changing, and the alveolar equation loses
   its uptake term.
 - Zero is the endpoint of a continuous axis. A slider whose lowest value sat just above zero
-  would place an arbitrary boundary inside the range where the model is valid. A reader would
+  would place an arbitrary boundary inside the range where the model is valid. A user would
   have no way to tell that boundary from a limit of the model.
 - The low end of each flow axis is where the teaching is, and zero is its limit. Reducing
   cardiac output *accelerates* alveolar wash-in, because less agent is carried away from the
@@ -1165,9 +1165,9 @@ carries on the case's count of steps
 step past the limit is refused before it begins, so a run that stops there ends on a
 completed step inside the supported span. Every displayed value is therefore a real solution
 of the model. The run stops, and the interface says which limit was reached and why it is set
-there. Reset starts a new run. Describing a correct model as a broken one misleads a reader as
+there. Reset starts a new run. Describing a correct model as a broken one misleads a user as
 surely as the reverse. It spends the interface's one signal for a real fault, and it teaches
-a reader to discount that signal. The interface must not present the stop as a pause either.
+a user to discount that signal. The interface must not present the stop as a pause either.
 Start is refused, because a resumed run's first step would be refused again.
 
 **The banner that reports the stop is drawn in the muted color, as the status word above it
@@ -1185,7 +1185,7 @@ The span is set so that the banner is on screen for at least 20 s of real time a
 playback rate, 300 times real time, and for longer at every slower rate. Twenty seconds is the
 least time that WCAG 2.2 SC 2.2.1 (Timing Adjustable) asks a page to give a user between
 warning of a time limit and its end. W3C's Understanding document for that criterion was read
-on 2026-11-22. A reader who knows the stop is coming can mark the run, branch it or pause it
+on 2026-11-22. A user who knows the stop is coming can mark the run, branch it or pause it
 before it stops, and does not take the stop for a fault. A branch taken within the last
 1 h 40 min shows the banner from its first frame.
 <!-- provenance: app/dashboard_frame.py APPROACHING_LIMIT_WARNING_REAL_S = 20 -->
@@ -1896,12 +1896,12 @@ the row on reading one run's value as the other's). And it may show the two
 standing disclaimers: the one on interpretation beside the readouts, and the one
 on use across the foot of the window.
 
-**The interface must not draw the conclusion for the reader.** That rules out a
+**The interface must not draw the conclusion for the user.** That rules out a
 difference trace between the two runs, a score or ranking of one management
 against the other, a time-to-wake-up figure, and a sentence stating what the
 comparison shows. As checked on 2026-09-21, the interface draws none of them.
 Each would state a conclusion that the model does not support. A qualifier
-beside any of them would not repair that, because the reader would act on the
+beside any of them would not repair that, because the user would act on the
 conclusion and not on the qualifier. § "MAC-awake and 1 MAC as chart
 references" makes the same argument about a wake-up readout.
 
@@ -1938,7 +1938,7 @@ of the model's calculations. It may:
 - display values;
 - convert fractions to percent;
 - show a modeled value in another unit that this document names: a multiple
-  of 1 MAC, an amount in milliliters, a cost at a price that the reader sets,
+  of 1 MAC, an amount in milliliters, a cost at a price that the user sets,
   or a compartment's share of the agent;
 - collect user settings;
 - issue Start, Pause, and Reset commands;
@@ -1969,7 +1969,7 @@ Under the conditions set out below, it may also:
 - choose how many simulation steps to take at a time, so that a run can be
   played faster than real time; and
 - measure how often its tick fires, and name the rate it delivered beside the
-  set rate when the computer falls behind (§ "What the reader chooses: traces,
+  set rate when the computer falls behind (§ "What the user chooses: traces,
   window and playback rate"). The measurement never changes how many steps a
   run takes.
 
@@ -2177,7 +2177,7 @@ and to a preview's first hour, and `controller._with_later_crossings` to the
 rest of a preview. `test_a_wash_in_stretch_at_a_wide_time_base_ends_at_equilibrium`
 in `tests/unit/test_chart_frame.py` reproduces the run above.
 
-### What the reader chooses: traces, window and playback rate
+### What the user chooses: traces, window and playback rate
 
 **The user chooses which compartment traces are drawn and how wide a window
 of the run the chart shows, and neither choice changes the run.** The two
@@ -2325,8 +2325,8 @@ ticks, which is 5 s of real time. When it falls below 95% of the set rate, the
 line under the clock reads, for example, "about 240× of 300×". The first number
 is a measurement of the computer, not a setting, and the word "about" says so.
 It is rounded to two significant figures, because one lost tick in the window
-moves it by 2%. The set rate stays on the line, so the mode that the reader
-chose is still shown. A reader timing a wash-in against a watch could notice a
+moves it by 2%. The set rate stays on the line, so the mode that the user
+chose is still shown. A user timing a wash-in against a watch could notice a
 shortfall of 5% at any rate, and the 2026-09-27 measurement could not tell a
 shortfall of 1% from its own edges, so the threshold sits between the two. The
 line returns to the plain label only when the delivered rate reaches 97%. That
@@ -2550,7 +2550,7 @@ entry are the tests that check whether the output is drawn on the display.
   (`test_a_computer_that_falls_behind_shows_the_delivered_rate_beside_the_set_one`).
   See § "Interface boundary" for what the rate does and does not assert;
 - how much simulated time the chart is showing, and whether that span was the
-  reader's choice or fits the whole run so far
+  user's choice or fits the whole run so far
   (`test_the_axis_caption_states_the_span_the_chart_is_showing`,
   `test_the_caption_says_when_the_span_was_chosen_by_the_run_rather_than_the_reader`).
   See § "The chart's time base";
@@ -2629,16 +2629,16 @@ entry are the tests that check whether the output is drawn on the display.
   is drawn, and for what it does and does not assert.
 
 The six compartment concentrations above are requirements on the **numeric
-readouts**, not on the chart. The reader may show and hide the chart's
+readouts**, not on the chart. The user may show and hide the chart's
 compartment traces (see § "Interface boundary"), but a required value must stay
 on the display when its trace is hidden. The MAC-awake band, the 1 MAC line and
 the marks for setting changes are requirements on a concentration chart that is
 shown. The equilibrium line and the statement of where the ratio is not defined
-are requirements on an $`F_A/F_I`$ plot that is shown. The reader cannot hide
+are requirements on an $`F_A/F_I`$ plot that is shown. The user cannot hide
 any of them on a chart or plot, but can remove the chart or the plot itself
-(§ "What this list requires once the layout is the reader's"). Of the chart
+(§ "What this list requires once the layout is the user's"). Of the chart
 entries, only the span of
-simulated time is the reader's choice, and no particular span is required.
+simulated time is the user's choice, and no particular span is required.
 
 **For developers.** Hiding a trace changes only what the chart draws
 (`test_hiding_a_trace_changes_only_what_is_drawn` in
@@ -2649,7 +2649,7 @@ in `tests/integration/test_qt_chart.py`).
 
 Telling a halted run from a paused one is a required output. Both stop the
 numbers advancing, and under `docs/VERIFICATION.md` § "Step atomicity" both leave the simulation in a
-state that the reader can trust. A paused run continues when the reader asks,
+state that the user can trust. A paused run continues when the user asks,
 but a halted run cannot. A halted run shown as "Paused" would offer a Start
 control that fails at the first simulation step, and would present a stopped
 trajectory as one still in progress. That is the mode confusion that this
@@ -2695,7 +2695,7 @@ conventional clinical reading, because clinicians reason about depth in MAC
 multiples and time to target. Displaying it would imply a standard meaning that
 it does not have, which § "Displayed precision" rules out on grounds of
 interpretability. The chart already shows the comparison continuously, on the
-axis the reader is looking at.
+axis the user is looking at.
 
 **For developers.** Testing the display matters because a required output can
 stay in the simulation snapshot (`SimulationSnapshot`) long after the widget
@@ -2779,7 +2779,7 @@ the last completed step". It says in words that the check failed because the
 rejected step created or lost agent, and that this is a fault in the simulator
 and not a change in the patient. It does not print the totals. The panel shows
 the rejected step's amounts, and the exact totals go to the details under the
-banner and to the failure log, the file `failures.log` in the reader's data
+banner and to the failure log, the file `failures.log` in the user's data
 directory, beside the saved Workspaces. Where that directory cannot be written,
 the log goes to standard error only, and the application still opens.
 
@@ -2815,7 +2815,7 @@ lines:
 
 A run stopped at the supported run length did not fail and has no details.
 "Copy details" puts the lines on the clipboard, and a line under them links the
-project's issue page and asks the reader to paste the details into a new issue.
+project's issue page and asks the user to paste the details into a new issue.
 The link is in the tab order and opens with Enter. The details fold away again
 whenever a new failure replaces them, so one failure's details
 are not read as the next one's. The same guidance hides detailed information
@@ -2929,8 +2929,8 @@ identifies the compartment in both modes, so it cannot also identify the run.
 The worst contrast between two compartment traces is 1.05:1, against the 3:1
 required (§ "The six compartment traces"). The chart therefore shows the run by
 line width instead (`PL-HLD5`), but text has no equivalent of line width.
-Position alone fails a reader who looks away and back, and naming the run exists
-to protect that reader.
+Position alone fails a user who looks away and back, and naming the run exists
+to protect that user.
 
 **A run's name gives its identity, not its place** (`PL-7Z84`). Each run placed
 in a session gets a number, counting from 1, and its name is "Run" followed by
@@ -2939,7 +2939,7 @@ Branches fork from a run called the trunk, which holds its place from when the
 dashboard opens. A branch holds its place from its fork until it is dropped.
 Resetting a run and changing its agent both keep the number, because each starts
 the run afresh in the same place. The restart comes after any confirmation the
-reader is asked for (§ "Discarding a run, and the questions that guard it").
+user is asked for (§ "Discarding a run, and the questions that guard it").
 No number is given out twice in a session, so a branch taken after a dropped one
 is "Run 3", never a second "Run 2". A Workspace can be pinned to a run, so that
 it shows that run. If a name were reused, a Workspace pinned to the dropped run
@@ -2961,7 +2961,7 @@ Where an earlier session placed the pinned run, the areas and the menu of the
 Workspace's tab call it "a run from an earlier session" and give no number,
 because a run that is open now can carry the same number
 (`test_a_pinned_run_that_is_not_open_is_stated_in_every_area_of_the_runs` in `tests/integration/test_workspace_tabs.py`).
-The reader sets and removes a pin from the menu of the Workspace's tab
+The user sets and removes a pin from the menu of the Workspace's tab
 (`PL-2KXB`).
 
 **A branch taken in a pinned Workspace says where the comparison is**
@@ -2971,10 +2971,10 @@ branch control while two runs are open then adds a sentence naming the pin and
 the way to compare the runs ("This Workspace is pinned to Run 1, so it does not
 draw this comparison. Unpin it from the Workspace's tab to compare Run 1 and
 Run 2."). The user stays in the Workspace they chose. The sentence goes as
-soon as the Workspace is unpinned or the reader switches to another Workspace.
+soon as the Workspace is unpinned or the user switches to another Workspace.
 The interface does not switch the Workspace itself, because the press asked
 for a branch and not for another Workspace. WCAG 2.2 Success Criterion 4.1.3
-treats a result shown without moving the reader as a status message. So the
+treats a result shown without moving the user as a status message. So the
 caption is announced to a screen reader when it appears or changes, without
 moving the focus, once speech pauses (§ "Color contrast, and the standard this
 interface is held to", `PL-J7Z5`). The Understanding document for Success Criterion 3.2.2 holds a change of context
@@ -2997,7 +2997,7 @@ name the same run
 `test_a_workspace_pinned_to_a_run_that_is_not_open_says_so_before_a_branch` in
 `tests/integration/test_workspace_tabs.py`).
 
-A view shows its run's name whenever a reader could mistake its values for
+A view shows its run's name whenever a user could mistake its values for
 another run's: while another run is drawn anywhere in the application, while the
 view is pinned to a run, and always in a window broken out of the main one.
 Break-out windows are not built yet, so the dashboard is the only window that
@@ -3041,14 +3041,14 @@ The statement is checked by
 `test_the_readouts_say_they_are_model_outputs_beside_the_values` in
 `tests/integration/simulation_view/test_simulation_view_readouts.py`.
 
-### What this list requires once the layout is the reader's
+### What this list requires once the layout is the user's
 
-Since v0.6.0, the reader can add, resize and remove the interface's areas, the
+Since v0.6.0, the user can add, resize and remove the interface's areas, the
 parts of the window that each show one view, such as a chart (`ROADMAP.md`
 planned-milestone item 34). This list was written for one fixed layout. It now
-divides its values into three parts, by what a reader could misread without
+divides its values into three parts, by what a user could misread without
 them. Unconditional values stay on screen in every layout. From any layout, the
-reader can bring on screen the agent accounting, which tracks how much agent the
+user can bring on screen the agent accounting, which tracks how much agent the
 model has delivered, exhausted and stored. Conditional values appear only with
 the chart they belong to.
 
@@ -3060,7 +3060,7 @@ behaved exactly as documented.
 
 #### The unconditional values
 
-**A value is unconditional when a reader could misread the run's other
+**A value is unconditional when a user could misread the run's other
 displayed numbers without it.** Nothing may cover such a value, except a
 question that blocks input to the application while every run waits (§ "No
 required value may be covered"). The set is
@@ -3106,7 +3106,7 @@ to `PL-J8K2`).
 **The educational-use disclaimer is a line across the foot of the window,
 outside the layout** (`PL-JSY5`, `PL-J8K2` Q1). Like the unconditional region,
 it is unaffected by any change to the areas, so it is present in every Workspace
-a reader builds. Once a run can be shown in a separate window, each window will
+a user builds. Once a run can be shown in a separate window, each window will
 carry the line in its own frame, beside its invariant tier. A window read alone
 needs the statement of what the tool is for as much as it needs the run's time
 and agent.
@@ -3125,19 +3125,19 @@ held to".
 **The agent accounting must stay reachable, though not always visible.** It
 consists of cumulative agent delivered, cumulative agent exhausted, total agent
 stored, and the mass-balance residual. These four
-amounts show whether the model is conserving mass, and a reader does not
+amounts show whether the model is conserving mass, and a user does not
 titrate against them. A Workspace may leave the amounts out, because their
 absence makes no clinical reading wrong, but nothing may remove them from the
 application.
 
-**"Reachable" means the reader can bring a view on screen through the interface
+**"Reachable" means the user can bring a view on screen through the interface
 alone** (`PL-50PZ`). They must be able to do it from the Workspace they are in,
 in a bounded number of steps, without dragging anything or editing a file.
 Every area's header has a view chooser, whose menu lists every kind of view the
 application has, whatever the Workspace. Choosing a view shows it in that area.
 The exception is a Workspace pinned to a run that is not open. Each of its
 areas that shows a run's values then says that the run is not open, in place of
-its view, until the reader removes the pin from the menu of the Workspace's tab.
+its view, until the user removes the pin from the menu of the Workspace's tab.
 The Bookmarks View and the Branch View are still shown there.
 A view that needs more room than its area scrolls inside the area. Three views
 never scroll: the concentration chart, the Parameters view and the Branch view.
@@ -3145,7 +3145,7 @@ Their areas grow to hold all of the view, so the chart's plot, a run's dials or
 the branch control's caption cannot sit out of sight below the area's edge
 (`PL-D5J4`). The page
 grows past the window only where the window is too small for every view's least
-height or least width. So the reader sees the view itself rather than a notice
+height or least width. So the user sees the view itself rather than a notice
 that the area is too small (`PL-K285`, `PL-CBYS`). The one exception is the
 compartment schematic in a box too short to show a whole row of its containers,
 because a container shown in part could be misread (§ "The compartment
@@ -3153,7 +3153,7 @@ schematic: what its heights, amounts and share bar assert", `PL-GWTR`). The
 application will not start if the accounting view is missing from the chooser's
 menu. Every layout has at least one area, so a chooser always offers the
 accounting view. None of the Workspaces supplied with the simulator includes the
-accounting view, so the chooser is how a reader reaches it.
+accounting view, so the chooser is how a user reaches it.
 
 **An area's header and its view's pinned row stay in view while the page
 scrolls the area** (`PL-DKQ5`). The header names the view and any run the
@@ -3247,7 +3247,7 @@ value this list requires on any platform. A separate window could cover the read
 application cannot reliably keep it off them. Under Wayland's usual desktop
 shell, Qt ignores a request to place a top-level window and reports every
 window's position as (0, 0), so the application could neither place the
-window nor learn where the reader had moved it (Qt 6.12 documentation,
+window nor learn where the user had moved it (Qt 6.12 documentation,
 "Window and Dialog Widgets", section "Wayland Peculiarities",
 https://doc.qt.io/qt-6/application-windows.html).
 
@@ -3274,7 +3274,7 @@ for different reasons, so each goes where its reason applies:
   not by itself keep the tier in view: a minimized main window, or a break-out
   window placed over it, still hides the tier. The break-out design must also
   cover those cases. The closing rule is a placeholder until break-out windows
-  are built (`PL-DPY1`). A reader could misread the run's other displayed numbers without this
+  are built (`PL-DPY1`). A user could misread the run's other displayed numbers without this
   tier, so it concerns the display as a whole rather than any one view.
 - **The agent accounting is unchanged**, because its requirement already applies
   to the application rather than to any layout or window.
@@ -3301,14 +3301,14 @@ assumed from elsewhere on the screen.
 compartments keep their readouts for both runs** (`PL-1XPX`). A required value
 must not leave the display with the curve that draws it. That applies to the
 chart's limit of two compartments in compare mode (`ROADMAP.md` v0.5.0,
-`PL-HLD5`) just as it does when a reader hides a trace. The limit comes from how
+`PL-HLD5`) just as it does when a user hides a trace. The limit comes from how
 many colors the chart can use, and it does not reduce what the display must
 show.
 
 **Both runs' values are shown, not only the selected run's.** Showing only the
 selected run would make the readout block a mode. The block would look the same
 whichever run was selected, so a stale selection would have no visual sign. A
-reader who had forgotten the selection would take one management's number for
+user who had forgotten the selection would take one management's number for
 the other's. Stating the selection would only warn after the fact, whereas
 showing both runs prevents the error.
 
@@ -3316,7 +3316,7 @@ Each compartment's panel holds both runs' values. The second run's value and its
 second unit sit under the first run's, and each value has its run's name on the
 line above it. The block therefore stays one row of seven panels and grows only
 by those name lines (`PL-F2YS`). The single row keeps the comparison for which
-this document requires uniform resolution: a reader sees the circuit lead the
+this document requires uniform resolution: a user sees the circuit lead the
 alveoli, and the alveoli lead the tissues. Each readout panel reserves the width
 of the widest value it can show, so a value is never wrapped away from its unit
 at any width at which the row is laid out (`PL-3355`).
@@ -3346,7 +3346,7 @@ design decide the place. A setting is grouped with the controls it belongs to,
 because items placed close together are read as one group (Harley A.,
 "Proximity", Nielsen Norman Group, 2020,
 https://www.nngroup.com/articles/gestalt-proximity/). The same value keeps the
-same place when a second run is added, because a reader should not have to
+same place when a second run is added, because a user should not have to
 wonder whether two places mean the same thing (Nielsen J., "10 Usability
 Heuristics for User Interface Design", heuristic 4, Nielsen Norman Group, 1994,
 reviewed 2024, https://www.nngroup.com/articles/ten-usability-heuristics/).
@@ -3386,7 +3386,7 @@ occlusion rule, because that rule is the safety requirement and the division is
 only the arrangement.
 
 A code change that moves a required value into an area fails at once, because
-the dashboard then refuses to place the run. Otherwise the reader could close
+the dashboard then refuses to place the run. Otherwise the user could close
 the value along with its area. Checking each saved Workspace and rejecting the
 ones that fail is the fallback for anything that cannot sit outside the areas.
 It is the weaker guarantee, because a check warns after the fact, while the
@@ -3400,7 +3400,7 @@ Ctrl-Alt-Spacebar; Blender Manual, "Interface -> Window System -> Areas", read
 at the source 2026-09-16). That is the right trade for a 3D application and the
 wrong one here. Blender has no value whose absence is a safety failure, and
 this application does. Take the structure, and leave out any way to hide the
-region, such as Focus Mode. Say so wherever a reader would otherwise assume
+region, such as Focus Mode. Say so wherever a user would otherwise assume
 that the whole precedent was copied.
 
 A test checks that the unconditional region and the disclaimer line stay in view
@@ -3448,7 +3448,7 @@ defeats breaking it out, or be squeezed, which
 `docs/interface-provenance.md` rules out. Giving the main window everything, and
 a broken-out window only its run's name, leaves a window drawing compartment
 traces with no time, no rate, no run state and no agent. That reading also rests
-the guarantee on a window that the reader may not be able to see. In a third
+the guarantee on a window that the user may not be able to see. In a third
 reading, the requirement applies to the application rather than to each window.
 It was ruled out on the same ground (`PL-WLWY`), because it too rests the
 guarantee on where the window manager has put things.
@@ -3556,7 +3556,7 @@ marks it. Every MAC multiple carries the sign
 `tests/unit/test_formatting.py`).
 
 **The agent's 1 MAC is shown beside the chart with the age it is stated
-for**, for example as "1 MAC sevoflurane (age 40) = 1.8%". A reader can
+for**, for example as "1 MAC sevoflurane (age 40) = 1.8%". A user can
 compare this 1 MAC with the value they use for their own patient, and can
 convert a MAC multiple back to the percent that the model computes. The 1 MAC
 is also the vaporizer's starting position. In each agent's data file, the
@@ -3588,8 +3588,8 @@ and a chart read under the wrong assumed unit is a misreading that no
 disclaimer catches. The agent's 1 MAC is shown because the project's rules
 (`CLAUDE.md`) require a clinically meaningful displayed value to be traceable to
 the transformation that produced it. The display carries no text explaining MAC
-because its reader, an anesthesia provider, knows what MAC is defined against,
-and a dozen lines of text between the reader and the plot cost more than they
+because its user, an anesthesia provider, knows what MAC is defined against,
+and a dozen lines of text between the user and the plot cost more than they
 gave (`PL-6580`).
 
 **For developers.** The 1 MAC value stays on screen
@@ -3616,13 +3616,13 @@ which is also the source for the fall in MAC with age.
 
 #### The chart's fixed MAC axis
 
-**The chart's vertical range is set in MAC, and fixed until the reader changes
-it.** For every agent, the axis runs from 0 to a top that the reader chooses
+**The chart's vertical range is set in MAC, and fixed until the user changes
+it.** For every agent, the axis runs from 0 to a top that the user chooses
 from three: **1.5, 3 or 4.5 ×MAC** of the agent in use. The chart opens at
 3 ×MAC. A given MAC multiple is therefore drawn at the same height under any
 agent. The "Axis top" control sits beside the time base, under the chart's
 heading, and names the top in force in words. The axis never grows or shrinks to fit a trace. The top stays where the
-reader put it across runs and across both runs of a comparison, so runs drawn
+user put it across runs and across both runs of a comparison, so runs drawn
 one after another are comparable too
 (`test_the_chart_ceiling_is_the_chosen_top_times_the_agent_s_mac` in
 `tests/unit/test_formatting.py`).
@@ -3632,7 +3632,7 @@ one after another are comparable too
 schematic** (`PL-7LZ7`). Choosing a top on any of their "Axis top" controls
 redraws all of them at it, in every Workspace. So a tension is above the top of
 the scale on every chart and schematic or on none. Two Views at different
-tops would each be labeled correctly, but a reader comparing graphic data
+tops would each be labeled correctly, but a user comparing graphic data
 across displays "may overlook differences in labeling and assume that the
 same scale has been used" (NUREG-0700 Rev. 3, guideline 1.3.6-8, p. 1-43).
 The chart's off-scale notice and the schematic's off-scale mark still cover
@@ -3641,14 +3641,14 @@ trace is above the top anywhere in the chart's window. The schematic marks
 each compartment that is above the top at the instant it shows. So after an
 8% sevoflurane induction is turned down, the notice can still name the
 circuit while the schematic marks nothing.
-The top is one of the reader's preferences, so it is kept when the
+The top is one of the user's preferences, so it is kept when the
 application is closed and opened again (`app/preferences.py`). A layout saved
 by v0.6.22 to v0.6.24 kept a top for each chart. That top is not read, so such
 a layout opens at 3 ×MAC, without a notice. A saved top that is not one of the
 three is not used either. Every chart and schematic is then drawn at 3 ×MAC,
 and each says under its "Axis top" control which saved top was refused and
-asks the reader to choose a top. Choosing any top clears the line, 3 ×MAC
-included. When the application cannot save a top that the reader chooses,
+asks the user to choose a top. Choosing any top clears the line, 3 ×MAC
+included. When the application cannot save a top that the user chooses,
 because saving is off for the session or the save fails, the same line says
 "The application could not save this axis top, so it lasts only until the
 application closes. The Agent cost View says why." (`PL-GWSY`). It says so
@@ -3692,7 +3692,7 @@ label (`test_each_axis_is_labelled_at_round_values_of_its_own_unit` in
 
 **The chart names each compartment whose trace is above the top of the axis.**
 Such a trace is cut off at the top of the frame, where it runs flat as a
-plateau would. Without the name, a reader would conclude that the
+plateau would. Without the name, a user would conclude that the
 concentration stopped rising at the top, when in the model it did not. The
 chart names the top in percent and in MAC, the two units its axes are
 labeled in, and says that the readouts are not cut off and keep showing their
@@ -3708,7 +3708,7 @@ in `tests/unit/test_dashboard_frame.py`;
 <!-- derived: 4.44 from data/agents/sevoflurane.json max_delivered_concentration_percent = 8, mac_at_age_40_percent = 1.8 -->
 
 **The chart's percent axis is linear, which crowds the slow compartments
-together** (project owner, 2026-09-23, ratified, over a reader-selected logarithmic scale,
+together** (project owner, 2026-09-23, ratified, over a user-selected logarithmic scale,
 `PL-QYBW`). Only fat stays crowded for long. At a 1 MAC dial, across
 the simulator's three agents, muscle spans about 22–43 px at one hour and fat
 about 1.3–3.3 px. That is with the chart at its preferred height of 360 px,
@@ -3724,7 +3724,7 @@ heights, amounts and share bar assert").
 <!-- not-restated: 1.3 -->
 
 **For developers.** The vertical range is fixed because an axis that grew to fit a trace would
-redraw a rising curve smaller partway through a lesson, and a reader would take
+redraw a rising curve smaller partway through a lesson, and a user would take
 that change of shape for something the model did.
 
 A top that the chart chose for itself is refused, not merely left off. Height
@@ -3734,9 +3734,9 @@ truncated axis on judged effect size persisted even when the design marked the
 truncation explicitly (Correll, Bertini and Franconeri, CHI 2020,
 doi:10.1145/3313831.3376222, abstract read on arXiv 1907.02035). The same paper
 advises choosing an axis for the size of difference the chart is meant to show.
-A reader-chosen top does that for the lesson in hand, a low top for a lesson
+A user-chosen top does that for the lesson in hand, a low top for a lesson
 held near 1 MAC and a high one for an overpressure induction, and it changes
-only when the reader changes it (`PL-V67Q`'s design round, project owner,
+only when the user changes it (`PL-V67Q`'s design round, project owner,
 2026-10-03, ratified, `PL-K1VH`).
 
 The three tops are `ChartCeiling` in `app/formatting.py`. The low top puts
@@ -3827,9 +3827,9 @@ chart and schematic until a top is chosen
 `test_a_refused_saved_top_is_named_on_every_chart_and_schematic_until_a_top_is_picked`
 in `tests/integration/test_view_contract.py`). The "Axis top" control reads a
 choice from Qt's `activated` signal, which a choice of the top already shown
-also sends, so a reader can clear that line by keeping 3 ×MAC. A top that
+also sends, so a user can clear that line by keeping 3 ×MAC. A top that
 could not be saved is named on every chart and schematic of a Workspace with
-no agent cost View. The line goes when the reader chooses the top that the
+no agent cost View. The line goes when the user chooses the top that the
 next launch opens at, or when a save succeeds
 (`test_a_top_that_could_not_be_saved_is_named_on_every_chart_and_schematic` in
 `tests/integration/test_view_contract.py`). A file that the launch could not
@@ -3848,7 +3848,7 @@ in `tests/unit/test_dashboard_frame.py`).
 
 ### The chart's time base
 
-**The time base is how much simulated time a chart shows at once.** The reader
+**The time base is how much simulated time a chart shows at once.** The user
 either picks from a fixed ladder of widths, from fifteen minutes to twelve
 hours, or leaves the default, which fits the whole run so far. Either way, the
 horizontal axis is simulated time. A separate control, the playback rate, sets
@@ -3875,7 +3875,7 @@ and `test_the_widest_window_shows_an_induction_and_a_minute_grid_as_printed`, in
 
 **A chosen width keeps slopes comparable within a run and between runs.** It
 stays the same at every moment of every run. Seconds per pixel then depend on
-the reader's choice alone, not on how long the run has gone on. A trace's slope
+the user's choice alone, not on how long the run has gone on. A trace's slope
 on the plot is therefore a fixed multiple of its rate of change. A window that
 widened continuously with the run would rescale every slope while the rates
 stayed the same. That would misrepresent rate of rise, the one quantity by which
@@ -3895,11 +3895,11 @@ previewed** (§ "A preview of an unapplied setting"). It uses the narrowest
 width that holds the run, so the width steps up as the run grows, and slopes on
 the plot change scale at each step. Past the widest width on the ladder, it
 keeps doubling the width. Early in a run, it can also use widths narrower than
-any the reader can choose.
+any the user can choose.
 
 **Every axis label carries its own unit, and each chart states its width.** A
 label reads `0`, `45s`, `3m`, `1m30s` or `1h30m`. The time axis's title names
-the width in words, after "simulated time". It says whether the reader chose the width, or it is
+the width in words, after "simulated time". It says whether the user chose the width, or it is
 the whole run so far, or the window is held and not following the run, or the
 window is centered on the current time for a preview.
 
@@ -3914,7 +3914,7 @@ on that chart. These are the notice that names traces above the top of the axis,
 the count of control changes the chart could not mark, and the count of F_A/F_I
 stretches it could not draw.
 
-**At a chosen width, a reader can move the window back through the run and
+**At a chosen width, a user can move the window back through the run and
 hold it there** (`PL-Z7LY`). An arrow on each side of the time-base selector
 moves the window one step earlier or later. A step moves the left edge to a
 gridline at least one gridline interval away and less than two, so most of the
@@ -3933,7 +3933,7 @@ such as "Now: Run 1 at 50m, Run 2 at 2m.", because a branch and the run it came
 from stand at different times. Beside it, a "Follow the run" button returns the window to
 following the run in one click.
 
-**The window follows the run again only when the reader or the run's history
+**The window follows the run again only when the user or the run's history
 says so.** A step later that reaches the window that follows the run ends the
 hold, as scrolling to the bottom of a live log does. So does "Follow the run",
 and so does choosing "Fit run". A Reset or an agent change starts the run again
@@ -3970,12 +3970,12 @@ to look like a solid block
 The doubling is there because a mode named for showing the whole run would
 misstate what is on screen if it showed only the last twelve hours of a
 fourteen-hour run. Widths narrower than any on the ladder let the default work
-ten seconds into a run as well as at ten hours. The reader cannot pick them,
+ten seconds into a run as well as at ten hours. The user cannot pick them,
 because a span with nothing in it gives a view nobody wants.
 
 Each label carries its unit because the axis spans anything from a minute to
 half a day. A bare `12` would mean twelve minutes at one width and twelve hours
-at another. Like the playback rate, the width is displayed because a reader who
+at another. Like the playback rate, the width is displayed because a user who
 cannot see the span supplies their own assumption for it. The chart also says
 how the width was set, because a chosen width and the whole run so far mean
 different things about what is on screen.
@@ -4033,7 +4033,7 @@ percent axis.
 state that "along with pharmacokinetics, the ratio of the awakening
 concentration to the anesthetizing concentration (MAC-awake/MAC) determines
 time to awakening". That ratio becomes the visible gap between the two
-references, so a reader can compare a twenty-minute case with a three-hour case
+references, so a user can compare a twenty-minute case with a three-hour case
 side by side and see the lesson of context-sensitive emergence.
 
 **Shape, not color, tells the two references apart.** MAC-awake is a measured
@@ -4049,7 +4049,7 @@ full range. A rule marks each edge, on its published value, with a light fill
 between the two. Nothing pads the band outward, even where it is thin, so the
 space between the rules is exactly the published spread. The fill is light
 enough that every trace keeps 3:1 against it in all four vision models, because
-the band is where a reader compares the crossings (`PL-GT8W`).
+the band is where a user compares the crossings (`PL-GT8W`).
 
 **The fat trace is told apart from both references by lightness.** Gray marks
 the chart's furniture: the 1 MAC line, the control marks and the gridlines.
@@ -4130,7 +4130,7 @@ measurements in humans (tier 1). The stored MAC is Mapleson's meta-analytic
 MAC at age 40 (PMID 8777094), not a measurement, so the source hierarchy grades it tier 2
 (`docs/PARAMETERS.md` § \"Source hierarchy: what may be cited as the authority for a value").
 `docs/PARAMETERS.md` § \"Delivery-limit and MAC parameters" records its limitations. The interface
-shows that MAC, so a reader can compare it with the value they would use.
+shows that MAC, so a user can compare it with the value they would use.
 
 **Three misreadings of the band all make emergence look faster than this model
 says.** Concentration falls during emergence, so a trace crosses a higher
@@ -4207,7 +4207,7 @@ at any height the axis leaves. The shares of the plot height are computed by
 
 The time-to-wake-up readout is left out because a figure such as "time to
 wake-up: 14 min" would be taken as a per-patient prediction. No disclaimer
-beside it would undo that, because readers act on the number and not on the
+beside it would undo that, because users act on the number and not on the
 disclaimer (`test_the_interface_never_predicts_a_time_to_wake_up` in
 `tests/integration/simulation_view/test_simulation_view_whole_interface.py`).
 
@@ -4224,11 +4224,11 @@ protocol or to a figure on its own.
 
 **A second plot draws $`F_A/F_I`$.** The plot is a view of its own. Of the
 Workspaces supplied with the simulator, only Induction includes it, beside the
-compartment chart. In the others the reader shows it from an area's view
+compartment chart. In the others the user shows it from an area's view
 chooser. The plot shows the modeled alveolar fraction divided by the modeled
 inspired fraction, on a fixed, dimensionless axis labeled from 0 to 1. It has
 its own time window (§ "The chart's time base"). The
-uptake literature is taught from this curve, and the wash-in figures a reader
+uptake literature is taught from this curve, and the wash-in figures a user
 has seen show it. The plot can therefore be laid beside a published figure. The
 six compartment concentrations on the concentration chart cannot. A validation test
 compares the plotted ratio with human measurements at 30 minutes, for all three
@@ -4251,7 +4251,7 @@ the ratio uses.
 **The curve is the textbook wash-in curve only while the inspired
 concentration is held constant.** If the vaporizer setting or the fresh gas
 flow changes mid-run, the ratio is no longer the wash-in fraction of anything a
-reader can name. A rise across such a change shows the setting moving, not
+user can name. A rise across such a change shows the setting moving, not
 uptake slowing. This plot therefore carries the compartment chart's control
 marks, which show where each setting changed (§ "The control-input timeline").
 
@@ -4312,7 +4312,7 @@ default, and no line bridges a gap. A ratio held at 1.0 would show a completed
 wash-in that the run never reached. A line joining the wash-in on either side
 of a washout would show values that the run never produced.
 
-**Each stretch of the trace is extended by one column at each end, so a reader
+**Each stretch of the trace is extended by one column at each end, so a user
 can see where it stops.** That extra column is the stretch's *crossing column*:
 the neighboring column that has a ratio but lies outside the boundaries. A
 column that a step at zero alveolar ventilation reached has no ratio here,
@@ -4332,7 +4332,7 @@ onto the ceiling and no line drawn toward it.
 shown as wash-in.** Its ratio is above 1. Hovering over it shows "Alveolar
 exceeds inspired: not a wash-in fraction" under the wash-in label, in place of
 the ratio. A value such as 1.03 shown there would teach a wash-in past completion,
-at the point marker, where a reader is most likely to look.
+at the point marker, where a user is most likely to look.
 
 **The caption beside the plot states the ratio, or says why the trace is
 blank.** While the trace is drawn, the caption gives the value at its
@@ -4371,11 +4371,11 @@ in `tests/integration/simulation_view/test_simulation_view_views.py`).
 Every published wash-in figure uses a scale of 0 to 1, and matching those
 figures is the point of this plot. The space above keeps a trace that ends at
 equilibrium off the top edge, where it would look cut off. Because that space
-is unlabelled, a reader does not take it for a range the ratio can reach.
+is unlabelled, a user does not take it for a range the ratio can reach.
 
 **The axis is fixed rather than fitted.** An axis that grew to fit the ratio
 during elimination would redraw the wash-in curve at a smaller height partway
-through a lesson, and a reader would attribute that change of shape to the
+through a lesson, and a user would attribute that change of shape to the
 model. Such an axis would also have no stable height. During elimination the
 circuit is fed by agent-free fresh gas and by rebreathed alveolar gas, so the
 ratio settles near $`1 + \dot V_{\mathrm{FGF}} / \dot V_A`$, which the
@@ -4520,7 +4520,7 @@ platform's own focus marks do. A plot takes no key, so Tab does not stop on it
 <!-- provenance: app/theme.py FOCUS_RING_WIDTH = 2 -->
 
 **A setting slider tells assistive technology the setting, with its unit**
-(`PL-9QY5`). Screen-reader support as a whole is not yet a commitment, but a
+(`PL-9QY5`). Screen-user support as a whole is not yet a commitment, but a
 control that reports a clinical value must report the right one, as WCAG 2.2
 SC 4.1.2 (Name, Role, Value) requires at Level A. Each of the four setting
 sliders reports the setting's name and unit as its accessible name, such as
@@ -4591,7 +4591,7 @@ description to VoiceOver on macOS as the element's label, which could be read
 in place of those words (`PL-PN2C`).
 The W3C's ARIA Authoring Practices Guide asks for "unique names for elements
 with the same role unless the elements are actually identical". So no two
-controls or pictures that a reader can reach share a name, in any shipped
+controls or pictures that a user can reach share a name, in any shipped
 Workspace, with one run or with two compared (`PL-9XGQ`), apart from the
 identical copies that the next paragraph describes. A scroll box that takes
 the focus so that the keyboard can scroll it is named by the heading above
@@ -4699,7 +4699,7 @@ Messages) asks that a status message reach it all the same. So each new
 banner above a run's values, and each refusal under a bookmark form or the
 branch control, is sent to the screen reader as an announcement. A failure and
 a refused setting or request interrupt what is being read, because each asks
-the reader to act. The countdown to the supported run length, and the stop
+the user to act. The countdown to the supported run length, and the stop
 there, wait until speech pauses. Qt's documentation asks that an interrupting
 announcement be used only where the interruption is imperative. A banner
 drawn again unchanged on the next frame is not read again, nor is a banner
@@ -4826,7 +4826,7 @@ such as a button, for its label, and Qt's bug report QTBUG-140871, which
 records VoiceOver reading a description in place of the name, all read
 2026-11-28. The schematic's description names the picture and how its
 containers are joined, says that the values are modeled, and gives the
-tensions' unit and the amounts' unit. Then it takes the schematic's lines in the order a reader meets them:
+tensions' unit and the amounts' unit. Then it takes the schematic's lines in the order a user meets them:
 what the shares are of, one line for each container, such as "Fat: 0.03%,
 140 mL vapor, 20% of agent", the line that names any container above the
 scale, and the caption that names the scale. Each caption is one line, because
@@ -4952,7 +4952,7 @@ The interface goes beyond AA in two places:
   simulated dichromacy.** SC 1.4.11 is defined on the color the display emits,
   so this bar is the project's own. Its reason is the criterion's purpose: a
   graphical object must be findable against its background, and a check that
-  models only normal color vision cannot show that for a reader with
+  models only normal color vision cannot show that for a user with
   dichromacy.
 
 The excuse for lines that overlap little comes from the Understanding document
@@ -5027,7 +5027,7 @@ vision models.
 
 **Color is never the only cue.** SC 1.4.1 (Level A) requires this. Telling a
 running simulation from a halted one is safety-critical. The status words
-"Running" and "Valid" differ from the words for the other states, so a reader
+"Running" and "Valid" differ from the words for the other states, so a user
 who cannot tell the colors apart still reads the state. "Paused" and the
 words for a run that halted on a mark or at the supported run length appear in
 the muted color, as do the banner that reports a stop at the supported run length
@@ -5047,7 +5047,7 @@ cue keeps a mis-seen color from becoming a mis-identified agent, so the agent
 name always accompanies the color.
 
 The running-agent label stands in the selector's place while a run holds the
-agent fixed, which is most of the time a reader is looking at the screen. It
+agent fixed, which is most of the time a user is looking at the screen. It
 names the agent on the same fill and in the same text color as the selector.
 
 The displayed fills are two approximations away from the standard's own color.
@@ -5072,14 +5072,14 @@ Table 2 specifies a *color* for desflurane, and this application uses it,
 even though the Scope of ISO 5360 excludes desflurane's *dimensions* and its
 row in that table records "N.S." for the collar angle.
 
-This application keeps a known limitation of the standard. A reader with a
+This application keeps a known limitation of the standard. A user with a
 color vision deficiency cannot tell isoflurane's purple from desflurane's blue.
 With normal color vision the two differ by only 1.09 in luminance, so hue alone
 separates them. Simulating the three dichromacies removes the hue without
 supplying the luminance difference needed to tell them apart: 1.48 for
 protanopia, 1.06 for deuteranopia, and 1.11 for tritanopia. More separable
 colors would break the match with real vaporizers, so they are the worse
-option. For a reader with a color vision deficiency, the agent name beside each
+option. For a user with a color vision deficiency, the agent name beside each
 color identifies the agent instead.
 
 **The alert color deliberately does not follow the medical alarm-color
@@ -5121,12 +5121,12 @@ mistaken for one, which is the view this project's disclaimers already take.
 fixed outside the scrolling part of the page* (`PL-NNML`).
 The paragraph that opens "The disclaimer line and the unconditional region are
 always in view", in § "What this list requires once the layout is the
-reader's", says where the line is placed. The argument above needs only that
+user's", says where the line is placed. The argument above needs only that
 the line is a permanent statement, not a conditional one.
 
 The boundary of the supported run length is shown in the muted color, not the
 alert color. Coloring a correct model's declared boundary as a fault would
-teach a reader to distrust a sound number. § "Supported run length" gives the
+teach a user to distrust a sound number. § "Supported run length" gives the
 rest of the argument.
 
 #### The code and tests behind the color requirements
@@ -5149,7 +5149,7 @@ matter, and the check only evaluates it. Most entries are one foreground against
 one background. Some elements show their edge in either of two colors, such as
 an agent badge, which is a fill outlined in the agent's own text color. The
 entry for such an element declares both colors. The element passes when the
-better of the two meets the minimum, because a reader finds the edge by
+better of the two meets the minimum, because a user finds the edge by
 whichever color contrasts more. Shortfalls are listed in a second table
 (`KNOWN_SHORTFALLS`), keyed by the requirement that each one excuses. The
 check reports an error when a listed shortfall starts passing, so a fix cannot
@@ -5305,7 +5305,7 @@ clinical value.
 | Fat | dash-dot | 12 on, 4 off, 2 on, 4 off | 2 |
 
 The legend entry beside each checkbox names its trace's style in words, so a
-reader can learn every style from the legend alone.
+user can learn every style from the legend alone.
 
 **Every width and dash length is in device-independent pixels, on every
 screen.** That is the unit Qt lays out every widget in, so a 3 px trace is as
@@ -5327,7 +5327,7 @@ whose colors are hardest to separate get styles that are easy to separate by
 shape: alveolar's long dash against muscle's dots, and circuit's solid line
 against mixed venous's short dash. Fat's dash-dot differs in dash length, gap
 length and rhythm from both the vessel-rich even dash and the mixed venous short
-dash, which is what tells fat from vessel-rich for a reader with protanopia. The one pair of styles that a reader could confuse is dotted, with 2 px
+dash, which is what tells fat from vessel-rich for a user with protanopia. The one pair of styles that a user could confuse is dotted, with 2 px
 dots, and short dash, with 4 px dashes
 (`test_the_six_line_styles_are_the_ones_the_model_document_tabulates` in
 `tests/unit/test_chart_frame.py`). That pair goes to muscle and mixed
@@ -5340,7 +5340,7 @@ both runs (§ "Minimum displayed outputs").
 
 **Line width shows the run.** Each compartment keeps its line style and color.
 The first run's traces are wider, and the second run's keep the width in the
-table above. A reader compares the two widths only between the two traces of one
+table above. A user compares the two widths only between the two traces of one
 compartment, which are always adjacent. A branched run repeats its parent exactly
 up to the branch point, where the two runs diverge (planned-milestone item 12).
 Before that point the two traces of a compartment coincide, so the narrower one
@@ -5348,7 +5348,7 @@ is drawn on top, where the wider one cannot hide it.
 
 **A solid vertical line marks a branch point, and a finely dashed one marks a
 control change.** Both lines are the same color, so only their dash pattern and
-the legend's words tell them apart. A reader must not confuse the two, because
+the legend's words tell them apart. A user must not confuse the two, because
 reading a branch point as a control change would attribute the runs' divergence
 to the wrong cause.
 
@@ -5414,7 +5414,7 @@ caps each trace's luminance at 0.30, which lowers that ceiling to **1.48**. A
 search over lightness, with each hue and saturation held fixed, reaches **1.28**
 at best for the worst pair across the four vision models. It gets there only by
 making four of the six traces nearly black, which loses the hue that lets a
-reader name a trace. Even then, 1.28 is less than half of 3:1. A project rule
+user name a trace. Even then, 1.28 is less than half of 3:1. A project rule
 (`.claude/rules/ui-color.md`) records this result, so that the search is not
 re-run each time a color changes.
 
@@ -5450,7 +5450,7 @@ limits:
    The formula was not defined for that use, because success criterion 1.4.11 is
    written for the color the display emits.
 3. The calculation concerns luminance only, so it says nothing about the
-   difference in hue that a reader with normal color vision uses.
+   difference in hue that a user with normal color vision uses.
 
 Color stays with the compartment when a second run is added, because a cue
 whose meaning changed between one run and two would invite misreading a clinical
@@ -5570,7 +5570,7 @@ coefficients move a reading by up to 13 and 44 counts.
 
 **The last digit separates two moments of one run, not two patients.** An SD
 changes where the whole curve sits, not how finely two points on it can be told
-apart. So the SD does not limit a reader who compares 09:14 with 09:16 of one
+apart. So the SD does not limit a user who compares 09:14 with 09:16 of one
 run, and it does not set the number of decimals. No displayed value is a
 prediction for a patient (`docs/MODEL.md` § "Known limitations"), and the table
 above measures how far a patient's value could lie from the one shown.
@@ -5597,7 +5597,7 @@ would then show a flat zero where the uptake is happening.
 
 **Two decimals is the chosen count**, because it is the coarsest that keeps
 every compartment legible. The readouts show no finer resolution than that
-needs. Moving the readout to one decimal would change what a reader sees and
+needs. Moving the readout to one decimal would change what a user sees and
 which settings a slider can reach, but nothing in the model's equations.
 
 **Why not the 0.1 percentage points that agent monitors show.** Agent monitors
@@ -5708,7 +5708,7 @@ display.
 
 #### Comparing two readouts
 
-**A reader can rely on which of two compartments the readout row shows as higher,
+**A user can rely on which of two compartments the readout row shows as higher,
 except possibly while the two are almost equal, as when they cross.** The interface therefore adds no warning or
 marker when readouts are compared. Where seven panels fit, the six compartment readouts
 and the clock sit in one row, so that the readouts can be read *in order*: the circuit
@@ -5716,7 +5716,7 @@ leads the alveoli, and the alveoli lead the tissues.
 § "How the readout row fits the window's width" below says what happens when seven panels do not
 fit.
 
-When a reader compares two readouts, the simulator's calculation error could mislead them
+When a user compares two readouts, the simulator's calculation error could mislead them
 only by reversing which of the two is shown as higher. Rounding to a fixed number of
 decimals never reverses the order of two values, so the display can show two compartments
 in the wrong order only where the simulator and the exact solution put them in
@@ -5745,7 +5745,7 @@ the delivered fraction when cardiac output is zero. A reversal is arithmetically
 there and nowhere else. The first two limits hold on any computer on which that
 section's test passes.
 
-**A gap that a reader works out from two readings can differ from the true gap by
+**A gap that a user works out from two readings can differ from the true gap by
 up to one count of the last displayed digit.** Each reading is rounded to that
 digit. The gap carries the rounding of both readings and the simulator's calculation
 error, up to the limits listed above. That calculation error does not make the
@@ -5810,13 +5810,13 @@ apply, but not equally.
   lines instead of a single glance. The readouts' ordering is still faithful,
   because it depends on the displayed values, not on where they sit.
 - **The uniform resolution still applies at every width.** The grid aligns the
-  values within each column, so a reader compares two panels against a common
+  values within each column, so a user compares two panels against a common
   position, whether they sit side by side or stacked.
 
 **The row's width follows the window, never the layout below it.** The readouts
-sit in a region above the part of the window that the reader divides into Areas
+sit in a region above the part of the window that the user divides into Areas
 (§ "Minimum displayed outputs" -> "What this list requires once the layout is
-the reader's"). The row's width therefore stays the same when the reader splits
+the user's"). The row's width therefore stays the same when the user splits
 or joins an Area, drags a border or switches Workspace. Only two things change
 it: the window's width, and how the region divides that width between the
 readouts and the control-change record.
@@ -5824,7 +5824,7 @@ readouts and the control-change record.
 **The window opens maximized, so the row starts in the widest arrangement that
 the screen allows.** Maximized is not full screen: the title bar and window
 controls stay, and on macOS the window is zoomed. A maximized window gives the
-region the screen's available width less the window's frame. A reader who
+region the screen's available width less the window's frame. A user who
 un-maximizes the window returns it to its normal size: a fixed fraction of the
 screen's available area, centered. At that size the row steps down wherever its
 width requires. On a screen too narrow for seven across even when maximized,
@@ -5936,7 +5936,7 @@ on one.
 
 There are two exceptions, and both are written out in words. One is the time
 span that the chart draws, such as `15 minutes` above an axis whose last tick
-reads `15m`. The reader picks that phrase from a selector and sees it again in
+reads `15m`. The user picks that phrase from a selector and sees it again in
 a caption. The other is the supported run length in the notice that stops a
 run at it, `24 hours`.
 § "Displayed precision" sets the precision at which each form is shown.
@@ -5945,7 +5945,7 @@ from the clock's, and why the span is written in words.
 
 The clock and the stamps use the time axis's form
 because all three are on screen together. A control mark stamped `5400 s` on
-an axis reading `1h30m` would leave the reader to convert between the two by
+an axis reading `1h30m` would leave the user to convert between the two by
 hand. At the supported 24-hour run length, a clock in seconds would read
 `86400 s`, a count of seconds for a limit that this document states
 in hours. A stamp names a whole second, so it identifies the
@@ -5959,21 +5959,21 @@ readout above it show one quantity, so each slider moves in steps of its
 display resolution: 0.1 L/min for the three flows and 0.01 percentage points
 for the delivered dial. The value applied to the model is exactly the value
 printed above the control. If a control could apply a value that its own label
-rounds away, a reader could not tell which value is the setting in force.
+rounds away, a user could not tell which value is the setting in force.
 
 **The chart is read for shape, so its resolution is coarser than the
 readouts'.** It plots the same percentages on a shared linear axis that runs
-from 0 to the top the reader chose, 3 ×MAC of the agent in use unless the
-reader changes it, and a second axis on the right shows the
+from 0 to the top the user chose, 3 ×MAC of the agent in use unless the
+user changes it, and a second axis on the right shows the
 same position in MAC multiples. Its resolution is set by pixels rather than by
 decimals. Every number that the chart offers is shown at the resolutions that § "Why the readouts show two decimals" and
 § "The MAC multiple's resolution" set,
 in the readout row and in the hover readout
 (§ "The chart's hover readout: what the tooltip may show", below). Because
 the range is set in MAC, the MAC axis has the same round labels for every agent
-at a given top, so a gridline that a reader learns under one agent means the
+at a given top, so a gridline that a user learns under one agent means the
 same thing under the next. § "The chart's fixed MAC axis" above explains the
-range. The reader selects the time span that the chart's width
+range. The user selects the time span that the chart's width
 covers, and so chooses the seconds per pixel (§ "The chart's time base").
 <!-- provenance: app/formatting.py CHART_AXIS_TOP_MAC = 3 -->
 
@@ -5998,12 +5998,12 @@ concentration moves it down tenfold.
 **The panel's three amounts are displayed to 0.1 L, and its residual line shows
 only the power of ten that the residual lies below, because they answer different
 questions** (decided 2026-09-15). The amounts are read against each other, delivered
-against exhausted plus stored, and against a reader's sense of scale. The residual
+against exhausted plus stored, and against a user's sense of scale. The residual
 line is a numerical check. They have to make a residual of order 10⁻¹² L visible
 against amounts of order 1 to 100 L, which no fixed decimal count can do.
 
 The panel labels the unit as liters of equivalent pure agent gas, the unit this
-document uses, because a bare "L" beside an anesthetic agent invites a reader
+document uses, because a bare "L" beside an anesthetic agent invites a user
 to take it as liters of liquid. The label also names the reference condition of
 `docs/MODEL.md` § "Agent amount", and says that the amounts held in the body
 read high at it (`docs/MODEL.md` § "Units and symbols").
@@ -6131,14 +6131,14 @@ decimal point.
 `USD 0.2047 per mL of liquid`. Most prices per milliliter are less than one
 unit of the currency, so a price rounded to the cent would lose most of its
 figures. At four figures, rounding moves the price by at most 0.05 %. The
-liquid volume is shown in whole milliliters, so a reader who multiplies the
+liquid volume is shown in whole milliliters, so a user who multiplies the
 volume by the price will not always get the cost, and the readout says that
-the figures are rounded (§ "A cost at the reader's price").
+the figures are rounded (§ "A cost at the user's price").
 
 **The exhausted total in milliliters of liquid has a precision of whole
 milliliters, and no View shows it in that unit yet.**
 It carries the partition coefficients' uncertainty, so it must not claim a finer
-resolution in liquid than in liters of vapor. Otherwise a reader who could switch
+resolution in liquid than in liters of vapor. Otherwise a user who could switch
 the unit would see the model resolve a difference in one unit that it does not
 resolve in the other. One step of the liter display, 0.1 L of vapor, is
 0.55 mL of sevoflurane liquid, 0.51 mL of isoflurane and 0.48 mL of desflurane
@@ -6226,9 +6226,9 @@ refuses a compartment's amount in every unit. Each entry of the table
 (`AgentAmountPrecision`) holds the amount, the unit and the precision shown. It
 reads the finest precision from the derivation for that amount and unit, so no
 caller can pass a looser limit. It refuses a finer precision when it is built.
-A precision that a reader could set would be built the same way. Concentration,
+A precision that a user could set would be built the same way. Concentration,
 flow, MAC multiples and the F_A/F_I ratio are each shown in one unit, so each
-keeps one precision. If a reader is ever given a choice of unit for one of
+keeps one precision. If a user is ever given a choice of unit for one of
 them, its precision moves into a table like the one for agent amounts.
 
 #### A compartment's amount and share on the schematic
@@ -6345,7 +6345,7 @@ each compartment. The panel's alveolar entry also carries the gloss
 which it would otherwise be read. It is the one place in the interface where a
 number appears with nothing around it.
 
-The box is also the display that a reader consults most deliberately, so it is the
+The box is also the display that a user consults most deliberately, so it is the
 one most likely to be written down, and the one where a value mistaken for a
 measurement costs most. A value in the readout panel is glanced at while a run
 plays, but a value under the pointer is one that somebody went looking for.
@@ -6360,7 +6360,7 @@ Alveolar (end-tidal-equivalent)
 1.28%   0.71 ×MAC
 ```
 
-The lines that qualify the value come first, so a reader reaches `1.28%` only after
+The lines that qualify the value come first, so a user reaches `1.28%` only after
 passing "Modeled" and the compartment. A qualifier below the number would come too
 late, because the number has already been read.
 
@@ -6453,7 +6453,7 @@ emergence (`test_the_hover_s_fat_values_after_a_fork_are_the_ones_printed` in
 this chart exists to show.
 
 A single run goes unnamed because there is nothing to tell it apart from, and a
-name would suggest a comparison that is not on screen. A reader always sees when
+name would suggest a comparison that is not on screen. A user always sees when
 a second run is drawn, because it brings a second legend entry, a second named
 reading in each readout panel and a second set of traces.
 
@@ -6462,17 +6462,17 @@ there keeps the box at three lines. While two runs are compared, the run name is
 the only part of that line that tells them apart. The agent is always the same:
 the code that assembles the chart (`assemble_chart_frame`) refuses runs that
 differ in agent, because they share one MAC axis and one set of clinical
-references. The one argument for a fourth line is that a reader scans a separate
+references. The one argument for a fourth line is that a user scans a separate
 line but may miss a word in the middle of one. A missed word matters because the
 run under a resting pointer can change. But when the run changes, the value on
-line 3 changes at the same moment, so the reader gets two cues.
+line 3 changes at the same moment, so the user gets two cues.
 
 The run name appears on the same condition as the difference in line width
 between runs: the code that styles each run's trace (`run_trace_style`) widens
 none until a second run exists.
 
 Naming the run showed which run the box reported, but did not make it report
-the trace the reader aimed at. § "When more than one trace is within reach" gives the
+the trace the user aimed at. § "When more than one trace is within reach" gives the
 rule that replaced reporting the single nearest point, and `PL-JVHL` holds the
 measurements behind the change.
 
@@ -6516,10 +6516,10 @@ Fat · Run 2 · 20m   <0.01%   <0.01 ×MAC
 The box reports every trace in reach because, where traces crowd together, no
 hand can aim at one rather than another. Two runs' fat traces lay 0.2–1.4 px
 apart when measured on 2026-09-19, and at that separation no rule for picking
-one trace can follow the reader's aim (`PL-QYBW`). The earlier rule reported
+one trace can follow the user's aim (`PL-QYBW`). The earlier rule reported
 only the nearest point, so a 2 px movement could switch the box to another run
 or compartment, and to a different number. The box itself stayed put. Only the
-name and the numbers changed, and the reader had already read past the name.
+name and the numbers changed, and the user had already read past the name.
 Now no movement too small to aim with decides what the box shows
 (`test_a_small_pointer_movement_never_swaps_which_run_the_hover_answers` in
 `tests/unit/test_chart_frame.py`).
@@ -6537,10 +6537,10 @@ The box is placed at the first reported run's point. A dot marks every reported
 point, because a single dot would mark one run's trace while the text reported
 several.
 
-Once the reader has aimed the pointer, usually only one run is in reach. With
+Once the user has aimed the pointer, usually only one run is in reach. With
 one run in reach, the hover readout's box uses the three-line form, and names
 that run if two are drawn. The box gains a line when a run
-comes into reach and loses it when the reader moves away, so the reader sees each
+comes into reach and loses it when the user moves away, so the user sees each
 run arrive and leave. The box holds at most four value lines on a two-run chart,
 which draws at most two compartments. On a single-run chart it can hold six, as
 it does at the run's opening, where all six traces start together.
@@ -6624,7 +6624,7 @@ The box prints a percent and a MAC multiple to two decimals each, or `<0.01%` an
 readout panel, and nothing in that derivation depends on where the number appears.
 Legibility sets the number of decimals. Two is the coarsest count that keeps
 every compartment's wash-in visible, and the readouts show nothing finer. That
-lower limit is a teaching judgment about what a reader can learn from the slow
+lower limit is a teaching judgment about what a user can learn from the slow
 compartments. How far a partition coefficient varies between patients does not
 set the count. That section states the spread as a limitation on reading a
 value as a patient's.
@@ -6635,7 +6635,7 @@ is about nine decimal places finer than the readout panel shows. The other is ho
 finely this model resolves a concentration in a patient, which is much coarser.
 The box suits the first question better than the readout panel does, because it
 reports one trace at one instant, the form a within-run comparison takes. That
-question alone would justify a third decimal. But a reader cannot tell which
+question alone would justify a third decimal. But a user cannot tell which
 question a digit answers, and the box makes the confusion worse. It is the
 display most likely to be written down, it floats over a chart whose whole
 subject is a patient, and it is read without the readout panel's five other
@@ -6645,7 +6645,7 @@ compartments, which show that a within-run comparison is on offer.
 for the first minutes of a run, and § "Why the readouts show two decimals" states
 how long, where it explains its lower limit. Those minutes are the slow-compartment
 wash-in that the chart exists to show. `<0.01%` says what is known. A number there
-would claim a resolution the model does not have, on the compartment where a reader
+would claim a resolution the model does not have, on the compartment where a user
 is least able to notice.
 
 **For developers.** The box keeps the readout row's below-resolution forms and
@@ -6690,7 +6690,7 @@ seconds.
   equally well as a fraction of an atmosphere, a hundredfold out.
 - `3.52e-05` carries five decimal places beyond the resolution that § "Displayed
   precision" sets, on the compartment where the readout panel prints no number at
-  all. A reader comparing that number with the panel would find them disagreeing
+  all. A user comparing that number with the panel would find them disagreeing
   about whether the value is known.
 - Three significant figures give two decimals at `1.54`, three at `0.262` and six at
   `0.000656`.
@@ -6703,7 +6703,7 @@ the library's default
 #### Which lines on the chart show a hover readout
 
 The six compartment traces respond to a hover in the form that § "What it shows" gives, unless the
-reader has hidden the compartment. The wash-in trace responds with a plain ratio,
+user has hidden the compartment. The wash-in trace responds with a plain ratio,
 because $`F_A/F_I`$ is dimensionless and has neither a percent nor a MAC reading:
 
 ```
@@ -6726,14 +6726,14 @@ control change with its old and new value.
 (`test_the_references_answer_no_hover_and_clear_space_answers_none` in
 `tests/integration/test_qt_chart.py`) because all three cross every trace: the line and the band run across the plot, and the marks
 are vertical and full height. If they responded, an annotation would appear under
-the pointer wherever a reader aims at a trace that passes behind one of them. That
+the pointer wherever a user aims at a trace that passes behind one of them. That
 is exactly where a reading is most wanted: a trace crossing 1 MAC is the event the
 line is drawn for.
 
 The wash-in ratio has its own formatter (`format_wash_in_ratio`), and its caption
 is a constant in the chart-frame module (`WASH_IN_HOVER_LABEL` in
 `app/chart_frame.py`). The caption uses a slash rather
-than a division sign because every non-ASCII character that reaches a reader must
+than a division sign because every non-ASCII character that reaches a user must
 first have been rendered and seen (`tools/glyph_check.py`), and the division sign
 has not been.
 
@@ -6750,7 +6750,7 @@ The box appears whenever the pointer is over a trace, whether the run is playing
 or paused. At high playback speed its value moves with the run, as every other
 readout does. To study a value, pause the run. Moving the pointer off the plot
 removes the box at once, so a value that moves with the run is always one that
-the reader is pointing at.
+the user is pointing at.
 
 **For developers.** The box is built on pyqtgraph and reports the drawn points
 within the hover radius (`PL-G59B`, 2026-09-14). The code that shows it is in
@@ -6764,7 +6764,7 @@ plotted line has no hover of its own, so a port that says nothing about the hove
 loses it.
 
 The box appears while a run plays because a hover that responds only while paused
-is a hidden mode. A reader who tries it during a run gets nothing, concludes that
+is a hidden mode. A user who tries it during a run gets nothing, concludes that
 the chart is not interactive, and never finds the hover again. An earlier change
 had withdrawn the hover while a run plays (`PL-KP7H`), because Flet's control-tree
 diff visits every point's tooltip object on every frame, and the tooltips were
@@ -6867,7 +6867,7 @@ directly moving what is on screen, on every platform, as long as a frame
 takes less than 50 ms to draw (`PL-NKFD`). A slower frame, such as one that
 draws a preview over an hour-long run, is followed by a pause as long as
 itself, so drawing never takes more than half of the time in which the run
-steps and the reader's inputs are handled. A render tick during a burst
+steps and the user's inputs are handled. A render tick during a burst
 counts as one of its frames. Until that frame, the readouts can show
 a later step than the charts. A click that moves the handle to the pointer
 draws one frame, and its release draws no second one. A handle released at
@@ -6989,12 +6989,12 @@ measures every trace against the region's fill, alone and over the band's, in
 all four vision models, so a fill added at `theme.PREVIEW_REGION_FILL_OPACITY`
 fails the check unless every trace still clears 3:1.
 
-### A cost at the reader's price
+### A cost at the user's price
 
 The agent cost View shows what the delivered agent costs, at a price that the
-reader sets in its form. The readout shows which part of the cost is the model's
-and which part is the reader's (`PL-VJZK`). A price is neither modeled nor
-measured, because the reader supplies it. Every other value the interface shows
+user sets in its form. The readout shows which part of the cost is the model's
+and which part is the user's (`PL-VJZK`). A price is neither modeled nor
+measured, because the user supplies it. Every other value the interface shows
 today is modeled. A cost is a modeled amount times that price, so a wrong
 price makes a correct amount lead to a wrong conclusion.
 
@@ -7004,18 +7004,18 @@ price makes a correct amount lead to a wrong conclusion.
 
 1. the delivered agent in milliliters of liquid equivalent, labeled as
    delivered and as liquid. This is the modeled figure that the cost is
-   computed from. It stays on screen even where the reader has chosen to show
+   computed from. It stays on screen even where the user has chosen to show
    the View's amounts in liters of vapor (`ROADMAP.md`, v0.7.0 entry 8), so
    that the modeled amount never appears only inside a figure that includes
-   the reader's price;
-2. the price per milliliter of liquid that the cost uses, so that the reader
+   the user's price;
+2. the price per milliliter of liquid that the cost uses, so that the user
    can check the product by eye;
 3. the bottle price and the bottle volume that the price per milliliter came
    from;
 4. the currency's code, on the cost and on each price;
 5. the date on which the price applied; and
-6. words saying that the cost is at the reader's price, not only a color or a
-   style, so that no reader misses the statement.
+6. words saying that the cost is at the user's price, not only a color or a
+   style, so that no user misses the statement.
 
 **A bare "mL" does not say whether it means liquid or vapor.** The schematic
 labels its amounts in milliliters of vapor (`ROADMAP.md`, v0.7.0 entry 1).
@@ -7067,7 +7067,7 @@ these four cases:
 - the stored price was refused when the simulator read its preferences file.
   No default replaces it, and the readout says that no valid price is set for
   the agent. The View names each refused entry, and under that notice it offers
-  to discard them all. The reader confirms the discard first, because it cannot
+  to discard them all. The user confirms the discard first, because it cannot
   be undone
   (`test_the_reader_can_discard_refused_entries_and_the_next_launch_names_none`
   in `tests/integration/test_agent_cost_view.py`);
@@ -7082,16 +7082,16 @@ these four cases:
   `tests/unit/test_formatting.py`); or
 - the delivered amount cannot be converted to liquid (`docs/PARAMETERS.md` § "Agent amount").
 
-In each of the first three cases the readout also says what the reader can do:
+In each of the first three cases the readout also says what the user can do:
 set the price, set it again, or check the bottle price and volume, all in the
 form below the readout. Where the cost itself cannot be computed, the readout
-says whether it is too large or too small, so the reader knows which way the
+says whether it is too large or too small, so the user knows which way the
 price is wrong
 (`test_a_cost_too_large_and_a_cost_too_small_each_say_which` in
 `tests/unit/test_agent_cost.py`). The notice that names the refused entries
 lists them one per line and gives the step "Set them again in this View, or
 discard the refused entries below." In
-the fourth case the reader can do nothing in this View, so the readout names no
+the fourth case the user can do nothing in this View, so the readout names no
 step (NUREG-0700 Rev. 3, guideline 2.7.3-1; `PL-VT87`). For developers: the
 texts are the constants beside `NO_PRICE_TEXT` in `app/agent_cost.py`, and
 `test_the_notice_of_refused_preferences_says_what_the_reader_can_do` in
@@ -7104,7 +7104,7 @@ View's words. A missing setting is named as the View names it, such as "agent
 prices" or "axis top". A setting that the View has no name for is named as the
 file writes it, in quotes. Next comes "None of your saved settings is in use,
 and the application does not save changes you make now, so the file stays as
-it is." Then the notice says what the reader can do. The application reads its
+it is." Then the notice says what the user can do. The application reads its
 preferences only when it starts, so each way out ends in a restart: correct the
 file, or open the newer version that saved it. Moving the file out of its
 folder is named as the way to start again without the saved settings. A file
@@ -7129,7 +7129,7 @@ not the run is advancing.
 
 #### Setting a price
 
-**The project ships no price.** Until the reader sets a price, the readout says
+**The project ships no price.** Until the user sets a price, the readout says
 that no price is set, and it shows no cost. A shipped price goes stale, and it
 differs from one institution to the next. Gas Man shows both problems. Its
 default price for isoflurane is $20.47 for a 100 mL bottle (Philip JH,
@@ -7153,13 +7153,13 @@ five things:**
 The form's date field writes dates this way. For an agent with no stored price
 it fills in the day of entry, and for an agent with a stored price it shows
 that price's date. The
-reader should change it to the day the price was quoted, because a price goes
+user should change it to the day the price was quoted, because a price goes
 stale from that day, not from the day it was typed in.
 
-When the reader types another bottle price, bottle volume or currency over a
+When the user types another bottle price, bottle volume or currency over a
 stored price, the form moves the date to the day of entry and says that it did,
 because a new price saved under the stored date would be shown as older than it
-is. Typing the stored price again moves the date back. A date that the reader
+is. Typing the stored price again moves the date back. A date that the user
 edits is kept, whatever they type afterwards. The date field therefore always
 shows the date that the form saves
 (`test_a_price_typed_over_a_stored_one_is_dated_at_the_day_of_entry` and
@@ -7197,9 +7197,9 @@ number. A price of zero is refused because it is far more likely to be an empty
 field than an agent given away. The currency must be three capital letters, and
 the date a real calendar date. The three letters are not checked against the
 codes that ISO 4217 assigns, but a mistyped code shows beside every cost and
-price, where the reader sees it.
+price, where the user sees it.
 
-The reader types the bottle price and the bottle volume as digits with at most
+The user types the bottle price and the bottle volume as digits with at most
 one decimal point. A sign, an exponent, a thousands separator or a decimal comma
 is refused rather than guessed at, because "1,250" could mean 1250 or 1.25.
 
@@ -7210,7 +7210,7 @@ that price beside it.
 #### The code and tests behind the cost readout
 
 **For developers.** `app/agent_cost.py` computes every line of the cost readout
-and reads the price that the reader typed (`PL-1P15`). The agent cost View is
+and reads the price that the user typed (`PL-1P15`). The agent cost View is
 `AgentCostView` in `app/views.py`. Each run's panel is in
 `app/qt_agent_cost.py`, and the form is in `app/qt_agent_price.py`. The
 preferences module in `app/preferences.py`
@@ -7223,7 +7223,7 @@ field, and the readout must then mark a default price as one the project
 supplied, with its date.
 
 The form asks for a bottle price because a field for a price per milliliter
-would make the reader divide first, and a bottle price typed into it would
+would make the user divide first, and a bottle price typed into it would
 multiply every cost by the bottle's volume in milliliters (`PL-VJZK`).
 Gas Man's Set Cost command likewise takes "the bottle volume and bottle cost"
 (printed p. 15). One function derives the price per milliliter from the bottle
@@ -7244,7 +7244,7 @@ that fell out of date would refuse a real currency. Any three letters still
 remove the ambiguity of "$".
 
 The price's date follows ISO 8601-1:2019 because 03/05/2008 means March or May
-depending on the reader's country. Neither this standard nor ISO 4217:2015 was
+depending on the user's country. Neither this standard nor ISO 4217:2015 was
 read for this section.
 
 The shown liquid volume times the shown price per milliliter differs from the
@@ -7302,7 +7302,7 @@ the readouts.
 
 **A container's fill height is the compartment's modeled tension, not an
 amount.** All containers of one run fill against one scale: the concentration
-chart's scale, from zero at the bottom to the top that the reader chose, 1.5,
+chart's scale, from zero at the bottom to the top that the user chose, 1.5,
 3 or 4.5 ×MAC of the running agent. The charts and the schematic share that
 top, and the schematic carries the same "Axis top" control
 (§ "The chart's fixed MAC axis", `PL-7LZ7`). So a container filled to some
@@ -7369,7 +7369,7 @@ much vapor. That volume is what a vaporizer uses up. A caption under a liquid
 amount says that the vaporizer used this liquid. The accounting View shows
 amounts in liters, under a caption that begins "Liters of equivalent pure
 agent gas", which marks them as vapor, and names their condition. The agent cost panel writes its delivered amount
-as "mL of liquid" or "L vapor", whichever unit the reader chose, and its
+as "mL of liquid" or "L vapor", whichever unit the user chose, and its
 caption says what that unit measures. These spellings may change while the
 interface is being built. `test_the_vapour_per_liquid_figures_are_the_derived_ratios`
 in `tests/reference/test_interface_figures.py` computes the factors, and
@@ -7423,7 +7423,7 @@ would show agent that the model does not hold.
 
 **Each schematic shows its run at the same instant as the readouts.** A line
 of text above the schematic gives that instant as the readouts' clock prints
-it. While runs are compared, that line also names the run, so that a reader
+it. While runs are compared, that line also names the run, so that a user
 does not take one run's value for the other's. That line, the share caption
 and the six compartments' names, each over its own container, form the run's
 heading. The heading stays at the top of the part of the schematic in view
@@ -7481,7 +7481,7 @@ show the state in which the run was opened, and the schematic shows no values.
 
 **For developers.** The schematic takes the top of its scale from the function
 that sets the concentration chart's top (`chart_axis_top_percent`), at the top
-in the reader's preferences (`Preferences.chart_ceiling` in
+in the user's preferences (`Preferences.chart_ceiling` in
 `app/preferences.py`). The dashboard passes that top to each run when the run
 builds its presentation (`RunPanelState.chart_ceiling`), and to each chart
 frame it assembles, so the schematic sets no top of its own. Its marks are the

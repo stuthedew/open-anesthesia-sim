@@ -1933,7 +1933,7 @@ def format_agent_cost(cost: float, currency: str) -> str:
     regions and a comma reads as a decimal point in many of them. The
     currency is printed as its ISO 4217 code, never as a sign such as "$"
     that several currencies share (`docs/INTERFACE.md` § "A cost at the
-    reader's price").
+    user's price").
 
     Args:
         cost: The cost, in `currency`.
@@ -1978,7 +1978,7 @@ def format_price_per_liquid_ml(price_per_ml: float, currency: str) -> str:
     the decimals. So 0.2047 is shown as `USD 0.2047 per mL of liquid`, and
     0.961360 as `USD 0.9614 per mL of liquid`. The unit says liquid, because
     a price per millilitre of vapour would be about 180 to 210 times smaller
-    (`docs/INTERFACE.md` § "A cost at the reader's price").
+    (`docs/INTERFACE.md` § "A cost at the user's price").
 
     Args:
         price_per_ml: The price of one millilitre of liquid agent, in

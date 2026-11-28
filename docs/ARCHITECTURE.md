@@ -1172,7 +1172,7 @@ The file holds at most one price for each shipped agent (`AgentPrice`), the
 unit in which the agent cost View shows the delivered agent, milliliters of
 liquid or liters of vapor, and the top of the MAC axis that every
 concentration chart and compartment schematic is drawn to, 1.5, 3 or 4.5 ×MAC
-(`ChartCeiling`, `PL-7LZ7`). `docs/INTERFACE.md` § "A cost at the reader's price"
+(`ChartCeiling`, `PL-7LZ7`). `docs/INTERFACE.md` § "A cost at the user's price"
 specifies what a price carries and what is refused. The project ships no price.
 
 - **What a launch does with the file.** Startup code in `app/main.py` opens the

@@ -126,12 +126,12 @@ def _printed() -> PrintedFigures:
     )
     percent, mac = _one(rf"alveolar fraction only to {number}%, or {number} MAC", text)
     (vessel_rich_mac,) = _one(rf"the vessel-rich trace reached only {number} MAC", text)
-    (alveolar,) = _one(rf"alveolar trace crosses the band's centre at {number} min", text)
+    (alveolar,) = _one(rf"alveolar trace crosses the band's center at {number} min", text)
     vessel_rich, ratio = _one(
         rf"vessel-rich trace crosses it at {number} min, {number} times later", text
     )
     centre, again = _one(
-        rf"vessel-rich trace crosses sevoflurane's drawn band centre of {number}% at "
+        rf"vessel-rich trace crosses sevoflurane's drawn band center of {number}% at "
         rf"{number} min",
         text,
     )
