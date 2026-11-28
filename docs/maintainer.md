@@ -1138,8 +1138,7 @@ The failure this guards against is returning after a gap to a tree that no
 longer builds. By then the upgrade that would fix it is several versions wide,
 and coming back costs more than a hobby project will pay. On a project with a
 multi-year horizon, every version limit in `pyproject.toml` will be wrong
-eventually. `requires-python` admits two CPython minor versions, 3.14 and
-3.15, and CPython ships a new one each year. The interface's two toolkits each
+eventually. `requires-python` admits one CPython minor version, and CPython ships a new one each year. The interface's two toolkits each
 have an upper limit: PySide6-Essentials below 7.0 and pyqtgraph below 0.15.
 The dev tools have only lower limits, so their behaviour changes underneath the
 checks that every pull request must pass.
