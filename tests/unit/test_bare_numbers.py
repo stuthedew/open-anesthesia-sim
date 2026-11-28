@@ -88,7 +88,7 @@ CLOSED_FORM = (
     "(PL-LHCL)."
 )
 AGENT_AMOUNT = (
-    "An agent amount in litres, or a total or error of amounts, on a compartment, the "
+    "An agent amount in liters, or a total or error of amounts, on a compartment, the "
     "validator or a method. It is to get a checked type last, after a measurement of what "
     "a checked type costs at each step (PL-LHCL)."
 )

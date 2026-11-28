@@ -692,7 +692,7 @@ def test_a_halt_after_an_agent_change_names_one_agent(
     assert _dials(run)._delivered_concentration_slider.name_label.text() == "Desflurane vaporizer"
     assert run._subtitle_text.text() == format_subtitle("Desflurane")
     assert run._running_agent_text.text() == "Desflurane"
-    assert run._compartment_substance_text.text() == "Modelled concentrations: Desflurane"
+    assert run._compartment_substance_text.text() == "Modeled concentrations: Desflurane"
     assert run._agent_dropdown.currentData() == "desflurane"
 
     for control in _identity_controls(run):

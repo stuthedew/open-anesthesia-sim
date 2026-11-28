@@ -1039,7 +1039,7 @@ def test_a_run_is_stated_alike_from_its_record_and_from_the_snapshot_it_extends(
     assert from_record.agent_id == "sevoflurane"
     assert from_record.agent_name == "Sevoflurane"
     assert from_record.subtitle == format_subtitle("Sevoflurane")
-    assert from_record.substance_heading == "Modelled concentrations: Sevoflurane"
+    assert from_record.substance_heading == "Modeled concentrations: Sevoflurane"
     assert from_record.status == status_word(record, stopped_on_mark=False)
     assert from_record.status.text == "Paused"
     assert from_record.transport == transport(record)
@@ -2065,10 +2065,10 @@ def test_the_readout_row_names_the_substance_its_numbers_belong_to() -> None:
     compartment value (`PL-1YDD`).
     """
 
-    assert substance_heading(_snapshot()) == "Modelled concentrations: Sevoflurane"
+    assert substance_heading(_snapshot()) == "Modeled concentrations: Sevoflurane"
     assert (
         substance_heading(SimulationController(agent_id="desflurane").record())
-        == "Modelled concentrations: Desflurane"
+        == "Modeled concentrations: Desflurane"
     )
     assert (
         substance_heading(
@@ -2078,7 +2078,7 @@ def test_the_readout_row_names_the_substance_its_numbers_belong_to() -> None:
                 max_delivered_concentration_percent=18.0,
             )
         )
-        == "Modelled concentrations: Desflurane"
+        == "Modeled concentrations: Desflurane"
     )
 
 
@@ -3001,7 +3001,7 @@ def test_the_accounting_unit_caption_names_litres_of_agent_gas_and_its_condition
     """
 
     assert ACCOUNTING_UNIT_CAPTION == (
-        "Litres of equivalent pure agent gas,\nat 20 °C and 1 atm.\n"
+        "Liters of equivalent pure agent gas,\nat 20 °C and 1 atm.\n"
         "Amounts in the body read high,\nas they are gas at body temperature."
     )
 
@@ -4132,20 +4132,20 @@ def test_each_reading_is_named_with_its_compartment_and_that_it_is_modelled() ->
     )
     clock = Readout("Simulated time", EMPTY_METRIC_QUALIFIER, "1m30s", "1× real time", clock_panel)
 
-    assert spoken_reading(circuit, circuit.value, None) == "Circuit, inspired, modelled: 2.00%"
+    assert spoken_reading(circuit, circuit.value, None) == "Circuit, inspired, modeled: 2.00%"
     assert (
         spoken_reading(alveolar, alveolar.value, None)
-        == "Alveolar, end-tidal-equivalent, modelled: 1.20%"
+        == "Alveolar, end-tidal-equivalent, modeled: 1.20%"
     )
     assert (
         spoken_reading(alveolar, alveolar.secondary, None)
-        == "Alveolar, end-tidal-equivalent, modelled: 0.67 ×MAC"
+        == "Alveolar, end-tidal-equivalent, modeled: 0.67 ×MAC"
     )
     assert (
         spoken_reading(alveolar, alveolar.value, "Run 2")
-        == "Run 2, Alveolar, end-tidal-equivalent, modelled: 1.20%"
+        == "Run 2, Alveolar, end-tidal-equivalent, modeled: 1.20%"
     )
-    assert spoken_reading(mixed_venous, mixed_venous.value, None) == "Mixed venous, modelled: 0.80%"
+    assert spoken_reading(mixed_venous, mixed_venous.value, None) == "Mixed venous, modeled: 0.80%"
     assert spoken_reading(clock, clock.value, None) == "Simulated time: 1m30s"
     assert spoken_reading(clock, clock.secondary, "Run 1") == "Run 1, Simulated time: 1× real time"
 
@@ -4160,10 +4160,10 @@ def test_a_withheld_reading_is_named_in_words_not_by_its_dash() -> None:
     clock, circuit, alveolar, *_ = withheld_readouts(DEFAULT_PLAYBACK_RATE)
 
     assert spoken_reading(circuit, circuit.value, None) == (
-        "Circuit, inspired, modelled: percent not shown"
+        "Circuit, inspired, modeled: percent not shown"
     )
     assert spoken_reading(alveolar, alveolar.secondary, None) == (
-        "Alveolar, end-tidal-equivalent, modelled: multiple of MAC not shown"
+        "Alveolar, end-tidal-equivalent, modeled: multiple of MAC not shown"
     )
     assert spoken_reading(clock, clock.value, "Run 2") == "Run 2, Simulated time: not shown"
     assert spoken_reading(clock, clock.secondary, None) == (
@@ -5270,7 +5270,7 @@ def test_the_axis_caption_says_when_the_window_is_centred_for_a_preview() -> Non
     assert "whole run so far" not in caption
     assert (
         caption
-        == f"{format_time_base(frame.time_base.span_s)} shown, centred on now during the preview"
+        == f"{format_time_base(frame.time_base.span_s)} shown, centered on now during the preview"
     )
 
 

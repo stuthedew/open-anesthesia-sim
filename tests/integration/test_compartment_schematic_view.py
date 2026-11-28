@@ -279,7 +279,7 @@ def _two_figures(millilitres: float) -> str:
     """
 
     if millilitres == 0.0:
-        return "0 mL vapour"
+        return "0 mL vapor"
 
     exponent = floor(log10(millilitres))
     decimals = min(2, 1 - exponent)
@@ -291,9 +291,9 @@ def _two_figures(millilitres: float) -> str:
         rounded = round(millilitres, decimals)
 
     if rounded == 0.0:
-        return "<0.01 mL vapour"
+        return "<0.01 mL vapor"
 
-    return f"{rounded:.{max(decimals, 0)}f} mL vapour"
+    return f"{rounded:.{max(decimals, 0)}f} mL vapor"
 
 
 def _advance(controller: SimulationController, seconds: int) -> None:
@@ -312,17 +312,17 @@ def test_the_two_figure_helper_writes_what_the_specification_writes() -> None:
     values = (0.0, 0.001, 0.0096, 0.034, 0.25, 1.0, 6.62, 9.96, 38.4, 104.0, 8750.0)
 
     assert [_two_figures(value) for value in values] == [
-        "0 mL vapour",
-        "<0.01 mL vapour",
-        "0.01 mL vapour",
-        "0.03 mL vapour",
-        "0.25 mL vapour",
-        "1.0 mL vapour",
-        "6.6 mL vapour",
-        "10 mL vapour",
-        "38 mL vapour",
-        "100 mL vapour",
-        "8800 mL vapour",
+        "0 mL vapor",
+        "<0.01 mL vapor",
+        "0.01 mL vapor",
+        "0.03 mL vapor",
+        "0.25 mL vapor",
+        "1.0 mL vapor",
+        "6.6 mL vapor",
+        "10 mL vapor",
+        "38 mL vapor",
+        "100 mL vapor",
+        "8800 mL vapor",
     ]
 
 
@@ -365,7 +365,7 @@ def test_patient_inputs_reach_the_drawn_circuit_label_through_the_model(
     assert 100.0 <= millilitres < 1000.0
     assert circuit.name == "Circuit"
     assert circuit.tension == f"{percent:.2f}%"
-    assert circuit.amount == f"{round(millilitres, -1):.0f} mL vapour"
+    assert circuit.amount == f"{round(millilitres, -1):.0f} mL vapor"
     assert circuit.fill == pytest.approx(percent / axis_top_percent, rel=1e-6)
     assert ("Circuit", f"{percent:.2f}%") == _schematic(view).painted_strings()[:2]
 
@@ -427,7 +427,7 @@ def test_the_schematic_follows_its_run_through_a_reset_an_agent_change_and_a_com
     _assert_every_label_matches_its_run(view)
     assert _schematic(view).schematics[0].name_text.text() == "At 0s of simulated time"
     assert {reading.amount for reading in _schematic(view).schematics[0].canvas.readings} == {
-        "0 mL vapour"
+        "0 mL vapor"
     }
 
     # An agent change redraws against the new agent's scale.
@@ -1182,7 +1182,7 @@ def test_no_value_is_in_view_without_its_run_and_compartment_at_any_scroll_posit
     assert not scroll.isAncestorOf(schematic.pinned_row)
     assert schematic.qualifier_label.text().splitlines() == [
         "Model outputs — not measurements. Tensions are in % of 1 atm.",
-        "Amounts are millilitres of vapour at 20 °C and 1 atm.",
+        "Amounts are milliliters of vapor at 20 °C and 1 atm.",
     ]
 
     for position in range(bar.maximum() + 1):

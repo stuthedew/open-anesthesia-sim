@@ -97,23 +97,23 @@ class DisplayUnit(Enum):
     # agent, so a bare "mL" could be misread by that factor. `docs/INTERFACE.md`
     # § "The compartment schematic: what its heights, amounts and share bar
     # assert" sets the spelling. The wording is a placeholder, but the rule is not.
-    AGENT_VAPOUR_MILLILITRES = ("millilitres of vapour", "mL vapour", "mL vapour")
+    AGENT_VAPOUR_MILLILITRES = ("milliliters of vapor", "mL vapor", "mL vapor")
     # The agent cost View shows the delivered agent in one of the next two units
     # (`PL-B396`). In millilitres of liquid, the figure is the volume of liquid agent
     # that the vaporizer turned into the delivered vapour.
-    AGENT_VAPOUR_LITRES = ("litres of vapour", "L vapour", "L vapour")
+    AGENT_VAPOUR_LITRES = ("liters of vapor", "L vapor", "L vapor")
     # The same unit as the agent-accounting panel writes it. The panel's caption
     # states the unit once, in full, as `recorded` with its first letter raised.
     # Each amount under that caption then carries the bare `label`. A bare "L" is
     # allowed there only because the caption stands over every amount it is
     # written beside (`docs/INTERFACE.md` § "The agent-accounting panel").
-    ACCOUNTED_AGENT_LITRES = ("litres of equivalent pure agent gas", "L", "L")
+    ACCOUNTED_AGENT_LITRES = ("liters of equivalent pure agent gas", "L", "L")
     # A bottle of agent holds real liquid. So the reader's bottle volume, and
     # the price per millilitre worked out from it, are in this unit too
     # (`PL-1P15`). The field for the bottle volume names this unit, so the reader
     # is less likely to type a volume in litres or as a count of bottles
     # (`docs/INTERFACE.md` § "A cost at the reader's price").
-    AGENT_LIQUID_MILLILITRES = ("millilitres of liquid", "mL of liquid", "mL of liquid")
+    AGENT_LIQUID_MILLILITRES = ("milliliters of liquid", "mL of liquid", "mL of liquid")
 
     recorded: str
     label: str

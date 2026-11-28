@@ -1,7 +1,7 @@
 """The dashboard, driven headless against real runs.
 
-These tests cover that every control declares its own foreground colour, and that
-every selector draws its own arrow.
+These tests cover that every control on the dashboard and in each dialog it opens
+declares its own foreground colour, and that every selector draws its own arrow.
 
 `simulation_view_support.py` describes the whole suite.
 """
@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QAbstractSpinBox,
     QApplication,
     QComboBox,
+    QDialog,
     QFrame,
     QGroupBox,
     QLabel,
@@ -25,23 +26,28 @@ from PySide6.QtWidgets import (
 )
 
 from anesthesia_sim.app import theme
-from anesthesia_sim.app.controller import BranchedCase, SimulationController
+from anesthesia_sim.app.controller import BranchedCase
 from anesthesia_sim.app.qt_widgets import ForkPanel, SelectorComboBox
 from anesthesia_sim.app.simulation_view import SimulationView
 from anesthesia_sim.app.view_registry import REGISTERED
 from tests.integration.simulation_view.simulation_view_support import (
     EVERY_REGISTERED_VIEW_SIZE_PX,
     _delete_shown_views,
+    _paused_run_with_history,
     _shown_view,
     built_view_kinds,
+    dialog_class_name,
     every_registered_view,
+    interface_dialog_classes,
+    open_every_dialog,
 )
 
 # ------------------------------------------- what declares its own foreground
 
 
-#: Every control kind on the built dashboard that paints its own content and
-#: declares no foreground, mapped to the reason it is allowed not to.
+#: Every control kind on the built dashboard, or in a dialog it opens, that
+#: paints its own content and declares no foreground, mapped to the reason it
+#: is allowed not to.
 #: `tools/contrast_check.py` reads this mapping and counts its entries in its
 #: report line. That tool measures declared pairs, so a control that declares
 #: nothing is absent from its numerator *and* its denominator, and looks
@@ -49,7 +55,7 @@ from tests.integration.simulation_view.simulation_view_support import (
 #: is the place.
 #:
 #: A name here is a claim about a kind, not an excuse for one. The test below
-#: fails on an entry that names a kind the dashboard no longer builds, and on
+#: fails on an entry that names a kind the walk no longer builds, and on
 #: an entry whose kind has since been given a foreground. So an entry cannot
 #: outlive the reason beside it.
 FOREGROUND_NOT_DECLARED: dict[str, str] = {
@@ -257,11 +263,13 @@ def _paints_its_own_content(widget: QWidget) -> bool:
 
 
 def _content_painters(view: SimulationView) -> list[QWidget]:
-    """Every widget of the built dashboard that paints its own content.
+    """Every widget of the built dashboard and its open dialogs that paints its own content.
 
-    A selector's popup is reached through `view()` rather than by the child
-    walk: it is a window of its own, so `findChildren` never returns it, and
-    it is where `PL-0NVN`'s rows were drawn from the host palette.
+    An open dialog is a child of the run or the strip that opened it, so the
+    child walk reaches it. A selector's popup is reached through `view()`
+    rather than by the child walk: it is a window of its own, so
+    `findChildren` never returns it, and it is where `PL-0NVN`'s rows were
+    drawn from the host palette.
     """
 
     widgets: list[QWidget] = [view, *view.findChildren(QWidget)]
@@ -280,17 +288,20 @@ def _resolved_foreground(widget: QWidget) -> str:
 
 
 def _every_view(application: QApplication) -> SimulationView:
-    """A dashboard that draws every registered kind of View, over a case that can be branched.
+    """A dashboard that draws every registered kind of View and has every dialog open.
 
     A control inside a View that the dashboard does not draw is not in the
     walk, so a control added to that View would declare nothing and pass
-    (`PL-R51H`). The Workspace is read from the registry, and the two asserts
-    fail if a kind is registered and not drawn. The case is there so that the
-    branch control is drawn.
+    (`PL-R51H`). The same holds for a dialog that is not open (`PL-VHBW`).
+    The Workspace is read from the registry, and the dialog classes from the
+    package, so the asserts fail if a kind is registered and not drawn, or a
+    dialog is defined and not opened. The case is there so that the branch
+    control is drawn. Its run holds a recorded run, so that choosing another
+    agent opens the question asked before that run is discarded.
     """
 
     width_px, height_px = EVERY_REGISTERED_VIEW_SIZE_PX
-    case = BranchedCase(SimulationController())
+    case = BranchedCase(_paused_run_with_history())
     view = _shown_view(
         application,
         case.trunk,
@@ -303,6 +314,19 @@ def _every_view(application: QApplication) -> SimulationView:
     assert len(built_view_kinds(view)) == len(REGISTERED), built_view_kinds(view)
     assert view.layout_container.too_small() == ()
     assert view.findChildren(ForkPanel), "the walk does not reach a branch control"
+
+    dialogs = open_every_dialog(view)
+    application.processEvents()
+    opened = {dialog_class_name(type(dialog)) for dialog in dialogs}
+
+    assert opened == interface_dialog_classes(), (
+        "open each dialog the interface defines in open_every_dialog, so that the walk "
+        f"reaches its controls; defined {sorted(interface_dialog_classes())}, opened "
+        f"{sorted(opened)}"
+    )
+    assert all(dialog in view.findChildren(QDialog) for dialog in dialogs), (
+        "a dialog is open but is not a child of the dashboard, so the walk misses it"
+    )
 
     return view
 
@@ -360,6 +384,11 @@ def test_every_control_that_paints_its_own_content_declares_a_foreground(
     view = _every_view(alien_foreground)
     declared = _declared_colours()
     painters = _content_painters(view)
+    windows = {widget.window() for widget in painters}
+
+    assert all(dialog in windows for dialog in view.findChildren(QDialog)), (
+        "an open dialog holds no widget in the walk, so its controls were not checked"
+    )
 
     undeclared = sorted(
         {
@@ -408,7 +437,7 @@ def test_no_control_kind_is_exempted_from_declaring_a_foreground_without_cause(
     absent = sorted(set(FOREGROUND_NOT_DECLARED) - built)
 
     assert absent == [], (
-        "these kinds are exempted and the dashboard no longer builds them - remove "
+        "these kinds are exempted and neither the dashboard nor its dialogs build them - remove "
         f"the entry: {absent}"
     )
 
