@@ -298,8 +298,6 @@ do_not_mutate = [
     "src/anesthesia_sim/app/simulation_view.py",
     "src/anesthesia_sim/app/views.py",
     "src/anesthesia_sim/app/workspace_tabs.py",
-    # Imports no Qt. `[tool.diff_mutation.left_out]` gives the reason.
-    "src/anesthesia_sim/app/display_units.py",
 ]
 # pytest reads its test files from `mutants/selected-tests.txt`, which
 # `tools/diff_mutation.py` writes before each run: every test file under
@@ -344,14 +342,10 @@ also_copy = ["tools/", "subprojects/docket/src/", "docs/", "README.md"]
 
 # The reason for each module that mutmut leaves out though it imports no Qt, by
 # its path. Each one is in `do_not_mutate` above too, and a module with no
-# entry here is mutated.
+# entry here is mutated. The table is empty since mutmut 3.8.1, which no longer
+# wraps an `Enum` class's `__init__`, so `app/display_units.py` imports in
+# mutmut's copy again (`PL-7YMX`).
 [tool.diff_mutation.left_out]
-"src/anesthesia_sim/app/display_units.py" = """\
-mutmut 3.8.0 wraps `DisplayUnit.__init__`, and `Enum` calls it for each member \
-while the class is still being built, before the wrapper's table of mutants \
-exists. Every import of the module then raises `KeyError: '_mutmut_orig'`, so \
-no test can run. The module holds that one function, with 3 mutants \
-(measured 2026-11-11)."""
 
 # The application's target, not the whole repository's. `tools/ruff.toml` and
 # `subprojects/docket/ruff.toml` extend this file and override

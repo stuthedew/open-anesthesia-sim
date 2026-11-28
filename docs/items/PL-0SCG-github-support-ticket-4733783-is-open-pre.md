@@ -4,9 +4,10 @@ title: GitHub Support ticket 4733783 is open: pre-rewrite blobs may still be rea
 priority: P2
 effort: S
 status: ready
-classes: docs, infra
+classes: defect, docs, infra
 feature: provenance
 touches: docs/items, docs/references
+deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-09-06
 not-delegable: whether GitHub has dereferenced the pull refs is a fact about a third party's servers rather than about this tree, so no command run here can be made to fail before the work and pass after; and if the ticket is declined, what the project does about a permanent partial exposure is the project owner's call
 ---
@@ -203,3 +204,5 @@ instead of filling a silence.
 written into that section.
 
 **Checked 2026-11-22** against `d4e8200`: partly done: the exposure itself now looks closed, and the record of it is left. `git ls-remote origin 'refs/pull/*/head'` lists 2 114 pull heads and no longer lists `refs/pull/298/head`, the one survivor of 2026-09-19. No ref points at the pre-rewrite commit `66279b3293728a7d34fd60a64b40ad85ad12c1c1`. GitHub's API returns "No commit found" (HTTP 422) for that commit, and also for the contents of `docs/references` at it, while the same API returns `d4e8200`. Pull request 298's record still names that commit as its head, but the commit is no longer served. What is left is the closing sentence and its date in `docs/references/README.md` § "Redistribution". That section still says that one pull head serves both works. Support's written confirmation has not been seen. The tree-reading scan in this brief was not run, because it fetches every pull head.
+
+**Reclassified 2026-11-28.** From `docs, infra` to `defect, docs, infra`, under `PL-W0WC`'s definition of a defect. `docs/references/README.md` § "Redistribution" still says that one pull request head serves both copyrighted works, and the check of 2026-11-22 found that no ref serves them now. So the document's account of the exposure is untrue until it records the closure or GitHub's answer.

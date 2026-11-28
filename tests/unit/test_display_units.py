@@ -47,28 +47,32 @@ from anesthesia_sim.app.preferences import AgentPrice
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.liquid_agent import REFERENCE_PRESSURE_PA, REFERENCE_TEMPERATURE_CELSIUS
 
+#: Each member with the spellings a reader meets: recorded, label and axis
+#: title. mutmut never changes a member's spellings, because they are class
+#: attributes rather than code in a function, so these typed values are what
+#: hold the table (`PL-7YMX`).
+_SPELLINGS = [
+    (DisplayUnit.FLOW, "L/min", "L/min", "L/min"),
+    (DisplayUnit.CONCENTRATION, "percent of 1 atm", "%", "% of 1 atm"),
+    (DisplayUnit.MAC_MULTIPLE, "multiple of MAC", "×MAC", "×MAC"),
+    (DisplayUnit.AGENT_VAPOUR_MILLILITRES, "millilitres of vapour", "mL vapour", "mL vapour"),
+    (DisplayUnit.AGENT_VAPOUR_LITRES, "litres of vapour", "L vapour", "L vapour"),
+    (DisplayUnit.AGENT_LIQUID_MILLILITRES, "millilitres of liquid", "mL of liquid", "mL of liquid"),
+    (DisplayUnit.ACCOUNTED_AGENT_LITRES, "litres of equivalent pure agent gas", "L", "L"),
+]
 
-@pytest.mark.parametrize(
-    ("unit", "recorded", "label", "axis_title"),
-    [
-        (DisplayUnit.FLOW, "L/min", "L/min", "L/min"),
-        (DisplayUnit.CONCENTRATION, "percent of 1 atm", "%", "% of 1 atm"),
-        (DisplayUnit.MAC_MULTIPLE, "multiple of MAC", "×MAC", "×MAC"),
-        (DisplayUnit.AGENT_VAPOUR_MILLILITRES, "millilitres of vapour", "mL vapour", "mL vapour"),
-        (DisplayUnit.AGENT_VAPOUR_LITRES, "litres of vapour", "L vapour", "L vapour"),
-        (
-            DisplayUnit.AGENT_LIQUID_MILLILITRES,
-            "millilitres of liquid",
-            "mL of liquid",
-            "mL of liquid",
-        ),
-        (DisplayUnit.ACCOUNTED_AGENT_LITRES, "litres of equivalent pure agent gas", "L", "L"),
-    ],
-)
+
+@pytest.mark.parametrize(("unit", "recorded", "label", "axis_title"), _SPELLINGS)
 def test_each_unit_has_the_spellings_a_reader_meets(
     unit: DisplayUnit, recorded: str, label: str, axis_title: str
 ) -> None:
     assert (unit.recorded, unit.label, unit.axis_title) == (recorded, label, axis_title)
+
+
+def test_every_unit_has_its_spellings_typed_in_this_file() -> None:
+    """A member added to `DisplayUnit` fails here until its spellings are typed above."""
+
+    assert sorted(row[0].name for row in _SPELLINGS) == sorted(unit.name for unit in DisplayUnit)
 
 
 def test_a_controls_slider_label_and_recorded_unit_are_one_member() -> None:
