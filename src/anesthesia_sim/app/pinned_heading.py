@@ -32,16 +32,18 @@ around it covers (`in_view`). NUREG-0700 Rev. 3 (U.S. Nuclear Regulatory
 Commission, 2020), guideline 1.5-15, p. 1-59, asks for this: "General labels
 and row and column labels should remain along the top (or bottom) and left (or
 right) edges of the display." So a heading's general label, such as a run's
-name, also starts at the left edge of the part in view while the page is
-scrolled sideways (`follows_left`, `slides_left`). Its column labels stay over
-their columns.
+name, also spans only the part in view while the page is scrolled sideways
+(`follows_part_in_view`, `slides_left`). It starts at the left edge of the
+part in view, and its words wrap at the right edge of that part, rather than
+running on past an edge where they would be cut (`PL-BQB6`). Its column
+labels stay over their columns.
 """
 
 from __future__ import annotations
 
 from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt
 from PySide6.QtGui import QMoveEvent, QResizeEvent, QShowEvent
-from PySide6.QtWidgets import QAbstractScrollArea, QBoxLayout, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QAbstractScrollArea, QScrollArea, QSizePolicy, QVBoxLayout, QWidget
 
 from anesthesia_sim.app.stylesheets import heading_surface_stylesheet
 
@@ -49,6 +51,7 @@ __all__ = [
     "HeadingScroll",
     "PinnedHeadingSection",
     "in_view",
+    "measured_at_drawn_width",
     "pin_headings",
     "pin_on_scroll",
     "scroll_clear_into_view",
@@ -92,6 +95,47 @@ def in_view(widget: QWidget) -> QRect:
     return shown if shown.height() > 0 and shown.width() > 0 else QRect()
 
 
+def _columns_in_view(widget: QWidget) -> tuple[int, int] | None:
+    """Return the first and last of `widget`'s columns that its ancestors leave in view, or None.
+
+    The columns are in the widget's own pixels. Each ancestor clips what it
+    holds to its own width, as `in_view` works out for the rows too. Neither
+    the rows nor whether the widget is shown are read, so the result is the
+    same for a widget carried out of view above or below, and for one that
+    is hidden. It is None where no column is in view.
+    """
+
+    first, last = 0, widget.width() - 1
+    ancestor = widget.parentWidget()
+
+    while ancestor is not None and first <= last:
+        left = widget.mapFrom(ancestor, QPoint(0, 0)).x()
+        first = max(first, left)
+        last = min(last, left + ancestor.width() - 1)
+        ancestor = ancestor.parentWidget()
+
+    return (first, last) if first <= last else None
+
+
+def measured_at_drawn_width(widget: QWidget) -> None:
+    """Let a column measure `widget`'s height at the width it draws it, even below its least width.
+
+    A heading drawn only as wide as the part of its section in view can be
+    narrower than the least width of a line in it (`PL-BQB6`). Qt's box
+    layout measures an item's height for its width at no less than the
+    item's least width (qtbase 6.12, `src/widgets/kernel/qboxlayout.cpp`,
+    `QBoxLayout::setGeometry`, read 2026-11-28). So a line drawn narrower
+    would be given the height of fewer lines than its words wrap onto, and
+    its last lines would be cut off. A widget whose size policy ignores its
+    width has no least width in a layout (`qSmartMinSize` in
+    `src/widgets/kernel/qlayoutengine.cpp`), so the column measures it at the
+    width it gives it. The widget then adds nothing to the least width of the
+    widget that holds it.
+    """
+
+    widget.setSizePolicy(QSizePolicy.Policy.Ignored, widget.sizePolicy().verticalPolicy())
+
+
 def pin_headings(root: QWidget) -> None:
     """Move the heading of every `PinnedHeadingSection` under `root` to the top of its part in view.
 
@@ -106,8 +150,25 @@ def pin_headings(root: QWidget) -> None:
         section.pin_heading()
 
 
+class _PinAfterResize(QObject):
+    """Move the headings in the widget a box scrolls after each resize of the box's viewport."""
+
+    def __init__(self, box: QScrollArea) -> None:
+        super().__init__(box)
+        self._box = box
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # Qt spells this in camelCase.
+        if event.type() == QEvent.Type.Resize:
+            held = self._box.widget()
+
+            if held is not None:
+                pin_headings(held)
+
+        return False
+
+
 def pin_on_scroll(box: QScrollArea) -> None:
-    """Move the headings in the widget `box` scrolls after each scroll and each change of range.
+    """Move the headings in the widget `box` scrolls after each scroll, change of range and resize.
 
     A box moves the widget it holds when its scroll bar moves. Qt connects
     the bar to that move when the box is built, so the move has happened by
@@ -118,6 +179,18 @@ def pin_on_scroll(box: QScrollArea) -> None:
     still where it was put while the section was out of view. `ViewScroll`
     and the dashboard's page call this, so a heading follows its Area and the
     page alike.
+
+    The box resizes the widget it holds and sets its bars' ranges first. It
+    shows or hides a bar and gives its viewport the new size only later, once
+    the event loop runs (qtbase 6.12: `QScrollAreaPrivate::updateScrollBars`
+    in `src/widgets/widgets/qscrollarea.cpp`, and in
+    `src/widgets/widgets/qabstractscrollarea.cpp` the queued `rangeChanged`
+    connections and `layoutChildren`, which resizes the viewport last, read
+    2026-11-28). So the headings are moved again after each resize of the
+    viewport. Where a scroll bar goes because the page fits, the viewport
+    grows by the bar's width, and no section moves or changes size. A heading
+    placed for the narrower viewport would otherwise end the bar's width
+    short of its section's right edge (`PL-BQB6`).
     """
 
     def pin() -> None:
@@ -135,6 +208,8 @@ def pin_on_scroll(box: QScrollArea) -> None:
     for bar in (box.verticalScrollBar(), box.horizontalScrollBar()):
         bar.valueChanged.connect(after_scroll)
         bar.rangeChanged.connect(after_range)
+
+    box.viewport().installEventFilter(_PinAfterResize(box))
 
 
 def scroll_clear_into_view(box: QScrollArea, widget: QWidget, margin: int = 0) -> None:
@@ -249,16 +324,21 @@ class PinnedHeadingSection(QWidget):
         heading: The heading. The section takes it as its child.
         object_name: The heading's object name, which scopes its surface's
             stylesheet to it.
-        follows_left: A layout in the heading that holds the heading's general
-            label, or None. While the section's left part is out of view, this
-            layout's left margin grows by that part's width, so the label
-            starts at the left edge of the part in view. The heading's other
-            rows, such as column labels, stay over their columns.
+        follows_part_in_view: A line of the heading that holds the
+            heading's general label, or None. While part of the section is
+            out of view on the left or the right, the line's margin on that
+            side grows by that part's width. So the label spans the part in
+            view, and its words wrap at that part's right edge. The heading's
+            other rows, such as column labels, stay over their columns. The
+            line is measured at the width it is drawn
+            (`measured_at_drawn_width`), so its margins add nothing to the
+            heading's least width.
         slides_left: Whether the whole heading moves right by the width of
-            the section's part out of view on the left, so every line of it
-            starts at the left edge of the part in view. A heading whose
-            every line is a general label, such as an Area's header and
-            pinned row, slides.
+            the section's part out of view on the left, and is drawn only as
+            wide as the part in view, so every line of it starts at the left
+            edge of that part and wraps at its right edge (`PL-BQB6`). A
+            heading whose every line is a general label, such as an Area's
+            header and pinned row, slides.
         surface_at_home: Whether the heading is drawn on the panel's colour
             while it stands in its own space, above the column and at its left
             end. A heading whose own rows draw their surfaces passes False, so
@@ -276,7 +356,7 @@ class PinnedHeadingSection(QWidget):
         heading: QWidget,
         object_name: str,
         *,
-        follows_left: QBoxLayout | None = None,
+        follows_part_in_view: QWidget | None = None,
         slides_left: bool = False,
         surface_at_home: bool = True,
     ) -> None:
@@ -288,10 +368,17 @@ class PinnedHeadingSection(QWidget):
         self._surface_at_home = surface_at_home
         self._surface_drawn = surface_at_home
         heading.setStyleSheet(heading_surface_stylesheet(object_name, drawn=surface_at_home))
-        self._follows_left = follows_left
+        self._follows = follows_part_in_view
         self._slides_left = slides_left
-        self._left_margin = 0 if follows_left is None else follows_left.contentsMargins().left()
+        self._own_margins = (0, 0)
+
+        if follows_part_in_view is not None:
+            measured_at_drawn_width(follows_part_in_view)
+            margins = follows_part_in_view.contentsMargins()
+            self._own_margins = (margins.left(), margins.right())
+
         self._inset = 0
+        self._inset_right = 0
         self._room = QWidget()
         self._room.setFixedHeight(heading.sizeHint().height())
         self._room.setMinimumWidth(heading.minimumSizeHint().width())
@@ -340,17 +427,17 @@ class PinnedHeadingSection(QWidget):
     def _heading_span(self) -> tuple[int, int]:
         """Return where the heading starts and how wide it is drawn, in the section's pixels.
 
-        A heading that slides ends at the section's right edge, so a control
-        at its right end stays in view with the part in view. It is never
-        narrower than its least width, so no line is squeezed. Where the part
-        in view is narrower than that, the section's right edge cuts the
-        heading's end (`PL-BQB6`).
+        A heading that slides spans the part of the section in view, so a
+        control at its right end stays in view with that part. Where the part
+        in view is narrower than a line of the heading, the line wraps there
+        rather than running past the window's edge or the section's own right
+        edge, where it would be cut (`PL-BQB6`).
         """
 
-        left = self._inset if self._slides_left else 0
-        width = max(self.width() - left, self._least_line_width()) if left else self.width()
+        if not self._slides_left:
+            return 0, self.width()
 
-        return left, width
+        return self._inset, max(self.width() - self._inset - self._inset_right, 0)
 
     def _height_at(self, width: int) -> int:
         """Return the height the heading needs at `width` pixels wide.
@@ -367,58 +454,55 @@ class PinnedHeadingSection(QWidget):
 
         return self.heading.sizeHint().height()
 
-    def _least_line_width(self) -> int:
-        """Return the least width that the widest of the heading's lines needs, in pixels.
+    def _insets(self) -> tuple[int, int]:
+        """Return how wide the section's parts out of view are, on its left and on its right.
 
-        A line can ask for no width of its own, as an Area's header does so
-        that a narrow Area clips its title rather than growing. The heading's
-        own least width then leaves that line out, so each line is asked.
+        Both are 0 for a heading that neither slides nor follows the part in
+        view, and while no column of the section is in view. A line read from
+        its start names what it labels, and one cut at its start may not, so a
+        heading that follows the part in view starts there.
+
+        Only the columns in view count, whether or not the section's rows are
+        in view and whether or not it is shown (`_columns_in_view`). A View's
+        own scroll can carry a section out of view above or below. If its
+        lines then wrapped at another width, its height would change, and the
+        rows after it would move by more than the scroll. Its heading would
+        also keep that other height while its View is hidden (`PL-BQB6`).
         """
 
-        margins = self.heading.contentsMargins()
-        lines = self.heading.findChildren(
-            QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly
-        )
-        widest = max(
-            (line.minimumSizeHint().width() for line in lines if not line.isHidden()), default=0
-        )
+        if self._follows is None and not self._slides_left:
+            return 0, 0
 
-        return max(
-            widest + margins.left() + margins.right(), self.heading.minimumSizeHint().width()
-        )
+        columns = _columns_in_view(self)
 
-    def _left_inset(self) -> int:
-        """Return how far the heading's start moves right, to the left edge of the part in view.
+        if columns is None:
+            return 0, 0
 
-        Where the part in view is narrower than a line of the heading, the
-        line's end is cut at the section's right edge rather than its start.
-        A line read from its start names what it labels, and one cut at its
-        start may not.
-        """
+        left, right = columns
 
-        if self._follows_left is None and not self._slides_left:
-            return 0
-
-        shown = in_view(self)
-
-        return 0 if shown.isEmpty() else max(shown.left(), 0)
+        return left, self.width() - 1 - right
 
     def pin_heading(self) -> None:
         """Place the heading at the top of the section's part in view, over the rows there."""
 
-        inset = self._left_inset()
+        insets = self._insets()
 
-        if self._follows_left is not None and inset != self._inset:
-            margins = self._follows_left.contentsMargins()
-            margins.setLeft(self._left_margin + inset)
-            self._follows_left.setContentsMargins(margins)
+        if self._follows is not None and insets != (self._inset, self._inset_right):
+            margins = self._follows.contentsMargins()
+            margins.setLeft(self._own_margins[0] + insets[0])
+            margins.setRight(self._own_margins[1] + insets[1])
+            self._follows.setContentsMargins(margins)
+            # A line with a layout of its own tells the heading of its new
+            # height only once that layout is redone, which Qt does only while
+            # the line is shown (qtbase 6.12, `QLayout::widgetEvent` in
+            # `src/widgets/kernel/qlayout.cpp`, read 2026-11-28). So the
+            # heading of a hidden View would keep its old height.
+            self._follows.updateGeometry()
 
-        self._inset = inset
+        self._inset, self._inset_right = insets
 
         height = self.heading_height()
-        least_width = self.heading.minimumSizeHint().width() - (
-            0 if self._follows_left is None else self._inset
-        )
+        least_width = self.heading.minimumSizeHint().width()
 
         # The space under the heading holds the section to the heading's
         # height and least width, so the section's layout makes room for a

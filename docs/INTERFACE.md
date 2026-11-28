@@ -3158,22 +3158,47 @@ Workspace is pinned to. The pinned row states the view's units and that its
 values are modelled. While the page carries the area's top above the window's
 edge, both stand at the top of the area's part in view, over the top of the
 view. A heading inside the view, such as a run's name in the compartment
-schematic, then stands under them. While the page is scrolled sideways, each
-line of the header and the pinned row starts at the left edge of the part in
-view, and so does a run's name. The header and the pinned row then end at
-the area's right edge, so a control at the row's end, such as the
-schematic's "Axis top", stays in view with the area. NUREG-0700 Rev. 3,
-guideline 1.5-15, p. 1-59, asks that general labels "remain along the top (or bottom) and left (or
-right) edges of the display" while it scrolls, and a Blender area keeps its
-header at the area's edge ("A header is a small horizontal strip, which sits
-either at the top or bottom of an area", Blender Manual, "Regions"). A long
-line can still be cut at its end, where the window's right edge cuts across
-an area, or where the part of an area in view is narrower than the line
-(`PL-BQB6`). A control that Tab or Shift+Tab moves the focus to is
-scrolled into view below the header and the pinned row, never under them.
-WCAG 2.2, success criterion 2.4.11, "Focus Not Obscured (Minimum)", asks that
-a control taking the focus is "not entirely hidden due to author-created
-content", and names sticky headers as the usual cause.
+schematic, then stands under them. While the page is scrolled sideways, the
+header and the pinned row span only the area's part in view, and so does the
+line that names a run in the compartment schematic. Each line starts at the
+left edge of that part. NUREG-0700 Rev. 3, guideline 1.5-15, p. 1-59, asks that
+general labels "remain along the top (or bottom) and left (or right) edges of
+the display" while it scrolls, and a Blender area keeps its header at the
+area's edge ("A header is a small horizontal strip, which sits either at the
+top or bottom of an area", Blender Manual, "Regions"). A control that Tab or
+Shift+Tab moves the focus to is scrolled into view below the header and the
+pinned row, never under them. WCAG 2.2, success criterion 2.4.11, "Focus Not
+Obscured (Minimum)", asks that a control taking the focus is "not entirely
+hidden due to author-created content", and names sticky headers as the usual
+cause.
+
+**No line of the header or the pinned row is cut at an edge** (`PL-BQB6`).
+Where the area, or its part in view, is narrower than a line, the line's words
+wrap between words at the right edge of that part. The header grows taller for
+each line it wraps onto, and so does the pinned row. A control at the row's
+end, such as the schematic's "Axis top", stands at the right end of the part in
+view, and moves under the row's words, at the left, where the two do not fit
+side by side. A word wider than the part in view ends in an ellipsis, so a
+reader sees that it goes on. Microsoft's "Typography in Windows", section
+"Clipping and ellipses", read 2026-11-28: "When the amount of text extends
+beyond the space available, we recommend clipping the text and inserting
+ellipses". A number stays on the line of the word after it, so a unit, such as
+the "1 atm" of "Tensions are in % of 1 atm.", is never read apart from its
+number. Google's developer documentation style guide, "Units of measurement",
+read 2026-11-28: "For most units of measurement, when you specify a number
+with the unit, use a nonbreaking space between the number and the unit." The
+View chooser gives the room of its menu arrow, and then the room before its
+title, to its title. So it draws no part of its title only where the part in
+view is narrower than the row's margins, the chooser's own edges and an
+ellipsis. Two things can still be cut, both only where the area's part in
+view is very narrow. A control is cut at the window's edge where the part is
+narrower than the control and the row's margins. Where the part is narrower
+than the row's margins and an ellipsis, no word of the row can be drawn. Where
+the part is too narrow for a line to draw any of its words, no value with
+words or digits fits in that part either. Where a word of a line
+has no room even for an ellipsis, none of the line's words is drawn. Its short
+words alone could read as something else, such as "1, at" with "Run" and "10m"
+gone.
 
 **For developers.** The header, the rule under it and the pinned row are the
 heading of a `PinnedHeadingSection` (`AreaFrame.chrome` in
@@ -3187,7 +3212,30 @@ and each box inside a view, such as a chart's key (`FittedScroll`), are a
 the headings, through every box around it from the innermost out. Every
 registered view is checked in an area at the window's top, at every position
 of the page's scroll down and sideways, and with the focus moved back through
-its controls (`tests/integration/test_area_header_page_scroll.py`).
+its controls (`tests/integration/test_area_header_page_scroll.py`). That test
+also requires each line of the header, of the pinned row and of a run's
+heading in the schematic to be wholly in view, drawn whole, and narrower than
+its widest word only where its row is.
+
+Each line of the header and the pinned row is a `FlowLayout` row
+(`app/qt_widgets.py`). Its words are a label that `wrapping_label` builds,
+which wraps where its row is narrower than its one line and ends a word wider
+than the row in an ellipsis (`wrapped_lines`). The label joins each whole
+number to the word after it with a no-break space, unless that word is a dash
+(`number_kept_with_its_unit`). The View chooser wraps its own title the same
+way (`ViewChooser.title_lines`). Each heading is placed
+again after each resize of a scroll box's viewport (`pin_on_scroll`), after
+each resize and move of the splitter that holds its area (`_AreaSplitter`),
+and when a pinned run's name joins the header (`AreaFrame.show_pin`). A
+heading's lines wrap at the width of the columns of its section in view,
+whether or not its rows are in view (`_columns_in_view`). The heading is drawn
+narrower than its least width wherever the part in view is narrower, but Qt's
+box layout measures a wrapped line's height at no less than that least width.
+So each line of the heading, and each line of a view's pinned row
+(`_panel_row` in `app/views.py`), is measured at the width it is drawn
+(`measured_at_drawn_width` in `app/pinned_heading.py`). An area's need counts
+the lines its header wraps onto at the area's width (`_chrome_height` in
+`app/area_layout.py`).
 
 #### Values required only with their chart
 
@@ -7433,7 +7481,9 @@ edges of the display" (O'Hara, Brookhaven National Laboratory for the U.S.
 Nuclear Regulatory Commission, 2020, guideline 1.5-15, p. 1-59). So no tension,
 amount or share is in view without its run, its compartment and what its
 share is of. The heading follows a scroll of the whole page as well as a
-scroll of the Area.
+scroll of the Area. While the page scrolls sideways, the line that names the
+run and the share caption span the part of the run in view, and their words
+wrap at its right edge, so neither is cut there (`PL-BQB6`).
 
 **No container, label line or share bar is drawn in part** (`PL-GWTR`). A
 container shows its tension as the height of its fill. A container cut off at

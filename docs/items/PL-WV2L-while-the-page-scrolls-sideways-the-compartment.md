@@ -3,7 +3,7 @@ id: PL-WV2L
 title: While the page scrolls sideways, the compartment schematic's pinned row can grow by a wrapped line under its axis top control, and the Area does not check again that its box still shows a whole row of containers
 priority: P2
 effort: M
-status: blocked
+status: ready
 classes: defect, ux
 feature: schematic
 touches: src/anesthesia_sim/app/area_layout.py, src/anesthesia_sim/app/pinned_heading.py, src/anesthesia_sim/app/qt_schematic.py, tests/integration/test_compartment_schematic_view.py, docs/INTERFACE.md
@@ -68,12 +68,12 @@ notice that states the size the View needs and how to give it that size. No
 value is shown cut or wrong, so it is not a `safety` item.
 
 **Two more readers of the same height, named by `PL-BQB6`'s thread on
-2026-11-28.** First, the schematic's own legible height reads its run
-heading's size hint (`RunSchematic` in `app/qt_schematic.py`: the heading's
-`sizeHint().height()` plus the canvas down to the containers' foot). Since
-`#2372` the run's name and its share caption wrap, so a run heading drawn
-narrower than its one line is taller than that, and the legible height
-undercounts it. Second, a pinned row's `sizeHint().height()` is no longer the
+2026-11-28.** First, the schematic's own legible height read its run
+heading's size hint (`RunSchematic` in `app/qt_schematic.py`). Since `#2372`
+the run's name and its share caption wrap, so a run heading drawn narrower
+than its one line is taller than its hint. `#2372` therefore takes the
+heading's height at the width it is drawn (`RunSchematic.legible_height` and
+`heading_height`), so this reader is fixed there. Second, a pinned row's `sizeHint().height()` is no longer the
 height it is drawn at, because each wrapping line now has an ignored
 horizontal size policy (`measured_at_drawn_width` in `app/pinned_heading.py`).
 Measured at a width near 28 px, the schematic's row hints about 428 px.
@@ -91,9 +91,13 @@ generator. Should another item misread it, record one. It is not a re-entry
 of `PL-GWTR`: until `PL-B3M6` the heading did not grow when slid, and this
 item was filed while `PL-B3M6` was built.
 
-**Blocked by `PL-BQB6`.** Its pull request, `#2372`, makes every line of an
-Area's heading wrap at the part in view, so it changes how the heading grows
-and edits the same two files. This item builds on it once it merges.
+**Was blocked by `PL-BQB6`**, which closed on 2026-11-28 in `#2372`. That
+pull request makes every line of an Area's heading wrap at the part in view,
+so it changes how the heading grows, and it edits the same two files. This
+item builds on it. `#2372` also makes a heading's line tell the heading of
+its new height while its View is hidden, and checks an Area's need against
+its header's every line, but it adds no check of the box after a sideways
+scroll.
 
 **Done when.** Wherever the page is scrolled sideways, an Area whose box is
 then too short to show a whole row of containers under a run's heading shows
