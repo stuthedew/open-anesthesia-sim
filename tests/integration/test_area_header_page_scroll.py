@@ -15,24 +15,26 @@ beside or over the parameter controls, with a branch open. The controls need
 their whole height and width, so the page scrolls. The test then scrolls the
 page through every position. Where a value of any View is wholly in view and
 clear of the Area's header, the header's View chooser and every line of the
-View's pinned row are wholly in view too, above that value. What counts as in
-view is worked out here from where each widget stands, not read from the code
-that places the header. The tests render under the `offscreen` platform that
+View's pinned row are wholly in view too, above that value. Each is drawn
+whole, at a height that holds every line its words wrap onto. Each is at
+least as wide as its widest word, unless the part of its Area in view leaves
+its row narrower than that (`PL-BQB6`). What counts as in view is worked out
+here from where each widget stands, not read from the code that places the
+header. The tests render under the `offscreen` platform that
 `tests/conftest.py` selects.
 """
 
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 
 import pytest
 from PySide6.QtCore import QEvent, QPoint, QRect, Qt
-from PySide6.QtGui import QImage, QKeyEvent
+from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QAbstractButton, QApplication, QLabel, QScrollArea, QWidget
 
 from anesthesia_sim.app.area_layout import AreaFrame
 from anesthesia_sim.app.controller import BranchedCase, SimulationController
 from anesthesia_sim.app.qt_schematic import RunSchematic
 from anesthesia_sim.app.simulation_view import SimulationView
-from anesthesia_sim.app.theme import VIEW_HEADING_SPACING
 from anesthesia_sim.app.view_registry import (
     AGENT_ACCOUNTING,
     AGENT_COST,
@@ -135,7 +137,7 @@ def test_a_page_scrolled_down_keeps_each_area_s_header_and_pinned_row_over_its_v
 
         application.processEvents()
         where = f"{kind} {arranged} at page scroll {position}"
-        seen |= _check_every_area(view, where, _wholly_in_every_box)
+        seen |= _check_every_area(view, where)
         painted |= _check_chrome_drawn_over_its_view(view, where)
 
     # The View's own Area was checked, not only the Area beside it, and so
@@ -150,17 +152,20 @@ def test_a_page_scrolled_down_keeps_each_area_s_header_and_pinned_row_over_its_v
 
 
 @pytest.mark.parametrize("kind", _KINDS, ids=str)
-def test_a_page_scrolled_sideways_starts_each_area_s_header_and_pinned_row_in_view(
+def test_a_page_scrolled_sideways_keeps_each_line_of_an_area_s_header_and_pinned_row_whole(
     application: QApplication, shown: list[SimulationView], kind: ViewKind
 ) -> None:
-    """`PL-DKQ5`: no value is seen while the page has scrolled its header or pinned row aside.
+    """`PL-DKQ5`, `PL-BQB6`: no value is seen while a line of its Area's heading is cut or aside.
 
     The View is in the left Area of a row, beside three wide Views, in a
-    window narrow enough that the page scrolls at least 120 px sideways. Each run's name, the
-    general label of the run's heading in the compartment schematic, must
-    start in view as well. Before the fix, a page scrolled to its right end
-    hid the start of the View chooser's name and of the pinned row's lines,
-    and of the run's name in the schematic.
+    window narrow enough that the page scrolls at least 120 px sideways. Each
+    run's name and share caption, the general labels of the run's heading in
+    the compartment schematic, must be whole in view as well. Before
+    `PL-DKQ5`, a page scrolled to its right end hid the start of the View
+    chooser's name and of the pinned row's lines, and of the run's name in
+    the schematic. Before `PL-BQB6`, the window's right edge, or the Area's
+    own right edge, cut the end of a long line, such as the schematic's
+    "Tension as % of 1 atm." with its unit cut off.
     """
 
     view = _paused_dashboard(application, shown, _row_of(kind), _SHORT_WINDOW_PX)
@@ -188,7 +193,7 @@ def test_a_page_scrolled_sideways_starts_each_area_s_header_and_pinned_row_in_vi
             across.setValue(position)
             application.processEvents()
             seen |= _check_every_area(
-                view, f"{kind} at page scroll {position} across, {vertical} down", _starts_in_view
+                view, f"{kind} at page scroll {position} across, {vertical} down"
             )
 
     assert AreaId(1) in seen, (kind, seen)
@@ -257,14 +262,13 @@ def test_shift_tab_up_a_scrolled_page_never_leaves_the_focus_under_an_area_s_hea
     assert checked, kind
 
 
-def _check_every_area(
-    view: SimulationView, where: str, in_view: Callable[[QScrollArea, QWidget], bool]
-) -> set[AreaId]:
-    """Assert that every Area with a value seen has its header and pinned row in view above it.
+def _check_every_area(view: SimulationView, where: str) -> set[AreaId]:
+    """Assert that every Area with a value seen has each line of its heading whole above it.
 
-    `in_view` says whether a line of the header or the pinned row counts as
-    in view. Returns each Area in which a value was seen, so a test can check
-    that it checked the Area it is about.
+    The lines are the header's, the pinned row's, and each run's heading's
+    in the compartment schematic (`_check_line_whole`). Returns each Area in
+    which a value was seen, so a test can check that it checked the Area it
+    is about.
     """
 
     page = view._page_scroll
@@ -280,8 +284,7 @@ def _check_every_area(
         chrome = _on_page(page, frame.chrome)
         # A value counts as seen wherever its whole width and any part of its
         # height are in view below the header, so a canvas taller than the
-        # window counts as well. A value cut at the window's right edge is
-        # `PL-BQB6`'s.
+        # window counts as well.
         seen = [value for value in _values(frame) if not _below(page, value, chrome).isEmpty()]
 
         if not seen:
@@ -289,61 +292,111 @@ def _check_every_area(
 
         seen_in.add(area.id)
         highest = min(_below(page, value, chrome).top() for value in seen)
+        # The heading spans the part of the Area in view, so a line wraps at
+        # that part's right edge rather than running on past it.
+        part = _part_on_page(page, frame)
+        assert (chrome.left(), chrome.right()) == (part.left(), part.right()), (
+            f"{where}: the heading spans {chrome.left()} to {chrome.right()} px, "
+            f"and the Area's part in view {part.left()} to {part.right()} px"
+        )
         qualifiers: list[QLabel | QAbstractButton] = [frame.chooser, *_labels_in(frame.pinned_row)]
 
         if frame.pin_label.isVisible():
             qualifiers.append(frame.pin_label)
 
         for qualifier in qualifiers:
-            text = qualifier.text()
-            assert in_view(page, qualifier), f"{where}: {text!r} is not in view"
-            assert _on_page(page, qualifier).bottom() < highest, f"{where}: {text!r} is below"
-            # A line squeezed below its least width is cut inside the Area,
-            # beside a control, where it reads as a whole line.
-            least = qualifier.minimumSizeHint().width()
-            assert qualifier.width() >= least, f"{where}: {text!r} is {qualifier.width()} px"
+            if not _check_line_whole(page, qualifier, where):
+                # Where the part of the Area in view leaves a line no room
+                # for even an ellipsis, nothing of the line can be drawn. Then
+                # no value with words or digits is whole in that part either.
+                worded = [value for value in seen if _words_of(value)]
+                assert not worded, f"{where}: {_words_of(worded[0])!r} is seen without its heading"
+                continue
 
-        # A control at the pinned row's right end, such as the schematic's
-        # axis top, stays in view with its Area wherever the Area's part in
-        # view is as wide as the header and the row need.
-        if _part_on_page(page, frame).width() >= frame.chrome.minimumSizeHint().width():
+            text = qualifier.text()
+            assert _on_page(page, qualifier).bottom() < highest, f"{where}: {text!r} is below"
+
+        # A control in the pinned row, such as the schematic's axis top, is
+        # whole wherever the Area's part in view is as wide as the control and
+        # the row's margins. A narrower part cuts the control at the window's
+        # edge.
+        if frame.pinned_row is not None:
+            margins = frame.pinned_row.layout().contentsMargins()
+
             for control in _controls_in(frame.pinned_row):
-                shown = _clipped(page, control).size()
-                assert shown == control.size(), f"{where}: {control.accessibleName()!r} is cut"
+                if part.width() >= control.width() + margins.left() + margins.right():
+                    shown = _clipped(page, control).size()
+                    assert shown == control.size(), f"{where}: {control.accessibleName()!r} is cut"
 
         for run in frame.content.findChildren(RunSchematic):
-            if any(run.isAncestorOf(value) for value in seen):
-                # The run's name stands below its Area's header, not under it.
-                name_on_page = _on_page(page, run.name_text)
-                assert not name_on_page.intersects(chrome), (
-                    f"{where}: {run.name_text.text()!r} is under its Area's header"
-                )
+            # A run's value is a widget of the run outside its heading. The
+            # heading's own lines can stand at the window's lower edge,
+            # with the run's values below it, out of view.
+            if any(
+                run.isAncestorOf(value) and not run.heading.isAncestorOf(value) for value in seen
+            ):
                 view_top = max(_on_page(page, frame.view_scroll.viewport()).top(), 0)
-                assert name_on_page.top() >= view_top, (
-                    f"{where}: {run.name_text.text()!r} is above the part in view"
-                )
-                left = run.name_text.mapTo(page.viewport(), QPoint(0, 0)).x()
-                assert left >= 0, f"{where}: {run.name_text.text()!r} starts {-left} px left"
-                # The name is whole wherever the part of its run in view is
-                # wide enough to hold it, beside the share caption's least
-                # width and the gap before it. Where it is not, its end is cut
-                # at the run's edge (`PL-BQB6`).
-                least = run.name_text.minimumSizeHint().width()
-                beside = VIEW_HEADING_SPACING + run.share_text.minimumSizeHint().width()
 
-                if least + beside <= _part_on_page(page, run).width():
-                    assert run.name_text.width() >= least, (
-                        f"{where}: {run.name_text.text()!r} is cut to {run.name_text.width()} px"
+                for line in (run.name_text, run.share_text):
+                    if line.isHidden():
+                        continue
+
+                    # Each line stands below its Area's header, not under it.
+                    line_on_page = _on_page(page, line)
+                    assert not line_on_page.intersects(chrome), (
+                        f"{where}: {line.text()!r} is under its Area's header"
                     )
-
-                caption_text = run.share_text.text()
-                needed = run.share_text.fontMetrics().horizontalAdvance(caption_text)
-
-                if run.share_text.width() < needed:
-                    caption = run.share_text.grab().toImage()
-                    assert caption.isNull() or _blank(caption), f"{where}: a cut share caption"
+                    assert line_on_page.top() >= view_top, (
+                        f"{where}: {line.text()!r} is above the part in view"
+                    )
+                    _check_line_whole(page, line, where)
 
     return seen_in
+
+
+def _check_line_whole(page: QScrollArea, line: QLabel | QAbstractButton, where: str) -> bool:
+    """Assert that `line` is wholly in view, drawn whole, and as wide as its row lets it be.
+
+    Drawn whole means that no widget around it cuts it, and that it is as
+    tall as the lines its words wrap onto at its width need. The line is at
+    least as wide as its widest word, or as wide as its row's line, so it is
+    narrower than its widest word only where the part of its Area in view
+    leaves its row narrower than that. Such a word ends in an ellipsis, which
+    `tests/integration/test_qt_widgets.py` checks (`PL-BQB6`).
+
+    Returns False, with nothing else asserted, where the line's row leaves it
+    less room than an ellipsis takes, so no part of it can be drawn.
+    """
+
+    text = line.text()
+
+    if line.width() < line.minimumSizeHint().width():
+        holder = line.parentWidget()
+        margins = holder.layout().contentsMargins()
+        room = max(holder.width() - margins.left() - margins.right(), 0)
+        assert line.width() >= room, f"{where}: {text!r} is {line.width()} px of {room} px"
+
+        if room < line.fontMetrics().horizontalAdvance("\N{HORIZONTAL ELLIPSIS}"):
+            return False
+
+    assert _wholly_in_every_box(page, line), f"{where}: {text!r} is not wholly in view"
+    drawn = _clipped(page, line).size()
+    assert drawn == line.size(), f"{where}: {text!r} is cut to {drawn.width()} by {drawn.height()}"
+
+    if line.hasHeightForWidth():
+        needed = line.heightForWidth(line.width())
+        assert line.height() >= needed, f"{where}: {text!r} is {line.height()} px of {needed}"
+
+    return True
+
+
+def _words_of(widget: QWidget) -> str:
+    """Return the words or digits that `widget` shows as a label or a button, or an empty string."""
+
+    if isinstance(widget, (QLabel, QAbstractButton)):
+        return widget.text().strip()
+
+    return ""
 
 
 def _check_chrome_drawn_over_its_view(view: SimulationView, where: str) -> set[AreaId]:
@@ -388,16 +441,6 @@ def _beside(kind: ViewKind) -> WorkspaceSet:
     other = AGENT_ACCOUNTING if kind == PARAMETER_CONTROLS else PARAMETER_CONTROLS
 
     return _workspace(Orientation.ROW, (kind, other))
-
-
-def _blank(image: QImage) -> bool:
-    """Return whether every pixel of `image` is the same, so nothing is drawn on it."""
-
-    first = image.pixel(0, 0)
-
-    return all(
-        image.pixel(x, y) == first for x in range(image.width()) for y in range(image.height())
-    )
 
 
 def _values(frame: AreaFrame) -> list[QWidget]:
@@ -498,29 +541,6 @@ def _wholly_in_every_box(page: QScrollArea, widget: QWidget) -> bool:
             placed = QRect(widget.mapTo(viewport, QPoint(0, 0)), widget.size())
 
             if not viewport.rect().contains(placed):
-                return False
-
-    return True
-
-
-def _starts_in_view(page: QScrollArea, widget: QWidget) -> bool:
-    """Return whether the left end of `widget`, at its whole height, is inside every box around it.
-
-    A line that starts in view can be read from its start. Where the
-    window's right edge cuts across an Area, a long line can still run past
-    that edge (`PL-BQB6`).
-    """
-
-    if not widget.isVisible():
-        return False
-
-    for box in [page, *page.findChildren(QScrollArea)]:
-        if box.isAncestorOf(widget):
-            viewport = box.viewport()
-            placed = QRect(widget.mapTo(viewport, QPoint(0, 0)), widget.size())
-            start = QRect(placed.left(), placed.top(), 1, placed.height())
-
-            if not viewport.rect().contains(start):
                 return False
 
     return True

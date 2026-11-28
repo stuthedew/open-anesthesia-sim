@@ -35,6 +35,8 @@ from anesthesia_sim.app.theme import (
     PANEL,
     PANEL_RADIUS,
     PRIMARY,
+    VIEW_CHOOSER_PADDING_LEFT,
+    VIEW_CHOOSER_PADDING_Y,
     AgentColorScheme,
 )
 
@@ -216,8 +218,9 @@ def view_chooser_stylesheet() -> str:
 
     return (
         f"QToolButton {{ color: {INK}; background-color: transparent; "
-        f"border: 1px solid transparent; border-radius: {PANEL_RADIUS}px; "
-        f"padding: 2px {MENU_ARROW_SIZE + 2 * MENU_ARROW_GAP}px 2px 6px; }} "
+        f"border: {CONTROL_BORDER_WIDTH}px solid transparent; border-radius: {PANEL_RADIUS}px; "
+        f"padding: {VIEW_CHOOSER_PADDING_Y}px {MENU_ARROW_SIZE + 2 * MENU_ARROW_GAP}px "
+        f"{VIEW_CHOOSER_PADDING_Y}px {VIEW_CHOOSER_PADDING_LEFT}px; }} "
         f"QToolButton:hover, QToolButton:open {{ background-color: {BACKGROUND}; }} "
         f"QToolButton:focus {{ border-color: {INK}; }} "
         "QToolButton::menu-indicator { subcontrol-origin: padding; "

@@ -437,7 +437,10 @@ def test_a_flow_layout_wraps_at_its_width_and_lays_nothing_outside_it(
     assert flow.count() == len(labels)
     assert flow.minimumSize().width() == widest
     assert flow.minimumSize().height() == one_line
-    assert flow.sizeHint() == flow.minimumSize()
+    # The size hint is the row with every entry on one line (`PL-BQB6`).
+    assert flow.sizeHint() == QSize(
+        sum(label.sizeHint().width() for label in labels) + 16 * (len(labels) - 1), one_line
+    )
     assert flow.hasHeightForWidth()
     assert flow.expandingDirections() == Qt.Orientation(0)
     assert flow.heightForWidth(10_000) == one_line
