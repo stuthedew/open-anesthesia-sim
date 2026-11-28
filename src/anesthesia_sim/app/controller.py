@@ -537,9 +537,10 @@ class SimulationSnapshot(RunRecord):
     at the wrong height on a labelled axis.
 
     The interface reads this value, and `core/` does not. No governing
-    equation uses MAC-awake, just as none uses `mac_percent`. `docs/INTERFACE.md`
-    § "MAC-awake as a chart reference" states what the band asserts, which
-    trace it is read against, and why it is not a time to wake-up.
+    equation uses MAC-awake, just as none uses `mac_percent`.
+    `docs/INTERFACE.md` § "MAC-awake and 1 MAC as chart references" states what
+    the band asserts, which trace it is read against, and why it is not a time
+    to wake-up.
     """
     circuit_volume_l: CompartmentVolume
     # The six compartment values below all belong to the agent that `agent_id`
@@ -3110,7 +3111,8 @@ class SimulationController:
     # asked for. `BreathingCircuit.set_circuit_volume` stays, because
     # it is the only way `_build_state()` can pass the parameter to the circuit.
     # What was removed is the app-level passthrough, not the core primitive.
-    # `docs/INTERFACE.md` § "What is not bounded this way" gives the argument.
+    # `docs/INTERFACE.md` § "The circuit and alveolar gas volumes have no
+    # supported range" gives the argument.
 
     def set_fresh_gas_flow(self, fresh_gas_flow_l_min: FreshGasFlow) -> None:
         self._change_setting(
@@ -3563,10 +3565,9 @@ class SimulationController:
         recorded with the next control change as if the user had made it,
         and the run would go on under it (`PL-S8FM`). The circuit and
         alveolar gas volumes cannot be changed during a run (`docs/INTERFACE.md`
-        § "What is not bounded this way"), and no control records a change to
-        either. So the change
-        is refused before anything is applied, with the error that a step
-        gives in the same case.
+        § "The circuit and alveolar gas volumes have no supported range"), and
+        no control records a change to either. So the change is refused before
+        anything is applied, with the error that a step gives in the same case.
 
         Where the settings record refuses the core's settings as they stand,
         such as after a perfusion fraction written in a way that bypasses its

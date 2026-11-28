@@ -1110,10 +1110,11 @@ again from the sum for the longest run.
 #### Volumes outside the envelope
 
 **The model no longer accepts some volumes that this document describes.** They are the 0.005 L
-alveolar compartment in `docs/INTERFACE.md` § "What is not bounded this way", every volume below 0.01 L in the
-paragraphs that follow, and every circuit volume above 10 000 L. Each is outside the numerical
-envelope (§ "The numerical envelope"). The results at these volumes are kept because they show
-what the propagator's own refusals do when a matrix reaches them by another route.
+alveolar compartment in `docs/INTERFACE.md` § "The circuit and alveolar gas volumes have no
+supported range", every volume below 0.01 L in the paragraphs that follow, and every circuit
+volume above 10 000 L. Each is outside the numerical envelope (§ "The numerical envelope"). The
+results at these volumes are kept because they show what the propagator's own refusals do when
+a matrix reaches them by another route.
 <!-- provenance: core/numerical_envelope.py MINIMUM_VOLUME_L = 0.01 -->
 <!-- provenance: core/numerical_envelope.py MAXIMUM_VOLUME_L = 10000 -->
 

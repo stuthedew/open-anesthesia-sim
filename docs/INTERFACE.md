@@ -407,8 +407,9 @@ clinical vocabulary: `fresh_gas_flow`, `delivered`, `alveolar_ventilation` and
 change whenever the code was renamed, and those accessors have been renamed
 three times (`PL-3TLK`, `PL-9SH6`, `PL-NJPB`). The circuit volume was recorded
 as a fifth control, `circuit_volume`, until it became a fixed model parameter
-(§ "What is not bounded this way"). Removing that name broke no recorded
-timeline, because a timeline is held in memory and is never saved.
+(§ "The circuit and alveolar gas volumes have no supported range"). Removing
+that name broke no recorded timeline, because a timeline is held in memory and
+is never saved.
 
 Every value is stored in the unit the model is set with, which for the
 delivered concentration is the percent of one atmosphere (`PL-NJPB`). The
@@ -1431,7 +1432,7 @@ is refused as a case instant whatever it holds
 `tests/unit/test_supported_ranges.py`.
 <!-- provenance: core/supported_ranges.py MAXIMUM_ELAPSED_SIMULATION_TIME_S = 86400 -->
 
-#### What is not bounded this way
+#### The circuit and alveolar gas volumes have no supported range
 
 The two gas volumes, of the breathing circuit and of the alveolar compartment, are **fixed
 model parameters rather than controls**, and have no supported range. Each is set when the
@@ -1873,8 +1874,8 @@ first is about variability.
   responsiveness in which two runs could differ. The nearest thing the chart
   shows is the vessel-rich trace read against the MAC-awake band. That band is
   one standard deviation either side of a published population mean, and it is
-  not a prediction for the patient on the screen (§ "MAC-awake as a chart
-  reference").
+  not a prediction for the patient on the screen (§ "MAC-awake and 1 MAC as chart
+  references").
 - **"twelve minutes"**: a duration read between two curves inherits every
   limitation of the model that drew them, and this model does not claim to get
   a difference in emergence time right to the minute (`docs/MODEL.md` § "Comparing two runs").
@@ -1901,8 +1902,8 @@ against the other, a time-to-wake-up figure, and a sentence stating what the
 comparison shows. As checked on 2026-09-21, the interface draws none of them.
 Each would state a conclusion that the model does not support. A qualifier
 beside any of them would not repair that, because the reader would act on the
-conclusion and not on the qualifier. § "MAC-awake as a chart reference" makes
-the same argument about a wake-up readout.
+conclusion and not on the qualifier. § "MAC-awake and 1 MAC as chart
+references" makes the same argument about a wake-up readout.
 
 **Two features of the interface come close to drawing a conclusion, and neither
 does: the clock after a run halts on crossing a bookmark, and each run's record
@@ -1995,7 +1996,8 @@ It must not:
   justifies, or show a value that the model does not resolve as though the
   model asserted it; or
 - predict when the simulated patient would wake, or display a
-  time-to-awakening figure of any kind (§ "MAC-awake as a chart reference").
+  time-to-awakening figure of any kind (§ "MAC-awake and 1 MAC as chart
+  references").
 
 **Every trace and every readout names the substance it shows.** A chart trace
 shows one compartment of one substance, because a compartment fraction means
@@ -2215,7 +2217,7 @@ against. The reference differs in kind from a compartment trace by its type of
 mark, not by colour alone. A user with no reason to think otherwise takes an
 unlabelled horizontal line for a modelled quantity, and so mistakes a measured
 value for a modelled one.
-See § "MAC-awake as a chart reference".
+See § "MAC-awake and 1 MAC as chart references".
 
 A **displayed ratio** of two modelled fractions is a trace, so the rule that
 every drawn point is a state the run reached applies to it. Each point is formed
@@ -2603,8 +2605,9 @@ entry are the tests that check whether the output is drawn on the display.
   (`test_the_band_states_the_fraction_and_the_divisor_it_was_drawn_from`,
   `test_the_interface_says_which_trace_the_band_is_read_against`,
   `test_no_trace_dash_is_as_wide_as_the_one_mac_reference_line`). See
-  § "MAC-awake as a chart reference" for what the band does and does not assert,
-  and why no time-to-wake-up figure is displayed anywhere in the interface;
+  § "MAC-awake and 1 MAC as chart references" for what the band does and does
+  not assert, and why no time-to-wake-up figure is displayed anywhere in the
+  interface;
 - every setting changed during the current run. The list gives each of the
   most recent adjustments with the simulated time at which it started, or the
   interval that it spans, and the control and its values before and after. It
@@ -4015,7 +4018,7 @@ names only the clipped traces its own window shows
 (`test_each_chart_names_only_the_clipped_traces_its_own_window_shows` in
 `tests/integration/test_run_surfaces.py`).
 
-### MAC-awake as a chart reference
+### MAC-awake and 1 MAC as chart references
 
 The compartment chart carries two horizontal clinical references for the agent
 in use. A **band** marks the agent's MAC-awake, the concentration at which half

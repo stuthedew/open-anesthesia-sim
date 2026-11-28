@@ -1182,8 +1182,8 @@ coefficients, read `docs/VERIFICATION.md` § "Desflurane's residual, and why the
 This section specifies three of an agent's stored values that play no part in the model's
 equations: its maximum delivered concentration, its MAC and its MAC-awake. A value that a clinician
 could read or act on is safety-critical whether or not the model uses it. § "Agent amount" gives the
-sources of the agent's molar mass and liquid density. `docs/INTERFACE.md` § "MAC-awake as a chart
-reference" specifies how the chart draws the MAC-awake band.
+sources of the agent's molar mass and liquid density. `docs/INTERFACE.md` § "MAC-awake and 1 MAC as
+chart references" specifies how the chart draws the MAC-awake band.
 
 #### The maximum delivered concentration
 
@@ -1315,11 +1315,11 @@ each stored MAC against the figure in Mapleson's abstract.
 Each agent stores its MAC-awake as a fraction of its MAC
 (`mac_awake.fraction_of_mac`), with a standard deviation in the same unit
 (`mac_awake.standard_deviation_fraction_of_mac`). The chart draws them as the
-MAC-awake band, which `docs/INTERFACE.md` § "MAC-awake as a chart reference"
-specifies. The sources are Katoh et al. 1993 for sevoflurane and isoflurane,
-and Chortkoff et al. 1995 for desflurane (§ "Where this project stands"). This
-subsection records how those sources were read, and why the stored values are
-the ones the band needs.
+MAC-awake band, which `docs/INTERFACE.md` § "MAC-awake and 1 MAC as chart
+references" specifies. The sources are Katoh et al. 1993 for sevoflurane and
+isoflurane, and Chortkoff et al. 1995 for desflurane (§ "Where this project
+stands"). This subsection records how those sources were read, and why the
+stored values are the ones the band needs.
 
 **The trace that the band is read against decides which published MAC-awake
 value is correct.** Katoh et al. determined sevoflurane and isoflurane MAC-awake

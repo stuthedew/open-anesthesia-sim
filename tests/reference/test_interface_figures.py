@@ -189,7 +189,7 @@ def test_the_mac_awake_band_takes_the_share_of_the_plot_printed() -> None:
     desflurane, and on a 4 MAC axis 2.50% for sevoflurane.
     """
 
-    heading = "### MAC-awake as a chart reference"
+    heading = "### MAC-awake and 1 MAC as chart references"
     sevoflurane, desflurane = _one(
         heading,
         r"the band spans (\d\.\d\d)% of the plot height for sevoflurane and (\d\.\d\d)% for "

@@ -839,8 +839,8 @@ def mac_awake_band_percent(
     The stored value is a fraction of the agent's own MAC. The chart plots
     percent of one atmosphere. This function makes that one multiplication,
     in one place, so the band's height on a labelled axis can be tested
-    without a chart around it. `docs/INTERFACE.md` § "MAC-awake as a chart
-    reference" states what the band asserts and which trace it is read
+    without a chart around it. `docs/INTERFACE.md` § "MAC-awake and 1 MAC as
+    chart references" states what the band asserts and which trace it is read
     against.
 
     The band multiplies the *fraction* by the run's `mac_percent`, rather

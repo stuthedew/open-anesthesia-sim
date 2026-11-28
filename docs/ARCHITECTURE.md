@@ -334,8 +334,8 @@ kept the invariant. The controller calls the setter once, from `_build_state()`,
 to apply the volume the session was built with, and no live setter exists
 above it. The circuit volume is a fixed model parameter rather than a control
 (`PL-GYH2`). So the per-parameter setters named above are the four that the
-interface offers, and no fifth one exists. `docs/INTERFACE.md` § "What is not
-bounded this way" gives the argument.
+interface offers, and no fifth one exists. `docs/INTERFACE.md` § "The circuit
+and alveolar gas volumes have no supported range" gives the argument.
 
 The snapshot is the run's state at one instant. It holds a fixed number of
 values, however long the run has been going. Values across the run are
