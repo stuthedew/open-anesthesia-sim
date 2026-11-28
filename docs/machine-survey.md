@@ -381,7 +381,7 @@ and of the Penlon Sigma Delta. Dräger's product information gives the Vapor
 would carry 6% for the same agent. `PL-R6NH` records it.
 
 **Most real vaporizers' dial increments are unknown.** `PL-043` decided to keep the simulator's on-screen vaporizer dial continuous, and recorded that the fidelity argument reverses if the simulator comes to model real machines: a faithful dial would then have each vaporizer's own increments. One
-manual gives them. The Penlon Sigma Delta's dial is marked *"From 0 to 2% vol,
+manual gives its vaporizer's increments. The Penlon Sigma Delta's dial is marked *"From 0 to 2% vol,
 by intervals of 0.2% vol"* and *"From 2 to maximum, by intervals of 0.5% vol"*.
 No source the survey has read gives the others' increments. Johnston et al.
 *tested* the integer settings, which does not show that the Tec 6 dial has

@@ -1208,8 +1208,9 @@ agent.** Each agent's value is the calibrated dial maximum of the vaporizers tha
 name: the Dräger Vapor 2000 and the 8% model of the Datex-Ohmeda Tec 5 Sevotec for sevoflurane,
 the Datex-Ohmeda Isotec 5 and Penlon Sigma Delta for isoflurane, and the Tec 6 for desflurane. So
 desflurane's figure says how far a Tec 6 dial turns. Another desflurane vaporizer, or an injector
-that delivers into the circle, is not bound by it. The same is true of the other two agents. A
-Dräger Vapor 2000 for isoflurane reaches 6%, and the Tec 5 Sevotec is also made with a 5% dial.
+that delivers into the circle, is not bound by it. The other two maxima also belong to particular
+vaporizers. A Dräger Vapor 2000 for isoflurane reaches 6%, and the Tec 5 Sevotec is also made
+with a 5% dial.
 <!-- provenance: data/agents/sevoflurane.json max_delivered_concentration_percent = 8 -->
 <!-- not-restated: 5 % -->
 

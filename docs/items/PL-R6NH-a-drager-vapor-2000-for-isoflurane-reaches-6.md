@@ -1,9 +1,13 @@
 ---
 id: PL-R6NH
 title: A Dräger Vapor 2000 for isoflurane reaches 6%, while the stored isoflurane dial maximum is the 5% of the Datex-Ohmeda and Penlon vaporizers
-status: untriaged
+priority: P3
+effort: S
+status: blocked
+classes: planning
 feature: anesthesia-machine
-touches: src/anesthesia_sim/data/agents/isoflurane.json
+touches: src/anesthesia_sim/data/agents/isoflurane.json, src/anesthesia_sim/data/machines
+blocked-by: PL-TBMK
 added: 2026-11-28
 ---
 
@@ -39,3 +43,14 @@ isoflurane, and the reference machine keeps 5% with its sources. This item is
 the record that the migration has a second agent whose maximum depends on the
 machine, after desflurane. Close it with that migration, or fold it into the
 item that carries the migration once one is filed.
+
+**Done when.** The migration that moves each dial maximum onto the (machine,
+agent) pair has run, a Dräger machine profile carries 6% for isoflurane with
+the product information above as its source, and the reference machine keeps
+5% with the Tec 5 and Sigma Delta manuals as its sources.
+
+**Generator check.** A one-off. The fact behind it is that a dial maximum
+belongs to a vaporizer rather than to an agent, and `docs/machine-abstraction.md`
+§ "The schema" already records it as `agent_limits`. No head's `misread:`
+names a vaporizer or a dial maximum (`bin/docket generators --misread`,
+2026-11-28).

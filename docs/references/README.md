@@ -428,6 +428,18 @@ value (`PL-9GP1`):
   `ROADMAP.md` planned item 10 and is not built. A branch taken at a bookmark
   stands at the bookmark itself, where Gas Man's default pauses one second
   before it. No stored value rests on this reading.
+- **Chapter 8, "The High Inspired Concentration Effect", printed pp. 86-94,
+  says what a fixed lung volume leaves out.** Read through the corpus's text
+  extraction on 2026-11-28 for `PL-80X7`. Uptake "tends to decrease lung volume
+  below normal", and "additional gas is drawn into the lungs with each breath"
+  to keep it constant (p. 86). Gas Man's Special menu item Disable Uptake
+  removes that extra inspired gas. The alveolar curve then has "a curve shape
+  representative of the response to trace or low anesthetic tension
+  administration, no matter how high the actual concentration" (p. 92).
+  `docs/MODEL.md` § "Nitrous oxide and the fixed alveolar volume" cites p. 92
+  for what this model's fixed volume does, and the same section cites p. 127's
+  oxygen consumption of 250 mL/min, which was checked again on 2026-11-28. Tier
+  3: what the reference implementation does. No stored value rests on it.
 
 Its bibliography's reference 45 is "Yasuda, N, Targ, AG and Eger, EI II.
 Solubility of I-653, Sevoflurane, Isoflurane and Halothane in human tissues.

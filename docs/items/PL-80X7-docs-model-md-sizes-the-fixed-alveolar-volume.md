@@ -6,7 +6,7 @@ effort: S
 status: done
 classes: defect, docs
 feature: model-spec-accuracy
-touches: docs/MODEL.md
+touches: docs/MODEL.md, docs/references/README.md
 deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-09-20
 closed: 2026-11-28
@@ -56,4 +56,9 @@ says why the verdict is unchanged.
 
 Lerou and Booij's figures were chosen over the brief's 50 ml/min at a respiratory quotient of 0.8 because they belong to an anesthetized adult of the reference adult's weight and age, and the brief's figures had no source. They are a model paper's specification, not a measurement, and the paragraph calls them that. `verify:` changed from a search for this item's id to a search for the new sentence, because `docs/MODEL.md` is written for a clinician and carries no item ids.
 
-Files checked in the docs sweep: `docs/MODEL.md` § "Nitrous oxide and the fixed alveolar volume", § "Low flow and the closed circuit" (its 240 ml/min of oxygen is stated there as Brody's relation and not a measurement in an anesthetized adult, so the two figures do not conflict, and the circuit-side argument is unaffected, as the brief says), and the list of sources.
+**Blind review, 2026-11-28.** The two passes found two things in the first draft, and both are fixed on the branch.
+
+1. The verdict "the two together remove less than 3% of the ventilated volume, and a fixed volume can ignore that" held only for sevoflurane at 2%, the most favourable shipped case. By the table's own formula, desflurane at 6.6%, its MAC at age 40, removes 3.5% by uptake, and at the three vaporizer maxima, with the alveolar concentration at the dial and no agent in venous blood, uptake would remove 6.5% (sevoflurane 8%), 8.1% (isoflurane 5%) and 9.5% (desflurane 18%). The table gained a desflurane row, and two new paragraphs say what the fixed volume leaves out: a patient's lungs draw in inspired gas to replace the volume removed, so early in an induction a patient's alveolar concentration runs higher than the model's by up to about that share, up to about a tenth at the highest settings. The direction is taken from the Gas Man Workbook, chapter 8, printed pp. 86 and 92, read through the corpus's text extraction on 2026-11-28. The size is the share itself: in the formulation that replaces the removed volume with inspired gas, the early quasi-steady alveolar fraction is higher by a factor of one plus the share, and in the formulation that lets the volume shrink it is higher by less than that. `docs/references/README.md` § "Philip — *Workbook for Gas Man*" records the reading.
+2. The section gave 201 ml/min of oxygen two paragraphs above § "Low flow and the closed circuit", which gives about 240 ml/min from Brody's relation for the same patient, with no sentence reconciling them. The paragraph now names both, and the Gas Man Workbook's 250 ml/min for the 70 kg patient whose ventilation and cardiac output the reference adult takes (printed p. 127, checked 2026-11-28). At the same exchange ratio they make the gas-exchange term 1.3% and 1.4%, so with sevoflurane's 1.6% the two terms stay below 3%.
+
+Files checked in the docs sweep: `docs/MODEL.md` § "Nitrous oxide and the fixed alveolar volume", § "Low flow and the closed circuit" (its 240 ml/min of oxygen is stated there as Brody's relation, which the section above now names, and the circuit-side argument is unaffected, as the brief says), the assumption list's line on the constant alveolar volume, § "What the model does not represent", and the list of sources; `docs/VERIFICATION.md` § "The alveolar gas equation in the code", whose two formulations the new paragraph's reasoning uses and which still applies; and `docs/references/README.md` § "Philip — *Workbook for Gas Man*".

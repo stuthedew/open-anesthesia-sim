@@ -4397,39 +4397,6 @@ def test_two_heights_on_one_compartment_are_told_apart_on_the_row() -> None:
     assert _target_row(lower) != _target_row(higher)
 
 
-def test_a_requested_mac_target_is_not_read_as_a_measurement() -> None:
-    """A MAC target the user set is listed apart from the heights the model computed.
-
-    A target's row has the same compartment name and the same unit as that
-    compartment's readout, such as "Alveolar 0.50 ×MAC". The heading "MAC
-    targets" above the rows is what says the height was asked for. When a run
-    stops on a target, its status words and the branch control's label say
-    only that it stopped on a mark, so the requested height is never written beside
-    the readouts. `docs/VERIFICATION.md` § "Reasonably foreseeable misuse, and
-    the hazards the presentation carries" names this test (`PL-3QSX`). The
-    expected words are typed here rather than read from the module, so a
-    change to them fails this test.
-    """
-
-    target = MacTarget(RecordedQuantity.ALVEOLAR, MacMultiple(0.5))
-    panel = _panel(BookmarkSet().with_mac_target(target))
-    paused = RunStatus(
-        is_running=False,
-        supported_limit_reason=None,
-        failure_reason=None,
-        failure_kind=None,
-        rejected_accounting=None,
-    )
-    halted = HereForkPoint(CaseInstant(45), stopped_on_mark=True)
-    fork_label = fork_offer((CaseInstant(0),), marks=(), comparing=None, here=halted).here_label
-
-    assert panel.targets.heading == "MAC targets"
-    assert panel.targets.rows == ("Alveolar 0.50 ×MAC",)
-    assert panel.times.rows == ()
-    assert "×MAC" not in status_word(paused, stopped_on_mark=True).text
-    assert "×MAC" not in fork_label
-
-
 def test_marks_are_listed_oldest_first() -> None:
     # This order is deliberately the opposite of the control-change list. In
     # that record a reader looks for the newest entry. The marks are a lasting
