@@ -8357,6 +8357,13 @@ def test_a_figure_in_a_section_citation_is_no_figure_the_paragraph_states() -> N
     assert doc_check._unit_figures([paragraph], [paragraph]) == [("1.8", "%")]
 
 
+def test_a_quotation_after_a_single_section_mark_s_heading_is_still_read() -> None:
+    """Only a double mark cites a list of headings, so a quoted figure after one heading is read."""
+    paragraph = 'As § "One 2 L heading", "the flow of 4 L/min", is the default.'
+
+    assert doc_check._unit_figures([paragraph], [paragraph]) == [("4", "L/min")]
+
+
 def test_a_grouped_figure_is_read_whole_and_an_e_notation_one_as_no_figure() -> None:
     """Regression for `PL-TCD3`'s review: "86 400 s" read as "400 s", "9.6e-12 s" as "12 s".
 

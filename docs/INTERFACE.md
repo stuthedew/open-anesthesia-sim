@@ -3400,7 +3400,7 @@ Ctrl-Alt-Spacebar; Blender Manual, "Interface -> Window System -> Areas", read
 at the source 2026-09-16). That is the right trade for a 3D application and the
 wrong one here. Blender has no value whose absence is a safety failure, and
 this application does. Take the structure, and leave out any way to hide the
-region, such as Focus Mode. Say so wherever a user would otherwise assume
+region, such as Focus Mode. Say so wherever a reader would otherwise assume
 that the whole precedent was copied.
 
 A test checks that the unconditional region and the disclaimer line stay in view
@@ -4520,7 +4520,7 @@ platform's own focus marks do. A plot takes no key, so Tab does not stop on it
 <!-- provenance: app/theme.py FOCUS_RING_WIDTH = 2 -->
 
 **A setting slider tells assistive technology the setting, with its unit**
-(`PL-9QY5`). Screen-user support as a whole is not yet a commitment, but a
+(`PL-9QY5`). Screen-reader support as a whole is not yet a commitment, but a
 control that reports a clinical value must report the right one, as WCAG 2.2
 SC 4.1.2 (Name, Role, Value) requires at Level A. Each of the four setting
 sliders reports the setting's name and unit as its accessible name, such as

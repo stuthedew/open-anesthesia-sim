@@ -1049,7 +1049,7 @@ GROUPED_NUMBER_RE = re.compile(r"(?<![\d.])\d{1,3}(?: \d{3})+(?:\.\d+)?(?![\d.])
 # regex: a section mark and the quoted headings after it are a flat token, searched for through
 # prose. Each citation reader below needs a code-spanned source before the mark, so none finds a
 # bare one.
-SECTION_CITATION_RE = re.compile(r'§{1,2}\s*"[^"\n]*"(?:\s*,\s*"[^"\n]*")*')
+SECTION_CITATION_RE = re.compile(r'§\s*"[^"\n]*"|§§\s*"[^"\n]*"(?:\s*,\s*"[^"\n]*")*')
 # regex: an assertion in a marker is a flat `key = number` token.
 ASSERTION_RE = re.compile(r"^(?P<key>[A-Za-z_][\w.]*)\s*=\s*(?P<value>[-+]?\d+(?:\.\d+)?)$")
 

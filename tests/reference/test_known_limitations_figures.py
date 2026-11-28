@@ -181,7 +181,7 @@ def test_the_variable_bypass_overshoot_at_altitude_follows_from_the_fuller_form(
     the ratio at 760 mmHg is the overshoot.
     """
 
-    (svp,) = _one(r"Isoflurane's (?:saturated vapour pressure )?is about (\d+) mmHg at 20 °C")
+    (svp,) = _one(r"Isoflurane's (?:saturated vapor pressure )?is about (\d+) mmHg at 20 °C")
     overshoot, ambient = _one(r"about (\d+)%(?: high)? at (\d+) mmHg")
     svp_mmhg = float(svp)
 
