@@ -4,8 +4,9 @@ title: The interface's labels spell modelled, vapour, litres and millilitres the
 priority: P3
 effort: M
 status: ready
-classes: ux
+classes: defect, ux
 touches: src/anesthesia_sim/app, tests/unit, tests/integration, docs/MODEL.md, docs/INTERFACE.md, README.md
+deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-11-09
 payoff: A user sees one spelling across the interface and the documents that quote it, so a label quoted in docs/MODEL.md still matches the screen once PL-SRXT moves that document to US spelling
 verify: ! grep -qF '"Modelled concentrations' src/anesthesia_sim/app/dashboard_frame.py && ! grep -qF '"litres of vapour"' src/anesthesia_sim/app/formatting.py
@@ -54,3 +55,5 @@ at `817a4d88`, `dashboard_frame.py` already held "Modelled" seven times and
 **Found by** the 2026-11-09 triage pass, while checking `PL-SRXT`.
 
 **Checked 2026-11-22** against `d4e8200`: still applies. `COMPARTMENT_SUBSTANCE_TEMPLATE` in `src/anesthesia_sim/app/dashboard_frame.py` still reads "Modelled concentrations: {agent}", and `formatting.py` still spells the unit `"litres of vapour"`. A search of quoted strings under `src/anesthesia_sim/app/` finds 43 with a British form and none with a US form. Since #2109, most quotations of these labels are in `docs/INTERFACE.md`, which the done-when does not yet name beside `docs/MODEL.md` and `README.md`.
+
+**Reclassified 2026-11-28.** From `ux` to `defect, ux`, under `PL-W0WC`'s definition of a defect. The interface's labels do not meet the decision that the tree uses US spelling (`PL-XF89`).

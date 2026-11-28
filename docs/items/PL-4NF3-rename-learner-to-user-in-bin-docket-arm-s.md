@@ -4,8 +4,9 @@ title: Rename learner to user in bin/docket arm's owner-ask text (subprojects/do
 priority: P3
 effort: S
 status: ready
-classes: housekeeping
+classes: defect
 touches: subprojects/docket/src/docket/arming.py, subprojects/docket/tests/test_cli.py, subprojects/docket/tests/test_arming.py
+deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-11-27
 filed-pr: 2328
 payoff: a session reads one wording of how to put a question to the owner, in the user's terms
@@ -18,3 +19,5 @@ payoff: a session reads one wording of how to put a question to the owner, in th
 **Done when.** `READ_ASK` and the comment above it in `subprojects/docket/src/docket/arming.py` match rule 10's wording, and `subprojects/docket/tests/test_cli.py` and `subprojects/docket/tests/test_arming.py` use "user". Choose a phrase for the question that does not contain "what a user sees", because `test_arm_read_ask_asks_in_learner_terms_with_screenshots` checks that its phrases appear in order and "what a learner sees" comes later in the text. The pull request holds for the owner's read because it edits tests that pin the gate's answers. The Owner-ask is that the gate refuses and accepts exactly what it did before, so only its wording changes.
 
 **Generator check.** One-off: the remainder of `PL-PGVL`.
+
+**Reclassified 2026-11-28.** From `housekeeping` to `defect`, under `PL-W0WC`'s definition of a defect. `bin/docket arm`'s owner-ask text does not meet the project owner's decision of 2026-11-27 that the person using the simulator is called "the user" (`PL-PGVL`). The class `housekeeping` cannot sit beside a debt class, so `defect` replaces it.

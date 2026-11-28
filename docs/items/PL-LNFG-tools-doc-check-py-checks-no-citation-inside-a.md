@@ -4,10 +4,11 @@ title: tools/doc_check.py checks no citation inside a data file's sources note, 
 priority: P3
 effort: M
 status: ready
-classes: test
+classes: defect, test
 feature: provenance
 touches: tools/doc_check.py, tests/unit
 blocked-by: PL-R417
+deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-10-05
 filed-pr: 1372
 payoff: a provenance note under src/anesthesia_sim/data/ that names a test or a docs/MODEL.md section that does not exist fails make check, instead of standing for weeks as desflurane's did
@@ -90,3 +91,5 @@ This item needs a check of the citations inside a data file's sources note,
 which the paragraph binding does not read. It stays its own item.
 
 **Checked 2026-11-22** against `d4e8200`: still applies. `tools/doc_check.py` reads data files only for the provenance table, and no `note` string is read for citations. Today all 34 citations of the form `docs/MODEL.md, 'Section'` under `src/anesthesia_sim/data/` resolve, and so do the bare test paths. The check will matter more soon. The planned split of `docs/MODEL.md` moves sections that the notes cite, such as 'Parameter provenance', 'Source hierarchy' and 'The early wash-in curve against the published figures', to new documents.
+
+**Reclassified 2026-11-28.** From `test` to `defect, test`, under `PL-W0WC`'s rule that a known gap in expected test coverage is a defect. A provenance note in `src/anesthesia_sim/data/` is the record that tells a reviewer what verifies a stored clinical value, and the check that holds every path a document cites to the tree does not read those notes. So `desflurane.json` named a test that did not exist for three weeks while every check passed. It is not `safety`: no value on screen depends on a note.

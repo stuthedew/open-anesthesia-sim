@@ -4,9 +4,10 @@ title: docs/machine-survey.md says neither ISO standard was read, while docs/MOD
 priority: P3
 effort: S
 status: ready
-classes: docs
+classes: defect, docs
 feature: anesthesia-machine
 touches: docs/machine-survey.md
+deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-11-11
 payoff: A reader checking the agent colours against ISO 5360 can find how the standard was read, instead of a survey that says it never was.
 ---
@@ -24,3 +25,5 @@ Found by `PL-KZ60` on 2026-11-11.
 **Done when.** The survey's ISO 5360 entry points to the reading that `docs/INTERFACE.md` relies on, with its route and how much of the standard was read, or says why it cannot. The item that first quoted Table 2 is the place to look for the route. Nothing in the survey rests on what either standard requires, so no other claim in it changes.
 
 **Generator check.** A one-off. The misread fact is which sources the project has read, and at what depth. `PL-KZ60` (checking each survey claim against how far its source was read) already swept that fact for the survey, and no head's `misread:` line states it.
+
+**Reclassified 2026-11-28.** From `docs` to `defect, docs`, under `PL-W0WC`'s definition of a defect. `docs/machine-survey.md` says that neither ISO standard was read, and `docs/INTERFACE.md` now quotes ISO 5360:2016 Table 2, so one of the two statements is untrue.

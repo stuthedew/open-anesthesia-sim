@@ -28,3 +28,5 @@ payoff: the chart frame carries only what the view draws, so its tests check wha
 **Done when.** Neither field is in `src/anesthesia_sim/app/chart_frame.py`, and each test that read one checks what a reader sees instead, such as the run's agent name or the hover text. Where a test needs a field to tell two runs or two quantities apart, that field stays, with a comment saying which test needs it.
 
 **Generator check.** One-off. A field outlived its last reader, and `PL-PZSF` found it while sorting the mutation survivors of `PL-00Y5`. The fact it concerns is which fields the view draws from the frame, and no head states it.
+
+**Checked 2026-11-28.** Not reclassified by `PL-W0WC`. It stays `refactor`: its subject is two fields that no code in `src/` reads. The tests that read them check a value no user sees, but the brief does not name a displayed value that no other test checks, so it is not a known gap in expected test coverage.

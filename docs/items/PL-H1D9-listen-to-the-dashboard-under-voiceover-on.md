@@ -20,3 +20,5 @@ payoff: the owner hears what a screen-reader user hears, so the accessible names
 **Done when.** The owner has listened under VoiceOver and what was heard for each setting slider, readout and banner is recorded here against what each item intended, with the date. Any difference is filed as its own item.
 
 **Ready 2026-11-27.** Its last three blockers, `PL-RK9Z`, `PL-T9RB` and `PL-J7Z5`, closed in pull request #2333, so it moved from `blocked` to `ready` there, on the project owner's word ("If it's best practice then agree").
+
+**Checked 2026-11-28.** Not reclassified by `PL-W0WC`. It stays `test`. `docs/INTERFACE.md` states what each control hands to the screen reader, and the headless check reads exactly that. No stated rule asks for a test under a running screen reader, so the listen this item asks for is wanted but is not expected coverage.
