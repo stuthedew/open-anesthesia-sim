@@ -292,6 +292,18 @@ CONTROL_BORDER_WIDTH = 1
 # pass.
 MENU_ARROW_SIZE = 8
 MENU_ARROW_GAP = 4
+# The room the arrow takes at the right end of a control that opens a menu or
+# a list, with the space on each side of it, in px. The style sheets pad the
+# control's right end by it, and the View chooser leaves it beside its title
+# where it paints the title itself (`PL-BQB6`).
+MENU_ARROW_ROOM = MENU_ARROW_SIZE + 2 * MENU_ARROW_GAP
+
+# The space between the View chooser's edge and its title, in px: above and
+# below the title, and before it. The chooser paints a title that wraps inside
+# this space itself, so the space has one value for the style sheet and the
+# painting (`PL-BQB6`).
+VIEW_CHOOSER_PADDING_Y = 2
+VIEW_CHOOSER_PADDING_LEFT = 6
 
 # The gap between the rows of the control-change panel: its heading, caption,
 # entries and overflow line.

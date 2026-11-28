@@ -587,6 +587,10 @@ PAINTED_NOT_PICTURES: Final[dict[str, str]] = {
     "anesthesia_sim.app.area_layout._CornerZone": (
         "an Area corner's grip; a screen reader is told it as a control with a name"
     ),
+    "anesthesia_sim.app.area_layout.ViewChooser": (
+        "an Area's View chooser, which paints its own title so that a title wider than the "
+        "chooser wraps at its left; a screen reader is told it as a button with a name"
+    ),
     "anesthesia_sim.app.area_layout._LayoutOverlay": (
         "a corner drag's preview, drawn only while a pointer drags; the Area menu offers the "
         "same splits, joins and swaps in words"
