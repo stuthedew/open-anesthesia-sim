@@ -47,7 +47,6 @@ from anesthesia_sim.app.preferences import AgentPrice
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.liquid_agent import REFERENCE_PRESSURE_PA, REFERENCE_TEMPERATURE_CELSIUS
 
-
 #: Each member with the spellings a reader meets: recorded, label and axis
 #: title. mutmut never changes a member's spellings, because they are class
 #: attributes rather than code in a function, so these typed values are what
@@ -58,12 +57,7 @@ _SPELLINGS = [
     (DisplayUnit.MAC_MULTIPLE, "multiple of MAC", "×MAC", "×MAC"),
     (DisplayUnit.AGENT_VAPOUR_MILLILITRES, "millilitres of vapour", "mL vapour", "mL vapour"),
     (DisplayUnit.AGENT_VAPOUR_LITRES, "litres of vapour", "L vapour", "L vapour"),
-    (
-        DisplayUnit.AGENT_LIQUID_MILLILITRES,
-        "millilitres of liquid",
-        "mL of liquid",
-        "mL of liquid",
-    ),
+    (DisplayUnit.AGENT_LIQUID_MILLILITRES, "millilitres of liquid", "mL of liquid", "mL of liquid"),
     (DisplayUnit.ACCOUNTED_AGENT_LITRES, "litres of equivalent pure agent gas", "L", "L"),
 ]
 
