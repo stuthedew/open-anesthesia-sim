@@ -3,13 +3,16 @@ id: PL-BQB6
 title: Where the window's right edge cuts across an Area while the page scrolls sideways, a line of the Area's header or its View's pinned row is cut mid-sentence, such as the schematic's 'Tensions are in % of 1 atm.'
 priority: P1
 effort: M
-status: ready
+status: done
 classes: defect, safety
 feature: interface-areas
 touches: src/anesthesia_sim/app/area_layout.py, src/anesthesia_sim/app/pinned_heading.py, src/anesthesia_sim/app/qt_widgets.py, src/anesthesia_sim/app/views.py, src/anesthesia_sim/app/qt_schematic.py, src/anesthesia_sim/app/theme.py, src/anesthesia_sim/app/stylesheets.py, tests/integration/test_area_header_page_scroll.py, tests/integration/test_qt_widgets.py, tests/integration/test_layout_adapter.py, tests/integration/test_compartment_schematic_view.py, tests/integration/test_keyboard_focus.py, tests/integration/simulation_view/test_simulation_view_page.py, tests/integration/approved_interface_strings.json, docs/INTERFACE.md
 added: 2026-11-28
+closed: 2026-11-28
+pr: 2372
 filed-pr: 2355
 payoff: a user who arranges Areas wider than the window reads each header line, unit lines included, whole or marked as continuing
+tests: tests/integration/test_area_header_page_scroll.py::test_a_page_scrolled_sideways_keeps_each_line_of_an_area_s_header_and_pinned_row_whole, tests/integration/test_qt_widgets.py::test_a_wrapping_label_never_ends_a_line_with_a_number_whose_unit_starts_the_next, tests/integration/test_qt_widgets.py::test_wrapped_lines_are_none_where_a_word_has_no_room_even_for_an_ellipsis, tests/integration/test_compartment_schematic_view.py::test_a_run_s_legible_height_counts_its_heading_as_drawn_in_a_box_scrolled_sideways, tests/integration/simulation_view/test_simulation_view_page.py::test_each_area_s_header_is_as_wide_as_its_area_where_the_page_does_not_scroll_sideways, tests/integration/test_layout_adapter.py::test_a_header_that_wraps_counts_each_of_its_lines_in_its_area_s_need_and_notice
 recurrences: 2026-11-28 PL-WV2L
 ---
 
