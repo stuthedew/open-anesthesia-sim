@@ -66,7 +66,11 @@ from anesthesia_sim.app.theme import (
     AREA_HANDLE_LINE_WIDTH,
     AREA_HANDLE_WIDTH,
     AREA_KEYBOARD_STEP,
+    CONTROL_BORDER_WIDTH,
+    MENU_ARROW_GAP,
+    MENU_ARROW_SIZE,
     PRIMARY,
+    VIEW_CHOOSER_PADDING_LEFT,
 )
 from anesthesia_sim.app.view_contract import (
     STATE_VERSION_KEY,
@@ -81,7 +85,14 @@ from anesthesia_sim.app.view_contract import (
     ViewScope,
     ViewTick,
 )
-from anesthesia_sim.app.view_registry import RegisteredView, RetiredTag, registry, retirements
+from anesthesia_sim.app.view_registry import (
+    COMPARTMENT_SCHEMATIC,
+    REGISTERED,
+    RegisteredView,
+    RetiredTag,
+    registry,
+    retirements,
+)
 from anesthesia_sim.layout.model import Handle, LayoutModel
 from anesthesia_sim.layout.run_identity import RunId, SessionToken
 from anesthesia_sim.layout.sizing import PixelSize, TooSmall
@@ -1573,6 +1584,60 @@ def test_the_choosers_arrow_sits_to_the_right_of_its_title(
     assert min(x for x, _ in arrow_ink) - max(x for x, _ in title_ink) > space_px
     assert min(y for _, y in title_ink) <= min(y for _, y in arrow_ink)
     assert max(y for _, y in arrow_ink) <= max(y for _, y in title_ink)
+
+
+def test_a_chooser_narrower_than_its_title_wraps_the_title_at_the_left_and_grows_taller(
+    application: QApplication,
+) -> None:
+    """`PL-BQB6`: in a narrow part of an Area in view, the title wraps rather than being cut.
+
+    The chooser is drawn as it is and with no title. The pixels that differ
+    belong to the title. Each of the title's two lines starts at the left of
+    the space inside the chooser's edge and padding, as Microsoft's
+    "Typography in Windows" asks ("Align left by default"). The style alone
+    would centre each line, which would start the shorter line about half
+    the difference in the two words' widths further right.
+    """
+
+    chooser = ViewChooser(
+        Area(AreaId(1), COMPARTMENT_SCHEMATIC), REGISTERED, lambda _area, _kind: None
+    )
+    chooser.show()
+    application.processEvents()
+    metrics = chooser.fontMetrics()
+    first, second = chooser.text().split()
+    edge = CONTROL_BORDER_WIDTH + VIEW_CHOOSER_PADDING_LEFT
+    around = edge + CONTROL_BORDER_WIDTH + MENU_ARROW_SIZE + 2 * MENU_ARROW_GAP
+    narrow = around + max(metrics.horizontalAdvance(first), metrics.horizontalAdvance(second)) + 1
+    one_line = chooser.sizeHint()
+
+    # The premise: the two words fit one under the other, not side by side.
+    assert narrow < around + metrics.horizontalAdvance(chooser.text())
+    assert abs(metrics.horizontalAdvance(first) - metrics.horizontalAdvance(second)) > 8
+
+    assert chooser.heightForWidth(one_line.width()) == one_line.height()
+    assert chooser.heightForWidth(narrow) == one_line.height() + metrics.lineSpacing()
+
+    chooser.resize(narrow, chooser.heightForWidth(narrow))
+    application.processEvents()
+    titled = chooser.grab().toImage()
+    title = chooser.text()
+    chooser.setText("")
+    untitled = chooser.grab().toImage()
+    chooser.setText(title)
+    ink = [
+        (x, y)
+        for x in range(titled.width())
+        for y in range(titled.height())
+        if titled.pixelColor(x, y) != untitled.pixelColor(x, y)
+    ]
+    middle = chooser.height() // 2
+    starts = [min(x for x, y in ink if upper == (y < middle)) for upper in (True, False)]
+
+    assert ink
+    assert all(edge - 1 <= start <= edge + 2 for start in starts), starts
+    assert abs(starts[0] - starts[1]) <= 2, starts
+    chooser.close()
 
 
 def _opened_by(application: QApplication, menu: QMenu, target: QWidget, send: QEvent) -> bool:

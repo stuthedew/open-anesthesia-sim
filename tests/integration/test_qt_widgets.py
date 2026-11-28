@@ -25,6 +25,7 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt
 from PySide6.QtGui import (
     QAccessible,
     QColor,
+    QFont,
     QFontMetrics,
     QKeyEvent,
     QMouseEvent,
@@ -91,6 +92,8 @@ from anesthesia_sim.app.qt_widgets import (
     announce,
     initial_window_geometry,
     styled_label,
+    wrapped_lines,
+    wrapping_label,
 )
 from anesthesia_sim.app.stylesheets import (
     agent_selector_stylesheet,
@@ -510,6 +513,138 @@ def test_a_flow_layout_gives_an_item_wider_than_the_row_the_row_s_width(
     assert label.geometry().width() == narrow
     assert label.geometry().height() == label.heightForWidth(narrow)
     host.close()
+
+
+def test_a_flow_layout_s_stretch_puts_the_items_after_it_at_the_line_s_right_end(
+    application: QApplication,
+) -> None:
+    """`PL-BQB6`: a control after a stretch stands at the right end, and wraps to the left.
+
+    An Area's pinned row holds its label, a stretch and a control. Where the
+    row has room for both, the control stands at the row's right end, as it
+    did in a box layout. Where it has not, the control starts the next line
+    at the left edge.
+    """
+
+    host = QWidget()
+    flow = FlowLayout(horizontal_spacing=8, vertical_spacing=6, parent=host)
+    first, last = QLabel("first"), QLabel("last")
+    flow.addWidget(first)
+    flow.add_stretch()
+    flow.addWidget(last)
+    together = first.sizeHint().width() + 8 + last.sizeHint().width()
+    wide = together + 50
+
+    assert flow.sizeHint().width() == together
+    assert flow.heightForWidth(wide) == first.sizeHint().height()
+
+    host.resize(wide, flow.heightForWidth(wide))
+    host.show()
+    application.processEvents()
+
+    assert (first.geometry().x(), first.geometry().y()) == (0, 0)
+    assert last.geometry().right() == wide - 1
+    assert last.geometry().y() == 0
+
+    narrow = together - 1
+    host.resize(narrow, flow.heightForWidth(narrow))
+    application.processEvents()
+
+    assert last.geometry().x() == 0
+    assert last.geometry().y() == first.sizeHint().height() + 6
+    host.close()
+
+
+def test_a_flow_layout_centres_an_item_on_its_line_where_its_alignment_says_so(
+    application: QApplication,
+) -> None:
+    """`PL-BQB6`: the run's name stands level with the View chooser's title in an Area's header."""
+
+    host = QWidget()
+    flow = FlowLayout(horizontal_spacing=8, vertical_spacing=0, parent=host)
+    tall = QWidget()
+    tall.setFixedSize(40, 31)
+    beside, under = QLabel("centred"), QLabel("at the top")
+    flow.addWidget(tall)
+    flow.addWidget(beside)
+    flow.addWidget(under)
+    flow.setAlignment(beside, Qt.AlignmentFlag.AlignVCenter)
+    host.resize(1000, flow.heightForWidth(1000))
+    host.show()
+    application.processEvents()
+
+    assert beside.geometry().y() == (31 - beside.sizeHint().height()) // 2
+    assert under.geometry().y() == 0
+    host.close()
+
+
+def test_wrapped_lines_break_between_words_and_end_a_word_too_wide_in_an_ellipsis(
+    application: QApplication,
+) -> None:
+    """`PL-BQB6`: a word wider than the line is cut at the line's width and ends in an ellipsis.
+
+    The expected lines are worked out from the font's own measures, and the
+    cut word from Qt's own elision of that word at that width.
+    """
+
+    font = QFont(application.font())
+    metrics = QFontMetrics(font)
+    two_words = metrics.horizontalAdvance("alpha beta") + 1
+    narrow = metrics.horizontalAdvance("measurements") // 2
+    cut = metrics.elidedText("measurements", Qt.TextElideMode.ElideRight, narrow)
+
+    # The premise: the cut word keeps some letters and ends in an ellipsis.
+    assert len(cut) > 1
+    assert cut.endswith("\N{HORIZONTAL ELLIPSIS}")
+    assert metrics.horizontalAdvance("not") <= narrow
+
+    assert wrapped_lines("alpha beta gamma", font, two_words) == ["alpha beta", "gamma"]
+    assert wrapped_lines("alpha beta gamma", font, 10_000) == ["alpha beta gamma"]
+    assert wrapped_lines("alpha\nbeta", font, 10_000) == ["alpha", "beta"]
+    assert wrapped_lines("not measurements", font, narrow) == ["not", cut]
+
+
+def test_a_wrapping_label_narrower_than_its_longest_word_ends_that_word_in_an_ellipsis(
+    application: QApplication,
+) -> None:
+    """`PL-BQB6`: the label draws what a plain label showing the cut word draws.
+
+    Qt draws a word wider than a label past the label's edge, where it is cut
+    with nothing to show that it goes on. The reference is a label that is
+    given Qt's own elision of the word as its text.
+    """
+
+    label = wrapping_label("measurements", color=MUTED)
+    metrics = QFontMetrics(label.font())
+    narrow = metrics.horizontalAdvance("measurements") // 2
+    reference = styled_label(
+        metrics.elidedText("measurements", Qt.TextElideMode.ElideRight, narrow), color=MUTED
+    )
+    reference.setFont(label.font())
+
+    assert label.minimumSizeHint().width() > narrow
+
+    for widget in (label, reference):
+        widget.resize(narrow, label.heightForWidth(narrow))
+        widget.show()
+
+    application.processEvents()
+
+    assert label.grab().toImage() == reference.grab().toImage()
+
+    # Where the label is as wide as its word, Qt draws the whole word.
+    whole = styled_label("measurements", color=MUTED)
+    whole.setFont(label.font())
+
+    for widget in (label, whole):
+        widget.resize(label.sizeHint())
+
+    application.processEvents()
+
+    assert label.grab().toImage() == whole.grab().toImage()
+
+    for widget in (label, reference, whole):
+        widget.close()
 
 
 def test_a_readout_row_refuses_the_wrong_number_of_readouts(application: QApplication) -> None:
