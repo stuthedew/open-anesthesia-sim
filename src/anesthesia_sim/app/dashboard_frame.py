@@ -1031,7 +1031,7 @@ def height_entry_maximum_mac(reachable_mac: float) -> float:
 # label rather than a sentence. It says "Modelled" rather than giving a bare
 # agent name, because the hazard on this row is a reader comparing these
 # values with a monitor.
-COMPARTMENT_SUBSTANCE_TEMPLATE: Final = "Modelled concentrations: {agent}"
+COMPARTMENT_SUBSTANCE_TEMPLATE: Final = "Modeled concentrations: {agent}"
 
 # The delivered dial's setting on the transport row, in the two units that the
 # dial prints it in. It says that the value is the vaporizer's setting, so a
@@ -1201,7 +1201,7 @@ CHOSEN_TIME_AXIS_CAPTION_TEMPLATE: Final = "{span} shown"
 # the run's reach sits at mid-plot (`chart_time_base.preview_window`). It then
 # shows neither the whole run nor the newest stretch, so the caption says what
 # it does show (`PL-5B1N`).
-PREVIEW_TIME_AXIS_CAPTION_TEMPLATE: Final = "{span} shown, centred on now during the preview"
+PREVIEW_TIME_AXIS_CAPTION_TEMPLATE: Final = "{span} shown, centered on now during the preview"
 # A window the reader moved back holds still while the run goes on
 # (`chart_time_base.held_window`). It then shows the past while every readout
 # shows the present, so the axis title says it is not following the run, and
@@ -1229,10 +1229,10 @@ FOLLOW_RUN_TEXT: Final = "Follow the run"
 # `INTERPRETATION_DISCLAIMER_TEXT`, on a line of its own rather than at the end
 # of a paragraph, where nobody reads it (`PL-F9TQ`, `PL-T8DF`).
 WASH_IN_HEADING: Final = (
-    f"Wash-in: {WASH_IN_RATIO_NAME}, alveolar as a fraction of the modelled circuit"
+    f"Wash-in: {WASH_IN_RATIO_NAME}, alveolar as a fraction of the modeled circuit"
 )
 WASH_IN_DENOMINATOR_TEXT: Final = (
-    f"{INSPIRED_FRACTION_NAME} = modelled circuit, not the vaporizer dial — a rise across a "
+    f"{INSPIRED_FRACTION_NAME} = modeled circuit, not the vaporizer dial — a rise across a "
     "control mark can be the denominator moving, not uptake"
 )
 WASH_IN_TRACE_LEGEND_LABEL: Final = f"{WASH_IN_RATIO_NAME} (solid)"
@@ -1704,7 +1704,7 @@ class Readout:
 #: compartment it belongs to and that it is modelled (`PL-N5JB`). A panel's
 #: gloss, such as "inspired" for the circuit, follows its name, because it says
 #: which measured value the reading corresponds to.
-SPOKEN_MODELLED_READING_TEMPLATE: Final = "{name}, modelled: {reading}"
+SPOKEN_MODELLED_READING_TEMPLATE: Final = "{name}, modeled: {reading}"
 #: How the clock's reading is named for assistive technology.
 SPOKEN_READING_TEMPLATE: Final = "{name}: {reading}"
 #: How a reading is named while runs are compared, so it says which run it is.

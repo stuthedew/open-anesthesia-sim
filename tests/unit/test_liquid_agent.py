@@ -204,7 +204,7 @@ def test_the_ratio_refuses_inputs_whose_ratio_is_not_a_positive_finite_number(
     density = LiquidDensity(g_ml=g_ml, standard_deviation_g_ml=0.0, measured_at_celsius=20.0)
 
     expected = (
-        f"a liquid density of {shown_inputs} g/mol give a vapour-to-liquid ratio of "
+        f"a liquid density of {shown_inputs} g/mol give a vapor-to-liquid ratio of "
         f"{shown_ratio}, which is not a positive finite number"
     )
 
@@ -229,7 +229,7 @@ def test_the_ratio_accepts_a_ratio_below_one() -> None:
 
 @pytest.mark.parametrize(
     ("vapour_volume_l", "vapour_per_liquid", "shown_inputs"),
-    [(1e306, 182.8, "1e+306 L of vapour at 182.8"), (1.0, 1e-306, "1.0 L of vapour at 1e-306")],
+    [(1e306, 182.8, "1e+306 L of vapor at 182.8"), (1.0, 1e-306, "1.0 L of vapor at 1e-306")],
 )
 def test_liquid_volume_refuses_a_result_that_overflows(
     vapour_volume_l: float, vapour_per_liquid: float, shown_inputs: str
@@ -241,7 +241,7 @@ def test_liquid_volume_refuses_a_result_that_overflows(
     """
 
     expected = (
-        f"{shown_inputs} mL of vapour per mL of liquid gives a liquid volume that is not finite"
+        f"{shown_inputs} mL of vapor per mL of liquid gives a liquid volume that is not finite"
     )
 
     with pytest.raises(SimulationConfigurationError, match=f"^{re.escape(expected)}$"):

@@ -650,7 +650,7 @@ def test_a_space_is_kept_only_between_a_whole_number_and_a_word_that_is_not_a_da
 
     kept = "\N{NO-BREAK SPACE}"
     written = {
-        "vapour at 20 °C and 1 atm.": f"vapour at 20{kept}°C and 1{kept}atm.",
+        "vapor at 20 °C and 1 atm.": f"vapor at 20{kept}°C and 1{kept}atm.",
         "the numbers 1.5, 3 or 4.5 ×MAC": f"the numbers 1.5, 3{kept}or 4.5{kept}×MAC",
         "a price of 2,000 per litre": f"a price of 2,000{kept}per litre",
         "Version 0.6.24+g4561b965 — Sevoflurane model": (

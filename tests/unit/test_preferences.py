@@ -16,6 +16,7 @@ from test_user_files import make_the_platform_encoding_ascii
 
 from anesthesia_sim.app.formatting import AgentAmountUnit, ChartCeiling
 from anesthesia_sim.app.preferences import (
+    AGENT_COST_VIEW_UNITS,
     PREFERENCES_FILE_NAME,
     PREFERENCES_SCHEMA_VERSION,
     AgentPrice,
@@ -158,6 +159,59 @@ def test_a_version_1_file_opens_at_the_standard_top_and_its_next_save_writes_ver
         "agent_prices": [SEVOFLURANE_PRICE_ENTRY],
         "chart_axis_top_mac": 3.0,
     }
+
+
+@pytest.mark.parametrize(
+    ("written", "unit"),
+    [
+        ("millilitres of liquid", AgentAmountUnit.MILLILITRES_OF_LIQUID),
+        ("litres of vapour", AgentAmountUnit.LITRES_OF_VAPOUR),
+        ("milliliters of liquid", AgentAmountUnit.MILLILITRES_OF_LIQUID),
+        ("liters of vapor", AgentAmountUnit.LITRES_OF_VAPOUR),
+    ],
+)
+def test_a_unit_is_read_in_the_file_s_spelling_and_the_interface_s(
+    tmp_path: Path, written: str, unit: AgentAmountUnit
+) -> None:
+    """A unit saved before the interface moved to US spelling still reads (`PL-KXRB`).
+
+    Builds up to v0.6.24 wrote "millilitres of liquid" and "litres of vapour",
+    and the file keeps those words, so a build from before the change can read
+    a file this one saves. A unit typed as the interface now spells it, which is
+    how a refusal notice lists the choices, reads as the same unit. Either way
+    the next save writes the file's words.
+    """
+
+    _write(tmp_path, _document([], unit=written))
+    store = PreferencesStore(tmp_path)
+    loaded = store.load()
+
+    assert loaded.notice is None
+    assert loaded.preferences.refused_unit is None
+    assert loaded.preferences.agent_cost_unit is unit
+
+    saved = json.loads(store.save(loaded.preferences).read_text(encoding="utf-8"))
+
+    assert (
+        saved["agent_cost_unit"]
+        == {
+            AgentAmountUnit.MILLILITRES_OF_LIQUID: "millilitres of liquid",
+            AgentAmountUnit.LITRES_OF_VAPOUR: "litres of vapour",
+        }[unit]
+    )
+
+
+@pytest.mark.parametrize("unit", AGENT_COST_VIEW_UNITS, ids=lambda unit: unit.name)
+def test_every_unit_the_view_offers_survives_a_save_and_a_load(
+    tmp_path: Path, unit: AgentAmountUnit
+) -> None:
+    """A unit added to the View's choices without words for the file fails here."""
+
+    store = PreferencesStore(tmp_path)
+    store.load()
+    store.save(Preferences().with_agent_cost_unit(unit))
+
+    assert PreferencesStore(tmp_path).load().preferences.agent_cost_unit is unit
 
 
 @pytest.mark.parametrize("written", [1.5, 3, 3.0, 4.5], ids=["1.5", "3 as int", "3.0", "4.5"])
@@ -641,7 +695,7 @@ def test_a_refused_price_is_written_back_unchanged_until_the_reader_replaces_it(
     assert reloaded.preferences.price_for("isoflurane") == ISOFLURANE_PRICE
 
 
-@pytest.mark.parametrize("unit", ["millilitres of vapour", "mL", 3, None])
+@pytest.mark.parametrize("unit", ["millilitres of vapour", "milliliters of vapor", "mL", 3, None])
 def test_a_refused_unit_falls_back_to_liquid_with_a_notice_and_is_kept(
     tmp_path: Path, unit: object
 ) -> None:
@@ -683,8 +737,8 @@ def test_the_notice_of_refused_preferences_says_what_the_reader_can_do(tmp_path:
         "• Your isoflurane price: the currency must be a three-letter code in capital letters, "
         "such as USD, and it is 'usd'.\n"
         "• Your desflurane price: the bottle price must be a number above zero, and it is 0.\n"
-        "• How agent amounts are shown: 'gallons' is not one of the choices, millilitres of "
-        "liquid or litres of vapour, so the View shows millilitres of liquid.\n"
+        "• How agent amounts are shown: 'gallons' is not one of the choices, milliliters of "
+        "liquid or liters of vapor, so the View shows milliliters of liquid.\n"
         "Set them again in this View, or discard the refused entries below. "
         f"They are saved in {tmp_path / PREFERENCES_FILE_NAME}."
     )
@@ -719,7 +773,7 @@ _WITHOUT_CURRENCY = {
         ),
         (
             {**SEVOFLURANE_PRICE_ENTRY, "agent": "isoflurane", "bottle_volume_ml": 0},
-            "• Your isoflurane price: the bottle volume in millilitres of liquid must be a "
+            "• Your isoflurane price: the bottle volume in milliliters of liquid must be a "
             "number above zero, and it is 0.",
         ),
         (
@@ -784,8 +838,12 @@ def test_a_price_entered_in_the_wrong_form_is_refused_where_it_is_built() -> Non
 
 
 def test_a_unit_the_cost_view_does_not_offer_is_refused() -> None:
-    with pytest.raises(SimulationConfigurationError, match="agent cost View shows"):
+    with pytest.raises(SimulationConfigurationError) as refusal:
         Preferences().with_agent_cost_unit(AgentAmountUnit.MILLILITRES_OF_VAPOUR)
+    assert str(refusal.value) == (
+        "the agent cost View shows milliliters of liquid, liters of vapor, and "
+        "<AgentAmountUnit.MILLILITRES_OF_VAPOUR: 'millilitres of vapour'> is not one of them"
+    )
 
 
 def test_a_price_keyed_under_another_agent_is_refused() -> None:
@@ -914,7 +972,7 @@ def test_choosing_a_unit_replaces_a_refused_unit_in_the_file(tmp_path: Path) -> 
     A refused unit is written back unchanged until the reader sets a unit in
     its place. Once they have, the refused one has no further use. If it
     were kept, the next launch would refuse it again, and the agent cost View
-    would show millilitres of liquid rather than the unit the reader chose.
+    would show milliliters of liquid rather than the unit the reader chose.
     """
 
     _write(tmp_path, _document([], unit="mL"))

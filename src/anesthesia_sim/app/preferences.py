@@ -17,6 +17,9 @@ code that reads and writes the file. Nothing in it imports Qt.
   schematic", entry 8). The unit is stored as an `AgentAmountUnit` member.
   `app/formatting.py` keys its precision table by the same members, so a
   stored unit and a formatted value cannot name a unit in two different ways.
+  The file stores the member's value, which earlier builds wrote too, and
+  also reads the unit as the interface spells it, because a notice about a
+  refused unit names the choices that way.
 - The top of the MAC axis that every concentration chart and every compartment
   schematic is drawn to, a `ChartCeiling` (`docs/INTERFACE.md` § "The chart's
   fixed MAC axis", `PL-7LZ7`). The file stores the top's MAC multiple, such as
@@ -94,7 +97,12 @@ from typing import Final
 
 from anesthesia_sim.app.currency_code import is_currency_code
 from anesthesia_sim.app.display_units import DisplayUnit
-from anesthesia_sim.app.formatting import MAC_UNIT_SUFFIX, AgentAmountUnit, ChartCeiling
+from anesthesia_sim.app.formatting import (
+    AGENT_AMOUNT_UNIT_DISPLAY,
+    MAC_UNIT_SUFFIX,
+    AgentAmountUnit,
+    ChartCeiling,
+)
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.parameters import AGENT_DATA_FILENAMES
 from anesthesia_sim.core.validation import require_positive_finite
@@ -724,9 +732,16 @@ class _InvalidDocument(Exception):
     pass
 
 
+def _shown_unit(unit: AgentAmountUnit) -> str:
+    # A unit as the agent cost View's selector names it. The member's value is
+    # the file's word for the unit, which keeps the spelling earlier builds
+    # wrote, so a notice names the unit by its display spelling instead.
+    return AGENT_AMOUNT_UNIT_DISPLAY[unit].recorded
+
+
 def _require_cost_view_unit(unit: object) -> None:
     if unit not in AGENT_COST_VIEW_UNITS:
-        offered = ", ".join(member.value for member in AGENT_COST_VIEW_UNITS)
+        offered = ", ".join(_shown_unit(member) for member in AGENT_COST_VIEW_UNITS)
         raise SimulationConfigurationError(
             f"the agent cost View shows {offered}, and {unit!r} is not one of them"
         )
@@ -917,15 +932,20 @@ def _from_document(document: object) -> Preferences:
     unit = DEFAULT_AGENT_COST_VIEW_UNIT
     refused_unit = None
     unit_member = next(
-        (member for member in AGENT_COST_VIEW_UNITS if member.value == raw_unit), None
+        (
+            member
+            for member in AGENT_COST_VIEW_UNITS
+            if raw_unit in (member.value, _shown_unit(member))
+        ),
+        None,
     )
 
     if unit_member is None:
-        offered = " or ".join(member.value for member in AGENT_COST_VIEW_UNITS)
+        offered = " or ".join(_shown_unit(member) for member in AGENT_COST_VIEW_UNITS)
         refused_unit = RefusedEntry(
             raw_unit,
             f"How agent amounts are shown: {raw_unit!r} is not one of the choices, {offered}, "
-            f"so the View shows {DEFAULT_AGENT_COST_VIEW_UNIT.value}.",
+            f"so the View shows {_shown_unit(DEFAULT_AGENT_COST_VIEW_UNIT)}.",
             None,
         )
     else:

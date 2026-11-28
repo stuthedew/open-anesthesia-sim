@@ -11,6 +11,7 @@ from anesthesia_sim.core.agent_simulation_validation import (
     AgentSimulationValidationResult,
     AgentSimulationValidator,
     rejected_check,
+    require_totals_compensation,
 )
 from anesthesia_sim.core.exceptions import (
     AgentSimulationValidationError,
@@ -505,6 +506,19 @@ def test_a_compensation_term_must_be_finite(term: str, value: float) -> None:
         setattr(validator, term, value)
 
     assert astuple(validator) == held
+
+
+def test_terms_not_built_as_a_totals_compensation_are_refused_by_name() -> None:
+    """The refusal names the type it was given and what the right type checks."""
+
+    with pytest.raises(TypeError) as refusal:
+        require_totals_compensation((1e-17, 2e-17))  # type: ignore[arg-type]
+
+    assert str(refusal.value) == (
+        "compensation has type tuple, not TotalsCompensation: the compensation terms of "
+        "the running totals are built as a TotalsCompensation, which checks that each is "
+        "a finite number of liters"
+    )
 
 
 def test_reset_clears_the_compensation_terms() -> None:

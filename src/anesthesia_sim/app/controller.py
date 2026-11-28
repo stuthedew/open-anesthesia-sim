@@ -484,7 +484,7 @@ class CompartmentAgentAmounts:
             )
 
         for quantity, amount_l in self.amounts_l.items():
-            require_nonnegative_finite(f"{quantity.value} agent amount in litres", amount_l)
+            require_nonnegative_finite(f"{quantity.value} agent amount in liters", amount_l)
 
         object.__setattr__(self, "amounts_l", MappingProxyType(dict(self.amounts_l)))
 
