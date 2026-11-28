@@ -4,9 +4,10 @@ title: A listed MAC target reads in the same unit as the readout beside it, and 
 priority: P2
 effort: S
 status: ready
-classes: docs, ux
+classes: defect, docs, ux
 feature: scenario-branching
 touches: docs/MODEL.md, tests/unit
+deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and every value it concerns is shown correctly under a heading a test checks, so it is deferred rather than holding the release
 added: 2026-09-20
 payoff: keeps a height the user asked for from being read as a height the model computed, which is the same compartment in the same unit two panels apart
 verify: grep -rq 'def test_a_requested_mac_target_is_not_read_as_a_measurement' tests/unit
@@ -38,3 +39,7 @@ requested value as a modelled one, naming the channels that separate them, and
 a test holds it in the shape the table's other rows are held.
 
 **Checked 2026-11-22** against `d4e8200`: still applies. `docs/VERIFICATION.md` § "Reasonably foreseeable misuse, and the hazards the presentation carries" has no row for reading a requested MAC target as a modelled reading, and no test named in `verify:` exists. The case the brief says would sharpen it has arrived: `PL-CTD7` (a run that halts at a target) is done. That table moves to a new verification document with `PL-6PPZ` (claimed elsewhere), so the row goes wherever the table then lives.
+
+**Reclassified 2026-11-28.** From `docs, ux` to `defect, docs, ux`, under `PL-W0WC`'s definition of a defect. The hazard table in `docs/VERIFICATION.md` claims a row, held by a test, for every way a reader can take a correct number to mean something it does not, and it has no row for reading a requested MAC target as a modelled value.
+
+**Checked 2026-11-28.** One of the two channels this brief names is gone. The project owner decided on 2026-09-20 that a target has no crossing direction, so no direction word is shown (the docstring of `MacTarget` in `src/anesthesia_sim/app/bookmarks.py`). The "MAC targets" heading remains, as `MAC_TARGET_HEADING` in `src/anesthesia_sim/app/dashboard_frame.py`, and `tests/integration/simulation_view/test_simulation_view_bookmarks.py` checks it. So the heading is now the only channel, and the new row should name it alone.

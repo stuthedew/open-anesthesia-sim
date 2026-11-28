@@ -4,9 +4,10 @@ title: The interface, verification and parameter documents still mix British and
 priority: P3
 effort: M
 status: ready
-classes: docs
+classes: defect, docs
 feature: prose-quality
 touches: docs/INTERFACE.md, docs/VERIFICATION.md, docs/PARAMETERS.md
+deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-11-22
 payoff: a reader of the interface, verification and parameter documents meets one spelling of each word, so no one wonders whether two spellings mean two things
 ---
@@ -22,3 +23,5 @@ payoff: a reader of the interface, verification and parameter documents meets on
 **Generator check.** One-off: the remainder of `PL-SRXT`, split out by document. No head's `misread:` states the fact.
 
 **Reproduced 2026-11-23.** A whole-word count of modelled, vapour, litre(s) and millilitre(s) on `main` at `d219e317` finds 145 in `docs/INTERFACE.md`, 23 in `docs/VERIFICATION.md` and 29 in `docs/PARAMETERS.md`.
+
+**Reclassified 2026-11-28.** From `docs` to `defect, docs`, under `PL-W0WC`'s definition of a defect. The three documents do not meet the decision that the tree uses US spelling (`PL-XF89`).

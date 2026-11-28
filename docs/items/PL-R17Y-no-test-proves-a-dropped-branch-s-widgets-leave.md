@@ -1,10 +1,10 @@
 ---
 id: PL-R17Y
 title: No test proves a dropped branch's widgets leave the dashboard; the trunk-Reset test asserts Python-side state only
-priority: P2
+priority: P1
 effort: S
 status: ready
-classes: test
+classes: defect, safety, test
 feature: branch-display-tests
 touches: tests/integration/simulation_view
 added: 2026-09-20
@@ -53,3 +53,7 @@ splitter sections included, which is `PL-RS3Z`'s half of the same count read
 from the other direction.
 
 **Checked 2026-11-22** against `d4e8200`: partly done. `test_dropping_a_branch_takes_its_values_out_of_the_shared_block` (in `tests/integration/simulation_view/test_simulation_view_readouts.py`) now shows that a dropped branch's readings leave the trunk's readout panels. Nothing yet shows that the rest of what `_place_run` puts in `_RunSlots.placed` leaves: the branch's transport row, its notice and its control record. `test_resetting_the_trunk_ends_the_comparison` (now in `test_simulation_view_comparison.py`) still asserts nothing about them. The brief's "eight widgets" and "splitter sections" describe the layout before the Areas of #1592. The branch's setting controls now live in the parameter-controls View, outside `_RunSlots`.
+
+**Reclassified 2026-11-28.** From `test` at P2 to `defect, safety, test` at P1, under `PL-W0WC`'s rule that a known gap in expected test coverage is a defect. `CLAUDE.md`'s safety-critical standard counts stale state on screen as a safety failure, and no test checks that a dropped comparison run's panels leave the dashboard. If they stayed, a user could read a dropped run's values as current. It joined v0.7.0's frozen list on 2026-11-28 and is not deferred, because only a test that reads the dashboard can show that the hazard is not live (`ROADMAP.md`).
+
+**Checked 2026-11-28.** Still applies at `54657c6e`. `SimulationView._remove_run` still stops the run's timers, disconnects it, and deletes each placed panel and the run's view, and `test_resetting_the_trunk_ends_the_comparison` in `tests/integration/simulation_view/test_simulation_view_comparison.py` is still the test that drops a branch.

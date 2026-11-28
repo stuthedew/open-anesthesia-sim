@@ -4,9 +4,10 @@ title: PL-4L49's foreground walk builds only the main dashboard, so a control ad
 priority: P3
 effort: S
 status: ready
-classes: test
+classes: defect, test
 feature: chrome-colour-audit
 touches: tests/integration/simulation_view, tests/integration/test_dark_appearance.py
+deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-09-22
 payoff: a control added to either dialog without a declared foreground fails a test the day it is added, as one on the dashboard already does
 verify: grep -rq 'def test_every_control_in_both_dialogs_declares_a_foreground' tests/integration/simulation_view/
@@ -52,3 +53,5 @@ controls `PL-RKRY`, `PL-7W9N` and `PL-0NVN` found by hand.
 on the `SimulationView` alone.
 
 **Checked 2026-11-22** against `d4e8200`: still applies. The walk is now `_content_painters` in `tests/integration/simulation_view/test_simulation_view_foreground.py`, and it still collects only the `SimulationView` and its children. Neither `NewCaseDialog` nor `BookmarkDialog` is built in that file. The two dialogs are still covered only by the widget kinds that `tests/integration/test_dark_appearance.py` names.
+
+**Reclassified 2026-11-28.** From `test` to `defect, test`, under `PL-W0WC`'s rule that a known gap in expected test coverage is a defect. `PL-4L49`'s foreground walk exists so that a control added without a declared foreground fails as soon as it is added, and it does not reach the two dialogs. It is not `safety`: every control the two dialogs hold today is checked by `tests/integration/test_dark_appearance.py`, so the gap is only for a control of a kind that file does not name.

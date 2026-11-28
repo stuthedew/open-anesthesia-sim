@@ -4,8 +4,9 @@ title: docs/MODEL.md's MAC-awake section says Song et al.'s 2.17% corroborates d
 priority: P3
 effort: S
 status: ready
-classes: docs
+classes: defect, docs
 touches: docs/INTERFACE.md
+deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-10-17
 payoff: the MAC-awake section says how much the Song comparison can see, so a reader does not take a two-digit agreement for a tight validation
 verify: grep -q '0.25%' docs/INTERFACE.md
@@ -34,3 +35,5 @@ safety-critical standard asks the project not to imply.
 error the comparison can detect, beside the 2.17%.
 
 **Checked 2026-11-22** against `d4e8200`: still applies. `docs/INTERFACE.md` § "MAC-awake as a chart reference" still gives the band centre of 2.16% beside "Song et al. measured 2.17%" and does not state Song's standard deviation of 0.25%, or the size of error the comparison could detect.
+
+**Reclassified 2026-11-28.** From `docs` to `defect, docs`, under `PL-W0WC`'s definition of a defect. The section implies a closer check of desflurane's MAC-awake band than Song et al.'s spread allows, and the safety-critical standard in `CLAUDE.md` asks the project not to imply more certainty than its evidence supports.

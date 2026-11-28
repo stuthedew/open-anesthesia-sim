@@ -1,10 +1,10 @@
 ---
 id: PL-FKN7
 title: The branch's presentation_requested wiring is untested: every branch test reads the controller, none reads the display
-priority: P2
+priority: P1
 effort: S
 status: ready
-classes: test
+classes: defect, safety, test
 feature: branch-display-tests
 touches: tests/integration/simulation_view
 added: 2026-09-20
@@ -43,3 +43,7 @@ reaching `SimulationView.present`, and the disconnect in `_remove_run` is held
 too - so a removed run's signal cannot write on widgets that have been deleted.
 
 **Checked 2026-11-22** against `d4e8200`: still applies. `SimulationView._place_run` still connects `presentation_requested` (`src/anesthesia_sim/app/simulation_view.py` line 860), and the run's removal still disconnects it (line 1115). `run_view.py` emits the signal from eight places. `grep -rn presentation_requested tests/` still finds nothing.
+
+**Reclassified 2026-11-28.** From `test` at P2 to `defect, safety, test` at P1, under `PL-W0WC`'s rule that a known gap in expected test coverage is a defect. `CLAUDE.md`'s safety-critical standard asks for a test of the path from a calculation to the displayed value, and no test follows a compared run's change to the screen. If that path broke, a user could read a stale value for a run that has changed. It joined v0.7.0's frozen list on 2026-11-28 and is not deferred, because only a test that reads the display can show that the hazard is not live (`ROADMAP.md`).
+
+**Checked 2026-11-28.** Still applies at `54657c6e`. `presentation_requested` occurs nowhere under `tests/`. `src/anesthesia_sim/app/run_view.py` now emits it from ten places, up from the six this brief counts, and `SimulationView` still connects it in `_place_run` and disconnects it in `_remove_run`.

@@ -4,8 +4,9 @@ title: The working-method write-up states the dead-ends startup tier as live and
 priority: P2
 effort: S
 status: ready
-classes: docs
+classes: defect, docs
 feature: public-history
+deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-09-13
 not-delegable: the edit is to a published artifact outside this repository, which only its holder can change; nothing in this tree changes, so no command here can prove it
 ---
@@ -78,3 +79,5 @@ until he decides.
 **Answered 2026-11-22 (project owner, 2026-11-22, ratified, over a silent edit).** The owner asked that each item needing him be settled by standard practice. The write-up gets a visible, dated correction. The ICMJE recommendations on corrections and version control (https://icmje.acponline.org/recommendations/browse/publishing-and-editorial-issues/corrections-and-version-control.html, read 2026-11-22) say that a journal "should publish a correction notice as soon as possible detailing changes from and citing the original publication", and "should post a new article version with details of the changes from the original version and the date(s) on which the changes were made". The page is not a journal article, but its closing paragraph offers checkable numbers, and that is the case those rules are written for.
 
 **Done when, as answered.** The artifact's closing paragraph states the instrumentation's dates and removal and the dead-ends record's present size correctly, and a dated line under it says what changed from the version of 2026-09-13.
+
+**Reclassified 2026-11-28.** From `docs` to `defect, docs`, under `PL-W0WC`'s definition of a defect. The published write-up is a work product of this project, and two of its statements are untrue: that the dead-ends record runs at the start of every session, and the date it gives the record's instrumentation.
