@@ -30,11 +30,14 @@ from anesthesia_sim.app.theme import (
     GRIDLINE,
     INK,
     MENU_ARROW_GAP,
+    MENU_ARROW_ROOM,
     MENU_ARROW_SIZE,
     MUTED,
     PANEL,
     PANEL_RADIUS,
     PRIMARY,
+    VIEW_CHOOSER_PADDING_LEFT,
+    VIEW_CHOOSER_PADDING_Y,
     AgentColorScheme,
 )
 
@@ -151,7 +154,7 @@ def popup_stylesheet() -> str:
 
 # A selector's padding leaves room on the right for the arrow that marks its
 # list, as the View chooser's does (`view_chooser_stylesheet`).
-_SELECTOR_PADDING = f"4px {MENU_ARROW_SIZE + 2 * MENU_ARROW_GAP}px 4px 8px"
+_SELECTOR_PADDING = f"4px {MENU_ARROW_ROOM}px 4px 8px"
 
 
 def _drop_down_stylesheet() -> str:
@@ -169,7 +172,7 @@ def _drop_down_stylesheet() -> str:
 
     return (
         "QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: center right; "
-        f"width: {MENU_ARROW_SIZE + 2 * MENU_ARROW_GAP}px; border: none; "
+        f"width: {MENU_ARROW_ROOM}px; border: none; "
         "background: transparent; } "
     )
 
@@ -216,8 +219,9 @@ def view_chooser_stylesheet() -> str:
 
     return (
         f"QToolButton {{ color: {INK}; background-color: transparent; "
-        f"border: 1px solid transparent; border-radius: {PANEL_RADIUS}px; "
-        f"padding: 2px {MENU_ARROW_SIZE + 2 * MENU_ARROW_GAP}px 2px 6px; }} "
+        f"border: {CONTROL_BORDER_WIDTH}px solid transparent; border-radius: {PANEL_RADIUS}px; "
+        f"padding: {VIEW_CHOOSER_PADDING_Y}px {MENU_ARROW_ROOM}px "
+        f"{VIEW_CHOOSER_PADDING_Y}px {VIEW_CHOOSER_PADDING_LEFT}px; }} "
         f"QToolButton:hover, QToolButton:open {{ background-color: {BACKGROUND}; }} "
         f"QToolButton:focus {{ border-color: {INK}; }} "
         "QToolButton::menu-indicator { subcontrol-origin: padding; "

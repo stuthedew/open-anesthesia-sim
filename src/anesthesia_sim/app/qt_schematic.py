@@ -55,9 +55,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Final
 
-from PySide6.QtCore import QEvent, QObject, QPointF, QRect, QRectF, QSize, Qt
+from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QBrush, QColor, QFontMetrics, QPainter, QPaintEvent, QPen
-from PySide6.QtWidgets import QHBoxLayout, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QSizePolicy, QVBoxLayout, QWidget
 
 from anesthesia_sim.app.chart_frame import trace_style
 from anesthesia_sim.app.compartment_schematic import (
@@ -72,7 +72,7 @@ from anesthesia_sim.app.compartment_schematic import (
     schematic_name,
 )
 from anesthesia_sim.app.pinned_heading import PinnedHeadingSection
-from anesthesia_sim.app.qt_widgets import DescribedGraphic, styled_label
+from anesthesia_sim.app.qt_widgets import DescribedGraphic, FlowLayout, styled_label, wrapping_label
 from anesthesia_sim.app.run_series import RecordedQuantity
 from anesthesia_sim.app.theme import (
     INK,
@@ -758,7 +758,9 @@ class RunSchematic(PinnedHeadingSection):
     (`PinnedHeadingSection`). So on a laptop screen no label or share bar is
     in view without the run's name, its compartment's name or what its share
     is of (`PL-3NGZ`). While the page is scrolled sideways, the line that names
-    the run starts at the left edge of the part in view (`PL-DKQ5`).
+    the run starts at the left edge of the part in view (`PL-DKQ5`). Its
+    words wrap at the right edge of that part, so neither the run's name nor
+    the share caption is cut (`PL-BQB6`).
 
     Args:
         shown: The schematic to draw first.
@@ -777,8 +779,8 @@ class RunSchematic(PinnedHeadingSection):
     """
 
     def __init__(self, shown: SchematicShown, name: str | None) -> None:
-        name_text = styled_label("", color=INK, bold=True)
-        share_text = styled_label("", color=MUTED, size_px=METRIC_QUALIFIER_SIZE)
+        name_text = wrapping_label("", color=INK, bold=True)
+        share_text = wrapping_label("", color=MUTED, size_px=METRIC_QUALIFIER_SIZE)
         names = ContainerNames()
         heading = QWidget()
         rows = QVBoxLayout(heading)
@@ -787,23 +789,20 @@ class RunSchematic(PinnedHeadingSection):
         # scrolled.
         rows.setContentsMargins(0, 0, 0, VIEW_ROW_SPACING)
         rows.setSpacing(VIEW_ROW_SPACING)
-        line = QHBoxLayout()
-        line.setContentsMargins(0, 0, 0, 0)
-        line.setSpacing(VIEW_HEADING_SPACING)
-        line.addWidget(name_text, 0, Qt.AlignmentFlag.AlignBaseline)
-        line.addWidget(share_text, 0, Qt.AlignmentFlag.AlignBaseline)
-        line.addStretch(1)
-        rows.addLayout(line)
+        # The run's name and the share caption share a line where it has room
+        # for both, and the caption moves under the name where it has not. The
+        # two labels are drawn at the same size, so their tops align them.
+        line = QWidget()
+        words = FlowLayout(horizontal_spacing=VIEW_HEADING_SPACING, vertical_spacing=0, parent=line)
+        words.addWidget(name_text)
+        words.addWidget(share_text)
+        rows.addWidget(line)
         rows.addWidget(names)
         # The line that names the run is the heading's general label, so it
-        # starts at the left edge of the part in view while the page scrolls
-        # sideways. The names stay over their containers (`PL-DKQ5`). Where the
-        # part in view is narrower than the line, the share caption gives way
-        # rather than the run's name, and is not drawn while it is cut, since
-        # a cut amount in it could be misread (`share_text_whole`).
-        share_text.setMinimumWidth(1)
-        super().__init__(heading, _RUN_HEADING_NAME, follows_left=line)
-        share_text.installEventFilter(self)
+        # spans the part in view while the page scrolls sideways, and its
+        # words wrap at that part's right edge. The names stay over their
+        # containers (`PL-DKQ5`, `PL-BQB6`).
+        super().__init__(heading, _RUN_HEADING_NAME, follows_part_in_view=line)
         self.name_text = name_text
         self.share_text = share_text
         self.names = names
@@ -842,18 +841,6 @@ class RunSchematic(PinnedHeadingSection):
             CUT_CONTAINERS_TEXT,
         )
 
-    def share_text_whole(self) -> bool:
-        """Return whether the share caption has the width its whole text needs, and so is drawn."""
-
-        return self.share_text.width() >= self.share_text.sizeHint().width()
-
-    def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # Qt spells this in camelCase.
-        if watched is self.share_text and event.type() == QEvent.Type.Paint:
-            # A caption cut at its end is not painted (`share_text_whole`).
-            return not self.share_text_whole()
-
-        return super().eventFilter(watched, event)
-
     def pin_heading(self) -> None:
         """Place the heading over the part in view, and repaint the canvas for what it leaves clear.
 
@@ -879,9 +866,13 @@ class RunSchematic(PinnedHeadingSection):
         box 60 px a notch (Qt's step of 20 px, three steps a notch), so a
         reader would rarely stop at one of them, and the height leaves none
         of them out (`CompartmentSchematicView.legible_height`, `PL-GWTR`).
+
+        The heading's height is taken at the width it is drawn, because its
+        run line and share caption wrap there (`PL-BQB6`). Its size hint
+        measures the lines at the width of the compartment names alone.
         """
 
-        return self.heading.sizeHint().height() + self.canvas.containers_bottom()
+        return self.heading_height() + self.canvas.containers_bottom()
 
     def show_name(self, name: str | None) -> None:
         """Name the schematic while runs are compared, or leave it unnamed when `name` is None."""
