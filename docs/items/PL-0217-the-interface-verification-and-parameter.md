@@ -3,13 +3,15 @@ id: PL-0217
 title: The interface, verification and parameter documents still mix British and US spelling in their own prose (modelled, vapour, litre), though PL-XF89 settled the tree on US spelling and PL-SRXT moved docs/MODEL.md to it
 priority: P3
 effort: M
-status: ready
+status: done
 classes: defect, docs
 feature: prose-quality
-touches: docs/INTERFACE.md, docs/VERIFICATION.md, docs/PARAMETERS.md
+touches: docs/INTERFACE.md, docs/VERIFICATION.md, docs/PARAMETERS.md, pyproject.toml, src/anesthesia_sim/app/currency_code.py, src/anesthesia_sim/app/formatting.py, tests/unit/test_formatting.py, tests/reference/test_interface_figures.py, tests/reference/test_mac_awake_washout_figures.py, tests/reference/test_parameter_source_figures.py, tests/reference/test_published_vapour_to_liquid.py
 deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-11-22
+closed: 2026-11-28
 payoff: a reader of the interface, verification and parameter documents meets one spelling of each word, so no one wonders whether two spellings mean two things
+verify: grep -qF '#### The exempt gridline gray' docs/INTERFACE.md
 ---
 
 **Problem.** The interface, verification and parameter documents still mix British and US spelling in their own prose (modelled, vapour, litre), though PL-XF89 settled the tree on US spelling and PL-SRXT moved docs/MODEL.md to it
@@ -25,3 +27,19 @@ payoff: a reader of the interface, verification and parameter documents meets on
 **Reproduced 2026-11-23.** A whole-word count of modelled, vapour, litre(s) and millilitre(s) on `main` at `d219e317` finds 145 in `docs/INTERFACE.md`, 23 in `docs/VERIFICATION.md` and 29 in `docs/PARAMETERS.md`.
 
 **Reclassified 2026-11-28.** From `docs` to `defect, docs`, under `PL-W0WC`'s definition of a defect. The three documents do not meet the decision that the tree uses US spelling (`PL-XF89`).
+
+**Done 2026-11-28.** The own prose of `docs/INTERFACE.md`,
+`docs/VERIFICATION.md` and `docs/PARAMETERS.md` now uses US spelling. A
+search for the British forms finds only quotations of sources, which stay as
+written: ISO 5360's wording in `docs/INTERFACE.md`, Kalmar's sentence and
+Biro's title in `docs/PARAMETERS.md`, and Lerou's title in
+`docs/VERIFICATION.md`. Two headings change with every citation of them:
+§ "The exempt gridline gray", cited from
+`tests/reference/test_interface_figures.py`, and § "Agent amounts in
+milliliters, and the cost", cited from `src/anesthesia_sim/app/formatting.py`,
+`src/anesthesia_sim/app/currency_code.py`, `tests/unit/test_formatting.py` and
+`pyproject.toml`. The reference tests that find a printed figure by the
+sentence around it change their search patterns to the new spelling, with no
+figure, tolerance or comparison changed. Files checked: the three documents,
+`docs/MODEL.md`, `README.md`, and every file under `src/` and `tests/` that
+cites one of the renamed headings.
