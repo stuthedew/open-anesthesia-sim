@@ -3,13 +3,16 @@ id: PL-VHBW
 title: PL-4L49's foreground walk builds only the main dashboard, so a control added to NewCaseDialog or WorkspaceQuestionDialog declares nothing and is still measured by nothing
 priority: P3
 effort: S
-status: ready
+status: done
 classes: defect, test
 feature: chrome-colour-audit
 touches: tests/integration/simulation_view, tests/integration/test_dark_appearance.py, tools/contrast_check.py, docs/INTERFACE.md, .claude/rules/ui-color.md
 deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-09-22
+closed: 2026-11-28
+pr: 2376
 payoff: a control added to either dialog without a declared foreground fails a test the day it is added, as one on the dashboard already does
+tests: tests/integration/simulation_view/test_simulation_view_foreground.py::test_every_control_that_paints_its_own_content_declares_a_foreground, tests/integration/simulation_view/test_simulation_view_foreground.py::test_no_control_kind_is_exempted_from_declaring_a_foreground_without_cause, tests/integration/test_dark_appearance.py::test_no_content_widget_in_the_interface_paints_from_the_host_palette
 ---
 
 **Problem.** PL-4L49's foreground walk builds only the main dashboard, so a control added to NewCaseDialog or WorkspaceQuestionDialog declares nothing and is still measured by nothing
@@ -73,3 +76,42 @@ foreground. A test fails when `src/anesthesia_sim/app/` defines a dialog
 class the walk does not open. The dark-host sweep opens the same dialogs.
 The report line's count is read from the same walk, and the documents that
 describe the walk say it reaches the dialogs.
+
+**Built 2026-11-28.** `open_every_dialog` in
+`tests/integration/simulation_view/simulation_view_support.py` opens both
+dialogs through the app's own actions: choosing another agent in a run that
+holds a record opens `NewCaseDialog`, and "Reset all layouts" on the Workspace
+strip opens `WorkspaceQuestionDialog`. Both are children of the dashboard, so
+the foreground walk's `_every_view` and the dark-host sweep reach their
+controls with no second walk. `interface_dialog_classes` imports every module
+of `anesthesia_sim.app` and lists each `QDialog` subclass defined there. Both
+tests fail when that list differs from the dialogs opened. The report line's
+count still reads `FOREGROUND_NOT_DECLARED`, which the walk uses, and the
+dialogs needed no new exempt kind.
+
+**Shown to fail without the change.** Each check below was run with
+`QT_QPA_PLATFORM=offscreen uv run pytest -q -p no:randomly`, once on the
+branch and once with the three test files stashed back to `origin/main`.
+
+1. A `QPushButton` with the stylesheet `QPushButton { border: 1px solid #243B53; }`,
+   which sets no colour, was added to `WorkspaceQuestionDialog`.
+   `test_simulation_view_foreground.py -k declares_a_foreground` failed on the
+   branch with `['QPushButton draws in #FF00FF']` and passed on `origin/main`.
+2. A `QLineEdit` with a border-only stylesheet was added to the same dialog.
+   `test_dark_appearance.py -k test_no_content_widget_in_the_interface_paints_from_the_host_palette`
+   failed on the branch, naming the undeclared surface, and passed on
+   `origin/main`.
+3. An empty `class _MutantDialog(QDialog)` was added to `workspace_tabs.py`.
+   The foreground walk failed with `defined ['NewCaseDialog',
+   'WorkspaceQuestionDialog', '_MutantDialog'], opened ['NewCaseDialog',
+   'WorkspaceQuestionDialog']`.
+
+`src/` was restored after each check, and `git status` showed it unchanged.
+
+**Documents checked:** `docs/INTERFACE.md` § "The code and tests behind the
+color requirements" (both test paragraphs updated), `.claude/rules/ui-color.md`
+(updated), `tools/contrast_check.py` (comments and docstring updated),
+`docs/apparatus.md` § on `contrast_check.py` (describes the requirement table,
+not the walk's reach, so unchanged), `docs/ARCHITECTURE.md` (lists
+`NewCaseDialog` in `qt_widgets.py`, still true) and `docs/VERIFICATION.md`'s
+hazard table (does not describe the walk).

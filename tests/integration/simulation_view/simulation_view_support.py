@@ -30,6 +30,8 @@ frame is assembled from the plot's laid-out width, and a widget with no size
 has no pixels for the hover to measure against.
 """
 
+import importlib
+import pkgutil
 import re
 from collections.abc import Sequence
 from typing import Any, Final, NoReturn
@@ -43,6 +45,7 @@ from PySide6.QtWidgets import (
     QAbstractSpinBox,
     QApplication,
     QComboBox,
+    QDialog,
     QLabel,
     QLayout,
     QLineEdit,
@@ -51,6 +54,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+import anesthesia_sim.app
 from anesthesia_sim.app.bookmarks import MacTarget, TimeBookmark
 from anesthesia_sim.app.chart_time_base import ChartTimeBase
 from anesthesia_sim.app.controller import BranchedCase, SimulationController, SimulationSnapshot
@@ -216,6 +220,75 @@ def built_view_kinds(view: SimulationView) -> list[str]:
     """Return the class name of each View the dashboard draws now, sorted."""
 
     return sorted(type(drawn).__name__ for drawn in view.layout_container.views())
+
+
+def interface_dialog_classes() -> frozenset[str]:
+    """Return the name of every dialog class that `src/anesthesia_sim/app/` defines.
+
+    Every module of the package is imported first, so that each class exists
+    to be found. Then the subclasses of `QDialog` are walked to any depth, and
+    those defined in the package are kept. So a dialog added later is found
+    with no edit here, and the two colour tests fail until they open it
+    (`PL-VHBW`).
+    """
+
+    package = anesthesia_sim.app.__name__
+
+    for module in pkgutil.iter_modules(anesthesia_sim.app.__path__, f"{package}."):
+        importlib.import_module(module.name)
+
+    found: set[str] = set()
+    pending: list[type[QDialog]] = [QDialog]
+
+    while pending:
+        for subclass in pending.pop().__subclasses__():
+            pending.append(subclass)
+
+            if subclass.__module__.startswith(f"{package}."):
+                found.add(subclass.__name__)
+
+    return frozenset(found)
+
+
+def open_every_dialog(view: SimulationView) -> tuple[QDialog, ...]:
+    """Open each dialog the interface defines, through the action that opens it in the app.
+
+    A dialog is built only when a user is asked a question, so a walk of the
+    dashboard at rest reaches none of them (`PL-VHBW`). Each one is opened as
+    a user opens it, so it is parented and declared exactly as on screen,
+    and a walk of `view`'s children reaches it.
+
+    1. `NewCaseDialog` asks before a recorded run is discarded for another
+       agent. It is opened by choosing another agent in the first run, so
+       that run must already hold a recorded run.
+    2. `WorkspaceQuestionDialog` asks before the Workspaces are changed. It
+       is opened by choosing "Reset all layouts" from the Workspace strip.
+
+    Returns:
+        The open dialogs. The caller compares their classes with
+        `interface_dialog_classes`, so that a dialog this function does not
+        open fails there.
+    """
+
+    run = view.runs[0]
+    running = run.snapshot().agent_id
+    combo = run._agent_dropdown
+    other = next(
+        agent
+        for agent in (combo.itemData(index) for index in range(combo.count()))
+        if agent is not None and agent != running
+    )
+    _select_agent(run, other)
+    strip = view.tab_strip
+    _restore, reset_all = strip.default_operations()
+    strip.choose(reset_all)
+
+    new_case, workspace_question = run._new_case_dialog, strip.question
+
+    assert new_case is not None, "choosing another agent asked nothing: the run holds no record"
+    assert workspace_question is not None, "Reset all layouts asked nothing"
+
+    return (new_case, workspace_question)
 
 
 # The identities that a dashboard gives the first runs it places, in order.

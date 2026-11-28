@@ -83,8 +83,11 @@ from anesthesia_sim.app.theme import AGENT_COLOR_SCHEMES, BACKGROUND, INK, MUTED
 from anesthesia_sim.app.view_registry import REGISTERED
 from tests.integration.simulation_view.simulation_view_support import (
     EVERY_REGISTERED_VIEW_SIZE_PX,
+    _paused_run_with_history,
     built_view_kinds,
     every_registered_view,
+    interface_dialog_classes,
+    open_every_dialog,
 )
 
 #: The palette Qt reports on a host set to a dark appearance: a dark window, a
@@ -701,8 +704,9 @@ def test_no_content_widget_in_the_interface_paints_from_the_host_palette(
     single instance is not what keeps costing. This defect has now arrived
     four times, in controls added months apart, because nothing failed when a
     new widget declared nothing. This test walks the whole rendered tree: the
-    dashboard and the new-case dialog. It fails on any widget that paints a surface
-    from a palette role and does not resolve to this interface's colours.
+    dashboard and every dialog the interface defines, each opened as a user
+    opens it (`PL-VHBW`). It fails on any widget that paints a surface from a
+    palette role and does not resolve to this interface's colours.
 
     A control that declares its own `background-color` is exempt, which is how
     the agent selector's ISO 5360 fill passes. Chrome is out of scope here by
@@ -714,10 +718,11 @@ def test_no_content_widget_in_the_interface_paints_from_the_host_palette(
     """
 
     # The dashboard holds a case, as `main` builds it, so that the walk
-    # reaches the branch control.
+    # reaches the branch control. Its run holds a recorded run, so that
+    # choosing another agent opens the new-case question.
     # It draws every registered kind of View, so that a control added to any
     # of them is in the walk (`PL-R51H`).
-    case = BranchedCase(SimulationController(agent_id=_AGENT_ID))
+    case = BranchedCase(_paused_run_with_history())
     controller = case.trunk
     view = SimulationView((controller,), case=case, workspaces=every_registered_view())
     view.resize(*EVERY_REGISTERED_VIEW_SIZE_PX)
@@ -729,12 +734,15 @@ def test_no_content_widget_in_the_interface_paints_from_the_host_palette(
     assert len(built_view_kinds(view)) == len(REGISTERED), built_view_kinds(view)
     assert view.layout_container.too_small() == ()
 
-    confirmation = NewCaseDialog(new_case_question(controller.snapshot(), "Isoflurane", 0), view)
-    confirmation.show()
+    dialogs = open_every_dialog(view)
     dark_host.processEvents()
 
-    for surface in (view, confirmation):
+    assert {type(dialog).__name__ for dialog in dialogs} == interface_dialog_classes()
+
+    for surface in (*dialogs, view):
         assert _undeclared(surface) == [], f"{type(surface).__name__} left a surface undeclared"
 
-    confirmation.close()
+    for dialog in dialogs:
+        dialog.close()
+
     view.close()
