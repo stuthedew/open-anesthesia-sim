@@ -1188,9 +1188,11 @@ def test_no_value_is_in_view_without_its_run_and_compartment_at_any_scroll_posit
     assert bar.maximum() > 0
     assert schematic.pinned_row.isVisible()
     assert not scroll.isAncestorOf(schematic.pinned_row)
+    # A no-break space keeps each number on the line of its unit.
+    kept = "\N{NO-BREAK SPACE}"
     assert schematic.qualifier_label.text().splitlines() == [
-        "Model outputs — not measurements. Tensions are in % of 1 atm.",
-        "Amounts are millilitres of vapour at 20 °C and 1 atm.",
+        f"Model outputs — not measurements. Tensions are in % of 1{kept}atm.",
+        f"Amounts are millilitres of vapour at 20{kept}°C and 1{kept}atm.",
     ]
 
     for position in range(bar.maximum() + 1):

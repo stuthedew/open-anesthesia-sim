@@ -696,15 +696,21 @@ def _state_notice_for(context: ViewContext) -> QLabel:
     return _state_notice(unreadable_state_text(context.saved_state, _STATE_VERSION))
 
 
-def _state_notice(text: str | None) -> QLabel:
-    """Return the line a View shows while drawn with defaults because its saved state is unreadable.
+def _state_notice(text: str | None, *, in_pinned_row: bool = False) -> QLabel:
+    """Return a conditional line of a View, such as the one for a saved state it cannot read.
 
-    The line is conditional text. It is hidden unless the saved state could
-    not be read (Q4).
+    The line is hidden while `text` is None. The text of the line about a
+    saved state is None unless the state could not be read (Q4). A line in a
+    View's pinned row is built by `wrapping_label`, which ends a word wider
+    than the row in an ellipsis (`_panel_row`).
     """
 
-    notice = styled_label(
-        text or "", color=MUTED, size_px=METRIC_QUALIFIER_SIZE, italic=True, wrap=True
+    notice = (
+        wrapping_label(text or "", color=MUTED, size_px=METRIC_QUALIFIER_SIZE, italic=True)
+        if in_pinned_row
+        else styled_label(
+            text or "", color=MUTED, size_px=METRIC_QUALIFIER_SIZE, italic=True, wrap=True
+        )
     )
     notice.setHidden(text is None)
 
@@ -1777,12 +1783,8 @@ class CompartmentSchematicView(QWidget):
         self.ceiling_selector = ChartCeilingSelector()
         self.ceiling_selector.ceiling_requested.connect(self._choose_ceiling)
         self.state_notice = _state_notice_for(context)
-        # The line under the axis-top control stands in the pinned row, so it
-        # ends a word wider than the row in an ellipsis (`_panel_row`).
-        self.ceiling_notice = wrapping_label(
-            "", color=MUTED, size_px=METRIC_QUALIFIER_SIZE, italic=True
-        )
-        self.ceiling_notice.hide()
+        # The line under the axis-top control stands in the pinned row.
+        self.ceiling_notice = _state_notice(None, in_pinned_row=True)
         self._schematics = _RunWidgets(
             lambda run: RunSchematic(run.values.schematic, run.name), PAGE_SPACING
         )

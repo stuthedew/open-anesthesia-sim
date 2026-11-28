@@ -3182,13 +3182,23 @@ side by side. A word wider than the part in view ends in an ellipsis, so a
 reader sees that it goes on. Microsoft's "Typography in Windows", section
 "Clipping and ellipses", read 2026-11-28: "When the amount of text extends
 beyond the space available, we recommend clipping the text and inserting
-ellipses". Two things can still be cut, both only where the area's part in view
-is very narrow. A control is cut at the window's edge where the part is
+ellipses". A number stays on the line of the word after it, so a unit, such as
+the "1 atm" of "Tensions are in % of 1 atm.", is never read apart from its
+number. Google's developer documentation style guide, "Units of measurement",
+read 2026-11-28: "For most units of measurement, when you specify a number
+with the unit, use a nonbreaking space between the number and the unit." The
+View chooser gives the room of its menu arrow, and then the room before its
+title, to its title. So it draws no part of its title only where the part in
+view is narrower than the row's margins, the chooser's own edges and an
+ellipsis. Two things can still be cut, both only where the area's part in
+view is very narrow. A control is cut at the window's edge where the part is
 narrower than the control and the row's margins. Where the part is narrower
-than the row's margins and an ellipsis, no word of the row can be drawn, and no
-value with words or digits fits in that part either. A line with no room for
-an ellipsis draws none of its words, because its short words alone could read
-as something else, such as "1, at" left of "Run 1, at 10m".
+than the row's margins and an ellipsis, no word of the row can be drawn. Where
+the part is too narrow for a line to draw any of its words, no value with
+words or digits fits in that part either. Where a word of a line
+has no room even for an ellipsis, none of the line's words is drawn. Its short
+words alone could read as something else, such as "1, at" with "Run" and "10m"
+gone.
 
 **For developers.** The header, the rule under it and the pinned row are the
 heading of a `PinnedHeadingSection` (`AreaFrame.chrome` in
@@ -3207,14 +3217,21 @@ also requires each line of the header, of the pinned row and of a run's
 heading in the schematic to be wholly in view, drawn whole, and narrower than
 its widest word only where its row is.
 
-Each line of the header and the pinned row is a
-`FlowLayout` row (`app/qt_widgets.py`). Its words are a label that
-`wrapping_label` builds, which wraps where its row is narrower than its one
-line and ends a word wider than the row in an ellipsis (`wrapped_lines`). The
-View chooser wraps its own title the same way. The heading is drawn narrower
-than its least width wherever the part in view is narrower, but Qt's box
-layout measures a wrapped line's height at no less than that least width. So
-each row of the heading is measured at the width it is drawn
+Each line of the header and the pinned row is a `FlowLayout` row
+(`app/qt_widgets.py`). Its words are a label that `wrapping_label` builds,
+which wraps where its row is narrower than its one line and ends a word wider
+than the row in an ellipsis (`wrapped_lines`). The label puts a no-break space
+after each number (`number_kept_with_its_unit`). The View chooser wraps its
+own title the same way (`ViewChooser.title_lines`). Each heading is placed
+again after each resize of a scroll box's viewport (`pin_on_scroll`), after
+each resize and move of the splitter that holds its area (`_AreaSplitter`),
+and when a pinned run's name joins the header (`AreaFrame.show_pin`). A
+heading's lines wrap at the width of the columns of its section in view,
+whether or not its rows are in view (`_columns_in_view`). The heading is drawn
+narrower than its least width wherever the part in view is narrower, but Qt's
+box layout measures a wrapped line's height at no less than that least width.
+So each line of the heading, and each line of a view's pinned row
+(`_panel_row` in `app/views.py`), is measured at the width it is drawn
 (`measured_at_drawn_width` in `app/pinned_heading.py`). An area's need counts
 the lines its header wraps onto at the area's width (`_chrome_height` in
 `app/area_layout.py`).

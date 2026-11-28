@@ -27,23 +27,41 @@ header. The tests render under the `offscreen` platform that
 from collections.abc import Iterator
 
 import pytest
-from PySide6.QtCore import QEvent, QPoint, QRect, Qt
+from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt
 from PySide6.QtGui import QKeyEvent
-from PySide6.QtWidgets import QAbstractButton, QApplication, QLabel, QScrollArea, QWidget
+from PySide6.QtWidgets import (
+    QAbstractButton,
+    QApplication,
+    QLabel,
+    QPushButton,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
 
-from anesthesia_sim.app.area_layout import AreaFrame
+from anesthesia_sim.app.area_layout import AreaFrame, ViewChooser, _AreaSplitter
+from anesthesia_sim.app.compartment_schematic import AMOUNT_UNIT_TEXT, TENSION_UNIT_TEXT
 from anesthesia_sim.app.controller import BranchedCase, SimulationController
+from anesthesia_sim.app.dashboard_frame import (
+    CHART_CEILING_LABEL,
+    INTERPRETATION_DISCLAIMER_TEXT,
+    UNSAVED_CHART_CEILING_TEXT,
+)
 from anesthesia_sim.app.qt_schematic import RunSchematic
+from anesthesia_sim.app.qt_widgets import wrapped_lines, wrapping_label
 from anesthesia_sim.app.simulation_view import SimulationView
+from anesthesia_sim.app.theme import MUTED
 from anesthesia_sim.app.view_registry import (
     AGENT_ACCOUNTING,
     AGENT_COST,
+    BOOKMARKS,
     COMPARTMENT_SCHEMATIC,
     CONCENTRATION_CHART,
     PARAMETER_CONTROLS,
     REGISTERED,
     WASH_IN,
 )
+from anesthesia_sim.app.views import _panel_row, _PlotControls
 from anesthesia_sim.layout.model import LayoutModel
 from anesthesia_sim.layout.tree import Area, AreaId, Orientation, Split, ViewKind, Window
 from anesthesia_sim.layout.workspace import Origin, Workspace, WorkspaceName, WorkspaceSet
@@ -185,6 +203,301 @@ def test_a_page_scrolled_sideways_keeps_each_line_of_an_area_s_header_and_pinned
             )
 
     assert AreaId(1) in seen, (kind, seen)
+
+
+def test_a_pinned_row_gives_each_of_its_lines_the_height_its_words_need_where_it_is_drawn(
+    application: QApplication, shown: list[SimulationView]
+) -> None:
+    """`PL-BQB6`: a pinned row narrower than its control and its text side by side cuts no line.
+
+    The row holds the schematic's unit lines, a control 120 px wide and the
+    line the schematic shows under its axis-top control, and is drawn 90 px
+    wide, as an Area's heading draws it where the Area's part in view is that
+    narrow. The control then stands under the
+    unit lines. Qt's box layout measures a line's height at no less than the
+    line's least width, which here is the control's. So the row measures
+    each of its lines at the width it is drawn (`_panel_row`). Without that,
+    the row's first line was given the height its words take at 120 px, and
+    the control at its foot was cut.
+    """
+
+    label = wrapping_label(
+        f"{INTERPRETATION_DISCLAIMER_TEXT} {TENSION_UNIT_TEXT}\n{AMOUNT_UNIT_TEXT}", color=MUTED
+    )
+    notice = wrapping_label(UNSAVED_CHART_CEILING_TEXT, color=MUTED, italic=True)
+    control = QPushButton("Axis top")
+    control.setFixedWidth(120)
+    row = _panel_row(label, "test_pinned_row", control, notice)
+    host = QWidget()
+    column = QVBoxLayout(host)
+    column.setContentsMargins(0, 0, 0, 0)
+    column.addWidget(row)
+    column.addStretch(1)
+    host.resize(90, 800)
+    host.show()
+
+    try:
+        application.processEvents()
+
+        # The premise: the row is drawn narrower than its control.
+        assert row.width() == 90 < control.width()
+
+        for line in (label, notice):
+            drawn = _clipped(host, line).height()
+            assert drawn >= line.heightForWidth(line.width()) > 0, (line.text(), drawn)
+
+        # The control is cut at the row's right edge, as `docs/INTERFACE.md`
+        # says a control is where the part in view is narrower than it, but
+        # never at its foot.
+        assert _clipped(host, control).height() == control.height()
+    finally:
+        host.close()
+        host.deleteLater()
+
+
+def test_a_labelled_control_that_wraps_puts_its_control_under_its_label_where_the_row_is_narrow(
+    application: QApplication,
+) -> None:
+    """`PL-BQB6`: in a pinned row narrower than a label and its control, the control moves down.
+
+    The axis-top control and its label stand in the schematic's pinned row,
+    which is drawn only as wide as the Area's part in view. Here the item is
+    130 px wide, which holds the 120 px control but not the label beside it.
+    The control must stand whole under the label, rather than run past the
+    row's right edge beside it.
+    """
+
+    control = QPushButton("10%")
+    control.setFixedWidth(120)
+    item = _PlotControls("Compartment schematic").labelled(CHART_CEILING_LABEL, control, wraps=True)
+    host = QWidget()
+    column = QVBoxLayout(host)
+    column.setContentsMargins(0, 0, 0, 0)
+    column.addWidget(item)
+    column.addStretch(1)
+    host.resize(130, 400)
+    host.show()
+
+    try:
+        application.processEvents()
+        label = next(child for child in item.findChildren(QLabel) if child.isVisible())
+
+        # The premise: the label and the control do not fit side by side.
+        assert label.sizeHint().width() + control.width() > 130
+        assert _clipped(host, control).size() == control.size()
+        assert control.geometry().top() > label.geometry().bottom()
+    finally:
+        host.close()
+        host.deleteLater()
+
+
+def _row_splitter(view: SimulationView) -> _AreaSplitter:
+    """Return the splitter that holds the row of Areas `_row_of` lays out."""
+
+    return next(
+        splitter
+        for splitter in view.layout_container.findChildren(_AreaSplitter)
+        if not isinstance(splitter.parentWidget(), _AreaSplitter)
+    )
+
+
+def _check_spans(view: SimulationView, where: str) -> None:
+    """Assert that each Area's heading spans the part of the Area in view, wherever a part is."""
+
+    page = view._page_scroll
+    areas = view.layout_container
+    checked = 0
+
+    for area in areas.model.areas():
+        frame = areas.frame(area.id)
+        part = _part_on_page(page, frame)
+
+        if part.isEmpty():
+            continue
+
+        chrome = _on_page(page, frame.chrome)
+        checked += 1
+        assert (chrome.left(), chrome.right()) == (part.left(), part.right()), (
+            f"{area.view} {where}: the heading spans {chrome.left()} to {chrome.right()} px, "
+            f"and the Area's part in view {part.left()} to {part.right()} px"
+        )
+
+    # The premise: some Area was in view.
+    assert checked, where
+
+
+def test_each_header_follows_its_area_when_the_splitter_that_holds_it_moves(
+    application: QApplication, shown: list[SimulationView]
+) -> None:
+    """`PL-BQB6`: a splitter that moves places the headings in it again.
+
+    The schematic is in the left Area of a row, with the page scrolled
+    100 px across. The row's splitter moves 30 px to the right, and each
+    Area stays where it is inside the splitter, so no Area learns of the
+    move. Each Area's header must still span the Area's part in view, which
+    for the schematic's Area is now 30 px wider (`_AreaSplitter.moveEvent`).
+    """
+
+    view = _scrolling_sideways(application, shown, COMPARTMENT_SCHEMATIC)
+    view._page_scroll.horizontalScrollBar().setValue(100)
+    application.processEvents()
+    row = _row_splitter(view)
+    row.move(row.x() + 30, row.y())
+
+    # The spans are read before the event loop runs, because the layout that
+    # holds the row puts it back where it was once the loop runs.
+    _check_spans(view, "after the row moved 30 px")
+
+
+def test_each_header_follows_its_area_when_the_splitter_that_holds_it_grows_back(
+    application: QApplication, shown: list[SimulationView]
+) -> None:
+    """`PL-BQB6`: a splitter that grows places the headings in it again.
+
+    The schematic is in the left Area of a row, in a window that scrolls
+    sideways, scrolled 100 px across. The row's splitter is made 200 px
+    narrower, which is less than its Areas' least widths, and then given its
+    width back. Each Area's header must span the Area's part in view once the
+    splitter has its width back (`_AreaSplitter.resizeEvent`).
+    """
+
+    view = _scrolling_sideways(application, shown, COMPARTMENT_SCHEMATIC)
+    view._page_scroll.horizontalScrollBar().setValue(100)
+    application.processEvents()
+    row = _row_splitter(view)
+    width = row.width()
+    row.resize(width - 200, row.height())
+    application.processEvents()
+    row.resize(width, row.height())
+    application.processEvents()
+
+    _check_spans(view, "after the row grew back by 200 px")
+
+
+def test_the_schematic_comes_back_once_the_page_scrolls_back_to_where_it_fits(
+    application: QApplication, shown: list[SimulationView]
+) -> None:
+    """`PL-BQB6`: a sideways scroll there and back leaves the schematic as it was.
+
+    The schematic is over the bookmarks, in the left column of a row of four
+    Areas, in a window 1400 by 800. The page scrolls across 20 px at a time
+    until so little of the Area is in view that its run lines wrap onto too
+    many lines for a row of containers to fit under them. The Area then shows
+    its too-small notice. In Inter that happened 560 px across, with 160 px of
+    the Area in view. Before the fix, the notice stayed once the page was back
+    at its left end, and it gave the View's need as 249 px high where the
+    View had fitted with 174 px. The run lines' margins were set back while
+    the View was hidden, and their headings kept the height they had at the
+    narrow width.
+    """
+
+    view = _paused_dashboard(application, shown, _schematic_over_bookmarks(), (1400, 800))
+    areas = view.layout_container
+    frame = areas.frame(AreaId(1))
+    across = view._page_scroll.horizontalScrollBar()
+
+    def scrolled_to(position: int) -> tuple[bool, int]:
+        across.setValue(position)
+
+        # A frame of the dashboard checks each Area's room against its View's
+        # need, as the render timer would.
+        for _ in range(3):
+            application.processEvents()
+            view.present(False)
+
+        application.processEvents()
+        assert frame.view_scroll is not None
+        return frame.view_scroll.isHidden(), areas._legible_needs[AreaId(1)].height_px
+
+    shown_at_start = scrolled_to(0)
+    assert not shown_at_start[0]
+    # The premise: at some position so little of the Area is in view that
+    # the notice shows.
+    assert any(scrolled_to(position)[0] for position in range(20, across.maximum() + 1, 20)), (
+        "the notice never showed"
+    )
+    assert scrolled_to(0) == shown_at_start
+
+
+def test_the_schematic_s_runs_move_by_each_step_of_its_scroll_while_the_page_is_scrolled_sideways(
+    application: QApplication, shown: list[SimulationView]
+) -> None:
+    """`PL-BQB6`: scrolling the schematic moves its second run by the scroll and no more.
+
+    The schematic is in the left Area of a row of four, in a window 700 px
+    tall, with the page scrolled 400 px across, so 320 px of the Area is in
+    view. The schematic's own box then scrolls down 1 px at a time, until the
+    first run has left its top. Before the fix, a run out of view took its
+    lines at the Area's full width. So as the first run left the box, its
+    heading dropped from 72 to 42 px, and the second run moved 31 px for a
+    1 px scroll.
+    """
+
+    view = _scrolling_sideways(application, shown, COMPARTMENT_SCHEMATIC)
+    view.resize(view.width(), 700)
+    across = view._page_scroll.horizontalScrollBar()
+    across.setValue(400)
+
+    # A frame of the dashboard checks the Area's room against the View's
+    # need, as the render timer would.
+    for _ in range(3):
+        application.processEvents()
+        view.present(False)
+
+    application.processEvents()
+    frame = view.layout_container.frame(AreaId(1))
+    box = frame.view_scroll
+    # The premise: the page is scrolled 400 px across, and the Area shows its
+    # View.
+    assert across.value() == 400
+    assert box is not None and not box.isHidden()
+    bar = box.verticalScrollBar()
+    first, last = frame.content.findChildren(RunSchematic)
+    places = []
+
+    for value in range(bar.maximum() + 1):
+        bar.setValue(value)
+        application.processEvents()
+        # Where the second run starts in the box's content, which a scroll
+        # leaves where it is.
+        places.append(last.mapTo(box.viewport(), QPoint(0, 0)).y() + bar.value())
+
+    # The premise: the scroll carried the first run out of the box.
+    assert _part_on_page(view._page_scroll, first).isEmpty()
+    moved = [(value, place) for value, place in enumerate(places) if place != places[0]]
+    assert not moved, f"the second run starts at {places[0]} px, then {moved[:3]}"
+
+
+def test_a_header_given_a_pinned_run_s_name_is_never_drawn_too_short_for_its_lines(
+    application: QApplication, shown: list[SimulationView]
+) -> None:
+    """`PL-BQB6`: each line of a header is drawn whole when a pinned run's name joins it.
+
+    The wash-in plot is in the left Area of a row of four, with the page
+    scrolled halfway across, so the Area's part in view is narrow and a long
+    run name wraps. Each line of the header and the pinned row is watched as
+    it is drawn. Before the fix, the Area was drawn once with its header as
+    tall as it had been before the name, so the header cut 69 of the name's
+    85 px and 16 of the pinned row's 60 px.
+    """
+
+    view = _scrolling_sideways(application, shown, WASH_IN)
+    across = view._page_scroll.horizontalScrollBar()
+    across.setValue(across.maximum() // 2)
+    application.processEvents()
+    areas = view.layout_container
+    watch = _PaintsCut(areas.frame(AreaId(1)).chrome)
+    application.installEventFilter(watch)
+
+    try:
+        areas.show_pin("Run 1 with a rather long name", absent=False)
+        application.processEvents()
+    finally:
+        application.removeEventFilter(watch)
+
+    # The premise: the header's lines were drawn after the name joined them.
+    assert watch.painted
+    assert not watch.cut, watch.cut
 
 
 @pytest.mark.parametrize("kind", _KINDS, ids=str)
@@ -380,10 +693,14 @@ def _check_line_whole(page: QScrollArea, line: QLabel | QAbstractButton, where: 
     least as wide as its widest word, or as wide as its row's line, so it is
     narrower than its widest word only where the part of its Area in view
     leaves its row narrower than that. Such a word ends in an ellipsis, which
-    `tests/integration/test_qt_widgets.py` checks (`PL-BQB6`).
+    `tests/integration/test_qt_widgets.py` checks (`PL-BQB6`). No line but
+    the last of a label ends in a number, whose unit would then start the
+    next line.
 
-    Returns False, with nothing else asserted, where the line's row leaves it
-    less room than an ellipsis takes, so no part of it can be drawn.
+    Returns False, with nothing else asserted, where the line draws no part
+    of its words, because its row leaves it less room than an ellipsis
+    takes. The View chooser's menu arrow gives its room to the title first
+    (`ViewChooser.title_lines`).
     """
 
     text = line.text()
@@ -394,18 +711,69 @@ def _check_line_whole(page: QScrollArea, line: QLabel | QAbstractButton, where: 
         room = max(holder.width() - margins.left() - margins.right(), 0)
         assert line.width() >= room, f"{where}: {text!r} is {line.width()} px of {room} px"
 
-        if room < line.fontMetrics().horizontalAdvance("\N{HORIZONTAL ELLIPSIS}"):
-            return False
+    drawn = (
+        line.title_lines()
+        if isinstance(line, ViewChooser)
+        else wrapped_lines(text, line.font(), _words_room(line))
+    )
+
+    if not drawn:
+        return False
 
     assert _wholly_in_every_box(page, line), f"{where}: {text!r} is not wholly in view"
-    drawn = _clipped(page, line).size()
-    assert drawn == line.size(), f"{where}: {text!r} is cut to {drawn.width()} by {drawn.height()}"
+    shown = _clipped(page, line).size()
+    assert shown == line.size(), f"{where}: {text!r} is cut to {shown.width()} by {shown.height()}"
 
     if line.hasHeightForWidth():
         needed = line.heightForWidth(line.width())
         assert line.height() >= needed, f"{where}: {text!r} is {line.height()} px of {needed}"
 
+    if isinstance(line, QLabel):
+        assert not any(earlier[-1:].isdigit() for earlier in drawn[:-1]), f"{where}: {drawn!r}"
+
     return True
+
+
+def _words_room(line: QLabel | QAbstractButton) -> int:
+    """Return how wide the words of a label can be drawn, inside its margins, in px."""
+
+    margin = line.margin() if isinstance(line, QLabel) else 0
+
+    return line.contentsRect().width() - 2 * margin
+
+
+class _PaintsCut(QObject):
+    """Record each line of an Area's header and pinned row that is drawn cut off at its foot.
+
+    A line is cut where the widgets around it, up to the header and the
+    pinned row's holder, leave less of its height than it has.
+    """
+
+    def __init__(self, chrome: QWidget) -> None:
+        super().__init__()
+        self.chrome = chrome
+        self.painted = 0
+        self.cut: list[tuple[str, int, int]] = []
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # Qt spells this in camelCase.
+        if (
+            event.type() == QEvent.Type.Paint
+            and isinstance(watched, (QLabel, QAbstractButton))
+            and self.chrome.isAncestorOf(watched)
+            and watched.text()
+        ):
+            self.painted += 1
+            part = watched.rect()
+            holder = watched.parentWidget()
+
+            while holder is not None and holder is not self.chrome.parentWidget():
+                part = part.intersected(QRect(watched.mapFrom(holder, QPoint(0, 0)), holder.size()))
+                holder = holder.parentWidget()
+
+            if part.height() < watched.height():
+                self.cut.append((watched.text(), part.height(), watched.height()))
+
+        return False
 
 
 def _words_of(widget: QWidget) -> str:
@@ -516,8 +884,8 @@ def _controls_in(row: QWidget | None) -> list[QWidget]:
     ]
 
 
-def _clipped(page: QScrollArea, widget: QWidget) -> QRect:
-    """Return the part of `widget` that every widget around it, up to the page, leaves drawn."""
+def _clipped(page: QWidget, widget: QWidget) -> QRect:
+    """Return the part of `widget` that every widget around it, up to `page`, leaves drawn."""
 
     part = widget.rect()
     holder = widget.parentWidget()
@@ -574,6 +942,37 @@ def _column_of(kind: ViewKind) -> WorkspaceSet:
     other = AGENT_ACCOUNTING if kind == PARAMETER_CONTROLS else PARAMETER_CONTROLS
 
     return _workspace(Orientation.COLUMN, (kind, other))
+
+
+def _schematic_over_bookmarks() -> WorkspaceSet:
+    """Return one Workspace: the schematic over the bookmarks in the left column of a row of four.
+
+    The schematic takes 62% of its column. The other three Areas show the
+    agent cost, the wash-in plot and the concentration chart.
+    """
+
+    column = Split(
+        Orientation.COLUMN,
+        (0.62, 0.38),
+        (Area(AreaId(1), COMPARTMENT_SCHEMATIC), Area(AreaId(2), BOOKMARKS)),
+    )
+    others = (
+        Area(AreaId(3), AGENT_COST),
+        Area(AreaId(4), WASH_IN),
+        Area(AreaId(5), CONCENTRATION_CHART),
+    )
+    tree = Split(Orientation.ROW, (0.25, 0.25, 0.25, 0.25), (column, *others))
+
+    return WorkspaceSet(
+        (
+            Workspace(
+                WorkspaceName("schematic over bookmarks"),
+                Origin.mine(),
+                LayoutModel((Window(tree),), AreaId(6)),
+            ),
+        ),
+        0,
+    )
 
 
 def _row_of(kind: ViewKind) -> WorkspaceSet:

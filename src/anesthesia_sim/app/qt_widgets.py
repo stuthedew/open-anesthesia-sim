@@ -44,6 +44,7 @@ can reach is declared on the palette instead, by
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from enum import Enum
@@ -611,6 +612,43 @@ class ClauseWrappingLabel(QLabel):
             super().setText(lines)
 
 
+#: A space that follows a digit, such as the one in "1 atm" or in "20 °C".
+_SPACE_AFTER_A_NUMBER: Final = re.compile(r"(?<=\d) (?=\S)")
+
+#: The places where Qt may break a line between words: an ordinary space and
+#: a line break. A no-break space is not one of them.
+_LINE_BREAK_PLACE: Final = re.compile(r"[ \n]+")
+
+
+def number_kept_with_its_unit(text: str) -> str:
+    """Return `text` with each space that follows a digit made a no-break space.
+
+    A line that wraps then never ends in a number whose unit starts the next
+    line. A reader who stops at the end of "Tensions are in % of 1" could
+    take "% of 1" for the unit, with "atm." on the line below (`PL-BQB6`).
+    Google's developer documentation style guide, "Units of measurement",
+    read 2026-11-28: "For most units of measurement, when you specify a
+    number with the unit, use a nonbreaking space between the number and the
+    unit." Qt's word wrap breaks no line at a no-break space. A space after a
+    number that no unit follows, as in "between 1 and 2", becomes one too,
+    which only keeps the two words on one line.
+    """
+
+    return _SPACE_AFTER_A_NUMBER.sub("\N{NO-BREAK SPACE}", text)
+
+
+def breakable_words(text: str) -> list[str]:
+    """Return the words of `text` between the places where Qt may break a line.
+
+    Those places are an ordinary space and a line break. A no-break space
+    joins the words on each side of it into one word, as Qt's word wrap
+    treats them. Python's `str.split` would split there too, so a label that
+    measured its widest word with it would take "1 atm" for two words.
+    """
+
+    return [word for word in _LINE_BREAK_PLACE.split(text) if word]
+
+
 def wrapped_lines(text: str, font: QFont, width: int) -> list[str]:
     """Return the lines that `text` takes when it is drawn `width` px wide in `font`.
 
@@ -625,9 +663,9 @@ def wrapped_lines(text: str, font: QFont, width: int) -> list[str]:
     recommend clipping the text and inserting ellipses".
 
     Where `width` leaves a word no room even for the ellipsis, the result is
-    no lines at all. The words short enough to fit would otherwise be drawn
-    without it, and they could read as something else, such as "1, at" with
-    "Run" and "10m" gone.
+    no lines at all. Otherwise the words short enough to fit would be drawn
+    alone, and they could read as something else, such as "1, at" with "Run"
+    and "10m" gone.
 
     Args:
         text: The words, with a line break wherever a new line must start.
@@ -690,7 +728,9 @@ class OneLineWhereRoomLabel(QLabel):
     view while the page scrolls sideways (`PL-BQB6`). Qt would draw that word
     past the label's edge, where it is cut. This label cuts it at the edge
     and ends it in an ellipsis instead (`wrapped_lines`), so a reader sees
-    that the word goes on.
+    that the word goes on. A number stays on the line of the word after it,
+    so a unit is never read apart from its number
+    (`number_kept_with_its_unit`).
 
     Args:
         text: The words on one line, or on several where each line break
@@ -698,8 +738,11 @@ class OneLineWhereRoomLabel(QLabel):
     """
 
     def __init__(self, text: str) -> None:
-        super().__init__(text)
+        super().__init__(number_kept_with_its_unit(text))
         self.setWordWrap(True)
+
+    def setText(self, text: str) -> None:  # Qt spells this in camelCase.
+        super().setText(number_kept_with_its_unit(text))
 
     def _extra_px(self) -> int:
         margins = self.contentsMargins()
@@ -709,7 +752,7 @@ class OneLineWhereRoomLabel(QLabel):
     def _widest_word_px(self) -> int:
         metrics = self.fontMetrics()
 
-        return max(metrics.horizontalAdvance(word) for word in self.text().split() or [""])
+        return max(metrics.horizontalAdvance(word) for word in breakable_words(self.text()) or [""])
 
     def sizeHint(self) -> QSize:  # Qt spells this in camelCase.
         # One pixel more than the widest line's advance, so the layout's
@@ -841,12 +884,13 @@ class FlowLayout(QLayout):
     wraps only where the outer row gives it less (`PL-BQB6`).
 
     An item stands at the top of its line, unless its alignment, set with
-    `setAlignment`, centres it on the line or puts it at the line's foot.
-    A stretch, added with `add_stretch`, takes the free space of the line it
-    ends up on, so the items after it on that line stand at the line's right
-    end. The CSS Flexible Box Layout Module Level 1 (W3C Candidate
-    Recommendation Draft, 14 October 2025), § 8.1, gives an auto margin the
-    same part: "any positive free space is distributed to auto margins". An
+    `setAlignment`, centres it on the line. A stretch, added with
+    `add_stretch`, takes the free space of the line it ends up on, so the
+    items after it on that line stand at the line's right end. The CSS
+    Flexible Box Layout Module Level 1 (W3C Candidate Recommendation Draft,
+    14 October 2025, https://www.w3.org/TR/css-flexbox-1/, read 2026-11-28),
+    § 8.1, gives an auto margin the same part: "any positive free space is
+    distributed to auto margins". An
     item that wraps onto a line of its own after a stretch starts at the
     left edge, as § 9.3 starts each line with the first item that did not
     fit on the line before it.
@@ -1038,8 +1082,6 @@ class FlowLayout(QLayout):
 
             if vertical & Qt.AlignmentFlag.AlignVCenter:
                 y = top + (height - size.height()) // 2
-            elif vertical & Qt.AlignmentFlag.AlignBottom:
-                y = top + height - size.height()
 
             item.setGeometry(QRect(QPoint(x, y), size))
             x += size.width()

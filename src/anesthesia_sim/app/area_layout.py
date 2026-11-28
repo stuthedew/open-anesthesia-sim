@@ -158,7 +158,6 @@ from anesthesia_sim.app.dashboard_frame import control_name
 from anesthesia_sim.app.pinned_heading import (
     HeadingScroll,
     PinnedHeadingSection,
-    measured_at_drawn_width,
     pin_headings,
     pin_on_scroll,
 )
@@ -191,8 +190,7 @@ from anesthesia_sim.app.theme import (
     CONTROL_BORDER_WIDTH,
     GRIDLINE,
     INK,
-    MENU_ARROW_GAP,
-    MENU_ARROW_SIZE,
+    MENU_ARROW_ROOM,
     METRIC_NAME_SIZE,
     MUTED,
     PANEL_PADDING,
@@ -2195,6 +2193,10 @@ class AreaLayout(QWidget):
 # (`name_control`).
 _VIEW_CHOOSER_HINT: Final = "Choose the View this Area shows"
 
+# The mark that Qt ends a cut word with (`QFontMetrics.elidedText`), which
+# `wrapped_lines` draws.
+_ELLIPSIS: Final = "\N{HORIZONTAL ELLIPSIS}"
+
 
 class ViewChooser(QToolButton):
     """The first control in an Area's header. It names the Area's View and lists every View.
@@ -2217,7 +2219,10 @@ class ViewChooser(QToolButton):
     line at the left, because the style would centre each line on its own.
     Microsoft's "Typography in Windows", read 2026-11-28, says to "Align left
     by default". A word wider than the chooser ends in an ellipsis
-    (`wrapped_lines`).
+    (`wrapped_lines`). Where even the ellipsis has no room beside the menu
+    arrow, the arrow gives way to the title, and then the space before the
+    title does. So the chooser names its View down to the width at which no
+    line of the header can be drawn (`title_lines`).
 
     Args:
         area: The Area whose header holds this chooser.
@@ -2261,28 +2266,41 @@ class ViewChooser(QToolButton):
         self.setMenu(menu)
 
     def _words_width(self, width: int) -> int:
-        """Return how wide the title's lines can be in a chooser `width` px wide."""
+        """Return how wide the title can be beside the arrow in a chooser `width` px wide."""
 
-        return width - (
-            2 * CONTROL_BORDER_WIDTH
-            + VIEW_CHOOSER_PADDING_LEFT
-            + MENU_ARROW_SIZE
-            + 2 * MENU_ARROW_GAP
+        return width - (2 * CONTROL_BORDER_WIDTH + VIEW_CHOOSER_PADDING_LEFT + MENU_ARROW_ROOM)
+
+    def _title_place(self, width: int) -> tuple[int, list[str], bool]:
+        """Return where the title starts, its lines and whether the arrow is drawn, at `width` px.
+
+        The start is in the chooser's pixels. The title has the room beside
+        the arrow where that room shows at least the title's first letter.
+        Otherwise the arrow gives way, and then the space before the title,
+        because an arrow beside no name says nothing about the View.
+        """
+
+        start = CONTROL_BORDER_WIDTH + VIEW_CHOOSER_PADDING_LEFT
+        places = (
+            (start, self._words_width(width), True),
+            (start, width - start - CONTROL_BORDER_WIDTH, False),
+            (CONTROL_BORDER_WIDTH, width - 2 * CONTROL_BORDER_WIDTH, False),
         )
+        laid = [
+            (left, wrapped_lines(self.text(), self.font(), room), arrow)
+            for left, room, arrow in places
+        ]
+        named = [place for place in laid if place[1] and place[1][0] != _ELLIPSIS]
 
-    def _lines(self, width: int) -> list[str]:
-        """Return the title's lines in a chooser `width` px wide."""
+        return next(iter(named), next((place for place in laid if place[1]), laid[-1]))
 
-        return wrapped_lines(self.text(), self.font(), self._words_width(width))
+    def title_lines(self) -> list[str]:
+        """Return the lines of the title that the chooser draws at its width now.
 
-    def minimumSizeHint(self) -> QSize:  # Qt spells this in camelCase.
-        # The chooser can wrap its title, so its least width holds the
-        # title's widest word, not the whole title.
-        metrics = self.fontMetrics()
-        widest = max(metrics.horizontalAdvance(word) for word in self.text().split() or [""])
-        hint = self.sizeHint()
+        The result is empty where the chooser is too narrow for even an
+        ellipsis, so it draws no part of its title.
+        """
 
-        return QSize(min(hint.width(), widest - self._words_width(0)), hint.height())
+        return self._title_place(self.width())[1]
 
     def hasHeightForWidth(self) -> bool:  # Qt spells this in camelCase.
         return True
@@ -2293,12 +2311,17 @@ class ViewChooser(QToolButton):
         if width >= hint.width():
             return hint.height()
 
-        extra = max(len(self._lines(width)) - 1, 0)
+        extra = max(len(self._title_place(width)[1]) - 1, 0)
 
         return hint.height() + extra * self.fontMetrics().lineSpacing()
 
     def paintEvent(self, event: QPaintEvent) -> None:  # Qt spells this in camelCase.
-        if self.width() >= self.sizeHint().width():
+        start, lines, arrow = self._title_place(self.width())
+
+        # Where the title fits on one line beside the arrow, the style draws
+        # it, centred as it is at the chooser's full width. So the title does
+        # not move as the chooser narrows, until it wraps.
+        if arrow and lines == [self.text()]:
             super().paintEvent(event)
             return
 
@@ -2308,21 +2331,20 @@ class ViewChooser(QToolButton):
         option = QStyleOptionToolButton()
         self.initStyleOption(option)
         option.text = ""
+
+        if not arrow:
+            option.features &= ~QStyleOptionToolButton.ToolButtonFeature.HasMenu
+
         painter.drawComplexControl(QStyle.ComplexControl.CC_ToolButton, option)
         inset = CONTROL_BORDER_WIDTH + VIEW_CHOOSER_PADDING_Y
-        words = QRect(
-            CONTROL_BORDER_WIDTH + VIEW_CHOOSER_PADDING_LEFT,
-            inset,
-            self._words_width(self.width()),
-            self.height() - 2 * inset,
-        )
+        words = QRect(start, inset, self.width() - start, self.height() - 2 * inset)
         self.style().drawItemText(
             painter,
             words,
             (Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter).value,
             self.palette(),
             self.isEnabled(),
-            "\n".join(self._lines(self.width())),
+            "\n".join(lines),
             QPalette.ColorRole.ButtonText,
         )
 
@@ -2592,9 +2614,6 @@ class AreaFrame(QFrame):
         self.pinned_row = None if self.view_scroll is None else pinned_row(content)
 
         if self.pinned_row is not None:
-            # The heading is drawn only as wide as the Area's part in view,
-            # which can be narrower than the row's least width (`PL-BQB6`).
-            measured_at_drawn_width(self.pinned_row)
             chrome_rows.addWidget(self.pinned_row)
             self.pinned_row.show()
 
@@ -2710,6 +2729,11 @@ class AreaFrame(QFrame):
 
         if self.too_small_notice is not None:
             self.too_small_notice.setHidden(self._absent or self._needed is None)
+
+        # The header learns of its new line only once its layout is redone,
+        # after the Area may already have been drawn. Placed now, the header
+        # is never drawn too short for its lines (`PL-BQB6`).
+        self.body.pin_heading()
 
     def _set_content_hidden(self, hidden: bool) -> None:
         """Hide or show the View or notice under the header, with the scroll box that holds it."""

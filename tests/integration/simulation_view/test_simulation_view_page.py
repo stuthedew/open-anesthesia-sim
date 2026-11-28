@@ -844,6 +844,45 @@ def test_each_area_s_header_is_as_wide_as_its_area_where_the_page_does_not_scrol
         assert spans == (0, frame.width()), f"{area.view} in {workspace}: header spans {spans}"
 
 
+def test_each_area_s_header_is_as_wide_as_its_area_after_the_page_s_scroll_bar_goes(
+    application: QApplication,
+) -> None:
+    """`PL-BQB6`: a header spans its whole Area once the page no longer needs its scroll bar.
+
+    In Maintenance at 1366 by 768 with two runs, the page scrolls down. A
+    pinned second run takes the branch control off the page, so the page fits
+    the window and its scroll bar goes. The page's box then grows by the bar's
+    width, and no Area moves or changes size. Before the fix, the
+    compartment schematic's header and pinned row kept the width they had
+    with the bar shown, and ended 14 px short of the Area's right edge.
+    """
+
+    view = _shipped_view_at(application, "Maintenance", 1366, 768, branched=True)
+    down = view._page_scroll.verticalScrollBar()
+    position = view.workspaces.position_of(WorkspaceName("Maintenance"))
+    assert down.maximum() > 0
+
+    view.tab_strip.choose(
+        next(op for op in view.tab_strip.operations(position) if op.label == "Pin Run 2")
+    )
+    _settle(application)
+    view.present(False)
+    _settle(application)
+    container = view.layout_container
+
+    # The premise: the page's scroll bar has gone, and the page does not
+    # scroll sideways.
+    assert down.maximum() == 0
+    assert view._page_scroll.horizontalScrollBar().maximum() == 0
+
+    for area in container.model.areas():
+        frame = container.frame(area.id)
+        left = frame.header.mapTo(frame, QPoint(0, 0)).x()
+        spans = (left, left + frame.header.width())
+
+        assert spans == (0, frame.width()), f"{area.view}: header spans {spans}"
+
+
 #: The font the test below draws in. DejaVu Sans is the font the Linux CI
 #: runners draw the tests in, and it is installed in this repository's cloud
 #: container too, so the test measures the same font wherever it runs.

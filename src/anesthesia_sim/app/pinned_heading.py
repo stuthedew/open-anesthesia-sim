@@ -95,6 +95,28 @@ def in_view(widget: QWidget) -> QRect:
     return shown if shown.height() > 0 and shown.width() > 0 else QRect()
 
 
+def _columns_in_view(widget: QWidget) -> tuple[int, int] | None:
+    """Return the first and last of `widget`'s columns that its ancestors leave in view, or None.
+
+    The columns are in the widget's own pixels. Each ancestor clips what it
+    holds to its own width, as `in_view` works out for the rows too. Neither
+    the rows nor whether the widget is shown are read, so the result is the
+    same for a widget carried out of view above or below, and for one that
+    is hidden. It is None where no column is in view.
+    """
+
+    first, last = 0, widget.width() - 1
+    ancestor = widget.parentWidget()
+
+    while ancestor is not None and first <= last:
+        left = widget.mapFrom(ancestor, QPoint(0, 0)).x()
+        first = max(first, left)
+        last = min(last, left + ancestor.width() - 1)
+        ancestor = ancestor.parentWidget()
+
+    return (first, last) if first <= last else None
+
+
 def measured_at_drawn_width(widget: QWidget) -> None:
     """Let a column measure `widget`'s height at the width it draws it, even below its least width.
 
@@ -128,8 +150,25 @@ def pin_headings(root: QWidget) -> None:
         section.pin_heading()
 
 
+class _PinAfterResize(QObject):
+    """Move the headings in the widget a box scrolls after each resize of the box's viewport."""
+
+    def __init__(self, box: QScrollArea) -> None:
+        super().__init__(box)
+        self._box = box
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # Qt spells this in camelCase.
+        if event.type() == QEvent.Type.Resize:
+            held = self._box.widget()
+
+            if held is not None:
+                pin_headings(held)
+
+        return False
+
+
 def pin_on_scroll(box: QScrollArea) -> None:
-    """Move the headings in the widget `box` scrolls after each scroll and each change of range.
+    """Move the headings in the widget `box` scrolls after each scroll, change of range and resize.
 
     A box moves the widget it holds when its scroll bar moves. Qt connects
     the bar to that move when the box is built, so the move has happened by
@@ -140,6 +179,18 @@ def pin_on_scroll(box: QScrollArea) -> None:
     still where it was put while the section was out of view. `ViewScroll`
     and the dashboard's page call this, so a heading follows its Area and the
     page alike.
+
+    The box resizes the widget it holds and sets its bars' ranges first. It
+    shows or hides a bar and gives its viewport the new size only later, once
+    the event loop runs (qtbase 6.12: `QScrollAreaPrivate::updateScrollBars`
+    in `src/widgets/widgets/qscrollarea.cpp`, and in
+    `src/widgets/widgets/qabstractscrollarea.cpp` the queued `rangeChanged`
+    connections and `layoutChildren`, which resizes the viewport last, read
+    2026-11-28). So the headings are moved again after each resize of the
+    viewport. Where a scroll bar goes because the page fits, the viewport
+    grows by the bar's width, and no section moves or changes size. A heading
+    placed for the narrower viewport would otherwise end the bar's width
+    short of its section's right edge (`PL-BQB6`).
     """
 
     def pin() -> None:
@@ -157,6 +208,8 @@ def pin_on_scroll(box: QScrollArea) -> None:
     for bar in (box.verticalScrollBar(), box.horizontalScrollBar()):
         bar.valueChanged.connect(after_scroll)
         bar.rangeChanged.connect(after_range)
+
+    box.viewport().installEventFilter(_PinAfterResize(box))
 
 
 def scroll_clear_into_view(box: QScrollArea, widget: QWidget, margin: int = 0) -> None:
@@ -405,20 +458,29 @@ class PinnedHeadingSection(QWidget):
         """Return how wide the section's parts out of view are, on its left and on its right.
 
         Both are 0 for a heading that neither slides nor follows the part in
-        view, and while none of the section is in view. A line read from its
-        start names what it labels, and one cut at its start may not, so a
+        view, and while no column of the section is in view. A line read from
+        its start names what it labels, and one cut at its start may not, so a
         heading that follows the part in view starts there.
+
+        Only the columns in view count, whether or not the section's rows are
+        in view and whether or not it is shown (`_columns_in_view`). A View's
+        own scroll can carry a section out of view above or below. If its
+        lines then wrapped at another width, its height would change, and the
+        rows after it would move by more than the scroll. Its heading would
+        also keep that other height while its View is hidden (`PL-BQB6`).
         """
 
         if self._follows is None and not self._slides_left:
             return 0, 0
 
-        shown = in_view(self)
+        columns = _columns_in_view(self)
 
-        if shown.isEmpty():
+        if columns is None:
             return 0, 0
 
-        return max(shown.left(), 0), max(self.width() - 1 - shown.right(), 0)
+        left, right = columns
+
+        return left, self.width() - 1 - right
 
     def pin_heading(self) -> None:
         """Place the heading at the top of the section's part in view, over the rows there."""
@@ -430,6 +492,12 @@ class PinnedHeadingSection(QWidget):
             margins.setLeft(self._own_margins[0] + insets[0])
             margins.setRight(self._own_margins[1] + insets[1])
             self._follows.setContentsMargins(margins)
+            # A line with a layout of its own tells the heading of its new
+            # height only once that layout is redone, which Qt does only while
+            # the line is shown (qtbase 6.12, `QLayout::widgetEvent` in
+            # `src/widgets/kernel/qlayout.cpp`, read 2026-11-28). So the
+            # heading of a hidden View would keep its old height.
+            self._follows.updateGeometry()
 
         self._inset, self._inset_right = insets
 

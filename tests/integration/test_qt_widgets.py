@@ -604,6 +604,39 @@ def test_wrapped_lines_break_between_words_and_end_a_word_too_wide_in_an_ellipsi
     assert wrapped_lines("not measurements", font, narrow) == ["not", cut]
 
 
+def test_a_wrapping_label_never_ends_a_line_with_a_number_whose_unit_starts_the_next(
+    application: QApplication,
+) -> None:
+    """`PL-BQB6`: "1 atm." stays on one line, whatever width the label is given.
+
+    The compartment schematic's pinned row says "Tensions are in % of 1
+    atm." Wrapped between any two words, some width ends a line with "% of
+    1", which a reader could take for the unit. Each width from the label's
+    one line down to its widest word is tried.
+    """
+
+    text = "Tensions are in % of 1 atm."
+    label = wrapping_label(text, color=MUTED)
+    metrics = QFontMetrics(label.font())
+    one_line = metrics.horizontalAdvance(text)
+    unit = metrics.horizontalAdvance("1\N{NO-BREAK SPACE}atm.")
+
+    # The premise: some width breaks the words of the plain text after "1".
+    assert any(
+        line.endswith("1")
+        for width in range(unit, one_line)
+        for line in wrapped_lines(text, label.font(), width)
+    )
+    # A label counts "1 atm" as one word in its least width, which "atm"
+    # alone would be narrower than.
+    short = wrapping_label("of 1 atm", color=MUTED)
+    assert short.minimumSizeHint().width() > metrics.horizontalAdvance("1\N{NO-BREAK SPACE}atm")
+
+    for width in range(unit, one_line + 1):
+        lines = wrapped_lines(label.text(), label.font(), width)
+        assert not any(line.endswith("1") for line in lines[:-1]), (width, lines)
+
+
 def test_wrapped_lines_are_none_where_a_word_has_no_room_even_for_an_ellipsis(
     application: QApplication,
 ) -> None:
