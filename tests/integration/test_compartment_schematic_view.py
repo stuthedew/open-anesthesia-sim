@@ -1329,8 +1329,10 @@ def test_an_area_too_short_for_the_line_under_the_axis_top_control_shows_the_too
     the too-small notice rather than containers that every scroll position
     would cut (`PL-GWTR`). The height the notice states grows by the gap above
     the line and the line's height at the width the row is drawn, measured here
-    from the font. A top that the next launch opens at clears the line, and the
-    schematic is shown again.
+    from the font. The row with the axis top control and the line stays in view
+    over the notice, so the user reads why the top will not be kept and can
+    pick another (`PL-4XNT`). A top that the next launch opens at, picked through
+    that control, clears the line, and the schematic is shown again.
     """
 
     store = _RefusingStore(tmp_path)
@@ -1372,6 +1374,18 @@ def test_an_area_too_short_for_the_line_under_the_axis_top_control_shows_the_too
     assert too_small.needed.height_px == (
         too_short.needed.height_px + VIEW_ROW_SPACING + line_height
     )
+    # The row stands between the Area's header and the notice, and the notice
+    # is drawn whole under it.
+    frame = _frame_of(schematic.pinned_row)
+    notice = frame.too_small_notice
+    assert notice is not None
+    assert notice.isVisible()
+    assert line.isVisible()
+    assert schematic.ceiling_selector.isVisible()
+    row_foot = schematic.pinned_row.mapTo(frame, QPoint(0, schematic.pinned_row.height())).y()
+    notice_top = notice.mapTo(frame, QPoint(0, 0)).y()
+    assert row_foot <= notice_top
+    assert notice_top + notice.heightForWidth(notice.width()) <= frame.height()
 
     standard = schematic.ceiling_selector.findData(ChartCeiling.STANDARD.name)
     schematic.ceiling_selector.setCurrentIndex(standard)
@@ -1380,6 +1394,41 @@ def test_an_area_too_short_for_the_line_under_the_axis_top_control_shows_the_too
 
     assert view.layout_container.too_small() == ()
     assert schematic.isVisible()
+
+
+def test_an_area_with_room_for_the_notice_alone_hides_the_pinned_row_and_shows_the_notice_whole(
+    application: QApplication, shown: list[SimulationView]
+) -> None:
+    """`PL-4XNT`: the pinned row stays over the too-small notice only where both fit.
+
+    With a branch open in the Maintenance Workspace at 1366 by 768, the
+    schematic's Area is 110 px tall under its header and shows the too-small
+    notice (`PL-C14T`). The Area has no room there for both the row and the
+    notice, so the row is hidden and the notice is drawn whole, from under the
+    header's rule to above the Area's lower edge. Showing the row there would
+    push the notice's last line past that edge.
+    """
+
+    view = _paused_dashboard(application, shown, _maintenance(), (1366, 768), branched=True)
+    schematic = _schematic(view)
+    frame = _frame_of(schematic.pinned_row)
+    notice = frame.too_small_notice
+
+    # The premise: the Area shows the too-small notice.
+    assert notice is not None
+    assert notice.isVisible()
+    assert not schematic.isVisible()
+
+    # With no row above it, the notice stands right under the header's rule.
+    notice_top = notice.mapTo(frame, QPoint(0, 0)).y()
+    notice_height = notice.heightForWidth(notice.width())
+    row_height = schematic.pinned_row.heightForWidth(frame.width())
+
+    # The premise: the row and the notice do not both fit under the rule.
+    assert row_height + notice_height > frame.height() - notice_top
+    assert not schematic.pinned_row.isVisible()
+    assert not schematic.ceiling_selector.isVisible()
+    assert notice_top + notice_height <= frame.height()
 
 
 def test_a_narrower_window_counts_the_rows_the_line_under_the_axis_top_control_takes_there(

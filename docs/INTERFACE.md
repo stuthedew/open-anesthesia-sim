@@ -7333,11 +7333,18 @@ not be kept (§ "The chart's fixed MAC axis") stands in the same row, under the
 control, so it stays beside the control wherever the schematic is scrolled.
 While the line shows, the Area counts it in the height the schematic needs, so
 an Area too short for the line and a whole row of containers shows the
-too-small notice instead. That notice takes the place of the whole View, the
-row with the control and the line included, until the Area is made taller or
-a top clears the line (`PL-B3M6`,
+too-small notice instead. The notice takes the place of the part of the View
+that scrolls, until the Area is made taller or a top clears the line. The row
+with the control and the line stays over the notice wherever the Area has room
+for both, so the reader can still read why the top will not be kept and pick
+another top in that Area (`PL-4XNT`). An Area with room for the notice alone
+shows only the notice. Blender lays out an editor's header regions before its
+main region, gives the main region what is left, and hides a header region
+only where the area cannot hold it (`region_rect_recursive` in Blender's
+`source/blender/editors/screen/area.cc`) (`PL-B3M6`,
 `test_the_line_under_the_axis_top_control_is_in_view_at_any_scroll_position`,
-`test_an_area_too_short_for_the_line_under_the_axis_top_control_shows_the_too_small_notice`
+`test_an_area_too_short_for_the_line_under_the_axis_top_control_shows_the_too_small_notice`,
+`test_an_area_with_room_for_the_notice_alone_hides_the_pinned_row_and_shows_the_notice_whole`
 and
 `test_a_narrower_window_counts_the_rows_the_line_under_the_axis_top_control_takes_there`
 in `tests/integration/test_compartment_schematic_view.py`). No amount is a prediction about a

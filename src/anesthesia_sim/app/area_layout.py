@@ -2508,15 +2508,17 @@ class AreaFrame(QFrame):
 
     **An Area too small for its View shows a notice in its place** (`PL-K285`,
     `PL-DB5G` Q3). The View is hidden, not deleted, so it keeps its state. It
-    is shown again once the Area is large enough for it. The notice states the
-    size the View needs and the size the Area has below its header. The notice
-    is updated whenever the Area is resized, so a reader who drags a border
-    sees it disappear as soon as the Area is large enough. It shows no value
-    from any run. The same notice is shown where the layout gives the Area its
-    need but its box is shorter than the View's legible height, in which a
-    scroll would show the View's smallest part cut (`legible_height`,
-    `PL-GWTR`). Where no border can give the Area that height, as in a page
-    that scrolls, the notice says to make the window taller.
+    is shown again once the Area is large enough for it. The View's pinned row
+    stays over the notice wherever the Area has room for both (`_restate`,
+    `PL-4XNT`). The notice states the size the View needs and the size the
+    Area has below its header. The notice is updated whenever the Area is
+    resized, so a reader who drags a border sees it disappear as soon as the
+    Area is large enough. It shows no value from any run. The same notice is
+    shown where the layout gives the Area its need but its box is shorter than
+    the View's legible height, in which a scroll would show the View's
+    smallest part cut (`legible_height`, `PL-GWTR`). Where no border can give
+    the Area that height, as in a page that scrolls, the notice says to make
+    the window taller.
 
     Attributes:
         area_id: The Area this frame draws.
@@ -2730,13 +2732,19 @@ class AreaFrame(QFrame):
         if self.too_small_notice is not None:
             self.too_small_notice.setHidden(self._absent or self._needed is None)
 
+        self._restate()
+
         # The header learns of its new line only once its layout is redone,
         # after the Area may already have been drawn. Placed now, the header
         # is never drawn too short for its lines (`PL-BQB6`).
         self.body.pin_heading()
 
     def _set_content_hidden(self, hidden: bool) -> None:
-        """Hide or show the View or notice under the header, with the scroll box that holds it."""
+        """Hide or show the View or notice under the header, with the scroll box that holds it.
+
+        The View's pinned row is hidden and shown with the View. While the
+        too-small notice shows, `_restate` shows the row again where it fits.
+        """
 
         self.content.setHidden(hidden)
 
@@ -2754,7 +2762,21 @@ class AreaFrame(QFrame):
             zone.place()
 
     def _restate(self) -> None:
-        """Write the too-small notice's body from the size the Area has now under its header."""
+        """Write the too-small notice's body from the size the Area has now under its header.
+
+        The View's pinned row stays over the notice wherever the Area has room
+        for the row and the notice's short statement, and is hidden where it
+        has not. The row holds the View's units and any control it keeps in
+        view, such as the schematic's "Axis top" control and the line under it
+        that says why a top will not be kept. So a user can still read the line
+        and pick another top in an Area that the line has made too small for
+        the schematic (`PL-4XNT`). Blender lays out an editor's header regions
+        before its main region, gives the main region what remains, and hides
+        a header region only where the area cannot hold it
+        (`region_rect_recursive` in `source/blender/editors/screen/area.cc`).
+        An Area held at its floor has room for the notice alone, so the row is
+        hidden there and the floor does not grow.
+        """
 
         notice, needed = self.too_small_notice, self._needed
 
@@ -2763,14 +2785,27 @@ class AreaFrame(QFrame):
 
         chrome = _chrome_height(self, self.width())
         has = PixelSize(max(self.width(), 0), max(self.height() - chrome, 0))
+        short = too_small_short_text(needed, has)
+        room = has.height_px
+        row = self.pinned_row
+
+        if row is not None and not self._absent:
+            notice.body_label.setText(short)
+            row_height = _row_height(row, has.width_px)
+            fits = row_height + notice.heightForWidth(has.width_px) <= has.height_px
+            row.setVisible(fits)
+
+            if fits:
+                room -= row_height
+
         notice.body_label.setText(
             too_small_text(needed, has, border_can_enlarge=self._border_can_enlarge)
         )
 
         # Below the room the whole notice needs, the advice sentence gives way
         # to the short statement of the two sizes (`PL-Y65Q` route B).
-        if notice.heightForWidth(has.width_px) > has.height_px:
-            notice.body_label.setText(too_small_short_text(needed, has))
+        if notice.heightForWidth(has.width_px) > room:
+            notice.body_label.setText(short)
 
     def enterEvent(self, event: QEnterEvent) -> None:
         super().enterEvent(event)
