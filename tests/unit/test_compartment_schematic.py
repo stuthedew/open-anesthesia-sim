@@ -403,7 +403,10 @@ def test_the_scale_caption_ends_with_the_body_stores_caveat_and_leaves_the_unit_
     assert caption.endswith(
         "\nAmounts in the body read high,\nas they are gas at body temperature."
     )
-    assert "millilitres" not in caption
+    # Each spelling the unit has had is checked, so the check still fails if a
+    # later edit restores the unit in either spelling (`PL-KXRB`).
+    for unit_text in ("milliliters", "millilitres", "mL vapor", "mL vapour"):
+        assert unit_text not in caption
     assert "20 °C" not in caption
 
 

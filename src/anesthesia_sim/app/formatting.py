@@ -223,7 +223,7 @@ class AgentAmountUnit(Enum):
     it is when a spelling on screen changes (`AGENT_AMOUNT_UNIT_DISPLAY` gives
     the spellings).
     `docs/INTERFACE.md` § "The compartment schematic: what its heights, amounts
-    and share bar assert" sets the spellings "mL vapour" and
+    and share bar assert" sets the spellings "mL vapor" and
     "mL of liquid". A spelling is added to `DisplayUnit` by the first View
     that prints it. Each member's name says whether it measures vapour or
     liquid. About 183 mL of sevoflurane vapour come from 1 mL of liquid, so a
@@ -241,6 +241,21 @@ class AgentAmountUnit(Enum):
     LITRES_OF_VAPOUR = "litres of vapour"
     MILLILITRES_OF_LIQUID = "millilitres of liquid"
     MILLILITRES_OF_VAPOUR = "millilitres of vapour"
+
+
+# How each agent amount unit is written on screen, taken from its `DisplayUnit`
+# member. Every member names vapour or liquid, so no amount is printed with a
+# bare "mL" or "L" beside it (`docs/INTERFACE.md` § "The compartment schematic: what
+# its heights, amounts and share bar assert"). It is defined here, before the
+# precision table, because a refusal of a unit with no derived precision names
+# the unit by this spelling, and that refusal can fire while the module loads.
+AGENT_AMOUNT_UNIT_DISPLAY: Final[Mapping[AgentAmountUnit, DisplayUnit]] = MappingProxyType(
+    {
+        AgentAmountUnit.LITRES_OF_VAPOUR: DisplayUnit.AGENT_VAPOUR_LITRES,
+        AgentAmountUnit.MILLILITRES_OF_LIQUID: DisplayUnit.AGENT_LIQUID_MILLILITRES,
+        AgentAmountUnit.MILLILITRES_OF_VAPOUR: DisplayUnit.AGENT_VAPOUR_MILLILITRES,
+    }
+)
 
 
 # Each entry below is the finest number of decimals that `docs/INTERFACE.md`
@@ -1616,19 +1631,6 @@ def _format_run_total(amount: float, precision: AgentAmountPrecision, unit: str)
         return f"<{precision.resolution:.{decimals}f} {unit}"
 
     return f"{rendered} {unit}"
-
-
-# How each agent amount unit is written on screen, taken from its `DisplayUnit`
-# member. Every member names vapour or liquid, so no amount is printed with a
-# bare "mL" or "L" beside it (`docs/INTERFACE.md` § "The compartment schematic: what
-# its heights, amounts and share bar assert").
-AGENT_AMOUNT_UNIT_DISPLAY: Final[Mapping[AgentAmountUnit, DisplayUnit]] = MappingProxyType(
-    {
-        AgentAmountUnit.LITRES_OF_VAPOUR: DisplayUnit.AGENT_VAPOUR_LITRES,
-        AgentAmountUnit.MILLILITRES_OF_LIQUID: DisplayUnit.AGENT_LIQUID_MILLILITRES,
-        AgentAmountUnit.MILLILITRES_OF_VAPOUR: DisplayUnit.AGENT_VAPOUR_MILLILITRES,
-    }
-)
 
 
 def format_delivered_agent(amount: float, unit: AgentAmountUnit) -> str:

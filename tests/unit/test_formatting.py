@@ -29,6 +29,7 @@ from anesthesia_sim.app.agent_cost import price_from_entry
 from anesthesia_sim.app.controller import SimulationController
 from anesthesia_sim.app.formatting import (
     AGENT_AMOUNT_DISPLAY_PRECISION,
+    AGENT_AMOUNT_UNIT_DISPLAY,
     CHART_AXIS_TOP_MAC,
     CONCENTRATION_DISPLAY_DECIMALS,
     CONCENTRATION_DISPLAY_RESOLUTION_PERCENT,
@@ -1931,6 +1932,22 @@ def test_a_precision_finer_than_its_derived_band_is_refused() -> None:
 
     for precision in AGENT_AMOUNT_DISPLAY_PRECISION.values():
         assert precision.decimals <= precision.finest_decimals
+
+
+def test_every_agent_amount_unit_is_named_on_screen_in_us_spelling() -> None:
+    """Each unit the preferences file can store has a spelling on screen (`PL-KXRB`).
+
+    A notice about a refused unit and a refusal of a unit with no derived
+    precision both name the unit by this spelling, so a unit without one would
+    turn either message into a bare `KeyError`. The expected spellings are
+    written out here rather than read from `DisplayUnit`.
+    """
+
+    assert {unit: AGENT_AMOUNT_UNIT_DISPLAY[unit].recorded for unit in AgentAmountUnit} == {
+        AgentAmountUnit.LITRES_OF_VAPOUR: "liters of vapor",
+        AgentAmountUnit.MILLILITRES_OF_LIQUID: "milliliters of liquid",
+        AgentAmountUnit.MILLILITRES_OF_VAPOUR: "milliliters of vapor",
+    }
 
 
 def test_a_unit_with_no_derived_precision_is_refused() -> None:
