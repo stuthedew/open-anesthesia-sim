@@ -52,6 +52,7 @@ from functools import partial
 from math import ceil
 from typing import Final
 
+from PySide6 import QtGui
 from PySide6.QtCore import (
     QElapsedTimer,
     QEvent,
@@ -230,13 +231,14 @@ def styled_label(
         bold: Whether the text is bold.
         italic: Whether the text is italic.
         wrap: Whether the text may break across lines. Off by default,
-            because a value that wraps loses its unit (`PL-3355`).
+            because a value that wraps loses its unit (`PL-3355`). A label
+            that wraps is a `NumberKeptWithUnitLabel`.
 
     Returns:
         The label.
     """
 
-    label = QLabel(text)
+    label = NumberKeptWithUnitLabel(text) if wrap else QLabel(text)
     style_label(label, color=color, size_px=size_px, bold=bold, italic=italic, wrap=wrap)
 
     return label
@@ -255,7 +257,19 @@ def style_label(
 
     Use this for a class that is itself a label, which `styled_label` cannot
     build. The arguments are the same as `styled_label`'s.
+
+    Raises:
+        TypeError: `wrap` is true and `label` is not a
+            `NumberKeptWithUnitLabel`, so a line could end with a number
+            whose unit starts the next line (`PL-9RXB`).
     """
+
+    if wrap and not isinstance(label, NumberKeptWithUnitLabel):
+        raise TypeError(
+            f"A {type(label).__name__} cannot wrap its words. Build a label whose words "
+            "wrap as a NumberKeptWithUnitLabel, which keeps each number on the line of "
+            "the word after it."
+        )
 
     label.setStyleSheet(foreground_stylesheet(color))
     label.setWordWrap(wrap)
@@ -729,7 +743,53 @@ def wrapped_lines(text: str, font: QFont, width: int) -> list[str]:
     return lines
 
 
-class OneLineWhereRoomLabel(QLabel):
+class NumberKeptWithUnitLabel(QLabel):
+    """A label whose lines never end with a number whose unit starts the next line.
+
+    A word-wrapped `QLabel` can end a line with "3" and start the next with
+    "×MAC", and a reader who stops at the line's end reads a bare number.
+    This label joins each number to the word after it with a no-break space
+    as its text is set (`number_kept_with_its_unit`). Every label whose
+    words wrap is one of these, and `style_label` refuses to wrap any other
+    (`PL-9RXB`). In text that Qt draws as rich text, such as
+    "F<sub>A</sub>", only the words between the tags are changed, because a
+    no-break space inside a tag would break the tag.
+
+    Args:
+        text: What the label says.
+        parent: The widget the label is drawn in.
+    """
+
+    def __init__(self, text: str = "", parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setText(text)
+
+    def setText(self, text: str) -> None:  # Qt spells this in camelCase.
+        super().setText(self._kept(text))
+
+    def _kept(self, text: str) -> str:
+        """Return `text` with each number kept with the next word, outside any tag."""
+
+        rich = self.textFormat() == Qt.TextFormat.RichText or (
+            self.textFormat() == Qt.TextFormat.AutoText and QtGui.Qt.mightBeRichText(text)
+        )
+
+        if not rich:
+            return number_kept_with_its_unit(text)
+
+        # Rich text writes a "<" that is not a tag as "&lt;", so each "<"
+        # opens a tag and the next ">" closes it.
+        first, *tagged = text.split("<")
+        pieces = [number_kept_with_its_unit(first)]
+
+        for piece in tagged:
+            tag, closing, words = piece.partition(">")
+            pieces.append(f"<{tag}{closing}{number_kept_with_its_unit(words)}")
+
+        return "".join(pieces)
+
+
+class OneLineWhereRoomLabel(NumberKeptWithUnitLabel):
     """Words on one line where the row has room, wrapped between words where it has not.
 
     Qt's own word wrap guesses a width of its own for a label's size hint, so
@@ -747,7 +807,7 @@ class OneLineWhereRoomLabel(QLabel):
     and ends it in an ellipsis instead (`wrapped_lines`), so a reader sees
     that the word goes on. A number stays on the line of the word after it,
     so a unit is never read apart from its number
-    (`number_kept_with_its_unit`).
+    (`NumberKeptWithUnitLabel`).
 
     Args:
         text: The words on one line, or on several where each line break
@@ -755,11 +815,8 @@ class OneLineWhereRoomLabel(QLabel):
     """
 
     def __init__(self, text: str) -> None:
-        super().__init__(number_kept_with_its_unit(text))
+        super().__init__(text)
         self.setWordWrap(True)
-
-    def setText(self, text: str) -> None:  # Qt spells this in camelCase.
-        super().setText(number_kept_with_its_unit(text))
 
     def _extra_px(self) -> int:
         margins = self.contentsMargins()
@@ -827,7 +884,7 @@ def wrapping_label(
     return label
 
 
-class LinesHeldLabel(QLabel):
+class LinesHeldLabel(NumberKeptWithUnitLabel):
     """Words that wrap between words, and keep the height their lines need at their width.
 
     A word-wrapped `QLabel` reports its height for a width, and a layout that
@@ -2194,7 +2251,7 @@ class ParameterSlider(QWidget):
             self.preview_ended.emit()
 
 
-class NoticeLabel(QLabel):
+class NoticeLabel(NumberKeptWithUnitLabel):
     """The banner above a run's values: a stopped run or a refused setting, or nothing.
 
     The banner is word-wrapped and bold. It is drawn in `theme.WARNING`, the
@@ -2232,7 +2289,7 @@ class NoticeLabel(QLabel):
     """
 
     def __init__(self, parent: QWidget | None = None, *, announces: bool = True) -> None:
-        super().__init__(parent)
+        super().__init__("", parent)
         self._announces = announces
         self.setWordWrap(True)
         font = QFont(self.font())

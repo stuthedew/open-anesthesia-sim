@@ -86,12 +86,14 @@ from anesthesia_sim.app.qt_widgets import (
     MetricPanel,
     NewCaseDialog,
     NoticeLabel,
+    NumberKeptWithUnitLabel,
     ParameterSlider,
     ReadoutRow,
     SelectorComboBox,
     announce,
     initial_window_geometry,
     number_kept_with_its_unit,
+    style_label,
     styled_label,
     wrapped_lines,
     wrapping_label,
@@ -664,6 +666,52 @@ def test_a_space_is_kept_only_between_a_whole_number_and_a_word_that_is_not_a_da
     }
 
     assert {text: number_kept_with_its_unit(text) for text in written} == written
+
+
+def test_a_label_that_wraps_keeps_each_number_with_the_next_word_as_its_text_is_set(
+    application: QApplication,
+) -> None:
+    """`PL-9RXB`: the chart's notice about a refused top no longer breaks between "3" and "×MAC".
+
+    A label whose words wrap keeps each number with the next word when it is
+    built and each time its text is set. In rich text, such as the wash-in
+    View's "F<sub>A</sub>", the words between the tags change and the tags
+    do not.
+    """
+
+    kept = "\N{NO-BREAK SPACE}"
+    label = styled_label("so every chart shows 3 ×MAC", color=MUTED, wrap=True)
+
+    assert isinstance(label, NumberKeptWithUnitLabel)
+    assert label.text() == f"so every chart shows 3{kept}×MAC"
+
+    label.setText("vapor at 20 °C and 1 atm")
+
+    assert label.text() == f"vapor at 20{kept}°C and 1{kept}atm"
+
+    label.setText("F<sub>A</sub> at 2 min, <a href='page 2 b'>page 2 of 3</a>")
+
+    assert label.text() == (f"F<sub>A</sub> at 2{kept}min, <a href='page 2 b'>page 2{kept}of 3</a>")
+
+    label.setTextFormat(Qt.TextFormat.PlainText)
+    label.setText("1 < 2 atm")
+
+    assert label.text() == f"1{kept}< 2{kept}atm"
+
+
+def test_a_plain_label_is_refused_word_wrap(application: QApplication) -> None:
+    """`PL-9RXB`: only a label that keeps each number with the next word may wrap its words."""
+
+    plain = QLabel("Tensions are in % of 1 atm.")
+
+    with pytest.raises(TypeError) as refused:
+        style_label(plain, color=MUTED, wrap=True)
+
+    assert str(refused.value) == (
+        "A QLabel cannot wrap its words. Build a label whose words wrap as a "
+        "NumberKeptWithUnitLabel, which keeps each number on the line of the word after it."
+    )
+    assert not plain.wordWrap()
 
 
 def test_wrapped_lines_are_none_where_a_word_has_no_room_even_for_an_ellipsis(
@@ -1767,7 +1815,12 @@ def test_the_new_case_dialogs_default_button_is_the_one_that_keeps_the_case(
     assert dialog.discard_button.text() == question.discard_label
     assert dialog.keep_button.text() == question.keep_label
     assert dialog.title_label.text() == question.title
-    assert tuple(label.text() for label in dialog.body_labels) == question.body
+    # Each line keeps its numbers on the line of the word after them with a
+    # no-break space (`NumberKeptWithUnitLabel`), which this test does not check.
+    assert (
+        tuple(label.text().replace("\N{NO-BREAK SPACE}", " ") for label in dialog.body_labels)
+        == question.body
+    )
     assert INK in dialog.title_label.styleSheet() and dialog.title_label.font().bold()
     assert INK in dialog.body_labels[0].styleSheet()
     assert WARNING in dialog.body_labels[1].styleSheet() and dialog.body_labels[1].font().bold()

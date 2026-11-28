@@ -3187,6 +3187,9 @@ the "1 atm" of "Tensions are in % of 1 atm.", is never read apart from its
 number. Google's developer documentation style guide, "Units of measurement",
 read 2026-11-28: "For most units of measurement, when you specify a number
 with the unit, use a nonbreaking space between the number and the unit." The
+same holds for every other line in the interface whose words wrap, such as the
+concentration chart's notice about a refused saved axis top, which must not
+end a line with "3" and start the next with "×MAC" (`PL-9RXB`). The
 View chooser gives the room of its menu arrow, and then the room before its
 title, to its title. So it draws no part of its title only where the part in
 view is narrower than the row's margins, the chooser's own edges and an
@@ -3222,7 +3225,12 @@ Each line of the header and the pinned row is a `FlowLayout` row
 which wraps where its row is narrower than its one line and ends a word wider
 than the row in an ellipsis (`wrapped_lines`). The label joins each whole
 number to the word after it with a no-break space, unless that word is a dash
-(`number_kept_with_its_unit`). The View chooser wraps its own title the same
+(`number_kept_with_its_unit`). Every label whose words wrap does the same,
+because it is a `NumberKeptWithUnitLabel` (`app/qt_widgets.py`), and
+`style_label` refuses to wrap any other label. A walk over every View and
+every dialog finds a label that turned its word wrap on another way
+(`test_every_label_whose_words_wrap_keeps_each_number_on_the_line_of_its_unit`
+in `tests/integration/simulation_view/test_simulation_view_foreground.py`). The View chooser wraps its own title the same
 way (`ViewChooser.title_lines`). Each heading is placed
 again after each resize of a scroll box's viewport (`pin_on_scroll`), after
 each resize and move of the splitter that holds its area (`_AreaSplitter`),

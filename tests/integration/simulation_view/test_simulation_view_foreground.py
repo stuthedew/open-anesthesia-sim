@@ -1,7 +1,8 @@
 """The dashboard, driven headless against real runs.
 
 These tests cover that every control on the dashboard and in each dialog it opens
-declares its own foreground colour, and that every selector draws its own arrow.
+declares its own foreground colour, that every selector draws its own arrow, and
+that every label whose words wrap keeps each number on the line of its unit.
 
 `simulation_view_support.py` describes the whole suite.
 """
@@ -27,7 +28,7 @@ from PySide6.QtWidgets import (
 
 from anesthesia_sim.app import theme
 from anesthesia_sim.app.controller import BranchedCase
-from anesthesia_sim.app.qt_widgets import ForkPanel, SelectorComboBox
+from anesthesia_sim.app.qt_widgets import ForkPanel, NumberKeptWithUnitLabel, SelectorComboBox
 from anesthesia_sim.app.simulation_view import SimulationView
 from anesthesia_sim.app.view_registry import REGISTERED
 from tests.integration.simulation_view.simulation_view_support import (
@@ -484,3 +485,32 @@ def test_every_selector_in_every_view_draws_its_own_arrow(application: QApplicat
         for widget in combo_boxes
         if isinstance(widget, SelectorComboBox) and widget not in hidden_button
     ] == []
+
+
+def test_every_label_whose_words_wrap_keeps_each_number_on_the_line_of_its_unit(
+    application: QApplication,
+) -> None:
+    """`PL-9RXB`: no label on the dashboard or in a dialog wraps as a plain `QLabel`.
+
+    A plain word-wrapped label could end a line with "3" and start the next
+    with "×MAC", as the concentration chart's notice about a refused saved
+    axis top did. A `NumberKeptWithUnitLabel` joins each number to the word
+    after it with a no-break space. `style_label` refuses to wrap any other
+    label, and this walk finds a label that turned its word wrap on another
+    way. The walk covers every registered View, the run controls above the
+    Areas and every dialog the interface opens.
+    """
+
+    wrapped = [label for label in _every_view(application).findChildren(QLabel) if label.wordWrap()]
+
+    assert len(wrapped) >= 20, "the walk did not reach the wrapped labels"
+    assert (
+        sorted(
+            {
+                f"{type(label).__name__} {label.objectName() or label.text()[:40]!r}"
+                for label in wrapped
+                if not isinstance(label, NumberKeptWithUnitLabel)
+            }
+        )
+        == []
+    )
