@@ -5240,7 +5240,7 @@ The dark-appearance test (`tests/integration/test_dark_appearance.py`) renders
 the dashboard, whose Bookmarks View holds the marks editor, and every dialog
 the interface defines, under the palette a dark host supplies. It opens each
 dialog through the action a user takes to open it, and it fails when the
-interface defines a dialog that it does not open. The dashboard it renders
+interface defines or builds a dialog that it does not open. The dashboard it renders
 draws every registered kind of View. It
 fails on any content widget that resolves to that palette, and it checks the
 chrome and the untouched `Disabled` group against the same host. Under that

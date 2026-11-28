@@ -22,8 +22,8 @@ from its count rather than reported by it — which is how `PL-DHBX`'s three
 invisible transport buttons reached a release.
 `tests/integration/simulation_view/test_simulation_view_foreground.py` is what holds the built dashboard
 and every dialog it opens to declaring one, control by control. It opens each
-dialog class that `app/` defines and fails on one it does not open
-(`PL-VHBW`). So a widget added here either declares a
+dialog that `app/` defines or builds from one of Qt's own dialog classes,
+and fails on one it does not open (`PL-VHBW`). So a widget added here either declares a
 foreground or is named in that module's `FOREGROUND_NOT_DECLARED` against the
 reason it draws no text. Naming it is a judgment worth making deliberately: the
 list is held to being live in both directions, and an entry that stops being

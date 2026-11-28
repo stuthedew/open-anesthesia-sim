@@ -30,13 +30,16 @@ frame is assembled from the plot's laid-out width, and a widget with no size
 has no pixels for the hover to measure against.
 """
 
+import ast
 import importlib
 import pkgutil
 import re
 from collections.abc import Sequence
+from pathlib import Path
 from typing import Any, Final, NoReturn
 
 import pytest
+from PySide6 import QtWidgets
 from PySide6.QtCore import QEvent
 from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (
@@ -223,19 +226,25 @@ def built_view_kinds(view: SimulationView) -> list[str]:
 
 
 def interface_dialog_classes() -> frozenset[str]:
-    """Return the name of every dialog class that `src/anesthesia_sim/app/` defines.
+    """Return the full class name of every dialog that `src/anesthesia_sim/app/` can open.
 
-    Every module of the package is imported first, so that each class exists
-    to be found. Then the subclasses of `QDialog` are walked to any depth, and
-    those defined in the package are kept. So a dialog added later is found
-    with no edit here, and the two colour tests fail until they open it
-    (`PL-VHBW`).
+    A dialog reaches the interface in one of two ways, and both are counted, so
+    a dialog added later is found with no edit here and the two colour tests
+    fail until they open it (`PL-VHBW`).
+
+    1. The package defines a subclass of `QDialog`. Every module is imported,
+       and the subclasses of `QDialog` are walked to any depth.
+    2. The package calls one of Qt's own dialog classes, such as
+       `QMessageBox(...)` or `QFileDialog.getOpenFileName(...)`. Each module's
+       source is parsed for such a call. A call on `QDialog` itself, such as
+       `QDialog.accept(self)`, calls a base method and builds no dialog.
     """
 
     package = anesthesia_sim.app.__name__
-
-    for module in pkgutil.iter_modules(anesthesia_sim.app.__path__, f"{package}."):
+    modules = [
         importlib.import_module(module.name)
+        for module in pkgutil.iter_modules(anesthesia_sim.app.__path__, f"{package}.")
+    ]
 
     found: set[str] = set()
     pending: list[type[QDialog]] = [QDialog]
@@ -245,9 +254,49 @@ def interface_dialog_classes() -> frozenset[str]:
             pending.append(subclass)
 
             if subclass.__module__.startswith(f"{package}."):
-                found.add(subclass.__name__)
+                found.add(dialog_class_name(subclass))
+
+    qt_dialogs = {
+        name
+        for name in dir(QtWidgets)
+        if isinstance(getattr(QtWidgets, name), type)
+        and issubclass(getattr(QtWidgets, name), QDialog)
+    }
+
+    for module in modules:
+        assert module.__file__ is not None, f"{module.__name__} has no source file to parse"
+        tree = ast.parse(Path(module.__file__).read_text(encoding="utf-8"))
+
+        for call in (node for node in ast.walk(tree) if isinstance(node, ast.Call)):
+            callee = call.func
+            built = _named(callee)
+
+            if built not in qt_dialogs and isinstance(callee, ast.Attribute):
+                built = _named(callee.value)
+                built = None if built == "QDialog" else built
+
+            if built is not None and built in qt_dialogs:
+                found.add(dialog_class_name(getattr(QtWidgets, built)))
 
     return frozenset(found)
+
+
+def dialog_class_name(kind: type) -> str:
+    """Return a class's module and name, so that two dialogs of one name in two modules differ."""
+
+    return f"{kind.__module__}.{kind.__qualname__}"
+
+
+def _named(node: ast.expr) -> str | None:
+    """Return the name a bare or dotted reference ends in, such as `QMessageBox`."""
+
+    if isinstance(node, ast.Name):
+        return node.id
+
+    if isinstance(node, ast.Attribute):
+        return node.attr
+
+    return None
 
 
 def open_every_dialog(view: SimulationView) -> tuple[QDialog, ...]:

@@ -85,6 +85,7 @@ from tests.integration.simulation_view.simulation_view_support import (
     EVERY_REGISTERED_VIEW_SIZE_PX,
     _paused_run_with_history,
     built_view_kinds,
+    dialog_class_name,
     every_registered_view,
     interface_dialog_classes,
     open_every_dialog,
@@ -737,7 +738,7 @@ def test_no_content_widget_in_the_interface_paints_from_the_host_palette(
     dialogs = open_every_dialog(view)
     dark_host.processEvents()
 
-    assert {type(dialog).__name__ for dialog in dialogs} == interface_dialog_classes()
+    assert {dialog_class_name(type(dialog)) for dialog in dialogs} == interface_dialog_classes()
 
     for surface in (*dialogs, view):
         assert _undeclared(surface) == [], f"{type(surface).__name__} left a surface undeclared"

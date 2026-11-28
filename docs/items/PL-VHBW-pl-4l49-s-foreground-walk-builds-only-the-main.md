@@ -106,7 +106,29 @@ branch and once with the three test files stashed back to `origin/main`.
    'WorkspaceQuestionDialog', '_MutantDialog'], opened ['NewCaseDialog',
    'WorkspaceQuestionDialog']`.
 
+4. A function calling `QMessageBox.warning(None, "Planted", "A stock dialog")`
+   was added to `workspace_tabs.py`, after the review below. Both tests
+   failed, the foreground walk with `defined ['PySide6.QtWidgets.QMessageBox',
+   'anesthesia_sim.app.qt_widgets.NewCaseDialog',
+   'anesthesia_sim.app.workspace_tabs.WorkspaceQuestionDialog']` and the
+   opened list without the message box.
+
 `src/` was restored after each check, and `git status` showed it unchanged.
+
+**Blind review, 2026-11-28.** Both passes named one gap. A dialog built from
+Qt's own classes, such as `QMessageBox`, `QFileDialog` or a plain `QDialog`,
+was not in the list of dialogs the tests must open, though the documents said
+the tests fail on any dialog the interface defines. `interface_dialog_classes`
+now also parses each module of `anesthesia_sim.app` for a call that builds one
+of Qt's dialog classes, or a static call on one. A call on `QDialog` itself,
+such as a base method, builds nothing and is not counted. The second pass also
+noted that two dialogs of one name in two modules counted as one, so dialogs
+are now compared by module and class name. It also noted that an abstract
+base class shared by two dialogs could never be opened as itself and would
+fail both tests. That was left as it is: the failure is loud, so a developer
+adding such a base decides then how the tests treat it. The second pass's
+other finding was in `PL-NVT4`'s brief, which named a list frame the
+interface does not draw, and that brief was corrected.
 
 **Documents checked:** `docs/INTERFACE.md` § "The code and tests behind the
 color requirements" (both test paragraphs updated), `.claude/rules/ui-color.md`

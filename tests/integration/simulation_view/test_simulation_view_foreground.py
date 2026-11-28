@@ -36,6 +36,7 @@ from tests.integration.simulation_view.simulation_view_support import (
     _paused_run_with_history,
     _shown_view,
     built_view_kinds,
+    dialog_class_name,
     every_registered_view,
     interface_dialog_classes,
     open_every_dialog,
@@ -316,7 +317,7 @@ def _every_view(application: QApplication) -> SimulationView:
 
     dialogs = open_every_dialog(view)
     application.processEvents()
-    opened = {type(dialog).__name__ for dialog in dialogs}
+    opened = {dialog_class_name(type(dialog)) for dialog in dialogs}
 
     assert opened == interface_dialog_classes(), (
         "open each dialog the interface defines in open_every_dialog, so that the walk "
