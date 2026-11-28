@@ -118,7 +118,7 @@ LIQUID_CAPTION_TEMPLATE: Final = f"Liquid used by the vaporizer, at {REFERENCE_T
 
 #: What the vapour figure is, and the temperature and pressure it is stated at
 #: (`PL-HQPF`). The wording is a placeholder.
-VAPOUR_CAPTION_TEMPLATE: Final = f"Vapour put out by the vaporizer, at {REFERENCE_CONDITION_LABEL}."
+VAPOUR_CAPTION_TEMPLATE: Final = f"Vapor put out by the vaporizer, at {REFERENCE_CONDITION_LABEL}."
 
 #: What the View shows in place of a liquid figure that cannot be computed.
 #: The conversion fails only on a ratio or an amount that is not finite, which

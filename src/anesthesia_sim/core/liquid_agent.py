@@ -173,7 +173,7 @@ def vapour_volume_per_liquid_volume(
     if not isfinite(vapour_per_liquid) or vapour_per_liquid <= 0.0:
         raise SimulationConfigurationError(
             f"a liquid density of {shown(liquid_density.g_ml)} g/mL and a molar mass of "
-            f"{shown(molar_mass_g_mol)} g/mol give a vapour-to-liquid ratio of "
+            f"{shown(molar_mass_g_mol)} g/mol give a vapor-to-liquid ratio of "
             f"{shown(vapour_per_liquid)}, which is not a positive finite number"
         )
 
@@ -209,7 +209,7 @@ def liquid_volume_ml(vapour_volume_l: float, vapour_per_liquid: float) -> float:
 
     if not isfinite(liquid_ml):
         raise SimulationConfigurationError(
-            f"{shown(vapour_volume_l)} L of vapour at {shown(vapour_per_liquid)} mL of vapour "
+            f"{shown(vapour_volume_l)} L of vapor at {shown(vapour_per_liquid)} mL of vapor "
             "per mL of liquid gives a liquid volume that is not finite"
         )
 

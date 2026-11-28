@@ -387,7 +387,7 @@ jobs:
       # about the tool. That section runs the tools under the 3.11 floor to
       # prove they need no virtualenv. These tools read `app/`, `src/anesthesia_sim/`, `src/anesthesia_sim/core/`,
       # `src/anesthesia_sim/data/` and `tests/` with `ast`, and that source
-      # targets 3.14, so the 3.11 parser
+      # targets the Python `requires-python` names, so the 3.11 parser
       # cannot read what they are given - a `SyntaxError` on
       # `app/bookmarks.py`'s PEP 695 generics rather than anything
       # about the tool. `ast.parse`'s `feature_version` cannot help: it only

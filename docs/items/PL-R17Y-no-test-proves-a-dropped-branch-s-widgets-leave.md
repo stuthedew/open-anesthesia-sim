@@ -3,13 +3,15 @@ id: PL-R17Y
 title: No test proves a dropped branch's widgets leave the dashboard; the trunk-Reset test asserts Python-side state only
 priority: P1
 effort: S
-status: ready
+status: done
 classes: defect, safety, test
 feature: branch-display-tests
 touches: tests/integration/simulation_view
 added: 2026-09-20
+closed: 2026-11-28
+pr: 2373
 payoff: catches a dropped branch whose chrome stays on screen around a run that no longer exists
-verify: grep -rq 'def test_a_dropped_branchs_widgets_leave_the_dashboard' tests/integration/simulation_view/
+tests: tests/integration/simulation_view/test_simulation_view_comparison.py::test_resetting_the_trunk_takes_every_widget_the_branch_placed_off_the_dashboard
 ---
 
 **Problem.** No test proves a dropped branch's widgets leave the dashboard; the trunk-Reset test asserts Python-side state only
@@ -57,3 +59,19 @@ from the other direction.
 **Reclassified 2026-11-28.** From `test` at P2 to `defect, safety, test` at P1, under `PL-W0WC`'s rule that a known gap in expected test coverage is a defect. `CLAUDE.md`'s safety-critical standard counts stale state on screen as a safety failure, and no test checks that a dropped comparison run's transport row, notice and control record leave the dashboard. Its readings are checked, as the paragraph of 2026-11-22 says. If the rest stayed, a user could read a dropped run's settings and notices as current. It joined v0.7.0's frozen list on 2026-11-28 and is not deferred, because only a test that reads the dashboard can show that the hazard is not live (`ROADMAP.md`).
 
 **Checked 2026-11-28.** Still applies at `54657c6e`. `SimulationView._remove_run` still stops the run's timers, disconnects it, and deletes each placed panel and the run's view, and neither `test_resetting_the_trunk_ends_the_comparison` in `tests/integration/simulation_view/test_simulation_view_comparison.py` nor `test_dropping_a_branch_takes_its_values_out_of_the_shared_block` in `test_simulation_view_readouts.py` asserts anything about the dropped run's transport row, notice or control record.
+
+**Done 2026-11-28.** `test_resetting_the_trunk_takes_every_widget_the_branch_placed_off_the_dashboard`, in `tests/integration/simulation_view/test_simulation_view_comparison.py`, takes a fork and resets the trunk. It compares every layout of the dashboard before the fork, after it, and after the Reset.
+
+1. Outside the Areas, the fork changes eleven layouts: the transport, readout and record columns, the column the run's notice goes in, and each of the seven readout panels. The eleven widgets it adds there are exactly the ones `_RunSlots.placed` lists for removal.
+2. After the Reset, those eleven layouts hold what they held before the fork. Each of the eleven widgets has been deleted, and so has the branch's `RunView`.
+3. Inside the Areas, the fork built the branch's dials in the parameter controls View, its schematic, its accounting panel, its cost panel and its labels, and the test checks that the first four are among them. After the Reset, each of these widgets has been deleted. The one widget the fork added there that survives is a too-small notice. The fork made the Area that holds the Parameters View build it, and it was hidden again by the time the test read the layouts. An Area builds that notice the first time it is too small for its View and keeps it, hidden, while the View fits (`AreaFrame.show_too_small`). So the Area keeps it after the Reset, still hidden.
+4. No visible text names the dropped run.
+
+The hazard is not live, because the test passes on the code as it is. It fails when either of two faults is put into `src/anesthesia_sim/app/simulation_view.py` by a scratch script, which restores the file afterwards:
+
+- With `_remove_run` leaving the first widget it was given in place, the test fails where it compares the eleven layouts with their state before the fork.
+- With `_place_run` leaving its last widget off the list for removal, the test fails: "the dashboard did not list for removal every widget it placed for the branch".
+
+Both faults also fail a test written for another purpose. `test_a_run_refused_for_a_missing_unconditional_value_leaves_no_widgets` catches the first, through the path that removes a refused run. `test_dropping_a_branch_takes_its_values_out_of_the_shared_block` catches the second, because the widget left off is the last reading in the trunk's panels, which that test counts. Neither of those tests reads the transport row, the notice or the control record of a dropped branch, and neither reads the Areas.
+
+Documents checked against the change: `docs/INTERFACE.md` § "Discarding a run, and the questions that guard it", which says that the trunk's Reset discards every branch, `docs/ARCHITECTURE.md`'s paragraph "One comparison at a time, and Reset is the way out", which says that resetting the trunk takes every branch off the dashboard, and `docs/VERIFICATION.md`. None needed a change.

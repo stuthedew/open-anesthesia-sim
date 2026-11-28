@@ -15,7 +15,7 @@ general-purpose simulation software, and teaching is one of its uses.
 > device, and nothing it displays should be used to guide the care of a real
 > patient. Every value on screen is a model output, never a measurement.
 
-![The simulator's window after ten simulated minutes of sevoflurane delivered at 1.80% (1.00 times MAC, the MAC at age 40) with a fresh gas flow of 4.0 L/min, played at 1× real time. A row of readouts gives the modelled concentrations, each also as a multiple of MAC: circuit 1.45%, alveolar 1.12%, mixed venous 0.74%, vessel-rich group 0.98%, muscle 0.06% and fat <0.01%. Below them, a chart traces each compartment over time against a dashed line at 1 MAC and a shaded MAC-awake band, beside the four setting controls.](assets/screenshots/dashboard.png)
+![The simulator's window after ten simulated minutes of sevoflurane delivered at 1.80% (1.00 times MAC, the MAC at age 40) with a fresh gas flow of 4.0 L/min, played at 1× real time. A row of readouts gives the modeled concentrations, each also as a multiple of MAC: circuit 1.45%, alveolar 1.12%, mixed venous 0.74%, vessel-rich group 0.98%, muscle 0.06% and fat <0.01%. Below them, a chart traces each compartment over time against a dashed line at 1 MAC and a shaded MAC-awake band, beside the four setting controls.](assets/screenshots/dashboard.png)
 <!-- provenance: data/agents/sevoflurane.json mac_at_age_40_percent = 1.8 -->
 <!-- provenance: data/machines/reference_circle_system.json default_fresh_gas_flow_l_min = 4 -->
 
@@ -108,7 +108,7 @@ While a case runs, the window shows the following.
   this View.
 - The compartment schematic View shows where the agent is. Each compartment is
   drawn as a container, filled to its tension on the concentration chart's
-  scale and labelled with its tension and its amount in mL of vapour. The top
+  scale and labeled with its tension and its amount in mL of vapor. The top
   of that scale, 1.5, 3 or 4.5 times MAC, is one setting for every chart and
   schematic: choosing it on any of them changes all of them, and your choice
   still applies after a restart. One bar
@@ -117,20 +117,20 @@ While a case runs, the window shows the following.
   Workspace includes this View.
   <!-- not-restated: 4.5 -->
 - The agent cost View shows the agent delivered, in mL of the liquid that the
-  vaporizer turned into vapour. You can choose litres of vapour instead, and the
+  vaporizer turned into vapor. You can choose liters of vapor instead, and the
   unit is named on the value. Your choice is saved in your preferences file and
   still applies after a restart.
 - The agent cost View also shows what the delivered agent cost. You set a price
   per bottle for each agent, with a currency code and the date the price
   applied. The simulator comes with no prices, so until you set one, the View
   says why it shows no cost. Beside each cost are the liquid volume and the
-  price per millilitre that were multiplied to give it.
+  price per milliliter that were multiplied to give it.
 - Each setting changed during the run is marked on the concentration chart at
   the simulated time it took effect.
 - The wash-in plot draws $`F_A/F_I`$ on a dimensionless axis of its own. Its
   $`F_I`$ is the *modeled* inspired concentration, not the vaporizer dial
   setting. The Induction Workspace includes this plot.
-- The running agent's population MAC-awake is drawn as a labelled band, and its
+- The running agent's population MAC-awake is drawn as a labeled band, and its
   nominal 1 MAC as a line.
 - Hovering over a drawn point of a trace opens a readout. Its first line says
   that the value is modeled, and names the agent and the simulated time. While
@@ -324,7 +324,7 @@ Blender's design was studied from its published source code and design
 documentation. This project uses no Blender code and reproduces none of
 Blender's documentation. See
 [`docs/interface-provenance.md`](docs/interface-provenance.md) for what was
-adopted, changed and refused, and for Blender's licences.
+adopted, changed and refused, and for Blender's licenses.
 
 ## License
 

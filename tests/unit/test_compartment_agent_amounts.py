@@ -72,7 +72,7 @@ def test_a_negative_or_non_finite_amount_is_refused(amount_l: float) -> None:
     amounts = dict(DISTINCT_AMOUNTS_L)
     amounts[RecordedQuantity.MUSCLE] = amount_l
 
-    with pytest.raises(SimulationConfigurationError, match="muscle agent amount in litres"):
+    with pytest.raises(SimulationConfigurationError, match="muscle agent amount in liters"):
         CompartmentAgentAmounts(amounts)
 
 
@@ -80,7 +80,7 @@ def test_an_amount_that_is_not_a_number_is_refused() -> None:
     amounts: dict[RecordedQuantity, object] = dict(DISTINCT_AMOUNTS_L)
     amounts[RecordedQuantity.FAT] = "0.5"
 
-    with pytest.raises(TypeError, match="fat agent amount in litres"):
+    with pytest.raises(TypeError, match="fat agent amount in liters"):
         CompartmentAgentAmounts(amounts)  # type: ignore[arg-type]
 
 

@@ -584,7 +584,7 @@ def test_the_hover_reports_the_drawn_state_through_the_formatters(
 
     assert readout == format_trace_hover(run, RecordedQuantity.VESSEL_RICH, index, len(frame.runs))
     assert readout is not None
-    assert readout.startswith("Modelled sevoflurane · ")
+    assert readout.startswith("Modeled sevoflurane · ")
     assert readout.splitlines()[1] == "Vessel-rich group"
     assert readout.splitlines()[2].endswith(" ×MAC")
     assert "%" in readout.splitlines()[2]
@@ -672,7 +672,7 @@ def test_the_hover_answers_for_every_run_in_reach_on_a_real_branched_case(
         len(frame.runs),
     )
     lines = readout.splitlines()
-    assert lines[:2] == ["Modelled sevoflurane", "Fat"]
+    assert lines[:2] == ["Modeled sevoflurane", "Fat"]
     assert [line.split("\u00b7")[0].strip() for line in lines[2:]] == [first.label, second.label]
     assert lines[2] != lines[3], "the two runs must read differently for this to matter"
 
@@ -1542,7 +1542,7 @@ def test_the_time_axis_title_states_the_window_and_breaks_only_after_a_comma(
     """
 
     chart = ConcentrationChart()
-    window = "15 minutes shown, centred on now during the preview"
+    window = "15 minutes shown, centered on now during the preview"
     chart.show_time_window(window)
     chart.resize(1200, 400)
     chart.show()

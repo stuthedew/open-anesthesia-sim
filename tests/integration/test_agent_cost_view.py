@@ -299,8 +299,8 @@ def test_a_unit_picked_in_one_view_reaches_every_view_and_survives_a_restart(
     vapour_l = 1.8 / 100.0 * 4.0 * 10.0
     for cost_view in (first, second):
         assert cost_view.unit_selector.currentData() is AgentAmountUnit.LITRES_OF_VAPOUR
-        assert cost_view.panels[0].amount_text.text() == f"{vapour_l:.1f} L vapour"
-        assert cost_view.panels[0].caption_text.text().startswith("Vapour put out by the vaporizer")
+        assert cost_view.panels[0].amount_text.text() == f"{vapour_l:.1f} L vapor"
+        assert cost_view.panels[0].caption_text.text().startswith("Vapor put out by the vaporizer")
 
     saved = json.loads((tmp_path / PREFERENCES_FILE_NAME).read_text(encoding="utf-8"))
     assert saved["agent_cost_unit"] == AgentAmountUnit.LITRES_OF_VAPOUR.value
@@ -310,7 +310,7 @@ def test_a_unit_picked_in_one_view_reaches_every_view_and_survives_a_restart(
     (cost_view,) = _cost_views(restarted)
 
     assert cost_view.unit_selector.currentData() is AgentAmountUnit.LITRES_OF_VAPOUR
-    assert cost_view.panels[0].amount_text.text() == "0.0 L vapour"
+    assert cost_view.panels[0].amount_text.text() == "0.0 L vapor"
 
 
 def test_a_choice_that_cannot_be_saved_lasts_the_session_and_says_so(
@@ -340,7 +340,7 @@ def test_a_choice_that_cannot_be_saved_lasts_the_session_and_says_so(
 
     _pick(cost_view, AgentAmountUnit.LITRES_OF_VAPOUR)
 
-    assert cost_view.panels[0].amount_text.text() == "0.0 L vapour"
+    assert cost_view.panels[0].amount_text.text() == "0.0 L vapor"
     assert cost_view.preferences_notice.text().startswith(
         "This change lasts only until the application closes"
     )
@@ -436,7 +436,7 @@ def test_a_failed_save_says_so_and_still_names_the_refused_price(
     _pick(cost_view, AgentAmountUnit.LITRES_OF_VAPOUR)
 
     notice = cost_view.preferences_notice.text()
-    assert cost_view.panels[0].amount_text.text() == "0.0 L vapour"
+    assert cost_view.panels[0].amount_text.text() == "0.0 L vapor"
     assert notice.startswith("This change lasts only until the application closes")
     assert "Your sevoflurane price: " in notice
 
@@ -474,14 +474,14 @@ def test_a_pick_made_while_every_frame_fails_reaches_the_selector_and_the_amount
 
     for cost_view in (first, second):
         assert cost_view.unit_selector.currentData() is AgentAmountUnit.LITRES_OF_VAPOUR
-        assert cost_view.panels[0].amount_text.text() == "0.4 L vapour"
+        assert cost_view.panels[0].amount_text.text() == "0.4 L vapor"
 
     monkeypatch.undo()
     view.present(False)
 
     for cost_view in (first, second):
         assert cost_view.unit_selector.currentData() is AgentAmountUnit.LITRES_OF_VAPOUR
-        assert cost_view.panels[0].amount_text.text() == "0.4 L vapour"
+        assert cost_view.panels[0].amount_text.text() == "0.4 L vapor"
 
 
 def test_a_pick_that_no_tick_follows_leaves_the_selector_on_the_unit_drawn(
@@ -1104,7 +1104,7 @@ def test_the_cost_s_working_stays_in_liquid_when_the_amounts_are_shown_in_vapour
     _pick(cost_view, AgentAmountUnit.LITRES_OF_VAPOUR)
 
     (panel,) = cost_view.panels
-    assert panel.amount_text.text() == "2.1 L vapour"
+    assert panel.amount_text.text() == "2.1 L vapor"
     assert panel.working_text.text().startswith(
         f"{_liquid_ml('isoflurane', 2.08):.0f} mL of liquid x"
     )

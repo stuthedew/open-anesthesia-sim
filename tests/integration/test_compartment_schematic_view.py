@@ -22,7 +22,14 @@ from typing import NoReturn
 import pytest
 from PySide6.QtCore import QEvent, QPoint, QRect, QRectF, Qt
 from PySide6.QtGui import QColor, QFontMetrics, QImage, QPainter
-from PySide6.QtWidgets import QAbstractSlider, QApplication, QLabel, QScrollArea, QWidget
+from PySide6.QtWidgets import (
+    QAbstractSlider,
+    QApplication,
+    QLabel,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
 
 from anesthesia_sim.app import simulation_view as simulation_view_module
 from anesthesia_sim.app.area_layout import AreaFrame, ViewScroll
@@ -39,6 +46,7 @@ from anesthesia_sim.app.compartment_schematic import (
 from anesthesia_sim.app.controller import BranchedCase, SimulationController
 from anesthesia_sim.app.dashboard_frame import TRUNK_RUN_INDEX, WITHHELD_CONCENTRATION_TEXT
 from anesthesia_sim.app.formatting import ChartCeiling, format_compartment_share, format_elapsed
+from anesthesia_sim.app.pinned_heading import pin_on_scroll
 from anesthesia_sim.app.preferences import (
     PREFERENCES_FILE_NAME,
     Preferences,
@@ -279,7 +287,7 @@ def _two_figures(millilitres: float) -> str:
     """
 
     if millilitres == 0.0:
-        return "0 mL vapour"
+        return "0 mL vapor"
 
     exponent = floor(log10(millilitres))
     decimals = min(2, 1 - exponent)
@@ -291,9 +299,9 @@ def _two_figures(millilitres: float) -> str:
         rounded = round(millilitres, decimals)
 
     if rounded == 0.0:
-        return "<0.01 mL vapour"
+        return "<0.01 mL vapor"
 
-    return f"{rounded:.{max(decimals, 0)}f} mL vapour"
+    return f"{rounded:.{max(decimals, 0)}f} mL vapor"
 
 
 def _advance(controller: SimulationController, seconds: int) -> None:
@@ -312,17 +320,17 @@ def test_the_two_figure_helper_writes_what_the_specification_writes() -> None:
     values = (0.0, 0.001, 0.0096, 0.034, 0.25, 1.0, 6.62, 9.96, 38.4, 104.0, 8750.0)
 
     assert [_two_figures(value) for value in values] == [
-        "0 mL vapour",
-        "<0.01 mL vapour",
-        "0.01 mL vapour",
-        "0.03 mL vapour",
-        "0.25 mL vapour",
-        "1.0 mL vapour",
-        "6.6 mL vapour",
-        "10 mL vapour",
-        "38 mL vapour",
-        "100 mL vapour",
-        "8800 mL vapour",
+        "0 mL vapor",
+        "<0.01 mL vapor",
+        "0.01 mL vapor",
+        "0.03 mL vapor",
+        "0.25 mL vapor",
+        "1.0 mL vapor",
+        "6.6 mL vapor",
+        "10 mL vapor",
+        "38 mL vapor",
+        "100 mL vapor",
+        "8800 mL vapor",
     ]
 
 
@@ -365,7 +373,7 @@ def test_patient_inputs_reach_the_drawn_circuit_label_through_the_model(
     assert 100.0 <= millilitres < 1000.0
     assert circuit.name == "Circuit"
     assert circuit.tension == f"{percent:.2f}%"
-    assert circuit.amount == f"{round(millilitres, -1):.0f} mL vapour"
+    assert circuit.amount == f"{round(millilitres, -1):.0f} mL vapor"
     assert circuit.fill == pytest.approx(percent / axis_top_percent, rel=1e-6)
     assert ("Circuit", f"{percent:.2f}%") == _schematic(view).painted_strings()[:2]
 
@@ -427,7 +435,7 @@ def test_the_schematic_follows_its_run_through_a_reset_an_agent_change_and_a_com
     _assert_every_label_matches_its_run(view)
     assert _schematic(view).schematics[0].name_text.text() == "At 0s of simulated time"
     assert {reading.amount for reading in _schematic(view).schematics[0].canvas.readings} == {
-        "0 mL vapour"
+        "0 mL vapor"
     }
 
     # An agent change redraws against the new agent's scale.
@@ -1180,9 +1188,11 @@ def test_no_value_is_in_view_without_its_run_and_compartment_at_any_scroll_posit
     assert bar.maximum() > 0
     assert schematic.pinned_row.isVisible()
     assert not scroll.isAncestorOf(schematic.pinned_row)
+    # A no-break space keeps each number on the line of its unit.
+    kept = "\N{NO-BREAK SPACE}"
     assert schematic.qualifier_label.text().splitlines() == [
-        "Model outputs — not measurements. Tensions are in % of 1 atm.",
-        "Amounts are millilitres of vapour at 20 °C and 1 atm.",
+        f"Model outputs — not measurements. Tensions are in % of 1{kept}atm.",
+        f"Amounts are milliliters of vapor at 20{kept}°C and 1{kept}atm.",
     ]
 
     for position in range(bar.maximum() + 1):
@@ -1504,8 +1514,11 @@ def test_a_box_too_short_for_a_row_of_containers_shows_a_notice_in_place_of_the_
     (too_small,) = view.layout_container.too_small()
     frame = view.layout_container.frame(too_small.area_id)
     notice = frame.too_small_notice
+    # The row's lines wrap, so its height is taken at the width it is drawn.
+    # Its size hint gives its height at the width of its margins alone,
+    # because a line that wraps asks for no width (`measured_at_drawn_width`).
     needed = (
-        schematic.pinned_row.sizeHint().height()
+        schematic.pinned_row.heightForWidth(schematic.pinned_row.width())
         + run.heading.sizeHint().height()
         + _CONTAINER_TOP_PX
         + _CONTAINER_HEIGHT_PX
@@ -1577,6 +1590,69 @@ def _middle_row(image: QImage, part: QRectF) -> set[int]:
         image.pixel(x, row)
         for x in range(max(int(part.left()), 0), min(int(part.right()), image.width()))
     }
+
+
+def test_a_run_s_legible_height_counts_its_heading_as_drawn_in_a_box_scrolled_sideways(
+    application: QApplication, shown: list[SimulationView]
+) -> None:
+    """`PL-BQB6`: the height a run needs is where its containers end, however its heading wraps.
+
+    A run's line and share caption wrap at the part of the run in view, so
+    the heading grows taller as a box scrolls the run sideways. The height
+    the run says shows its containers whole (`RunSchematic.legible_height`)
+    must be where the containers' lower edge stands, or the Area can show
+    cut containers without its too-small notice. The run here is 300 px
+    wider than its row of compartment names, as in a wide Area. Before the
+    fix, the height took the heading's size hint, which measures the lines
+    at the width of the names row less the part out of view, so it counted
+    lines the drawn heading does not take.
+    """
+
+    view = _paused_dashboard(application, shown, _SCHEMATIC_AND_BRANCH, (1366, 900), branched=True)
+    source = _schematic(view).schematics[0]
+    run = RunSchematic(source._shown, "Run 1")
+    names = run.findChild(ContainerNames)
+    assert names is not None
+    run.setMinimumWidth(names.minimumSizeHint().width() + 300)
+    # The box moves the headings in the widget it scrolls, as a View's box
+    # does, so the run is held in one.
+    held = QWidget()
+    QVBoxLayout(held).addWidget(run)
+    box = QScrollArea()
+    box.setWidgetResizable(True)
+    box.setWidget(held)
+    box.resize(400, 900)
+    pin_on_scroll(box)
+    box.show()
+    application.processEvents()
+    bar = box.horizontalScrollBar()
+    feet: list[int] = []
+    legible: list[int] = []
+    wrapped: list[bool] = []
+
+    try:
+        for position in range(0, bar.maximum() + 1, 5):
+            bar.setValue(position)
+
+            # A taller heading reaches the run's layout and then the box one
+            # pass at a time, so one delivery can leave the canvas where the
+            # shorter heading put it. Six passes moved it to its place at
+            # every position on 2026-11-28, and ten leave room for more.
+            for _ in range(10):
+                application.processEvents()
+
+            feet.append(run.canvas.mapTo(run, QPoint(0, run.canvas.containers_bottom())).y())
+            legible.append(run.legible_height())
+            wrapped.append(run.share_text.y() > run.name_text.y())
+    finally:
+        box.close()
+        box.deleteLater()
+
+    # The premises: the box scrolls the run sideways, and the share caption
+    # wraps below the run's name in the part in view.
+    assert bar.maximum() > 0
+    assert all(wrapped)
+    assert legible == feet
 
 
 def test_no_container_label_line_or_share_bar_is_painted_cut_at_any_scroll_position(

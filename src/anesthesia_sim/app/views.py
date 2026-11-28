@@ -117,7 +117,8 @@ from anesthesia_sim.app.dashboard_frame import (
     wash_in_preview_lines,
     wash_in_state_lines,
 )
-from anesthesia_sim.app.formatting import AgentAmountUnit, ChartCeiling
+from anesthesia_sim.app.formatting import AGENT_AMOUNT_UNIT_DISPLAY, AgentAmountUnit, ChartCeiling
+from anesthesia_sim.app.pinned_heading import measured_at_drawn_width
 from anesthesia_sim.app.preferences import Preferences
 from anesthesia_sim.app.qt_agent_cost import RunAgentCost
 from anesthesia_sim.app.qt_agent_price import PriceEntry, RefusedEntriesDiscard
@@ -133,6 +134,7 @@ from anesthesia_sim.app.qt_schematic import RunSchematic
 from anesthesia_sim.app.qt_widgets import (
     BookmarksPanel,
     FittedScroll,
+    FlowLayout,
     FocusedComboBox,
     FocusRing,
     ForkPanel,
@@ -141,6 +143,7 @@ from anesthesia_sim.app.qt_widgets import (
     label_control,
     name_control,
     styled_label,
+    wrapping_label,
 )
 from anesthesia_sim.app.run_presentation import (
     NotBuilt,
@@ -403,22 +406,47 @@ class _PlotControls:
         # Each button with what it does, which its name starts with.
         self._buttons: list[tuple[QPushButton, str]] = []
 
-    def labelled(self, label: str, control: QWidget, named: QWidget | None = None) -> QWidget:
+    def labelled(
+        self, label: str, control: QWidget, named: QWidget | None = None, *, wraps: bool = False
+    ) -> QWidget:
         """Return `control` with its muted label before it, as one item that a row wraps whole.
 
         The label names `named` for assistive technology (`label_control`).
         That is the selector inside `control` where `control` holds the
         selector and its step buttons, and `control` itself by default.
+
+        With `wraps`, the item is narrower than the label and the control
+        side by side where its row is: the control moves under the label, and
+        the label's words wrap between words. A row in an Area's pinned row
+        needs this, because the row is drawn only as wide as the part of the
+        Area in view (`PL-BQB6`). A row whose least width must hold the label
+        and the control side by side leaves it False.
         """
 
         item = QWidget()
-        pair = QHBoxLayout(item)
-        pair.setContentsMargins(0, 0, 0, 0)
-        pair.setSpacing(VIEW_HEADING_SPACING)
-        name = styled_label(label, color=MUTED)
-        self.label(name, control if named is None else named)
-        pair.addWidget(name)
-        pair.addWidget(control)
+        named = control if named is None else named
+
+        if not wraps:
+            pair = QHBoxLayout(item)
+            pair.setContentsMargins(0, 0, 0, 0)
+            pair.setSpacing(VIEW_HEADING_SPACING)
+            name = styled_label(label, color=MUTED)
+            self.label(name, named)
+            pair.addWidget(name)
+            pair.addWidget(control)
+
+            return item
+
+        flow = FlowLayout(
+            horizontal_spacing=VIEW_HEADING_SPACING, vertical_spacing=VIEW_ROW_SPACING, parent=item
+        )
+        wrapped_name = wrapping_label(label, color=MUTED)
+        self.label(wrapped_name, named)
+        flow.addWidget(wrapped_name)
+        flow.addWidget(control)
+        # The label stands level with the control's text while the two
+        # share a line.
+        flow.setAlignment(wrapped_name, Qt.AlignmentFlag.AlignVCenter)
 
         return item
 
@@ -668,15 +696,21 @@ def _state_notice_for(context: ViewContext) -> QLabel:
     return _state_notice(unreadable_state_text(context.saved_state, _STATE_VERSION))
 
 
-def _state_notice(text: str | None) -> QLabel:
-    """Return the line a View shows while drawn with defaults because its saved state is unreadable.
+def _state_notice(text: str | None, *, in_pinned_row: bool = False) -> QLabel:
+    """Return a conditional line of a View, such as the one for a saved state it cannot read.
 
-    The line is conditional text. It is hidden unless the saved state could
-    not be read (Q4).
+    The line is hidden while `text` is None. The text of the line about a
+    saved state is None unless the state could not be read (Q4). A line in a
+    View's pinned row is built by `wrapping_label`, which ends a word wider
+    than the row in an ellipsis (`_panel_row`).
     """
 
-    notice = styled_label(
-        text or "", color=MUTED, size_px=METRIC_QUALIFIER_SIZE, italic=True, wrap=True
+    notice = (
+        wrapping_label(text or "", color=MUTED, size_px=METRIC_QUALIFIER_SIZE, italic=True)
+        if in_pinned_row
+        else styled_label(
+            text or "", color=MUTED, size_px=METRIC_QUALIFIER_SIZE, italic=True, wrap=True
+        )
     )
     notice.setHidden(text is None)
 
@@ -737,6 +771,16 @@ def _panel_row(
     about the control, such as `_show_ceiling_notice` writes. It stands under
     the label and the control, across the row's width, so it stays on screen
     beside the control it is about (`PL-B3M6`).
+
+    The row is drawn only as wide as the part of its Area in view while the
+    page scrolls sideways (`PinnedHeadingSection`). Where that part is
+    narrower than the label and the control side by side, the control moves
+    under the label, at the left. Where it is narrower than a line of the
+    label, the label's words wrap between words. So the row's words are
+    never cut at the edge of the part in view (`PL-BQB6`). `label` and
+    `notice` should be built by `wrapping_label`, which ends a word wider
+    than the row in an ellipsis, and `control` should wrap as
+    `_PlotControls.labelled` does with `wraps`.
     """
 
     row = QWidget()
@@ -746,18 +790,26 @@ def _panel_row(
     column = QVBoxLayout(row)
     column.setContentsMargins(PANEL_PADDING, PANEL_PADDING, PANEL_PADDING, 0)
     column.setSpacing(VIEW_ROW_SPACING)
-    line = QHBoxLayout()
-    line.setContentsMargins(0, 0, 0, 0)
-    line.addWidget(label)
+    line = QWidget()
+    words = FlowLayout(
+        horizontal_spacing=VIEW_HEADING_SPACING, vertical_spacing=VIEW_ROW_SPACING, parent=line
+    )
+    words.addWidget(label)
 
     if control is not None:
-        line.addStretch(1)
-        line.addWidget(control, 0, Qt.AlignmentFlag.AlignTop)
+        words.add_stretch()
+        words.addWidget(control)
 
-    column.addLayout(line)
+    column.addWidget(line)
 
     if notice is not None:
         column.addWidget(notice)
+
+    # The row's lines are measured at the width the row is drawn, as the row
+    # is in its Area's heading (`AreaFrame`).
+    for part in (line, notice):
+        if part is not None:
+            measured_at_drawn_width(part)
 
     return row
 
@@ -1138,7 +1190,7 @@ class WashInView(QWidget):
         # the plot is (`PL-26BZ`). The words are the ones every other View
         # uses for the same fact, and the row is drawn on the panel surface so
         # it reads as part of this View (`PL-T8DF`).
-        self.modelled_label = styled_label(INTERPRETATION_DISCLAIMER_TEXT, color=MUTED)
+        self.modelled_label = wrapping_label(INTERPRETATION_DISCLAIMER_TEXT, color=MUTED)
         self.pinned_row = _panel_row(self.modelled_label, _WASH_IN_PINNED_ROW_NAME)
         self._legend_box = FittedScroll(
             (styled_label(WASH_IN_DENOMINATOR_TEXT, color=MUTED, wrap=True), self.legend),
@@ -1731,7 +1783,8 @@ class CompartmentSchematicView(QWidget):
         self.ceiling_selector = ChartCeilingSelector()
         self.ceiling_selector.ceiling_requested.connect(self._choose_ceiling)
         self.state_notice = _state_notice_for(context)
-        self.ceiling_notice = _state_notice(None)
+        # The line under the axis-top control stands in the pinned row.
+        self.ceiling_notice = _state_notice(None, in_pinned_row=True)
         self._schematics = _RunWidgets(
             lambda run: RunSchematic(run.values.schematic, run.name), PAGE_SPACING
         )
@@ -1739,13 +1792,13 @@ class CompartmentSchematicView(QWidget):
         # copy, which each run's schematic adds to its name (`name_controls`).
         self._copied_in: str | None = None
         column = _panel_column(self, _SCHEMATIC_VIEW_NAME)
-        self.qualifier_label = styled_label(
+        self.qualifier_label = wrapping_label(
             f"{INTERPRETATION_DISCLAIMER_TEXT} {TENSION_UNIT_TEXT}\n{AMOUNT_UNIT_TEXT}", color=MUTED
         )
         self.pinned_row = _panel_row(
             self.qualifier_label,
             _SCHEMATIC_PINNED_ROW_NAME,
-            self._plot_controls.labelled(CHART_CEILING_LABEL, self.ceiling_selector),
+            self._plot_controls.labelled(CHART_CEILING_LABEL, self.ceiling_selector, wraps=True),
             self.ceiling_notice,
         )
         column.addWidget(self.state_notice)
@@ -1955,7 +2008,9 @@ class AgentCostView(QWidget):
         index = self.unit_selector.findData(unit)
 
         if index < 0:
-            raise ValueError(f"the agent cost View does not offer {unit.value}")
+            raise ValueError(
+                f"the agent cost View does not offer {AGENT_AMOUNT_UNIT_DISPLAY[unit].recorded}"
+            )
 
         for panel, run in zip(self._panels.widgets, tick.runs, strict=True):
             panel.show_name(run.name)

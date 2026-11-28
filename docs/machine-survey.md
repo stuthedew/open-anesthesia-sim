@@ -158,13 +158,16 @@ document by these rules:
    is the manufacturer speaking, which is the class of source the brief asked
    for.
 4. **A standard is named by number, title, edition and date only, and the route
-   to those details is stated because it is a weak one.** The texts were not
-   reachable and neither were the ISO catalogue pages, so the editions and dates
-   come from **national adoption records surfaced by a web search**. The
+   to those details is stated because it is a weak one.** When this survey was
+   written, the texts were not reachable and neither were the ISO catalogue
+   pages, so the editions and dates came from **national adoption records
+   surfaced by a web search**. The
    project's rule on citing sources says that a web search is not a source.
    This document therefore states what each standard *is* and never what a
    clause requires. Every claim that would need the text says that the text was not read.
-   § "Sources" records the route beside the two entries.
+   § "Sources" records the route beside the two entries. On 2026-11-28 the
+   Scope and Table 2 of ISO 5360:2016 were read in a preview of the standard,
+   which also confirms its edition and date. ISO 80601-2-13 is still unread.
 5. **Anything else is `unknown`.** A machine whose apparatus volume is unknown
    cannot be added yet. It does not get a plausible apparatus volume instead.
 
@@ -744,8 +747,6 @@ The places to look are:
   source read here describes it.
 - **ISO 80601-2-13:2022** and its Amendment 1:2026, for what a workstation
   must guarantee about oxygen concentration and flow.
-- **ISO 5360:2016**, for agent-specific filling, and to confirm that it
-  specifies no dimensions for desflurane.
 
 The comparison table (`PL-WZVZ`) takes its rows from this survey, so the sources
 above are where to look for each row it shows as `unknown`.
@@ -932,20 +933,28 @@ machines surveyed.**
   PMID 37291484; [DOI 10.1186/s12871-023-02148-3](https://doi.org/10.1186/s12871-023-02148-3).
   Abstract read 2026-11-11; it studies a Dräger Primus on test lungs.
 
-**Standards, named by number and edition only; texts not reachable.**
+**Standards.** Nothing in this document rests on what either standard
+requires.
 
 - ISO 80601-2-13:2022, *Medical electrical equipment — Part 2-13: Particular
   requirements for basic safety and essential performance of an anaesthetic
-  workstation*, second edition, 2022-04; Amendment 1:2026.
+  workstation*, second edition, 2022-04; Amendment 1:2026. **Not read.** Its
+  identifiers come from catalogue and adoption records that a web search
+  surfaced, because the standards bodies' sites could not be reached
+  (§ "How a value gets into this document" records which sites, and when). The
+  project's rule on citing sources (`.claude/rules/citing-sources.md`) says
+  explicitly that a web search is not a source. The entry is a pointer for a
+  session that can open the text.
 - ISO 5360:2016, *Anaesthetic vaporizers — Agent-specific filling systems*,
-  fourth edition, 2016-02-15. The edition and date are those a CSA adoption
-  record states for the standard it adopts.
-
-**Neither standard was read, and the route to both was a web search**, because
-the standards bodies' sites could not be reached (§ "How a value gets into this
-document" records which sites, and when). The identifiers in these two entries
-come from catalogue and adoption records that the search surfaced. The
-project's rule on citing sources (`.claude/rules/citing-sources.md`) says
-explicitly that a web search is not a source. The entries are pointers for a
-session that can open the texts, and nothing in this document rests on what
-either standard requires.
+  fourth edition, 2016-02-15. **Two parts read, on 2026-11-28: the Scope
+  (clause 1, page 1) and Table 2 with its footnotes (page 5).** They were read
+  in the preview that iTeh Standards publishes at
+  `https://cdn.standards.iteh.ai/samples/68417/323ee18a5006432a870a6c09a72f60ec/ISO-5360-2016.pdf`.
+  The preview holds the foreword and clauses 1 to 6, and its cover gives the
+  edition and date above. The rest of the standard was not read. The Scope
+  says that the standard specifies no dimensions for desflurane. `docs/INTERFACE.md` quotes Table 2's title, its
+  footnotes b and c, and the Scope, in the paragraph on the agent selector's
+  colour, and every quoted phrase and colour notation there matches the
+  preview. That quotation was first written on 2026-08-24 (`PL-002`), by a
+  session whose commit says it checked Table 2 directly but does not say how
+  it reached the text.
