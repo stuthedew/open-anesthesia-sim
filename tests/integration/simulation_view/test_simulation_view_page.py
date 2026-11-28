@@ -814,6 +814,36 @@ def test_each_shipped_workspace_shows_its_lesson_whole_with_one_run(
         assert _wholly_in_view(view, widget), f"the {name} is not wholly on screen in {workspace}"
 
 
+@pytest.mark.parametrize(("workspace", "width_px", "height_px"), _LESSON_WHOLE_SCREENS_PX)
+def test_each_area_s_header_is_as_wide_as_its_area_where_the_page_does_not_scroll_sideways(
+    application: QApplication, workspace: str, width_px: int, height_px: int
+) -> None:
+    """`PL-BQB6`: once a shipped Workspace has settled, each Area's header spans the whole Area.
+
+    A header spans only the part of its Area in view, and its lines wrap at
+    that width. While a Workspace is laid out, a splitter can for a moment be
+    narrower than an Area it holds, and then grow with the Area keeping its
+    size and place inside it. Before the fix, the Area's header kept the
+    narrower width. In Maintenance at 1366 by 768 the schematic's header and
+    pinned row ended 190 px short of the Area's right edge, so the pinned row
+    wrapped onto more lines and pushed the containers' share lines below the
+    Area. The page does not scroll sideways at these sizes, so every Area is
+    wholly in view across.
+    """
+
+    view = _shipped_view_at(application, workspace, width_px, height_px)
+    container = view.layout_container
+
+    assert view._page_scroll.horizontalScrollBar().maximum() == 0
+
+    for area in container.model.areas():
+        frame = container.frame(area.id)
+        left = frame.header.mapTo(frame, QPoint(0, 0)).x()
+        spans = (left, left + frame.header.width())
+
+        assert spans == (0, frame.width()), f"{area.view} in {workspace}: header spans {spans}"
+
+
 #: The font the test below draws in. DejaVu Sans is the font the Linux CI
 #: runners draw the tests in, and it is installed in this repository's cloud
 #: container too, so the test measures the same font wherever it runs.

@@ -128,6 +128,7 @@ from PySide6.QtGui import (
     QFontMetrics,
     QKeyEvent,
     QMouseEvent,
+    QMoveEvent,
     QPainter,
     QPaintEvent,
     QPalette,
@@ -3103,6 +3104,23 @@ class _AreaSplitter(QSplitter):
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
         self.layout_owner._lay_out(self)
+        self._place_headings()
+
+    def moveEvent(self, event: QMoveEvent) -> None:  # Qt spells this in camelCase.
+        super().moveEvent(event)
+        self._place_headings()
+
+    def _place_headings(self) -> None:
+        """Place each heading in this splitter again for the part of its section now in view.
+
+        While a Workspace is laid out, a splitter can for a moment be narrower
+        than an Area it holds. It can then grow or move with the Area keeping
+        its size and place inside it, so the Area gets no event of its own.
+        Its header would keep the width of the part that was in view before,
+        and its lines would wrap at that width (`PL-BQB6`).
+        """
+
+        pin_headings(self)
 
 
 def _drawable_px(splitter: QSplitter) -> int:
