@@ -3,13 +3,15 @@ id: PL-R17Y
 title: No test proves a dropped branch's widgets leave the dashboard; the trunk-Reset test asserts Python-side state only
 priority: P2
 effort: S
-status: ready
+status: done
 classes: test
 feature: branch-display-tests
 touches: tests/integration/simulation_view
 added: 2026-09-20
+closed: 2026-11-28
+pr: 2373
 payoff: catches a dropped branch whose chrome stays on screen around a run that no longer exists
-verify: grep -rq 'def test_a_dropped_branchs_widgets_leave_the_dashboard' tests/integration/simulation_view/
+tests: tests/integration/simulation_view/test_simulation_view_comparison.py::test_resetting_the_trunk_takes_every_widget_the_branch_placed_off_the_dashboard
 ---
 
 **Problem.** No test proves a dropped branch's widgets leave the dashboard; the trunk-Reset test asserts Python-side state only
@@ -53,3 +55,19 @@ splitter sections included, which is `PL-RS3Z`'s half of the same count read
 from the other direction.
 
 **Checked 2026-11-22** against `d4e8200`: partly done. `test_dropping_a_branch_takes_its_values_out_of_the_shared_block` (in `tests/integration/simulation_view/test_simulation_view_readouts.py`) now shows that a dropped branch's readings leave the trunk's readout panels. Nothing yet shows that the rest of what `_place_run` puts in `_RunSlots.placed` leaves: the branch's transport row, its notice and its control record. `test_resetting_the_trunk_ends_the_comparison` (now in `test_simulation_view_comparison.py`) still asserts nothing about them. The brief's "eight widgets" and "splitter sections" describe the layout before the Areas of #1592. The branch's setting controls now live in the parameter-controls View, outside `_RunSlots`.
+
+**Done 2026-11-28.** `test_resetting_the_trunk_takes_every_widget_the_branch_placed_off_the_dashboard`, in `tests/integration/simulation_view/test_simulation_view_comparison.py`, takes a fork and resets the trunk. It compares every layout of the dashboard before the fork, after it, and after the Reset.
+
+1. Outside the Areas, the fork changes eleven layouts: the transport, readout and record columns, the column the run's notice goes in, and each of the seven readout panels. The eleven widgets it adds there are exactly the ones `_RunSlots.placed` lists for removal.
+2. After the Reset, those eleven layouts hold what they held before the fork. Each of the eleven widgets has been deleted, and so has the branch's `RunView`.
+3. Inside the Areas, each widget that a View built for the branch has been deleted: its dials in the parameter controls View, its schematic, its accounting panel, its cost panel and its labels. The one widget the fork added there that survives is a too-small notice. The fork made the Area that holds the Parameters View build it, and it was hidden again by the time the test read the layouts. An Area builds that notice the first time it is too small for its View and keeps it, hidden, while the View fits (`AreaFrame.show_too_small`). So the Area keeps it after the Reset, still hidden.
+4. No visible text names the dropped run.
+
+The hazard is not live, because the test passes on the code as it is. It fails when either of two faults is put into `src/anesthesia_sim/app/simulation_view.py` by a scratch script, which restores the file afterwards:
+
+- With `_remove_run` leaving the first widget it was given in place, the test fails where it compares the eleven layouts with their state before the fork.
+- With `_place_run` leaving its last widget off the list for removal, the test fails: "the dashboard did not list for removal every widget it placed for the branch".
+
+Both faults also fail a test written for another purpose. `test_a_run_refused_for_a_missing_unconditional_value_leaves_no_widgets` catches the first, through the path that removes a refused run. `test_dropping_a_branch_takes_its_values_out_of_the_shared_block` catches the second, because the widget left off is the last reading in the trunk's panels, which that test counts. Neither of those tests reads the transport row, the notice or the control record of a dropped branch, and neither reads the Areas.
+
+Documents checked against the change: `docs/INTERFACE.md` § "Discarding a run, and the questions that guard it", which says that the trunk's Reset discards every branch, `docs/ARCHITECTURE.md`'s paragraph "One comparison at a time, and Reset is the way out", which says that resetting the trunk takes every branch off the dashboard, and `docs/VERIFICATION.md`. None needed a change.

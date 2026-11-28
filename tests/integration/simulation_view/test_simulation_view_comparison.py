@@ -9,21 +9,27 @@ a run.
 import re
 
 import pytest
-from PySide6.QtCore import QPoint
-from PySide6.QtWidgets import QAbstractSlider, QApplication, QScrollArea, QWidget
+import shiboken6
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QAbstractSlider, QApplication, QLayout, QScrollArea, QWidget
 
+from anesthesia_sim.app.area_layout import AreaNotice
 from anesthesia_sim.app.controller import BranchedCase, SimulationController
 from anesthesia_sim.app.dashboard_frame import (
     BRANCH_AGENT_LOCK_TEXT,
     BRANCH_RUN_INDEX,
     COMPARING_AGENT_LOCK_TEXT,
     MAX_DISPLAYED_RUNS,
+    READOUT_PANELS,
     RESET_LABEL,
     TRUNK_RUN_INDEX,
     comparing_fork_lock_text,
     fork_offer,
+    readouts,
     run_label,
 )
+from anesthesia_sim.app.playback import DEFAULT_PLAYBACK_RATE
 from anesthesia_sim.app.run_series import RecordedQuantity
 from anesthesia_sim.app.run_view import RunView
 from anesthesia_sim.app.simulation_view import SimulationView
@@ -31,9 +37,11 @@ from anesthesia_sim.core.supported_ranges import CaseInstant
 from tests.integration.simulation_view.simulation_view_support import (
     COMPARED,
     RUN_IDS,
+    _advance_to,
     _branched_case,
     _case_view,
     _concentration,
+    _dials,
     _fork_panel,
     _mark_editor,
     _marks_panel,
@@ -45,6 +53,7 @@ from tests.integration.simulation_view.simulation_view_support import (
     _steps,
     _take_fork,
     _ticks,
+    _visible_strings,
 )
 
 
@@ -882,3 +891,205 @@ def test_a_dashboard_with_no_case_cannot_gain_a_run(application: QApplication) -
         view.add_run(SimulationController())
 
     assert len(view.runs) == 1
+
+
+# ------------------------------------------- what a branch asks for, and what it leaves
+
+
+def _fresh_branch_at(elapsed_s: int) -> SimulationController:
+    """A run built the way `_branched_case`'s trunk was, then played on to `elapsed_s` and paused.
+
+    A branch taken at the trunk's 60 s keyframe opens on the trunk's state there, under the trunk's
+    settings. So this run, built without the branch control, holds the state that the branch
+    holds once it has been played to the same instant (`.claude/rules/test-oracles.md` rule 2).
+    """
+
+    controller = _paused_run_with_history()
+    controller.start()
+    _advance_to(controller, elapsed_s)
+    controller.pause()
+
+    return controller
+
+
+def test_a_branch_paused_after_it_ran_is_drawn_at_its_new_instant_at_once(
+    application: QApplication,
+) -> None:
+    """A branch's Pause draws the frame it asks for at the press, at the instant it reached.
+
+    A run asks for a frame through its `presentation_requested` signal, and `_place_run` connects
+    that signal to the dashboard's `present`. It is the only connection, for the runs the
+    dashboard opened over and for a branch taken later alike (`PL-FKN7`). Pause is a discrete
+    action, so it draws one frame at once (`PL-R2YM`). Steps draw nothing, the render tick is not
+    fired, and nothing here presents after the press. So the frame read is the one the press
+    drew. Without the connection, the chart and the branch's readouts would still show the branch
+    at 1m, the frame its Start drew, until a later render tick found its record changed.
+
+    The expected readouts are those of a run built directly and played to the same instant.
+    """
+
+    view = _case_view(application, _branched_case())
+    _take_fork(view, 60.0)
+    branch = view.runs[BRANCH_RUN_INDEX]
+    branch._start_button.click()
+    _steps(branch, 10)
+    presented = view.presented_frames
+
+    branch._pause_button.click()
+
+    assert view.presented_frames == presented + 1, "the branch's Pause drew no frame"
+    branch_times, _ = _concentration(view).chart.drawn_points(
+        BRANCH_RUN_INDEX, RecordedQuantity.ALVEOLAR
+    )
+    assert max(branch_times) == pytest.approx(70.0)
+    assert [
+        (panel.value_label.text(), panel.secondary_label.text())
+        for panel in branch._readout_row.panels
+    ] == [
+        (readout.value, readout.secondary)
+        for readout in readouts(_fresh_branch_at(70).snapshot(), DEFAULT_PLAYBACK_RATE)
+    ]
+
+
+def test_a_key_press_on_a_branchs_dial_draws_its_control_mark_at_once(
+    application: QApplication,
+) -> None:
+    """A step of a branch's dial reaches the dashboard, which draws the change on the chart at once.
+
+    A dial input asks for its frame through the run's `input_presentation_requested` signal,
+    which `_place_run` connects to the dashboard's `present_input` (`PL-2WVC`). The first input of
+    a burst draws its frame at once. The branch has been played to 1m10s and paused, so the
+    change is recorded at 70 s, an instant at which neither run's chart held a mark before.
+    """
+
+    view = _case_view(application, _branched_case())
+    _take_fork(view, 60.0)
+    branch = view.runs[BRANCH_RUN_INDEX]
+    branch._start_button.click()
+    _steps(branch, 10)
+    branch._pause_button.click()
+    chart = _concentration(view).chart
+
+    assert 70.0 not in chart.control_mark_times(BRANCH_RUN_INDEX)
+
+    presented = view.presented_frames
+    QTest.keyClick(_dials(branch)._fresh_gas_flow_slider.slider, Qt.Key.Key_Right)
+
+    assert view.presented_frames == presented + 1, "the step of the branch's dial drew no frame"
+    assert 70.0 in chart.control_mark_times(BRANCH_RUN_INDEX)
+    assert 70.0 not in chart.control_mark_times(TRUNK_RUN_INDEX)
+
+
+def test_a_dropped_branch_can_no_longer_make_the_dashboard_draw(application: QApplication) -> None:
+    """`_remove_run` disconnects both of a run's requests for a frame before it deletes the run.
+
+    The run is deleted with `deleteLater`, so it still exists until Qt next delivers deferred
+    deletions. Until then its signals can still fire. Disconnected, they reach nothing, so a run
+    that is no longer on the dashboard cannot make it draw a frame or leave one owed (`PL-FKN7`).
+    """
+
+    view = _case_view(application, _branched_case())
+    _take_fork(view, 60.0)
+    dropped = view.runs[BRANCH_RUN_INDEX]
+    # The branch was just taken and holds nothing, so the trunk's Reset asks nothing.
+    view.runs[TRUNK_RUN_INDEX]._reset_button.click()
+
+    assert len(view.runs) == 1
+    assert shiboken6.isValid(dropped), (
+        "the dropped branch was deleted before its signals could fire"
+    )
+
+    presented = view.presented_frames
+    dropped.presentation_requested.emit(False)
+    dropped.presentation_requested.emit(True)
+    dropped.input_presentation_requested.emit()
+
+    assert view.presented_frames == presented, "the dropped branch made the dashboard draw"
+    assert view._render_pending is False, "the dropped branch left the dashboard owing a frame"
+
+    _settle(application)
+
+    assert not shiboken6.isValid(dropped)
+
+
+def _laid_out_widgets(layout: QLayout) -> tuple[QWidget, ...]:
+    """The widgets that `layout` holds directly, in its order, without nested layouts or spacers."""
+
+    items = (layout.itemAt(index) for index in range(layout.count()))
+
+    return tuple(
+        widget for item in items if item is not None and (widget := item.widget()) is not None
+    )
+
+
+def _added_widgets(
+    before: dict[QLayout, tuple[QWidget, ...]], layouts: set[QLayout]
+) -> set[QWidget]:
+    """The widgets that `layouts` hold now and did not hold in `before`."""
+
+    return {
+        widget
+        for layout in layouts
+        for widget in _laid_out_widgets(layout)
+        if widget not in before[layout]
+    }
+
+
+def test_resetting_the_trunk_takes_every_widget_the_branch_placed_off_the_dashboard(
+    application: QApplication,
+) -> None:
+    """The trunk's Reset leaves no part of the dropped branch on the dashboard.
+
+    A fork adds the branch's widgets in two places (`PL-R17Y`). Outside the Areas, `_place_run`
+    adds the branch's notice, a holder in each of the transport, readout and record columns, and
+    one reading in each of the trunk's readout panels. `_remove_run` must take every one of them
+    out, or a second run's controls and readings would stay on screen around a run that no
+    longer exists. The test finds these widgets by comparing every layout before and after the
+    fork, rather than by reading the dashboard's list of them. So it also catches a widget placed
+    without being listed for removal.
+
+    Inside the Areas, the Views build the branch's dials, schematic and panels from each frame,
+    and the frame after the Reset holds one run. An Area builds a notice of its own the first
+    time it is too small for its View, and keeps it, hidden, while the View fits. That notice is
+    the Area's and not the run's, so it may stay once the run is gone.
+    """
+
+    view = _case_view(application, _branched_case())
+    container = view.layout_container
+    before = {layout: _laid_out_widgets(layout) for layout in view.findChildren(QLayout)}
+    _take_fork(view, 60.0)
+    _settle(application)
+    branch = view.runs[BRANCH_RUN_INDEX]
+    (branch_name,) = {panel.run_name_label.text() for panel in branch._readout_row.panels}
+    changed = {layout for layout in before if _laid_out_widgets(layout) != before[layout]}
+    in_areas = {
+        layout
+        for layout in changed
+        if (holder := layout.parentWidget()) is not None and container.isAncestorOf(holder)
+    }
+    shared = changed - in_areas
+    placed = _added_widgets(before, shared)
+    built_in_areas = _added_widgets(before, in_areas)
+
+    # The notice, the three holders, and one reading in each readout panel.
+    assert len(placed) == 4 + len(READOUT_PANELS)
+    assert placed == set(view._slots[BRANCH_RUN_INDEX].placed), (
+        "the dashboard did not list for removal every widget it placed for the branch"
+    )
+    assert built_in_areas, "the Views built nothing for the branch"
+    assert any(branch_name in text for text in _visible_strings(view))
+
+    view.runs[TRUNK_RUN_INDEX]._reset_button.click()
+    _settle(application)
+
+    assert {layout: _laid_out_widgets(layout) for layout in shared} == {
+        layout: before[layout] for layout in shared
+    }
+    assert [widget for widget in placed if shiboken6.isValid(widget)] == []
+    assert not shiboken6.isValid(branch)
+    kept = [widget for widget in built_in_areas if shiboken6.isValid(widget)]
+    assert all(isinstance(widget, AreaNotice) for widget in kept), (
+        f"the Areas kept the branch's {[type(widget).__name__ for widget in kept]}"
+    )
+    assert not any(widget.isVisible() for widget in kept)
+    assert [text for text in _visible_strings(view) if branch_name in text] == []
