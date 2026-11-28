@@ -10,7 +10,7 @@ value's source, see `docs/PARAMETERS.md` § "Parameter provenance". For the
 numerical method, see `docs/VERIFICATION.md` § "Numerical method". For version
 history and milestones, see [`ROADMAP.md`](../ROADMAP.md). For the origin of the interface's area and
 workspace model, see [`docs/interface-provenance.md`](interface-provenance.md).
-That document says which parts of Blender were studied, under which licence
+That document says which parts of Blender were studied, under which license
 rules, and what this project deliberately does differently.
 
 ## Layering
@@ -95,7 +95,7 @@ src/anesthesia_sim/
 │   ├── checked_number.py          # what a checked type, and the two sign-and-finiteness guards in validation.py, are built from: an int or a float and nothing else, never a value built as another checked quantity, with minus zero held as zero; the base every checked type shares; and how a refusal names a value
 │   ├── checked_record.py          # how a record in core/ is saved by a pickle or a copy, as its field values by name, and rebuilt through its checks: restored_through_checks for a dataclass, require_state_by_name for a record that rebuilds itself
 │   ├── concentration.py           # fraction vs percent: the two forms, and the only crossing
-│   ├── units.py                   # seconds, minutes, hours, milliseconds, and litres to millilitres and cubic metres: the factors between them, each written once
+│   ├── units.py                   # seconds, minutes, hours, milliseconds, and liters to milliliters and cubic meters: the factors between them, each written once
 │   ├── supported_ranges.py        # the declared domain: FreshGasFlow, AlveolarVentilation and CardiacOutput, which cannot hold a flow outside it, CaseInstant, which cannot hold an instant outside the run length, StepCount, a whole nonnegative count, and the guards that refuse a run outside it
 │   ├── simulation_step.py         # the run's step, one second, written once (SIMULATION_STEP_S)
 │   ├── numerical_envelope.py      # where core's arithmetic is shown correct: CompartmentVolume and PartitionCoefficient, which cannot hold a volume or a coefficient outside it, and the one place the tissue:blood quotient is formed
@@ -103,7 +103,7 @@ src/anesthesia_sim/
 │   ├── rounding.py                # how far a computed value can be from the exact one: the bound for one propagator, for one step and for a run of n steps, and each fixed allowance that a comparison in core/ or app/ reads (PL-GJ1W)
 │   ├── exceptions.py              # exception hierarchy; every core failure is inside it
 │   ├── parameters.py              # load + validate agent/patient/machine JSON data
-│   ├── liquid_agent.py            # the 20 °C reference condition's molar volume, LiquidDensity, and the conversion of an amount of vapour into the millilitres of liquid agent it came from (PL-KZ99)
+│   ├── liquid_agent.py            # the 20 °C reference condition's molar volume, LiquidDensity, and the conversion of an amount of vapor into the milliliters of liquid agent it came from (PL-KZ99)
 │   ├── circuit.py                 # breathing circuit compartment
 │   ├── alveolar.py                # alveolar gas compartment
 │   ├── blood.py                   # venous blood compartment
@@ -145,20 +145,20 @@ src/anesthesia_sim/
 │   ├── playback.py                 # playback rate -> the simulated time each tick owes a run, and the whole steps the run takes for it; toolkit-independent
 │   ├── dashboard_frame.py          # what the dashboard claims about one run at one instant, as plain values: the status word, the notice and its precedence, the readouts and their glosses, the setting controls, the transport enablement, the accounting panel, the control-change list, the two bookmark listings, the captions, the new-case question, and the name and description a screen reader is given for each plot (PL-T9RB, PL-R1M6); toolkit-independent
 │   ├── chart_frame.py              # what one frame of the plots at one time window draws, as plain values: the trace table, the window, the axes' ticks, the references, the marks, the wash-in stretches and the hover text; toolkit-independent
-│   ├── compartment_schematic.py    # what each container of the compartment schematic is filled to and labelled with, from one snapshot: its fill on the chart's own scale, whether it is off that scale, its tension, its amount and its share of all the agent (PL-RNYV, PL-8PL4), and the name and description a screen reader is given for it (PL-R1M6); toolkit-independent
+│   ├── compartment_schematic.py    # what each container of the compartment schematic is filled to and labeled with, from one snapshot: its fill on the chart's own scale, whether it is off that scale, its tension, its amount and its share of all the agent (PL-RNYV, PL-8PL4), and the name and description a screen reader is given for it (PL-R1M6); toolkit-independent
 │   ├── compartment_selection.py    # CompartmentSelection: which compartments the chart draws, as a value the dashboard owns and the legend shows (PL-VN6M); held inside the compared cap, and a user's click over it drops the longest-standing; toolkit-independent
-│   ├── agent_cost.py               # what the agent cost View shows for one run, from one snapshot: the delivered agent in millilitres of liquid equivalent and in litres of vapour, each with its unit named and a caption saying what it measures; converts only the delivered agent, reading the amount and the agent's ratio from one snapshot (PL-B396); the cost at the user's price, with the figures it multiplied and where the price came from, or why no cost is shown, all from one price record, and the price form's reading of what the user typed (PL-1P15); toolkit-independent
+│   ├── agent_cost.py               # what the agent cost View shows for one run, from one snapshot: the delivered agent in milliliters of liquid equivalent and in liters of vapor, each with its unit named and a caption saying what it measures; converts only the delivered agent, reading the amount and the agent's ratio from one snapshot (PL-B396); the cost at the user's price, with the figures it multiplied and where the price came from, or why no cost is shown, all from one price record, and the price form's reading of what the user typed (PL-1P15); toolkit-independent
 │   ├── qt_agent_cost.py            # RunAgentCost on Qt: one run's instant line, delivered amount and caption, in the unit its View sets (PL-B396), and its cost readout at the user's price (PL-1P15); computes no value
 │   ├── qt_agent_price.py           # PriceEntry on Qt: the agent cost View's form for the user's price per agent, which asks the dashboard through ViewRequests.agent_price and shows why an entry was refused (PL-1P15), and RefusedEntriesDiscard, the View's offer to discard the refused entries of the preferences file (PL-7KXN)
-│   ├── qt_schematic.py             # SchematicCanvas on Qt: one run's six containers in the readout row's order, the tissue groups drawn in parallel between an arterial and a venous line, each filled in its trace colour to the reading's fill and labelled in text, with a bar under each label filled to the compartment's share of the agent, all six bars one length (PL-S79P, PL-8PL4); ContainerNames, the six compartments' names, each over its own container; and RunSchematic, the widget that adds the instant line, the run's name while compared, and the scale, off-scale and share captions (PL-RNYV), and whose heading of instant line, share caption and names stays at the top of the part in view as the Area scrolls (PL-3NGZ); the canvas paints a container, a label line or a share bar only while it is whole in view and clear of the heading, and states why the containers are hidden in their place (PL-GWTR); computes no value
+│   ├── qt_schematic.py             # SchematicCanvas on Qt: one run's six containers in the readout row's order, the tissue groups drawn in parallel between an arterial and a venous line, each filled in its trace color to the reading's fill and labeled in text, with a bar under each label filled to the compartment's share of the agent, all six bars one length (PL-S79P, PL-8PL4); ContainerNames, the six compartments' names, each over its own container; and RunSchematic, the widget that adds the instant line, the run's name while compared, and the scale, off-scale and share captions (PL-RNYV), and whose heading of instant line, share caption and names stays at the top of the part in view as the Area scrolls (PL-3NGZ); the canvas paints a container, a label line or a share bar only while it is whole in view and clear of the heading, and states why the containers are hidden in their place (PL-GWTR); computes no value
 │   ├── pinned_heading.py           # PinnedHeadingSection: a column of rows whose heading is laid over it and kept at the top of the column's part in view while the Area or the page scrolls, so no row is seen without its heading (PL-3NGZ), with its general label at the part's left edge; each Area's header and pinned row are one (PL-DKQ5); in_view, the part of a widget its ancestors leave in view and no heading around it covers; pin_on_scroll, which moves the headings after a box scrolls or its scroll range changes; clear_of_heading, the part of a row in view and not under the heading (PL-GWTR); scroll_clear_into_view, which scrolls a box to show a widget clear of the headings
-│   ├── qt_chart.py                 # the concentration chart, the wash-in plot, the legend and the time base selector on pyqtgraph and Qt, moved per frame to match a chart_frame.ChartFrame, the legend showing a CompartmentSelection and the selector a time base it is handed; each chart says when it owes a frame at a wider width (PL-9LNF); declares no colour and formats no value
+│   ├── qt_chart.py                 # the concentration chart, the wash-in plot, the legend and the time base selector on pyqtgraph and Qt, moved per frame to match a chart_frame.ChartFrame, the legend showing a CompartmentSelection and the selector a time base it is handed; each chart says when it owes a frame at a wider width (PL-9LNF); declares no color and formats no value
 │   ├── chart_time_base.py          # how wide the chart's window is and how it is ruled; toolkit-independent
 │   ├── control_timeline.py         # recorded control changes -> the acts a user sees; toolkit-independent
 │   ├── wash_in.py                  # F_A/F_I and the domain it holds on; toolkit-independent
 │   ├── theme.py                    # every display token: palette, cited ISO 5360 agent colors, type sizes, spacing, dash patterns; toolkit-independent
 │   ├── stylesheets.py              # every stylesheet a widget is given, composed from theme.py's tokens, so each visual decision is written once; toolkit-independent
-│   └── main.py                     # PySide6 entry point (§ "What a branch is, and what it shares with its parent" and the two User state chapters); the window opens maximized (PL-Z4K6) over a sized, centred normal geometry (PL-005)
+│   └── main.py                     # PySide6 entry point (§ "What a branch is, and what it shares with its parent" and the two User state chapters); the window opens maximized (PL-Z4K6) over a sized, centered normal geometry (PL-005)
 ├── layout/               # the area layout as a value: which View occupies which part of each window - no toolkit dependency (PL-C842, PL-1FT6)
 │   ├── tree.py                     # the values a layout is built from - AreaId, ViewKind, Area, Split, Window - each refusing what could not be one, and the one form a tree takes
 │   ├── sizing.py                   # how a layout is drawn in whole pixels: each Area held at its View's need, its siblings giving way, and which Areas are too small and held at their floor instead, a size that fits the header and the too-small notice at the width the Area is drawn at (PL-K285, PL-Y65Q, PL-16BG), and the greatest height a border drag can give an Area (largest_height, PL-GWTR); pure functions of a tree and an extent
@@ -181,7 +181,7 @@ src/anesthesia_sim/
 
 `data/` holds versioned, schema-validated parameter files (JSON) with
 citations. Every agent, patient and machine parameter that a shipped run uses
-comes from one of these files. The conversion of vapour to liquid agent uses
+comes from one of these files. The conversion of vapor to liquid agent uses
 physical constants and a 20 °C reference condition, which are defined in
 `core/liquid_agent.py`. § "Where new code belongs" says how to add an agent,
 patient or machine profile.
@@ -360,7 +360,7 @@ compartment schematic from it (`PL-RNYV`), and each container's share and
 share bar are drawn from it (`PL-S79P`, `PL-8PL4`). `snapshot()` reads each amount from that
 compartment's `agent_amount_l` in `core/`, so the interface computes no amount
 of its own. The record is keyed rather than ordered, so a container looks its
-amount up by the compartment it draws and cannot be handed a neighbour's.
+amount up by the compartment it draws and cannot be handed a neighbor's.
 Because amounts are not in the state vector, `snapshot()` pairs each key with
 its `core/` object by hand, beside the traces' pairing in
 `run_series.COMPARTMENT_STATE_INDEX`. The reference test against the coupled
@@ -451,7 +451,7 @@ ventilation, it is not a wash-in fraction. So the module returns the value and t
 the trace in segments that break where the domain does. `docs/INTERFACE.md`
 § "F_A/F_I as a displayed ratio" is the specification.
 
-In `app/playback.py`, a playback rate is realised only as a step *count*, never
+In `app/playback.py`, a playback rate is realized only as a step *count*, never
 as a larger step. The module counts the simulated time that each tick owes the
 run, in whole milliseconds, and the run takes one step for each whole second
 owed. The part of a second left over after a tick is carried to the next tick,
@@ -698,15 +698,15 @@ is a property of the display, not of the model:
   trunk's keyframes (`BranchedCase.fork_points_s`), taken through `fork_at`.
   The second kind is every time bookmark that the trunk has passed
   (`BranchedCase.mark_fork_points`), taken through `fork_at_mark` (`PL-W4XQ`).
-  A mark's row is labelled with the instant at which its branch opens and with
+  A mark's row is labeled with the instant at which its branch opens and with
   "on your mark", in the halt label's wording, so the row never states where
   the mark itself lies. Below the selector, a second button takes the branch at
   the point where the paused trunk is, through `fork_here`. The button is on
   the panel whenever `BranchedCase.here_fork_point` offers that point and no
-  comparison is shown. It is labelled "Branch here: 1h23m", with the instant at
+  comparison is shown. It is labeled "Branch here: 1h23m", with the instant at
   which the branch will open. When a mark stopped the trunk there, the label is
   "..., stopped on your mark". A branch taken from any row or from the button
-  opens under the dial settings at its instant, so two controls labelled with
+  opens under the dial settings at its instant, so two controls labeled with
   one instant open under the same settings (`PL-ZR49`).
 
   Pausing records no keyframe, so the paused point adds nothing to
@@ -826,7 +826,7 @@ what it does not" is where it is argued.
 
 Every failure that `core/` reports is a subclass of
 `AnesthesiaSimulationError` (`core/exceptions.py`), never a bare
-`ValueError`. That lets the interface recognise a simulation failure and act
+`ValueError`. That lets the interface recognize a simulation failure and act
 on it. The hierarchy has two kinds, which mean different things and get
 different treatment:
 
@@ -876,7 +876,7 @@ Both timer slots pass the halt gate, as every other slot does (`halt_gate`, in
 slot into a halt. `RunView.step_tick` steps the run and
 `SimulationView.render_tick` presents it. On any exception, the first halts its
 run and the second halts every run. They do so because a `TypeError` from a
-refactor is exactly as silent inside a Qt slot as a modelling failure is.
+refactor is exactly as silent inside a Qt slot as a modeling failure is.
 
 A halt is one of two kinds: a failure, or a stop at the supported run length.
 One function (`dashboard_frame.halt_disposition`) decides which kind an
@@ -1169,8 +1169,8 @@ reads and writes the file. That module imports no Qt.
 <!-- absent: preferences.json workspaces.json -->
 
 The file holds at most one price for each shipped agent (`AgentPrice`), the
-unit in which the agent cost View shows the delivered agent, millilitres of
-liquid or litres of vapour, and the top of the MAC axis that every
+unit in which the agent cost View shows the delivered agent, milliliters of
+liquid or liters of vapor, and the top of the MAC axis that every
 concentration chart and compartment schematic is drawn to, 1.5, 3 or 4.5 ×MAC
 (`ChartCeiling`, `PL-7LZ7`). `docs/INTERFACE.md` § "A cost at the reader's price"
 specifies what a price carries and what is refused. The project ships no price.
@@ -1180,11 +1180,11 @@ specifies what a price carries and what is refused. The project ships no price.
   layouts file (`PL-B396`). The store's load method (`PreferencesStore.load`)
   returns the preferences to use, whether saving is on, and any notice, in one
   `LoadedPreferences` result. With no file, there is no price or notice, the
-  unit is millilitres of liquid, and the top is 3 ×MAC. If a newer build wrote the file, or the
+  unit is milliliters of liquid, and the top is 3 ×MAC. If a newer build wrote the file, or the
   file cannot be read or checked entry by entry, saving is turned off for the
   session, so the file is left as it is. The notice says why. Otherwise, each
   entry is checked. A refused price is not used, and no default takes its
-  place. A refused unit falls back to millilitres of liquid. Either way, the
+  place. A refused unit falls back to milliliters of liquid. Either way, the
   notice says what was refused and why. Until the user replaces a refused
   entry, each save writes it back unchanged, and the agent cost View shows the
   notice about it. Under the notice, the View offers to discard every refused
@@ -1261,21 +1261,21 @@ because its own comment records that the `ubuntu-latest` image has the other
 five (`PL-VHLZ`). A minimal container is neither an ordinary desktop nor that
 image, so check it for all six packages. macOS and Windows need nothing extra.
 
-**A bundled build will bring licence obligations, and nothing is violated today
+**A bundled build will bring license obligations, and nothing is violated today
 (`PL-3SQT`).** `pyside6_essentials` and `shiboken6` both declare
 `LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only`, at 6.11.2 when checked on
 2026-09-16 and at 6.12.0 when checked on 2026-11-22. Neither wheel ships the
-licence text: on both dates, their `dist-info` metadata held no `licenses`
+license text: on both dates, their `dist-info` metadata held no `licenses`
 directory and no `License-File:` entry. This repository is Apache-2.0 and has no
 `NOTICE` file. The LGPL obligations are dynamic linking, a recipient's ability
-to relink, and conveying the licence text. They attach when a binary is
+to relink, and conveying the license text. They attach when a binary is
 *conveyed*. This project conveys none, because building from source is the only
 way to run it (`README.md` § "Running it") and `uv` installs each wheel from
 PyPI for each user. A bundled build is part of the packaging work in
 `ROADMAP.md`.
 
 pyqtgraph is MIT, and numpy is `BSD-3-Clause AND 0BSD AND MIT AND Zlib AND
-CC0-1.0`. Both are dependencies in `pyproject.toml`, and both wheels ship their licence
+CC0-1.0`. Both are dependencies in `pyproject.toml`, and both wheels ship their license
 text.
 
 ## Development scripts and hooks
@@ -1488,7 +1488,7 @@ before any `PySide6` import. On Linux that plugin needs the OS libraries that
   (`.claude/rules/ui-areas.md`) decides **what shape a View is in**, and it
   loads with any file under `app/`, `layout/` or `data/workspaces/`. A View is
   a widget that is given what it draws. It does not assume its size, its
-  neighbours, or that it is alone.
+  neighbors, or that it is alone.
 
   Breaking a surface out into a second top-level window is wanted but not
   scheduled. `ROADMAP.md` § "Explicitly out of scope for v0.6.0" says where it
@@ -1503,12 +1503,12 @@ before any `PySide6` import. On Linux that plugin needs the OS libraries that
 - A new stylesheet, or a change to how a widget is styled → a function in
   `app/stylesheets.py` that returns the stylesheet string. The function
   composes the string from the values in `app/theme.py`, and it is called
-  where `setStyleSheet` is called. A new colour is first added as a token in
+  where `setStyleSheet` is called. A new color is first added as a token in
   `app/theme.py`. Neither module imports the toolkit.
   `tests/unit/test_stylesheets.py` requires every `setStyleSheet` call under
-  `app/` to pass a composer (`PL-Y4YX`). A widget may paint a colour from a
+  `app/` to pass a composer (`PL-Y4YX`). A widget may paint a color from a
   palette role, such as an entry's fill or a check box's indicator. That
-  colour is declared with `qt_widgets.declare_interface_colours` instead,
+  color is declared with `qt_widgets.declare_interface_colours` instead,
   never with a stylesheet (`.claude/rules/ui-color.md`).
 - A new chart series, or a change to how one is drawn → two modules. What the
   series *claims* goes in `app/chart_frame.py`. How pyqtgraph paints it goes in
@@ -1540,7 +1540,7 @@ before any `PySide6` import. On Linux that plugin needs the OS libraries that
   and it reads no state of the run. A control mark is a third kind of series,
   for a stronger version of the same reason: it draws no value at all, only a
   simulated time.
-  A series outside the table must meet a labelling requirement instead.
+  A series outside the table must meet a labeling requirement instead.
   `docs/INTERFACE.md` § "Interface boundary" sets that requirement in place of the
   drawn-point rule. A trace of a *derived* quantity with a domain, such as the
   wash-in ratio, also stays out of the table. The table binds a line to one
