@@ -866,10 +866,12 @@ class TestVersionPlumbing:
             serialization_module, "LAYOUT_SCHEMA_VERSION", LAYOUT_SCHEMA_VERSION + 1
         )
 
-        assert (
+        assert refused(json.dumps(document())) == (
             f"schema_version: a document holding one layout on its own is read at version "
-            f"{LAYOUT_SCHEMA_VERSION + 1} only, and this one was written at {LAYOUT_SCHEMA_VERSION}"
-        ) in refused(json.dumps(document()))
+            f"{LAYOUT_SCHEMA_VERSION + 1} only, and this one was written at "
+            f"{LAYOUT_SCHEMA_VERSION}; the file a user saves is a Workspace set document, "
+            "which is migrated"
+        )
 
 
 def test_saved_state_keyed_by_an_area_id_as_long_as_the_largest_is_read_back() -> None:
