@@ -140,7 +140,7 @@ def test_the_delivered_agent_is_the_dial_times_the_flow_times_the_time_in_liquid
     assert shown.amount_in(AgentAmountUnit.MILLILITRES_OF_LIQUID) == (
         f"{liquid_ml:.0f} mL of liquid"
     )
-    assert shown.amount_in(AgentAmountUnit.LITRES_OF_VAPOUR) == f"{vapour_l:.1f} L vapour"
+    assert shown.amount_in(AgentAmountUnit.LITRES_OF_VAPOUR) == f"{vapour_l:.1f} L vapor"
 
 
 def test_sevoflurane_at_2_percent_and_4_l_min_for_an_hour_is_26_ml_of_liquid() -> None:
@@ -153,7 +153,7 @@ def test_sevoflurane_at_2_percent_and_4_l_min_for_an_hour_is_26_ml_of_liquid() -
 
     assert shown.label == "Sevoflurane delivered"
     assert shown.amount_in(AgentAmountUnit.MILLILITRES_OF_LIQUID) == "26 mL of liquid"
-    assert shown.amount_in(AgentAmountUnit.LITRES_OF_VAPOUR) == "4.8 L vapour"
+    assert shown.amount_in(AgentAmountUnit.LITRES_OF_VAPOUR) == "4.8 L vapor"
     assert shown.instant == "1h"
 
 
@@ -163,7 +163,7 @@ def test_each_caption_says_what_its_unit_measures() -> None:
     vapour = shown.caption_in(AgentAmountUnit.LITRES_OF_VAPOUR)
 
     assert liquid == "Liquid used by the vaporizer, at 20 °C."
-    assert vapour == "Vapour put out by the vaporizer, at 20 °C and 1 atm."
+    assert vapour == "Vapor put out by the vaporizer, at 20 °C and 1 atm."
 
 
 def test_a_run_that_has_delivered_nothing_shows_zero_and_a_trace_shows_below_resolution() -> None:
@@ -174,9 +174,9 @@ def test_a_run_that_has_delivered_nothing_shows_zero_and_a_trace_shows_below_res
     trace = delivered_shown(controller.snapshot())
 
     assert start.amount_in(AgentAmountUnit.MILLILITRES_OF_LIQUID) == "0 mL of liquid"
-    assert start.amount_in(AgentAmountUnit.LITRES_OF_VAPOUR) == "0.0 L vapour"
+    assert start.amount_in(AgentAmountUnit.LITRES_OF_VAPOUR) == "0.0 L vapor"
     assert trace.amount_in(AgentAmountUnit.MILLILITRES_OF_LIQUID) == "<1 mL of liquid"
-    assert trace.amount_in(AgentAmountUnit.LITRES_OF_VAPOUR) == "<0.1 L vapour"
+    assert trace.amount_in(AgentAmountUnit.LITRES_OF_VAPOUR) == "<0.1 L vapor"
 
 
 def test_an_agent_change_converts_with_the_new_agent_s_factor() -> None:
@@ -202,7 +202,7 @@ def test_a_delivered_amount_that_cannot_be_converted_is_named_rather_than_shown(
     shown = delivered_shown(broken)
 
     assert shown.amount_in(AgentAmountUnit.MILLILITRES_OF_LIQUID) == NOT_CONVERTED_TEXT
-    assert shown.amount_in(AgentAmountUnit.LITRES_OF_VAPOUR) == "0.0 L vapour"
+    assert shown.amount_in(AgentAmountUnit.LITRES_OF_VAPOUR) == "0.0 L vapor"
 
 
 def test_the_withheld_panel_names_no_agent_and_no_amount_but_keeps_each_unit() -> None:
@@ -212,7 +212,7 @@ def test_the_withheld_panel_names_no_agent_and_no_amount_but_keeps_each_unit() -
     assert WITHHELD_DELIVERED.amount_in(AgentAmountUnit.MILLILITRES_OF_LIQUID).endswith(
         "mL of liquid"
     )
-    assert WITHHELD_DELIVERED.amount_in(AgentAmountUnit.LITRES_OF_VAPOUR).endswith("L vapour")
+    assert WITHHELD_DELIVERED.amount_in(AgentAmountUnit.LITRES_OF_VAPOUR).endswith("L vapor")
     assert WITHHELD_DELIVERED.label == "Agent delivered"
 
     for agent_id in _DENSITY_AND_MOLAR_MASS:
@@ -221,7 +221,7 @@ def test_the_withheld_panel_names_no_agent_and_no_amount_but_keeps_each_unit() -
 
 def test_the_selector_offers_the_units_the_preferences_accept_the_default_first() -> None:
     assert tuple(unit for unit, _ in UNIT_CHOICES) == AGENT_COST_VIEW_UNITS
-    assert UNIT_CHOICES[0] == (AgentAmountUnit.MILLILITRES_OF_LIQUID, "millilitres of liquid")
+    assert UNIT_CHOICES[0] == (AgentAmountUnit.MILLILITRES_OF_LIQUID, "milliliters of liquid")
 
 
 def test_a_unit_the_view_does_not_offer_is_refused() -> None:
@@ -280,9 +280,9 @@ def test_only_the_agent_cost_module_converts_vapour_to_liquid() -> None:
         (26.26, AgentAmountUnit.MILLILITRES_OF_LIQUID, "26 mL of liquid"),
         (39.42, AgentAmountUnit.MILLILITRES_OF_LIQUID, "39 mL of liquid"),
         (240.0, AgentAmountUnit.MILLILITRES_OF_LIQUID, "240 mL of liquid"),
-        (0.0, AgentAmountUnit.LITRES_OF_VAPOUR, "0.0 L vapour"),
-        (0.04, AgentAmountUnit.LITRES_OF_VAPOUR, "<0.1 L vapour"),
-        (4.8, AgentAmountUnit.LITRES_OF_VAPOUR, "4.8 L vapour"),
+        (0.0, AgentAmountUnit.LITRES_OF_VAPOUR, "0.0 L vapor"),
+        (0.04, AgentAmountUnit.LITRES_OF_VAPOUR, "<0.1 L vapor"),
+        (4.8, AgentAmountUnit.LITRES_OF_VAPOUR, "4.8 L vapor"),
     ],
 )
 def test_the_delivered_agent_is_shown_at_its_derived_precision_with_its_unit_named(

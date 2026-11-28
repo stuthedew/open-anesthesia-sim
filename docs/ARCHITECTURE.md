@@ -10,7 +10,7 @@ value's source, see `docs/PARAMETERS.md` § "Parameter provenance". For the
 numerical method, see `docs/VERIFICATION.md` § "Numerical method". For version
 history and milestones, see [`ROADMAP.md`](../ROADMAP.md). For the origin of the interface's area and
 workspace model, see [`docs/interface-provenance.md`](interface-provenance.md).
-That document says which parts of Blender were studied, under which licence
+That document says which parts of Blender were studied, under which license
 rules, and what this project deliberately does differently.
 
 ## Layering
@@ -34,7 +34,7 @@ data/  --loaded by-->  core/  --read by-->  app/
   (`app/controller.py`), and the chart also reads the states it plots through
   `SimulationController.drawn_window`. It derives a value only for display: a
   fraction as a percent or a MAC multiple, a drawn value in its axis unit, the
-  F_A/F_I ratio, and the liquid agent used as a cost at the reader's price.
+  F_A/F_I ratio, and the liquid agent used as a cost at the user's price.
   Each of these sits in a module that loads no toolkit and has its own tests:
   `app/formatting.py`, `app/chart_frame.py`, `app/wash_in.py` and
   `app/agent_cost.py`. `app/compartment_schematic.py` computes each
@@ -47,14 +47,14 @@ data/  --loaded by-->  core/  --read by-->  app/
   layout, holding each View's saved state and the run it is pinned to. A
   pinned Workspace's Views of the runs draw that run alone, and the tabs
   above the Areas switch between Workspaces. `layout/` records which View occupies which part
-  of each window, and it provides the operations a reader performs on the
+  of each window, and it provides the operations a user performs on the
   layout (`PL-C842`, `PL-1FT6`).
 
   `layout/` imports no toolkit, so every operation is tested without a
   `QApplication`. The only part of `core/` that it reads is
   `core/checked_number.py`, for the way that module names a refused value. In
   `layout/`, only the store (`store.py`) writes outside the tree. It writes the
-  reader's saved Workspaces, as § "User state: the saved Workspaces" describes.
+  user's saved Workspaces, as § "User state: the saved Workspaces" describes.
   The one list of the View kinds that a layout may name is
   `app/view_registry.py` (`PL-R1WQ`), because the `layout/` package holds no
   such list.
@@ -95,7 +95,7 @@ src/anesthesia_sim/
 │   ├── checked_number.py          # what a checked type, and the two sign-and-finiteness guards in validation.py, are built from: an int or a float and nothing else, never a value built as another checked quantity, with minus zero held as zero; the base every checked type shares; and how a refusal names a value
 │   ├── checked_record.py          # how a record in core/ is saved by a pickle or a copy, as its field values by name, and rebuilt through its checks: restored_through_checks for a dataclass, require_state_by_name for a record that rebuilds itself
 │   ├── concentration.py           # fraction vs percent: the two forms, and the only crossing
-│   ├── units.py                   # seconds, minutes, hours, milliseconds, and litres to millilitres and cubic metres: the factors between them, each written once
+│   ├── units.py                   # seconds, minutes, hours, milliseconds, and liters to milliliters and cubic meters: the factors between them, each written once
 │   ├── supported_ranges.py        # the declared domain: FreshGasFlow, AlveolarVentilation and CardiacOutput, which cannot hold a flow outside it, CaseInstant, which cannot hold an instant outside the run length, StepCount, a whole nonnegative count, and the guards that refuse a run outside it
 │   ├── simulation_step.py         # the run's step, one second, written once (SIMULATION_STEP_S)
 │   ├── numerical_envelope.py      # where core's arithmetic is shown correct: CompartmentVolume and PartitionCoefficient, which cannot hold a volume or a coefficient outside it, and the one place the tissue:blood quotient is formed
@@ -103,7 +103,7 @@ src/anesthesia_sim/
 │   ├── rounding.py                # how far a computed value can be from the exact one: the bound for one propagator, for one step and for a run of n steps, and each fixed allowance that a comparison in core/ or app/ reads (PL-GJ1W)
 │   ├── exceptions.py              # exception hierarchy; every core failure is inside it
 │   ├── parameters.py              # load + validate agent/patient/machine JSON data
-│   ├── liquid_agent.py            # the 20 °C reference condition's molar volume, LiquidDensity, and the conversion of an amount of vapour into the millilitres of liquid agent it came from (PL-KZ99)
+│   ├── liquid_agent.py            # the 20 °C reference condition's molar volume, LiquidDensity, and the conversion of an amount of vapor into the milliliters of liquid agent it came from (PL-KZ99)
 │   ├── circuit.py                 # breathing circuit compartment
 │   ├── alveolar.py                # alveolar gas compartment
 │   ├── blood.py                   # venous blood compartment
@@ -125,14 +125,14 @@ src/anesthesia_sim/
 │   ├── unconditional_set.py        # docs/INTERFACE.md's unconditional set as data: UnconditionalValue, its tiers, SubstanceInstance and INHALED_AGENT, read by the region that holds it (PL-NWTM); window_region, what each top-level window's region owes (PL-W54S); toolkit-independent
 │   ├── control_record.py           # what a run's settings are addressed by and the change a run records: ControlInput, CONTROL_INPUT_DISPLAY_UNITS and CONTROL_INPUT_UNITS, control_value (which settings field holds each control's value, PL-000W), ControlChange; toolkit-independent
 │   ├── display_units.py            # DisplayUnit: each unit the interface states, with its recorded spelling, the label beside a value and its chart axis title, so the record, the panel, the formatters and the chart read one member (PL-G84G); toolkit-independent
-│   ├── failures.py                 # FailureKind, the kind of failure an exception reports, which picks the halt banner's plain words, and the failure log a launch keeps in the reader's data directory; toolkit-independent (PL-TWZY, PL-XWCH)
+│   ├── failures.py                 # FailureKind, the kind of failure an exception reports, which picks the halt banner's plain words, and the failure log a launch keeps in the user's data directory; toolkit-independent (PL-TWZY, PL-XWCH)
 │   ├── bookmarks.py                # what a user marks a case at, held in two collections: TimeBookmark (an instant), MacTarget (a height on one compartment), BookmarkSet; toolkit-independent, and it detects a crossing between two readings it is handed (§ "What a branch is, and what it shares with its parent")
 │   ├── branch_controls.py          # the words on the controls that open a branch, which the Branch View draws and the controller's refusals name; imports nothing
 │   ├── simulation_view.py          # SimulationView on PySide6: what runs share - the unconditional region above the layout container, which refuses a run lacking a declared value, the compartment selection every View is shown, the chart frame a tick assembles for each window a chart View asks for (PL-L59K), the case's bookmark standings and branch offer, worked out once a tick and handed to every View of the case as values (PL-9YPR, PL-RF2S), the render tick, and the Workspaces: the tab strip over the Areas switches among them, and a pinned Workspace's Views of the runs draw its run alone while its Views of the case still show the case (PL-2KXB, PL-1D3Z), and Tab's order through all of these in reading order, set again after a draw that changed which widgets it holds (PL-B45W); no domain logic
 │   ├── area_layout.py              # AreaLayout: the one module that builds QSplitters, every one from a layout.LayoutModel; a drag on a border becomes LayoutModel.resize and every splitter follows the new model (PL-W9P6), stopping in WARNING at an Area's least size, moving one border alone with Shift and undone by Escape; a border in the tab order moves one step per arrow key, and the Area menu's Resize entry gives one the focus (PL-M352); focus_order lists each Area's chooser and then its View's controls, in reading order (PL-B45W); a right-click on each Area's header opens an AreaMenu that splits, joins, swaps or closes it, and a corner drag splits or joins it, or with Ctrl swaps it, with a preview drawn over the Areas (PL-2KXB, PL-R5G4); each Area is an AreaFrame whose header holds a ViewChooser listing every registered kind, and a choice is LayoutModel.set_view (PL-50PZ); each Area's View is built by its registry entry's factory, saved when replaced, and drawn from each ViewTick (PL-TH35); an Area whose View kind is not registered, or whose factory fails, shows an AreaNotice instead (PL-R1WQ); no Area is drawn below its need, a View taller than its Area scrolls inside the Area's ViewScroll (PL-CBYS), and an Area that cannot be given its need shows the size it needs (PL-K285), and its header and pinned row stay at the top of its part in view while the page scrolls it (PL-DKQ5), as does an Area whose box is shorter than its View's legible height, the least in which the View shows its smallest part whole (PL-GWTR); load draws another Workspace from its layout and View state, and a pinned Workspace's run is named in the header of every Area that shows the runs, or stated absent in place of each View of the runs, while an Area showing a View of the case names no run (PL-2KXB, PL-1D3Z)
-│   ├── workspace_tabs.py           # WorkspaceTabs: the Workspace tab strip above the Areas, drawn from a WorkspaceSet it does not own; shipped tabs first, a rule, then the reader's own; each tab's menu entry worked out before it is shown, Delete and Reset asking first, and rename in place (PL-QW1Z, PL-2KXB); a Layout menu, opened by a right-click on the strip outside a tab, lists every Workspace and holds the current one's entries, and Ctrl+PgUp and Ctrl+PgDn step through them (PL-M352, PL-R5G4); the entries that save and restore Workspaces are in § "User state: the saved Workspaces" (PL-DWHG)
-│   ├── view_contract.py            # the View contract every View implements: the View protocol, the ViewContext it is built from, the FrameRequest naming the window and width it draws, the ViewTick it is drawn from, which names every displayed run by its RunPresentation on a frame and on a halt alike, carries each chart's frame as drawn, kept or withheld, and carries no snapshot (PL-RF2S), and carries the case's marks and branch offer as a CasePresentation (PL-9YPR, PL-RF2S), the ViewScope each View declares, which says whether it shows the runs or the case (PL-1D3Z), ViewRequests for a change to shared state, to a named run's setting or for a frame, including the agent cost View's unit and the reader's price for an agent (PL-B396, PL-1P15), PreferencesInForce, the reader's preferences each tick shows every View (PL-B396), and the saved-state version check (PL-TH35)
-│   ├── views.py                    # the shipped Views, each a QWidget satisfying view_contract.View: ConcentrationView, WashInView, ParameterControlsView, AccountingView (PL-TH35), BookmarksView and BranchView, the Views of the case, which each build their own panel and write it from the tick's CasePresentation (PL-9YPR, PL-RF2S), and CompartmentSchematicView, which shows one RunSchematic per displayed run (PL-RNYV), and AgentCostView, which shows one RunAgentCost per displayed run in the unit the reader's preferences hold, with a selector that asks the dashboard to change it (PL-B396), the cost at the reader's price, and the form that sets that price (PL-1P15); the four Views of a run build their own widget for each displayed run and write it whole from the run's RunPresentation on every tick, with a frame or without one (PL-RF2S); each chart View holds and saves its own time window and writes the lines that depend on it from its own frame (PL-L59K)
+│   ├── workspace_tabs.py           # WorkspaceTabs: the Workspace tab strip above the Areas, drawn from a WorkspaceSet it does not own; shipped tabs first, a rule, then the user's own; each tab's menu entry worked out before it is shown, Delete and Reset asking first, and rename in place (PL-QW1Z, PL-2KXB); a Layout menu, opened by a right-click on the strip outside a tab, lists every Workspace and holds the current one's entries, and Ctrl+PgUp and Ctrl+PgDn step through them (PL-M352, PL-R5G4); the entries that save and restore Workspaces are in § "User state: the saved Workspaces" (PL-DWHG)
+│   ├── view_contract.py            # the View contract every View implements: the View protocol, the ViewContext it is built from, the FrameRequest naming the window and width it draws, the ViewTick it is drawn from, which names every displayed run by its RunPresentation on a frame and on a halt alike, carries each chart's frame as drawn, kept or withheld, and carries no snapshot (PL-RF2S), and carries the case's marks and branch offer as a CasePresentation (PL-9YPR, PL-RF2S), the ViewScope each View declares, which says whether it shows the runs or the case (PL-1D3Z), ViewRequests for a change to shared state, to a named run's setting or for a frame, including the agent cost View's unit and the user's price for an agent (PL-B396, PL-1P15), PreferencesInForce, the user's preferences each tick shows every View (PL-B396), and the saved-state version check (PL-TH35)
+│   ├── views.py                    # the shipped Views, each a QWidget satisfying view_contract.View: ConcentrationView, WashInView, ParameterControlsView, AccountingView (PL-TH35), BookmarksView and BranchView, the Views of the case, which each build their own panel and write it from the tick's CasePresentation (PL-9YPR, PL-RF2S), and CompartmentSchematicView, which shows one RunSchematic per displayed run (PL-RNYV), and AgentCostView, which shows one RunAgentCost per displayed run in the unit the user's preferences hold, with a selector that asks the dashboard to change it (PL-B396), the cost at the user's price, and the form that sets that price (PL-1P15); the four Views of a run build their own widget for each displayed run and write it whole from the run's RunPresentation on every tick, with a frame or without one (PL-RF2S); each chart View holds and saves its own time window and writes the lines that depend on it from its own frame (PL-L59K)
 │   ├── view_registry.py            # the View registry: each View kind's tag, written once as a literal, its RegisteredView entry with the factory that builds it, and RETIRED_TAGS for a tag renamed or removed; REQUIRED_REACHABLE, the kinds a build fails on import without (PL-50PZ); the text of the missing-kind and failed-build notices (PL-R1WQ)
 │   ├── run_view.py                 # one run's widgets, controller and handlers, and show_presentation, the one writer of those widgets; RunView, instantiated once per run (the seam PL-B9PY drew)
 │   ├── run_presentation.py         # everything one run's panel shows at one moment, as one value: RunPresentation, built by drawn_run for a frame and by halted_run for a halt, with the compartment values kept or withheld together (PL-RF2S); toolkit-independent
@@ -141,34 +141,34 @@ src/anesthesia_sim/
 │   ├── qt_widgets.py               # PySide6 leaf widgets that decide nothing: MetricPanel, ReadoutRow, ParameterSlider, NoticeLabel, NewCaseDialog, BookmarksPanel, ForkPanel, initial_window_geometry
 │   ├── formatting.py               # modeled value -> displayed string: a percent, and a multiple of the running agent's 1 MAC; toolkit-independent
 │   ├── currency_code.py            # the rules for a currency: its code is three capital letters, which the preferences store and the cost formatters both read (PL-1P15), and its amounts show to its minor unit, which CLDR gives through Babel; the one module that imports Babel (PL-7R8S); toolkit-independent
-│   ├── preferences.py              # the reader's preferences.json: an AgentPrice per agent, the agent cost View's unit, and the axis top that every concentration chart and the schematic share (§ "User state: the reader's preferences", PL-93B3, PL-7LZ7); toolkit-independent
+│   ├── preferences.py              # the user's preferences.json: an AgentPrice per agent, the agent cost View's unit, and the axis top that every concentration chart and the schematic share (§ "User state: the user's preferences", PL-93B3, PL-7LZ7); toolkit-independent
 │   ├── playback.py                 # playback rate -> the simulated time each tick owes a run, and the whole steps the run takes for it; toolkit-independent
 │   ├── dashboard_frame.py          # what the dashboard claims about one run at one instant, as plain values: the status word, the notice and its precedence, the readouts and their glosses, the setting controls, the transport enablement, the accounting panel, the control-change list, the two bookmark listings, the captions, the new-case question, and the name and description a screen reader is given for each plot (PL-T9RB, PL-R1M6); toolkit-independent
 │   ├── chart_frame.py              # what one frame of the plots at one time window draws, as plain values: the trace table, the window, the axes' ticks, the references, the marks, the wash-in stretches and the hover text; toolkit-independent
-│   ├── compartment_schematic.py    # what each container of the compartment schematic is filled to and labelled with, from one snapshot: its fill on the chart's own scale, whether it is off that scale, its tension, its amount and its share of all the agent (PL-RNYV, PL-8PL4), and the name and description a screen reader is given for it (PL-R1M6); toolkit-independent
-│   ├── compartment_selection.py    # CompartmentSelection: which compartments the chart draws, as a value the dashboard owns and the legend shows (PL-VN6M); held inside the compared cap, and a reader's click over it drops the longest-standing; toolkit-independent
-│   ├── agent_cost.py               # what the agent cost View shows for one run, from one snapshot: the delivered agent in millilitres of liquid equivalent and in litres of vapour, each with its unit named and a caption saying what it measures; converts only the delivered agent, reading the amount and the agent's ratio from one snapshot (PL-B396); the cost at the reader's price, with the figures it multiplied and where the price came from, or why no cost is shown, all from one price record, and the price form's reading of what the reader typed (PL-1P15); toolkit-independent
-│   ├── qt_agent_cost.py            # RunAgentCost on Qt: one run's instant line, delivered amount and caption, in the unit its View sets (PL-B396), and its cost readout at the reader's price (PL-1P15); computes no value
-│   ├── qt_agent_price.py           # PriceEntry on Qt: the agent cost View's form for the reader's price per agent, which asks the dashboard through ViewRequests.agent_price and shows why an entry was refused (PL-1P15), and RefusedEntriesDiscard, the View's offer to discard the refused entries of the preferences file (PL-7KXN)
-│   ├── qt_schematic.py             # SchematicCanvas on Qt: one run's six containers in the readout row's order, the tissue groups drawn in parallel between an arterial and a venous line, each filled in its trace colour to the reading's fill and labelled in text, with a bar under each label filled to the compartment's share of the agent, all six bars one length (PL-S79P, PL-8PL4); ContainerNames, the six compartments' names, each over its own container; and RunSchematic, the widget that adds the instant line, the run's name while compared, and the scale, off-scale and share captions (PL-RNYV), and whose heading of instant line, share caption and names stays at the top of the part in view as the Area scrolls (PL-3NGZ); the canvas paints a container, a label line or a share bar only while it is whole in view and clear of the heading, and states why the containers are hidden in their place (PL-GWTR); computes no value
+│   ├── compartment_schematic.py    # what each container of the compartment schematic is filled to and labeled with, from one snapshot: its fill on the chart's own scale, whether it is off that scale, its tension, its amount and its share of all the agent (PL-RNYV, PL-8PL4), and the name and description a screen reader is given for it (PL-R1M6); toolkit-independent
+│   ├── compartment_selection.py    # CompartmentSelection: which compartments the chart draws, as a value the dashboard owns and the legend shows (PL-VN6M); held inside the compared cap, and a user's click over it drops the longest-standing; toolkit-independent
+│   ├── agent_cost.py               # what the agent cost View shows for one run, from one snapshot: the delivered agent in milliliters of liquid equivalent and in liters of vapor, each with its unit named and a caption saying what it measures; converts only the delivered agent, reading the amount and the agent's ratio from one snapshot (PL-B396); the cost at the user's price, with the figures it multiplied and where the price came from, or why no cost is shown, all from one price record, and the price form's reading of what the user typed (PL-1P15); toolkit-independent
+│   ├── qt_agent_cost.py            # RunAgentCost on Qt: one run's instant line, delivered amount and caption, in the unit its View sets (PL-B396), and its cost readout at the user's price (PL-1P15); computes no value
+│   ├── qt_agent_price.py           # PriceEntry on Qt: the agent cost View's form for the user's price per agent, which asks the dashboard through ViewRequests.agent_price and shows why an entry was refused (PL-1P15), and RefusedEntriesDiscard, the View's offer to discard the refused entries of the preferences file (PL-7KXN)
+│   ├── qt_schematic.py             # SchematicCanvas on Qt: one run's six containers in the readout row's order, the tissue groups drawn in parallel between an arterial and a venous line, each filled in its trace color to the reading's fill and labeled in text, with a bar under each label filled to the compartment's share of the agent, all six bars one length (PL-S79P, PL-8PL4); ContainerNames, the six compartments' names, each over its own container; and RunSchematic, the widget that adds the instant line, the run's name while compared, and the scale, off-scale and share captions (PL-RNYV), and whose heading of instant line, share caption and names stays at the top of the part in view as the Area scrolls (PL-3NGZ); the canvas paints a container, a label line or a share bar only while it is whole in view and clear of the heading, and states why the containers are hidden in their place (PL-GWTR); computes no value
 │   ├── pinned_heading.py           # PinnedHeadingSection: a column of rows whose heading is laid over it and kept at the top of the column's part in view while the Area or the page scrolls, so no row is seen without its heading (PL-3NGZ), with its general label at the part's left edge; each Area's header and pinned row are one (PL-DKQ5); in_view, the part of a widget its ancestors leave in view and no heading around it covers; pin_on_scroll, which moves the headings after a box scrolls or its scroll range changes; clear_of_heading, the part of a row in view and not under the heading (PL-GWTR); scroll_clear_into_view, which scrolls a box to show a widget clear of the headings
-│   ├── qt_chart.py                 # the concentration chart, the wash-in plot, the legend and the time base selector on pyqtgraph and Qt, moved per frame to match a chart_frame.ChartFrame, the legend showing a CompartmentSelection and the selector a time base it is handed; each chart says when it owes a frame at a wider width (PL-9LNF); declares no colour and formats no value
+│   ├── qt_chart.py                 # the concentration chart, the wash-in plot, the legend and the time base selector on pyqtgraph and Qt, moved per frame to match a chart_frame.ChartFrame, the legend showing a CompartmentSelection and the selector a time base it is handed; each chart says when it owes a frame at a wider width (PL-9LNF); declares no color and formats no value
 │   ├── chart_time_base.py          # how wide the chart's window is and how it is ruled; toolkit-independent
-│   ├── control_timeline.py         # recorded control changes -> the acts a reader sees; toolkit-independent
+│   ├── control_timeline.py         # recorded control changes -> the acts a user sees; toolkit-independent
 │   ├── wash_in.py                  # F_A/F_I and the domain it holds on; toolkit-independent
 │   ├── theme.py                    # every display token: palette, cited ISO 5360 agent colors, type sizes, spacing, dash patterns; toolkit-independent
 │   ├── stylesheets.py              # every stylesheet a widget is given, composed from theme.py's tokens, so each visual decision is written once; toolkit-independent
-│   └── main.py                     # PySide6 entry point (§ "What a branch is, and what it shares with its parent" and the two User state chapters); the window opens maximized (PL-Z4K6) over a sized, centred normal geometry (PL-005)
+│   └── main.py                     # PySide6 entry point (§ "What a branch is, and what it shares with its parent" and the two User state chapters); the window opens maximized (PL-Z4K6) over a sized, centered normal geometry (PL-005)
 ├── layout/               # the area layout as a value: which View occupies which part of each window - no toolkit dependency (PL-C842, PL-1FT6)
 │   ├── tree.py                     # the values a layout is built from - AreaId, ViewKind, Area, Split, Window - each refusing what could not be one, and the one form a tree takes
 │   ├── sizing.py                   # how a layout is drawn in whole pixels: each Area held at its View's need, its siblings giving way, and which Areas are too small and held at their floor instead, a size that fits the header and the too-small notice at the width the Area is drawn at (PL-K285, PL-Y65Q, PL-16BG), and the greatest height a border drag can give an Area (largest_height, PL-GWTR); pure functions of a tree and an extent
 │   ├── model.py                    # LayoutModel: every window's tree; split, join, resize, swap and set_view, each returning a new layout; the borders() line a drag moves
 │   ├── serialization.py            # the layout, a Workspace and the set of them as JSON: each body, and the versioned documents - the set's is the file the application writes
-│   ├── workspace.py                # Workspace and WorkspaceSet: a named layout with each View's saved state per Area and kind and the run it is pinned to, and the ordered set a reader works in; removing the last Workspace is refused by the type (PL-WV9K)
+│   ├── workspace.py                # Workspace and WorkspaceSet: a named layout with each View's saved state per Area and kind and the run it is pinned to, and the ordered set a user works in; removing the last Workspace is refused by the type (PL-WV9K)
 │   ├── run_identity.py             # RunId, a run's identity as the session that placed it and its number there, and RunIdentities, the session's counter; what a run is called and what a Workspace pins (PL-7Z84)
 │   ├── migrations.py               # SchemaVersion, a version checked once when it is read (PL-8JV2); LAYOUT_SCHEMA_VERSION, and the steps that read a set document an older build wrote, each one version; version 2 added each Workspace's pinned run, and the chain is checked at import (PL-SSQW Q5, PL-7Z84)
-│   ├── store.py                    # WorkspaceStore: the reader's workspaces.json - the atomic save on "Save as default", and what a launch does with a file that is missing, older, newer, invalid or unreadable, none of it silent (PL-SSQW)
-│   ├── shipped.py                  # the shipped Workspaces read from data/workspaces/ by the reader the user's file goes through, one file per Workspace, held to the current schema_version (PL-KXTL)
+│   ├── store.py                    # WorkspaceStore: the user's workspaces.json - the atomic save on "Save as default", and what a launch does with a file that is missing, older, newer, invalid or unreadable, none of it silent (PL-SSQW)
+│   ├── shipped.py                  # the shipped Workspaces read from data/workspaces/ by the same code that reads the user's file, one file per Workspace, held to the current schema_version (PL-KXTL)
 │   └── exceptions.py               # what the package refuses, and what each refusal means to a caller
 └── data/                 # versioned, cited parameter files, and the shipped Workspaces
     ├── agents/{sevoflurane,isoflurane,desflurane}.json
@@ -181,7 +181,7 @@ src/anesthesia_sim/
 
 `data/` holds versioned, schema-validated parameter files (JSON) with
 citations. Every agent, patient and machine parameter that a shipped run uses
-comes from one of these files. The conversion of vapour to liquid agent uses
+comes from one of these files. The conversion of vapor to liquid agent uses
 physical constants and a 20 °C reference condition, which are defined in
 `core/liquid_agent.py`. § "Where new code belongs" says how to add an agent,
 patient or machine profile.
@@ -360,7 +360,7 @@ compartment schematic from it (`PL-RNYV`), and each container's share and
 share bar are drawn from it (`PL-S79P`, `PL-8PL4`). `snapshot()` reads each amount from that
 compartment's `agent_amount_l` in `core/`, so the interface computes no amount
 of its own. The record is keyed rather than ordered, so a container looks its
-amount up by the compartment it draws and cannot be handed a neighbour's.
+amount up by the compartment it draws and cannot be handed a neighbor's.
 Because amounts are not in the state vector, `snapshot()` pairs each key with
 its `core/` object by hand, beside the traces' pairing in
 `run_series.COMPARTMENT_STATE_INDEX`. The reference test against the coupled
@@ -451,7 +451,7 @@ ventilation, it is not a wash-in fraction. So the module returns the value and t
 the trace in segments that break where the domain does. `docs/INTERFACE.md`
 § "F_A/F_I as a displayed ratio" is the specification.
 
-In `app/playback.py`, a playback rate is realised only as a step *count*, never
+In `app/playback.py`, a playback rate is realized only as a step *count*, never
 as a larger step. The module counts the simulated time that each tick owes the
 run, in whole milliseconds, and the run takes one step for each whole second
 owed. The part of a second left over after a tick is carried to the next tick,
@@ -698,15 +698,15 @@ is a property of the display, not of the model:
   trunk's keyframes (`BranchedCase.fork_points_s`), taken through `fork_at`.
   The second kind is every time bookmark that the trunk has passed
   (`BranchedCase.mark_fork_points`), taken through `fork_at_mark` (`PL-W4XQ`).
-  A mark's row is labelled with the instant at which its branch opens and with
+  A mark's row is labeled with the instant at which its branch opens and with
   "on your mark", in the halt label's wording, so the row never states where
   the mark itself lies. Below the selector, a second button takes the branch at
   the point where the paused trunk is, through `fork_here`. The button is on
   the panel whenever `BranchedCase.here_fork_point` offers that point and no
-  comparison is shown. It is labelled "Branch here: 1h23m", with the instant at
+  comparison is shown. It is labeled "Branch here: 1h23m", with the instant at
   which the branch will open. When a mark stopped the trunk there, the label is
   "..., stopped on your mark". A branch taken from any row or from the button
-  opens under the dial settings at its instant, so two controls labelled with
+  opens under the dial settings at its instant, so two controls labeled with
   one instant open under the same settings (`PL-ZR49`).
 
   Pausing records no keyframe, so the paused point adds nothing to
@@ -722,7 +722,7 @@ is a property of the display, not of the model:
   from a list can be noticed only by comparing the list with a remembered one,
   which is the stale-state case that `.claude/rules/expert-review.md` names. A
   control that vanishes, by contrast, can be noticed on sight. And a default
-  selection that jumped to the paused point would move a choice the reader had
+  selection that jumped to the paused point would move a choice the user had
   made.
 
   The button passes no instant to `fork_here`, which takes none. That method
@@ -781,7 +781,7 @@ specified, because the case put to the owner was a session's own
 recommendation. So ordinary evidence is enough to put it back to them: a
 user who wants to change agent mid-comparison, a measurement, or a cost the
 case did not carry. `dashboard_frame.transport` carries all three locks and
-names the longest-lasting one that applies, so the chip never sends a reader
+names the longest-lasting one that applies, so the chip never sends a user
 to Pause for a lock that Pause cannot lift.
 
 ### What a branch comparison asserts, and which part of it is structural
@@ -796,7 +796,7 @@ this.** `BranchedCase` forks only its trunk, so it cannot express a branch of
 a branch. The display shows at most two runs (`MAX_DISPLAYED_RUNS`), and there
 is no run selector. So what is on screen is always one case managed two ways.
 It is never a survey of N managements, and never one branch compared with
-another. A reader who generalises the drawing into a wider facility goes past
+another. A contributor who generalizes the drawing into a wider facility goes past
 what the structure can build.
 
 **What may be attributed to the settings that differ is exactly the
@@ -818,7 +818,7 @@ zero. The structure does *not* supply any bound on what happens after the fork.
 Neither run is a prediction for a patient at any point, because the model
 contains one reference adult and no variability around it. So a difference
 between the two runs is a property of the model, not an expected clinical
-difference. That last point is the one that a reader of a drawn comparison is
+difference. That last point is the one that a user reading a drawn comparison is
 most likely to need. `docs/INTERFACE.md` § "What a branch comparison asserts, and
 what it does not" is where it is argued.
 
@@ -826,7 +826,7 @@ what it does not" is where it is argued.
 
 Every failure that `core/` reports is a subclass of
 `AnesthesiaSimulationError` (`core/exceptions.py`), never a bare
-`ValueError`. That lets the interface recognise a simulation failure and act
+`ValueError`. That lets the interface recognize a simulation failure and act
 on it. The hierarchy has two kinds, which mean different things and get
 different treatment:
 
@@ -876,7 +876,7 @@ Both timer slots pass the halt gate, as every other slot does (`halt_gate`, in
 slot into a halt. `RunView.step_tick` steps the run and
 `SimulationView.render_tick` presents it. On any exception, the first halts its
 run and the second halts every run. They do so because a `TypeError` from a
-refactor is exactly as silent inside a Qt slot as a modelling failure is.
+refactor is exactly as silent inside a Qt slot as a modeling failure is.
 
 A halt is one of two kinds: a failure, or a stop at the supported run length.
 One function (`dashboard_frame.halt_disposition`) decides which kind an
@@ -957,7 +957,7 @@ Every View is handed the runs on a halt, as it is on a drawn frame
 draws no frame. A View that shows a run's values still writes them from the
 tick's presentations. So a View never shows a halted run differently from the
 run's own panel, a run removed while frames fail is dropped from every View,
-and a View that a reader chooses while frames fail shows the runs. Each chart
+and a View that a user chooses while frames fail shows the runs. Each chart
 is handed the last frame drawn for its window, as `run_presentation.ShownFrame`.
 The frame is kept while every displayed run is the one it was drawn from, with
 the same runs in the same order and none started over since
@@ -1067,8 +1067,8 @@ without anything having to be restarted.
 
 ## User state: the saved Workspaces
 
-The application writes two things outside its own tree: the reader's saved
-Workspaces, and the reader's preferences, which § "User state: the reader's
+The application writes two things outside its own tree: the user's saved
+Workspaces, and the user's preferences, which § "User state: the user's
 preferences" below describes. The store in `layout/store.py` keeps the whole
 set of Workspaces (`WorkspaceSet`) in a single JSON file, under one
 `schema_version`. For each Workspace, the set holds its layout, each View's
@@ -1085,7 +1085,7 @@ ratified) and question Q4 of `PL-WV9K` (project owner, 2026-09-27, specified).
   `~/.local/share/<Org>/<App>`. In these paths, `<Org>` is the organization name
   and `<App>` the application's display name, both defined in `app_metadata`
   (`APP_ORGANIZATION_NAME` and `APP_DISPLAY_NAME`). If a platform reports no
-  directory, the session saves nothing and tells the reader so.
+  directory, the session saves nothing and tells the user so.
 
   The store is given its directory and does not work one out itself. Qt reports
   the directory once the organization and application names are set, so the
@@ -1094,7 +1094,7 @@ ratified) and question Q4 of `PL-WV9K` (project owner, 2026-09-27, specified).
   overrides the directory. It is the only override, and it is applied in
   `store.user_data_directory`.
 - **When.** As with Blender's startup file, the store writes only when the
-  reader chooses "Save as default" in the Layout menu or a tab's menu, never
+  user chooses "Save as default" in the Layout menu or a tab's menu, never
   when something changes (`WorkspaceStore.save`). A first run leaves no trace.
   "Save as default" first asks a question that names the file it will write.
   The two entries next to it write nothing: "Restore shipped Workspaces" and
@@ -1128,7 +1128,7 @@ ratified) and question Q4 of `PL-WV9K` (project owner, 2026-09-27, specified).
     launch shows the shipped set and says why. If a newer build wrote it, the
     launch also turns saving off for the session and says so.
   - *older*: the launch migrates the file in memory with
-    `layout/migrations.py`, one step per version. The reader is told only
+    `layout/migrations.py`, one step per version. The user is told only
     where a step lost information. At the next save, the file as it was
     before migration is kept once as `workspaces.v<N>.json`.
   - *newer*: the launch refuses the file (`UnsupportedSchemaVersion`) and
@@ -1157,20 +1157,20 @@ ratified) and question Q4 of `PL-WV9K` (project owner, 2026-09-27, specified).
 
   The parameter loader (`core/parameters.py`) accepts a file at one schema
   version only. That rule is right for files that ship with the code but wrong
-  for a file that the reader wrote, so the store does not use it.
+  for a file that the user wrote, so the store does not use it.
 
-## User state: the reader's preferences
+## User state: the user's preferences
 
-A preference belongs to the reader, not to a layout, so the preferences are
+A preference belongs to the user, not to a layout, so the preferences are
 kept in their own file, `preferences.json`. It sits beside the layouts file,
-`workspaces.json`, in the reader's data directory, outside this repository
+`workspaces.json`, in the user's data directory, outside this repository
 (`PL-MQHN`, `PL-93B3`). Only the preferences module (`app/preferences.py`)
 reads and writes the file. That module imports no Qt.
 <!-- absent: preferences.json workspaces.json -->
 
 The file holds at most one price for each shipped agent (`AgentPrice`), the
-unit in which the agent cost View shows the delivered agent, millilitres of
-liquid or litres of vapour, and the top of the MAC axis that every
+unit in which the agent cost View shows the delivered agent, milliliters of
+liquid or liters of vapor, and the top of the MAC axis that every
 concentration chart and compartment schematic is drawn to, 1.5, 3 or 4.5 ×MAC
 (`ChartCeiling`, `PL-7LZ7`). `docs/INTERFACE.md` § "A cost at the reader's price"
 specifies what a price carries and what is refused. The project ships no price.
@@ -1180,18 +1180,18 @@ specifies what a price carries and what is refused. The project ships no price.
   layouts file (`PL-B396`). The store's load method (`PreferencesStore.load`)
   returns the preferences to use, whether saving is on, and any notice, in one
   `LoadedPreferences` result. With no file, there is no price or notice, the
-  unit is millilitres of liquid, and the top is 3 ×MAC. If a newer build wrote the file, or the
+  unit is milliliters of liquid, and the top is 3 ×MAC. If a newer build wrote the file, or the
   file cannot be read or checked entry by entry, saving is turned off for the
   session, so the file is left as it is. The notice says why. Otherwise, each
   entry is checked. A refused price is not used, and no default takes its
-  place. A refused unit falls back to millilitres of liquid. Either way, the
-  notice says what was refused and why. Until the reader replaces a refused
+  place. A refused unit falls back to milliliters of liquid. Either way, the
+  notice says what was refused and why. Until the user replaces a refused
   entry, each save writes it back unchanged, and the agent cost View shows the
   notice about it. Under the notice, the View offers to discard every refused
   price and unit (`ViewRequests.refused_entries_discard`). A refused top falls
   back to 3 ×MAC, and every chart and schematic names it under its "Axis top"
-  control until the reader chooses a top (`chart_ceiling_notice`). A file of
-  schema version 1, which has no top, opens at 3 ×MAC without a notice. The reader confirms the
+  control until the user chooses a top (`chart_ceiling_notice`). A file of
+  schema version 1, which has no top, opens at 3 ×MAC without a notice. The user confirms the
   discard first, because it cannot be undone (`PL-7KXN`).
 - **Who uses the preferences.** The dashboard holds the preferences, as it
   holds the compartment selection. It passes them to every View in each tick
@@ -1202,15 +1202,15 @@ specifies what a price carries and what is refused. The project ships no price.
   the schematic asks it for another top (`ViewRequests.chart_ceiling`), so all
   of them always draw at one top.
 - **When the file is written.** The preferences store writes the whole file when
-  asked (`PreferencesStore.save`). The dashboard saves as soon as the reader
+  asked (`PreferencesStore.save`). The dashboard saves as soon as the user
   picks the agent cost View's unit (`PL-B396`), sets or removes a price
   (`PL-1P15`), discards the refused entries (`PL-7KXN`) or chooses an axis top
   on any chart or schematic (`PL-7LZ7`), as Blender saves its preferences on
   change. Nothing is
-  written until the reader does one of these.
+  written until the user does one of these.
 - **How a save works.** A save takes the same atomic write as the saved
   Workspaces, through `user_files.py`. No previous version is kept,
-  because the file is small and the reader can set a price
+  because the file is small and the user can set a price
   again. When a save fails, the change lasts only for the session, and the agent
   cost View says so.
 
@@ -1261,21 +1261,21 @@ because its own comment records that the `ubuntu-latest` image has the other
 five (`PL-VHLZ`). A minimal container is neither an ordinary desktop nor that
 image, so check it for all six packages. macOS and Windows need nothing extra.
 
-**A bundled build will bring licence obligations, and nothing is violated today
+**A bundled build will bring license obligations, and nothing is violated today
 (`PL-3SQT`).** `pyside6_essentials` and `shiboken6` both declare
 `LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only`, at 6.11.2 when checked on
 2026-09-16 and at 6.12.0 when checked on 2026-11-22. Neither wheel ships the
-licence text: on both dates, their `dist-info` metadata held no `licenses`
+license text: on both dates, their `dist-info` metadata held no `licenses`
 directory and no `License-File:` entry. This repository is Apache-2.0 and has no
 `NOTICE` file. The LGPL obligations are dynamic linking, a recipient's ability
-to relink, and conveying the licence text. They attach when a binary is
+to relink, and conveying the license text. They attach when a binary is
 *conveyed*. This project conveys none, because building from source is the only
 way to run it (`README.md` § "Running it") and `uv` installs each wheel from
 PyPI for each user. A bundled build is part of the packaging work in
 `ROADMAP.md`.
 
 pyqtgraph is MIT, and numpy is `BSD-3-Clause AND 0BSD AND MIT AND Zlib AND
-CC0-1.0`. Both are dependencies in `pyproject.toml`, and both wheels ship their licence
+CC0-1.0`. Both are dependencies in `pyproject.toml`, and both wheels ship their license
 text.
 
 ## Development scripts and hooks
@@ -1434,7 +1434,7 @@ before any `PySide6` import. On Linux that plugin needs the OS libraries that
   that must stay on screen in every layout, belongs to `RunView`. Such panels
   include the readouts, the transport, and the record of what was changed
   during the run. Each run gets its own `RunView`, and the dashboard places
-  the panel by looping over its runs. A panel of one run that a reader may
+  the panel by looping over its runs. A panel of one run that a user may
   place in an Area belongs to a View instead, as the setting controls and the
   accounting panel do.
 
@@ -1446,7 +1446,7 @@ before any `PySide6` import. On Linux that plugin needs the OS libraries that
   `SimulationView`. The marks editor is the worked example (`PL-LPLD`). It
   writes each mark to every displayed run, so that the copies the controllers
   hold stay equal. The editor sits in the Bookmarks View rather than in a
-  window, and the dashboard keeps what the reader has entered in it, so every
+  window, and the dashboard keeps what the user has entered in it, so every
   copy of the View shows the same entry (`PL-CHX0`). The branch control is the
   second example (`PL-VKJW`). The instants it offers are the trunk's
   keyframes, the marks the trunk has
@@ -1455,9 +1455,9 @@ before any `PySide6` import. On Linux that plugin needs the OS libraries that
   only refuse. The bookmarks and the branch control are shown in Views. The
   dashboard's shared part (`SimulationView`) works out what they show and
   hands it to each View of the case on the tick, as a
-  `view_contract.CasePresentation` (`PL-9YPR`, `PL-RF2S`). Getting this routing wrong misleads the reader. A run's panel
+  `view_contract.CasePresentation` (`PL-9YPR`, `PL-RF2S`). Getting this routing wrong misleads the user. A run's panel
   put on the dashboard would state one branch's numbers over both runs. A
-  shared control duplicated into each run would let a reader interpret a
+  shared control duplicated into each run would let a user interpret a
   comparison under two different settings.
 
   In `app/run_view.py` or `app/simulation_view.py`, read only what
@@ -1488,7 +1488,7 @@ before any `PySide6` import. On Linux that plugin needs the OS libraries that
   (`.claude/rules/ui-areas.md`) decides **what shape a View is in**, and it
   loads with any file under `app/`, `layout/` or `data/workspaces/`. A View is
   a widget that is given what it draws. It does not assume its size, its
-  neighbours, or that it is alone.
+  neighbors, or that it is alone.
 
   Breaking a surface out into a second top-level window is wanted but not
   scheduled. `ROADMAP.md` § "Explicitly out of scope for v0.6.0" says where it
@@ -1496,19 +1496,19 @@ before any `PySide6` import. On Linux that plugin needs the OS libraries that
   window* a surface is instantiated in. Until then, `app/area_layout.py` builds
   every Area in the main window. `docs/INTERFACE.md` § "Minimum displayed
   outputs" answers the *which window* half, not this entry.
-- A new way of *rendering* a value that a reader interprets →
+- A new way of *rendering* a value that a user interprets →
   `app/formatting.py`. Examples are a unit, a decimal count, or a marker for
   what the display cannot resolve. Write it as a pure function with its own
   test, and record the reason in `docs/INTERFACE.md` § "Displayed precision".
 - A new stylesheet, or a change to how a widget is styled → a function in
   `app/stylesheets.py` that returns the stylesheet string. The function
   composes the string from the values in `app/theme.py`, and it is called
-  where `setStyleSheet` is called. A new colour is first added as a token in
+  where `setStyleSheet` is called. A new color is first added as a token in
   `app/theme.py`. Neither module imports the toolkit.
   `tests/unit/test_stylesheets.py` requires every `setStyleSheet` call under
-  `app/` to pass a composer (`PL-Y4YX`). A widget may paint a colour from a
+  `app/` to pass a composer (`PL-Y4YX`). A widget may paint a color from a
   palette role, such as an entry's fill or a check box's indicator. That
-  colour is declared with `qt_widgets.declare_interface_colours` instead,
+  color is declared with `qt_widgets.declare_interface_colours` instead,
   never with a stylesheet (`.claude/rules/ui-color.md`).
 - A new chart series, or a change to how one is drawn → two modules. What the
   series *claims* goes in `app/chart_frame.py`. How pyqtgraph paints it goes in
@@ -1540,7 +1540,7 @@ before any `PySide6` import. On Linux that plugin needs the OS libraries that
   and it reads no state of the run. A control mark is a third kind of series,
   for a stronger version of the same reason: it draws no value at all, only a
   simulated time.
-  A series outside the table must meet a labelling requirement instead.
+  A series outside the table must meet a labeling requirement instead.
   `docs/INTERFACE.md` § "Interface boundary" sets that requirement in place of the
   drawn-point rule. A trace of a *derived* quantity with a domain, such as the
   wash-in ratio, also stays out of the table. The table binds a line to one

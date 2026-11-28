@@ -3020,7 +3020,7 @@ pinned area or in a window of its own (`PL-2KXB`).
 ### The statement that the readouts are model outputs
 
 The heading row of the readout section shows **"Model outputs — not
-measurements."** beside "Modelled concentrations:" and the agent's name. The
+measurements."** beside "Modeled concentrations:" and the agent's name. The
 chart's hover text labels every value as modelled. No monitor displays the
 compartments that this simulator exists to show, so a user cannot check these
 readouts against a measured value. A polished display makes them easy to
@@ -4545,14 +4545,14 @@ and `test_each_compared_run_s_dials_name_the_run_to_a_screen_reader` in
 modelled** (`PL-N5JB`). A screen reader can reach a panel's value or its
 second line on its own, away from the panel's name above it. So each of the
 two lines carries an accessible name built from the strings the panel shows:
-the compartment, its gloss where the panel shows one, the word "modelled" and
-the line. Examples are "Alveolar, end-tidal-equivalent, modelled: 1.20%" and
-"Mixed venous, modelled: 0.44 ×MAC". The gloss is there because "Circuit"
+the compartment, its gloss where the panel shows one, the word "modeled" and
+the line. Examples are "Alveolar, end-tidal-equivalent, modeled: 1.20%" and
+"Mixed venous, modeled: 0.44 ×MAC". The gloss is there because "Circuit"
 alone could be taken for the vaporizer setting. The clock's lines carry its
-name without "modelled", such as "Simulated time: 1m30s". While runs are
+name without "modeled", such as "Simulated time: 1m30s". While runs are
 compared, each name starts with its run, such as "Run 2, Alveolar,
-end-tidal-equivalent, modelled: 1.20%". A withheld value, which the screen
-shows as a dash, is named in words, such as "Circuit, inspired, modelled:
+end-tidal-equivalent, modeled: 1.20%". A withheld value, which the screen
+shows as a dash, is named in words, such as "Circuit, inspired, modeled:
 percent not shown". The names change on every frame with the values they
 carry (`test_each_reading_is_named_with_its_compartment_and_that_it_is_modelled`,
 `test_a_withheld_reading_is_named_in_words_not_by_its_dash` and
@@ -4750,7 +4750,7 @@ chart's heading and the time axis's caption, such as "Agent concentration and
 relative partial pressure over time, whole run so far, 15 minutes shown". Its
 description opens "Line chart." Then, for each run, it gives the latest drawn
 value of each trace shown, in percent and in multiples of 1 MAC, as the hover
-words them, such as "Modelled sevoflurane at 10m: Circuit (inspired) 1.45%,
+words them, such as "Modeled sevoflurane at 10m: Circuit (inspired) 1.45%,
 0.81 ×MAC; Alveolar (end-tidal-equivalent) 1.12%, 0.62 ×MAC". The instant is
 that of the run's last drawn point, which is the right edge of a held window.
 The 1 MAC and MAC-awake references follow, each worded as its legend entry
@@ -4778,12 +4778,12 @@ in `tests/integration/simulation_view/test_simulation_view_charts.py`).
 **The wash-in plot and each run's compartment schematic have a text
 alternative too** (`PL-R1M6`). Each reports itself as an image in the same
 way. The wash-in plot's name is its heading and the time axis's caption, such
-as "Wash-in: FA/FI, alveolar as a fraction of the modelled circuit, whole run
+as "Wash-in: FA/FI, alveolar as a fraction of the modeled circuit, whole run
 so far, 15 minutes shown". The subscripts are dropped, as Qt drops them when
 it reads the heading's label. Its description opens "Line chart." and "Model
 outputs — not measurements.". Then it gives the last point each run's trace
-draws, worded as the hover words it, such as "Modelled sevoflurane at 10m:
-Wash-in FA/FI (alveolar / modelled circuit), 0.85.". As in the concentration
+draws, worded as the hover words it, such as "Modeled sevoflurane at 10m:
+Wash-in FA/FI (alveolar / modeled circuit), 0.85.". As in the concentration
 chart's description, the instant is that of the last drawn point, so a held
 window gives the ratio at its right edge. It ends with the equilibrium line,
 "Equilibrium, FA = FI". It leaves out the row above the plot, which a screen
@@ -4825,7 +4825,7 @@ records VoiceOver reading a description in place of the name, all read
 containers are joined, says that the values are modelled, and gives the
 tensions' unit and the amounts' unit. Then it takes the schematic's lines in the order a reader meets them:
 what the shares are of, one line for each container, such as "Fat: 0.03%,
-140 mL vapour, 20% of agent", the line that names any container above the
+140 mL vapor, 20% of agent", the line that names any container above the
 scale, and the caption that names the scale. Each caption is one line, because
 the screen breaks a caption in the middle of a sentence where its column is
 narrow. Each compartment's amount and share appear nowhere else in text, so
@@ -6236,8 +6236,8 @@ litres.** Two figures give every label of 0.10 mL or more the same relative
 step, 1% to 10% of the amount
 (`test_a_compartment_s_amount_is_shown_to_two_figures_and_no_finer_than_0_01_ml`).
 A smaller amount is shown in steps of 0.01 mL, which is coarser. A positive
-amount that would round to 0.00 mL reads `<0.01 mL vapour`,
-and exactly zero reads `0 mL vapour`.
+amount that would round to 0.00 mL reads `<0.01 mL vapor`,
+and exactly zero reads `0 mL vapor`.
 
 **Between patients, one SD of a partition coefficient shifts a compartment's
 amount by a share of it, not by a fixed volume.** Runs that change each of the four
@@ -6307,7 +6307,7 @@ print fat's amount in steps of 1000 mL by 24 h. A test checks the two-figure rul
 The 0.01 mL limit is a provisional choice made for legibility. A finer limit
 would print four or more decimals for a moment's worth of agent. The limit can
 only make an amount coarser than the two-figure rule would show it, which the
-one-sided bound allows. A test checks the forms `<0.01 mL vapour` and `0 mL vapour`
+one-sided bound allows. A test checks the forms `<0.01 mL vapor` and `0 mL vapor`
 (`test_a_compartment_s_amount_is_shown_to_two_figures_and_no_finer_than_0_01_ml`).
 
 The formatting module (`app/formatting.py`) puts this section into code. It holds
@@ -6352,17 +6352,17 @@ plays, but a value under the pointer is one that somebody went looking for.
 The box has three lines: the run context, what the value is, and the value.
 
 ```
-Modelled sevoflurane · 20m8s
+Modeled sevoflurane · 20m8s
 Alveolar (end-tidal-equivalent)
 1.28%   0.71 ×MAC
 ```
 
 The lines that qualify the value come first, so a reader reaches `1.28%` only after
-passing "Modelled" and the compartment. A qualifier below the number would come too
+passing "Modeled" and the compartment. A qualifier below the number would come too
 late, because the number has already been read.
 
-1. **Run context: "Modelled", the agent, the run when more than one is drawn, and
-   the instant.** "Modelled" appears in every box, not only for the compartments
+1. **Run context: "Modeled", the agent, the run when more than one is drawn, and
+   the instant.** "Modeled" appears in every box, not only for the compartments
    that a monitor also measures. The agent is there because one percentage means
    different things under different agents: 1.28% is 0.71 MAC of sevoflurane and
    0.19 MAC of desflurane (`test_the_hover_s_percent_is_the_mac_multiples_printed`
@@ -6419,7 +6419,7 @@ over giving the run a fourth line of its own and over holding the curve's line
 width and the legend to be sufficient).
 
 ```
-Modelled sevoflurane · Run 2 · 20m8s
+Modeled sevoflurane · Run 2 · 20m8s
 Alveolar (end-tidal-equivalent)
 1.28%   0.71 ×MAC
 ```
@@ -6487,7 +6487,7 @@ breaking near-ties toward the trunk and over leaving the targeting alone until
 the axis compression is fixed).
 
 ```
-Modelled sevoflurane
+Modeled sevoflurane
 Alveolar (end-tidal-equivalent)
 Run 1 · 20m8s   1.28%   0.71 ×MAC
 Run 2 · 20m8s   1.35%   0.75 ×MAC
@@ -6503,7 +6503,7 @@ with its compartment, and its gloss where it has one, such as "Alveolar
 (end-tidal-equivalent)". The run follows when the chart draws more than one run:
 
 ```
-Modelled sevoflurane
+Modeled sevoflurane
 Muscle · Run 1 · 20m   0.14%   0.08 ×MAC
 Muscle · Run 2 · 20m   0.08%   0.05 ×MAC
 Fat · Run 1 · 20m   0.01%   <0.01 ×MAC
@@ -6704,8 +6704,8 @@ reader has hidden the compartment. The wash-in trace responds with a plain ratio
 because $`F_A/F_I`$ is dimensionless and has neither a percent nor a MAC reading:
 
 ```
-Modelled sevoflurane · 20m8s
-Wash-in FA/FI (alveolar / modelled circuit)
+Modeled sevoflurane · 20m8s
+Wash-in FA/FI (alveolar / modeled circuit)
 0.71
 ```
 
@@ -7358,15 +7358,15 @@ that the amounts held in the body read high at that condition.
 "mL".** Millilitres of vapour and millilitres of liquid differ by a factor of
 about 180 to 210, depending on the agent. At the reference condition, 1 mL of
 liquid gives about 183 mL of sevoflurane vapour or about 210 mL of desflurane
-vapour (`docs/PARAMETERS.md` § "Agent amount"). A vapour amount is written "mL vapour", as in
-"38 mL vapour". A liquid amount is written "mL of liquid", as in
+vapour (`docs/PARAMETERS.md` § "Agent amount"). A vapour amount is written "mL vapor", as in
+"38 mL vapor". A liquid amount is written "mL of liquid", as in
 "39 mL of liquid". The model holds no liquid, so a liquid amount is worked
 out from a vapour amount, as the volume of liquid agent that would give that
 much vapour. That volume is what a vaporizer uses up. A caption under a liquid
 amount says that the vaporizer used this liquid. The accounting View shows
-amounts in litres, under a caption that begins "Litres of equivalent pure
+amounts in litres, under a caption that begins "Liters of equivalent pure
 agent gas", which marks them as vapour, and names their condition. The agent cost panel writes its delivered amount
-as "mL of liquid" or "L vapour", whichever unit the reader chose, and its
+as "mL of liquid" or "L vapor", whichever unit the reader chose, and its
 caption says what that unit measures. These spellings may change while the
 interface is being built. `test_the_vapour_per_liquid_figures_are_the_derived_ratios`
 in `tests/reference/test_interface_figures.py` computes the factors, and

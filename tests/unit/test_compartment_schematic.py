@@ -95,7 +95,7 @@ def test_a_run_that_has_not_started_fills_no_container_and_holds_no_agent() -> N
         assert reading.fill == 0.0
         assert not reading.off_scale
         assert reading.tension == "0.00%"
-        assert reading.amount == "0 mL vapour"
+        assert reading.amount == "0 mL vapor"
 
 
 def test_the_circuit_fills_to_its_closed_form_tension_on_the_chart_s_scale() -> None:
@@ -113,7 +113,7 @@ def test_the_circuit_fills_to_its_closed_form_tension_on_the_chart_s_scale() -> 
     assert circuit.fill == pytest.approx(percent / AXIS_TOP_PERCENT, rel=1e-6)
     assert not circuit.off_scale
     assert circuit.tension == f"{percent:.2f}%"
-    assert circuit.amount == f"{round(millilitres, -1):.0f} mL vapour"
+    assert circuit.amount == f"{round(millilitres, -1):.0f} mL vapor"
 
 
 def test_a_tension_above_the_chart_s_top_fills_the_container_and_keeps_its_value() -> None:
@@ -403,7 +403,10 @@ def test_the_scale_caption_ends_with_the_body_stores_caveat_and_leaves_the_unit_
     assert caption.endswith(
         "\nAmounts in the body read high,\nas they are gas at body temperature."
     )
-    assert "millilitres" not in caption
+    # Each spelling the unit has had is checked, so the check still fails if a
+    # later edit restores the unit in either spelling (`PL-KXRB`).
+    for unit_text in ("milliliters", "millilitres", "mL vapor", "mL vapour"):
+        assert unit_text not in caption
     assert "20 °C" not in caption
 
 
@@ -521,12 +524,12 @@ def test_the_schematic_s_description_gives_every_container_s_values_with_their_u
         "alveoli.",
         "Model outputs — not measurements.",
         "Tensions are in % of 1 atm.",
-        "Amounts are millilitres of vapour at 20 °C and 1 atm.",
+        "Amounts are milliliters of vapor at 20 °C and 1 atm.",
     ]
     assert lines[4] == SHARE_CAPTION
     assert lines[5:11] == [
-        f"Circuit: {percent:.2f}%, {round(millilitres, -1):.0f} mL vapour, 100% of agent",
-        *(f"{name}: 0.00%, 0 mL vapour, 0% of agent" for name in _CONTAINER_NAMES[1:]),
+        f"Circuit: {percent:.2f}%, {round(millilitres, -1):.0f} mL vapor, 100% of agent",
+        *(f"{name}: 0.00%, 0 mL vapor, 0% of agent" for name in _CONTAINER_NAMES[1:]),
     ]
     assert shown.scale_caption is not None
     assert lines[11:] == [" ".join(shown.scale_caption.splitlines())]
@@ -584,5 +587,5 @@ def test_a_run_with_no_agent_says_in_words_that_no_share_is_shown() -> None:
 
     assert lines[4] == NO_AGENT_SHARE_CAPTION
     assert lines[5:11] == [
-        f"{name}: 0.00%, 0 mL vapour, share not shown" for name in _CONTAINER_NAMES
+        f"{name}: 0.00%, 0 mL vapor, share not shown" for name in _CONTAINER_NAMES
     ]
