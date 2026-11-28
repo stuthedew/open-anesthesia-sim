@@ -298,7 +298,8 @@ def _finest_derived_decimals(amount: AgentAmount, unit: AgentAmountUnit) -> int:
         return _FINEST_DERIVED_DECIMALS[(amount, unit)]
     except KeyError:
         raise ValueError(
-            f"No displayed precision is derived for a {amount.value} in {unit.value}. "
+            f"No displayed precision is derived for a {amount.value} in "
+            f"{AGENT_AMOUNT_UNIT_DISPLAY[unit].recorded}. "
             "Derive one in the section 'Displayed precision' of docs/INTERFACE.md and add it to "
             "app/formatting.py before showing this amount in this unit."
         ) from None
@@ -349,7 +350,8 @@ class AgentAmountPrecision:
             raise ValueError(
                 f"{self.decimals} decimals is finer than the {finest} that docs/INTERFACE.md "
                 f"section 'Displayed precision' derives for a {self.amount.value} in "
-                f"{self.unit.value}. A finer count would claim a resolution the model does "
+                f"{AGENT_AMOUNT_UNIT_DISPLAY[self.unit].recorded}. A finer count would claim a "
+                "resolution the model does "
                 "not support, so it is refused."
             )
 
@@ -1777,7 +1779,7 @@ def format_compartment_amount(litres: float) -> str:
     """
 
     if isinstance(litres, bool) or not isinstance(litres, int | float):
-        raise TypeError(f"a compartment's amount is a number of litres, not {litres!r}")
+        raise TypeError(f"a compartment's amount is a number of liters, not {litres!r}")
 
     if not isfinite(litres) or litres < 0.0:
         raise ValueError(
@@ -1991,11 +1993,11 @@ def format_price_per_liquid_ml(price_per_ml: float, currency: str) -> str:
             `currency` is not three capital letters.
     """
 
-    _require_currency_amount(price_per_ml, "a price per millilitre")
+    _require_currency_amount(price_per_ml, "a price per milliliter")
     _require_currency_code(currency)
 
     if price_per_ml == 0.0:
-        raise ValueError("a price per millilitre must be positive, not 0.0")
+        raise ValueError("a price per milliliter must be positive, not 0.0")
 
     rounded, decimals = _round_to_figures(
         Decimal(price_per_ml), PRICE_PER_LIQUID_ML_SIGNIFICANT_FIGURES, None

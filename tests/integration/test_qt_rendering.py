@@ -609,7 +609,7 @@ def test_the_hover_reports_the_drawn_state_on_the_shipped_chart(
     assert readout == format_trace_hover(run, RecordedQuantity.ALVEOLAR, index, len(frame.runs))
     assert readout is not None
     context, what, value = readout.splitlines()
-    assert context.startswith(f"Modelled {run.agent_display_name.lower()} · ")
+    assert context.startswith(f"Modeled {run.agent_display_name.lower()} · ")
     assert what == "Alveolar (end-tidal-equivalent)"
     assert "%" in value
     assert value.endswith(" ×MAC")

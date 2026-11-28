@@ -117,7 +117,7 @@ from anesthesia_sim.app.dashboard_frame import (
     wash_in_preview_lines,
     wash_in_state_lines,
 )
-from anesthesia_sim.app.formatting import AgentAmountUnit, ChartCeiling
+from anesthesia_sim.app.formatting import AGENT_AMOUNT_UNIT_DISPLAY, AgentAmountUnit, ChartCeiling
 from anesthesia_sim.app.preferences import Preferences
 from anesthesia_sim.app.qt_agent_cost import RunAgentCost
 from anesthesia_sim.app.qt_agent_price import PriceEntry, RefusedEntriesDiscard
@@ -1955,7 +1955,9 @@ class AgentCostView(QWidget):
         index = self.unit_selector.findData(unit)
 
         if index < 0:
-            raise ValueError(f"the agent cost View does not offer {unit.value}")
+            raise ValueError(
+                f"the agent cost View does not offer {AGENT_AMOUNT_UNIT_DISPLAY[unit].recorded}"
+            )
 
         for panel, run in zip(self._panels.widgets, tick.runs, strict=True):
             panel.show_name(run.name)

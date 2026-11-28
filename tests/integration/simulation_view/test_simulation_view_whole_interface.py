@@ -223,7 +223,7 @@ def test_the_wash_in_view_says_it_is_modelled_on_its_own_panel(application: QApp
 
 
 def test_the_wash_in_plot_says_what_its_denominator_is(application: QApplication) -> None:
-    """`PL-F9TQ`: F_I is the modelled circuit, and the plot says so where it is read."""
+    """`PL-F9TQ`: F_I is the modeled circuit, and the plot says so where it is read."""
 
     prose = " ".join(_visible_strings(_shown_view(application, SimulationController())))
 
@@ -255,7 +255,7 @@ def test_the_wash_in_view_writes_its_fractions_with_subscripts(application: QApp
     # The hover readout is plain text, so it writes the ratio as the abstract
     # does. The expected line is the example in `docs/INTERFACE.md` § "Which
     # lines on the chart show a hover readout".
-    assert WASH_IN_HOVER_LABEL == "Wash-in FA/FI (alveolar / modelled circuit)"
+    assert WASH_IN_HOVER_LABEL == "Wash-in FA/FI (alveolar / modeled circuit)"
 
 
 def test_the_screen_says_a_control_mark_is_an_input_not_a_measurement(

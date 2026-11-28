@@ -121,7 +121,7 @@ def test_a_screen_reader_hears_each_reading_with_its_compartment_and_that_it_is_
 
         for panel in panels:
             name = _named_with_gloss(panel)
-            joiner = ": " if name == "Simulated time" else ", modelled: "
+            joiner = ": " if name == "Simulated time" else ", modeled: "
 
             for label in (panel.value_label, panel.secondary_label):
                 assert names[id(label)] == f"{name}{joiner}{label.text()}"
@@ -143,7 +143,7 @@ def test_a_compared_run_s_readings_are_named_with_their_run(application: QApplic
         for panel in run._readout_row.panels:
             run_name = panel.run_name_label.text()
             name = _named_with_gloss(panel)
-            joiner = ": " if name == "Simulated time" else ", modelled: "
+            joiner = ": " if name == "Simulated time" else ", modeled: "
 
             assert run_name
             assert names[id(panel.value_label)] == (

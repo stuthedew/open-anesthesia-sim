@@ -3,14 +3,16 @@ id: PL-MKCD
 title: Call the person using the simulator by one name throughout docs/ARCHITECTURE.md (it says the user, the reader and the learner), choosing it with docs/MODEL.md in view, whose headings say the reader; left out of the PL-SVGH restructure because it is a wording change, which waits on the copy editor fix PL-F0Q2
 priority: P3
 effort: S
-status: ready
+status: done
 classes: defect, docs
 feature: architecture-md-structure
 touches: docs/ARCHITECTURE.md
 deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-11-07
+closed: 2026-11-28
+pr: 2378
 payoff: a contributor reads one name for the person using the simulator, so a rule about whose action is meant cannot be misread
-verify: ! grep -qiE 'the (user|learner)|a learner' docs/ARCHITECTURE.md
+verify: grep -qF '## User state: the user' docs/ARCHITECTURE.md
 ---
 
 **Problem.** `docs/ARCHITECTURE.md` calls the person using the simulator three things, "the user", "the reader" and "the learner", so a contributor cannot tell whether these are one person. Choose one name with `docs/MODEL.md` in view, and use it throughout `docs/ARCHITECTURE.md`.
@@ -34,3 +36,16 @@ verify: ! grep -qiE 'the (user|learner)|a learner' docs/ARCHITECTURE.md
 **Checked 2026-11-27:** the project owner asked on 2026-11-27 for the person using the simulator to be called "the user" everywhere, as general-purpose simulation software that can be used for teaching (`PL-PGVL`). `PL-PGVL` renamed every "learner" in `docs/ARCHITECTURE.md` to "user", so the document now uses two names, "the user" and "the reader". The placeholder name in **Done when** is therefore now "the user", not "the reader": change each "the reader" or "a reader" that means the person using the simulator to "the user" or "a user", and leave "reader" where it means someone reading a document.
 
 **Reclassified 2026-11-28.** From `docs` to `defect, docs`, under `PL-W0WC`'s definition of a defect. `docs/ARCHITECTURE.md` does not meet the project owner's decision of 2026-11-27 that the person using the simulator is called "the user" everywhere (`PL-PGVL`). That decision also answers this brief's question of which name to choose.
+
+**Done 2026-11-28.** `docs/ARCHITECTURE.md` now calls the person using the
+simulator "the user" or "a user" in all 45 places where it said "the reader" or
+"a reader" for that person. The heading § "User state: the reader's
+preferences" is now § "User state: the user's preferences", and the one
+citation of it, in the same document, changed with it. "Reader" stays where it
+means code that reads a file, a screen reader, or a person reading a document,
+and in the citation of `docs/INTERFACE.md` § "A cost at the reader's price",
+whose heading `PL-4VHG` renames with the rest of the specification documents.
+The same branch moved the document's own prose to US spelling, as a fix in
+place. Checked: all of `docs/ARCHITECTURE.md`; a search of every Markdown and
+Python file for the old heading, which finds none; and `make doc-check`, which
+reports no citation left pointing at a renamed heading.

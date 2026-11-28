@@ -1965,8 +1965,16 @@ def test_a_unit_with_no_derived_precision_is_refused() -> None:
     interface_document = Path(__file__).resolve().parents[2] / "docs" / "INTERFACE.md"
     assert "\n### Displayed precision\n" in interface_document.read_text(encoding="utf-8")
 
+    # The refusal names the unit as the screen spells it, not by the word the
+    # preferences file stores for it (`PL-KXRB`).
+    shown = {
+        AgentAmountUnit.LITRES_OF_VAPOUR: "liters of vapor",
+        AgentAmountUnit.MILLILITRES_OF_LIQUID: "milliliters of liquid",
+        AgentAmountUnit.MILLILITRES_OF_VAPOUR: "milliliters of vapor",
+    }
+
     for amount, unit in refused:
-        message = f"No displayed precision is derived for a {amount.value} in {unit.value}"
+        message = f"No displayed precision is derived for a {amount.value} in {shown[unit]}"
         with pytest.raises(ValueError, match=message) as raised:
             agent_amount_display_precision(amount, unit)
         assert str(raised.value).endswith(remedy)
@@ -2161,15 +2169,15 @@ def test_the_model_keeps_precision_the_display_throws_away() -> None:
 @pytest.mark.parametrize(
     ("litres", "expected"),
     [
-        (0.0384, "38 mL vapour"),
-        (0.000183, "0.18 mL vapour"),
-        (1.234, "1200 mL vapour"),
-        (0.0005, "0.50 mL vapour"),
-        (0.0000234, "0.02 mL vapour"),
-        (0.00996, "10 mL vapour"),
-        (0.09996, "100 mL vapour"),
-        (0.000004, "<0.01 mL vapour"),
-        (0.0, "0 mL vapour"),
+        (0.0384, "38 mL vapor"),
+        (0.000183, "0.18 mL vapor"),
+        (1.234, "1200 mL vapor"),
+        (0.0005, "0.50 mL vapor"),
+        (0.0000234, "0.02 mL vapor"),
+        (0.00996, "10 mL vapor"),
+        (0.09996, "100 mL vapor"),
+        (0.000004, "<0.01 mL vapor"),
+        (0.0, "0 mL vapor"),
     ],
     ids=[
         "two figures",
@@ -2200,7 +2208,7 @@ def test_no_agent_amount_is_printed_with_a_bare_millilitre_unit() -> None:
     """Every compartment amount names vapour, since 1 mL of liquid gives about 180 to 210 mL."""
 
     for litres in (0.0, 0.000001, 0.00042, 0.0071, 0.093, 0.81, 4.4):
-        assert format_compartment_amount(litres).endswith(" mL vapour")
+        assert format_compartment_amount(litres).endswith(" mL vapor")
 
 
 @pytest.mark.parametrize("litres", [-1e-12, math.nan, math.inf])
@@ -2211,7 +2219,7 @@ def test_a_negative_or_non_finite_compartment_amount_is_refused(litres: float) -
 
 @pytest.mark.parametrize("litres", [True, "0.5", None])
 def test_a_compartment_amount_that_is_not_a_number_is_refused(litres: object) -> None:
-    with pytest.raises(TypeError, match="is a number of litres"):
+    with pytest.raises(TypeError, match="is a number of liters"):
         format_compartment_amount(litres)  # type: ignore[arg-type]
 
 
@@ -2355,7 +2363,7 @@ def test_a_cost_or_price_that_is_negative_or_not_finite_is_refused(amount: float
 
 
 def test_a_price_per_millilitre_of_zero_is_refused() -> None:
-    with pytest.raises(ValueError, match="^a price per millilitre must be positive, not 0.0$"):
+    with pytest.raises(ValueError, match="^a price per milliliter must be positive, not 0.0$"):
         format_price_per_liquid_ml(0.0, "USD")
 
 
@@ -2365,7 +2373,7 @@ def test_a_price_per_millilitre_of_zero_is_refused() -> None:
         pytest.param(lambda amount: format_agent_cost(amount, "USD"), "a cost", id="cost"),
         pytest.param(
             lambda amount: format_price_per_liquid_ml(amount, "USD"),
-            "a price per millilitre",
+            "a price per milliliter",
             id="price per mL",
         ),
         pytest.param(format_entered_figure, "an entered figure", id="entered figure"),
