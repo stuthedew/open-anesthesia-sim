@@ -3182,7 +3182,7 @@ each line it wraps onto, and so does the pinned row. A control at the row's
 end, such as the schematic's "Axis top", stands at the right end of the part in
 view, and moves under the row's words, at the left, where the two do not fit
 side by side. A word wider than the part in view ends in an ellipsis, so a
-reader sees that it goes on. Microsoft's "Typography in Windows", section
+user sees that it goes on. Microsoft's "Typography in Windows", section
 "Clipping and ellipses", read 2026-11-28: "When the amount of text extends
 beyond the space available, we recommend clipping the text and inserting
 ellipses". A number stays on the line of the word after it, so a unit, such as
