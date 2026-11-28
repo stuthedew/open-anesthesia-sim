@@ -613,11 +613,10 @@ class ClauseWrappingLabel(QLabel):
 
 
 #: A space that follows a digit, such as the one in "1 atm" or in "20 °C".
+# regex: a space with a digit before it and a character other than white space
+# after it, in free prose, which no parser reads. `str.replace` cannot test the
+# characters on each side of the space it replaces.
 _SPACE_AFTER_A_NUMBER: Final = re.compile(r"(?<=\d) (?=\S)")
-
-#: The places where Qt may break a line between words: an ordinary space and
-#: a line break. A no-break space is not one of them.
-_LINE_BREAK_PLACE: Final = re.compile(r"[ \n]+")
 
 
 def number_kept_with_its_unit(text: str) -> str:
@@ -642,11 +641,12 @@ def breakable_words(text: str) -> list[str]:
 
     Those places are an ordinary space and a line break. A no-break space
     joins the words on each side of it into one word, as Qt's word wrap
-    treats them. Python's `str.split` would split there too, so a label that
-    measured its widest word with it would take "1 atm" for two words.
+    treats them. Python's `str.split` with no argument would split there too,
+    so a label that measured its widest word with it would take "1 atm" for
+    two words.
     """
 
-    return [word for word in _LINE_BREAK_PLACE.split(text) if word]
+    return [word for word in text.replace("\n", " ").split(" ") if word]
 
 
 def wrapped_lines(text: str, font: QFont, width: int) -> list[str]:
