@@ -1,11 +1,17 @@
 ---
 id: PL-WV2L
 title: While the page scrolls sideways, the compartment schematic's pinned row can grow by a wrapped line under its axis top control, and the Area does not check again that its box still shows a whole row of containers
-status: untriaged
+priority: P2
+effort: M
+status: blocked
+classes: defect, ux
 feature: schematic
-touches: src/anesthesia_sim/app/pinned_heading.py, src/anesthesia_sim/app/area_layout.py
+touches: src/anesthesia_sim/app/area_layout.py, src/anesthesia_sim/app/pinned_heading.py, src/anesthesia_sim/app/qt_schematic.py, tests/integration/test_compartment_schematic_view.py, docs/INTERFACE.md
+blocked-by: PL-BQB6
+deferred-from: v0.7.0 - new: PL-B3M6's review found it on 2026-11-28; not safety or science, and no user sees a wrong value from it, since the canvas paints no container that is not whole (reproduced 2026-11-28)
 added: 2026-11-28
 filed-pr: 2369
+payoff: a user who scrolls the page sideways is shown the too-small notice, which says how to make room, rather than a schematic with no containers at any scroll position
 ---
 
 **Problem.** While the page scrolls sideways, the compartment schematic's pinned row can grow by a wrapped line under its axis top control, and the Area does not check again that its box still shows a whole row of containers
@@ -34,3 +40,64 @@ font whenever the line shows.
 Whatever `PL-BQB6` decides for lines cut by a sideways scroll decides this
 too. With an ellipsis, the line keeps its rows while slid. With wrapping, the
 Area has to check its box again when the heading grows.
+
+**Reproduced 2026-11-28, and corrected: no container is drawn cut**
+(offscreen platform, the container's font, on `main` at `b44506f7`). A row of
+four Areas in a window 1400 by 800: the schematic over the bookmarks in the
+first column, then agent cost, wash-in and the concentration chart. Saves of
+the preferences fail, and a pick of 4 ×MAC shows the line under the "Axis top"
+control. With the schematic taking 43.5% of its column, its box is 1 px taller
+than the schematic's legible height, and at the page's left end some position
+of the View's own scroll shows the containers whole. With the page scrolled to
+its right end, the Area's heading grows from 92 to 107 px, the box shrinks
+from 131 to 116 px, and the Area still reports nothing too small. At every
+position of the View's scroll, the canvas then paints no containers, and
+paints `CUT_CONTAINERS_TEXT` ("The containers are not wholly in view, so the
+schematic hides them. Scroll to see them.") in their place. So the canvas's
+own guard from `PL-GWTR` holds, and the brief's "the containers are drawn
+cut" above does not. What is left is that the Area does not show its
+too-small notice, which `docs/INTERFACE.md` § "The compartment schematic: what its heights, amounts and share bar assert"
+requires wherever the box is too short to show a whole row of containers
+under a run's heading, and that the canvas tells the user to scroll when no
+scroll shows the containers.
+
+**Why it matters.** A user who scrolls the page sideways can be left with a
+schematic that shows no containers at any scroll position, under a line
+telling them to scroll to see them, where the specification promises the
+notice that states the size the View needs and how to give it that size. No
+value is shown cut or wrong, so it is not a `safety` item.
+
+**Two more readers of the same height, named by `PL-BQB6`'s thread on
+2026-11-28.** First, the schematic's own legible height reads its run
+heading's size hint (`RunSchematic` in `app/qt_schematic.py`: the heading's
+`sizeHint().height()` plus the canvas down to the containers' foot). Since
+`#2372` the run's name and its share caption wrap, so a run heading drawn
+narrower than its one line is taller than that, and the legible height
+undercounts it. Second, a pinned row's `sizeHint().height()` is no longer the
+height it is drawn at, because each wrapping line now has an ignored
+horizontal size policy (`measured_at_drawn_width` in `app/pinned_heading.py`).
+Measured at a width near 28 px, the schematic's row hints about 428 px.
+Heights are read with `heightForWidth` at the drawn width, as `_row_height` in
+`app/area_layout.py` does. `#2372` also re-places every heading when an Area's
+splitter moves or resizes (`_AreaSplitter` in `app/area_layout.py`).
+
+**Generator check.** A one-off for now. The misread fact is the height an
+Area's heading takes at the width it is drawn. `AreaLayout._legible_need`
+reads it at the Area's full width when the layout settles, and
+`PinnedHeadingSection` reads it at the drawn width at every sideways scroll.
+The two readers above read it a third and a fourth way. No head's `misread:`
+states this fact, and no other item misreads it, so it is not yet a
+generator. Should another item misread it, record one. It is not a re-entry
+of `PL-GWTR`: until `PL-B3M6` the heading did not grow when slid, and this
+item was filed while `PL-B3M6` was built.
+
+**Blocked by `PL-BQB6`.** Its pull request, `#2372`, makes every line of an
+Area's heading wrap at the part in view, so it changes how the heading grows
+and edits the same two files. This item builds on it once it merges.
+
+**Done when.** Wherever the page is scrolled sideways, an Area whose box is
+then too short to show a whole row of containers under a run's heading shows
+its too-small notice, and the notice goes once the box is tall enough again.
+The schematic's legible height counts its run heading and pinned row at the
+widths they are drawn. A test scrolls the page sideways in the layout above,
+or one like it, and checks both.
