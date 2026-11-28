@@ -11,7 +11,7 @@ against the list of codes ISO 4217 assigns, for the reason `app/preferences.py`
 gives.
 
 A cost is shown to its currency's minor unit, such as the cent
-(`docs/INTERFACE.md` § "Agent amounts in millilitres, and the cost"). The count
+(`docs/INTERFACE.md` § "Agent amounts in milliliters, and the cost"). The count
 of decimals comes from the Unicode CLDR's currency data, read through Babel,
 and this is the only module that imports Babel.
 """

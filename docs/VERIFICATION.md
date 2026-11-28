@@ -362,7 +362,7 @@ whose equations are not pure transfers between compartments. A rejected setting 
 ### Selected method (as implemented)
 
 **Each step solves the whole model at once, exactly.** Every setting is held constant during a
-step, so within that step the six modelled fractions follow fixed linear equations, which have
+step, so within that step the six modeled fractions follow fixed linear equations, which have
 an exact solution. The same step also updates two running totals: the agent delivered to the
 circuit and the agent exhausted from it, at the rates in § "External delivery" and
 § "Circuit exhaust".
@@ -435,14 +435,14 @@ thousand times smaller than the share limit, so no accuracy is lost.
 `test_the_accounting_tolerances_are_the_documented_halt_thresholds` holds both limits, and
 `test_a_residual_inside_the_absolute_tolerance_passes_on_the_absolute_branch` holds the fixed one.
 
-In litres, though, that error scales with the largest amount in play: about 14 L of delivered
+In liters, though, that error scales with the largest amount in play: about 14 L of delivered
 agent over an hour at desflurane's 1 MAC dial setting. A long run therefore routinely exceeds the fixed
 limit and passes on the share limit alone. In runs on 2026-11-21, the fixed limit was first
 exceeded after 3457 s at the reference settings, for isoflurane at 1 MAC, and after 2193 s at
 the most extreme sevoflurane settings the model accepts.
 
 The tests on the reference runs use the share limit, `MASS_BALANCE_RELATIVE_GATE`
-(§ "Mass-balance identity"). A release test on the error in litres would rest on a claim that
+(§ "Mass-balance identity"). A release test on the error in liters would rest on a claim that
 depends on the dial setting and stops being true after about an hour of simulated time.
 
 Every off-diagonal entry of $`A`$ is a transfer rate, so it is nonnegative. That makes $`A`$ a
@@ -525,7 +525,7 @@ The 16% per step is $`1 - e^{-1/5.83} = 0.158`$.
 
 **Control timing has no natural step, so the step is a declared tolerance.** Because a control
 change waits for the next step, it is delayed by up to one whole step. The delay grows in
-proportion to the step, and the error it causes in the modelled values grows with it, with no
+proportion to the step, and the error it causes in the modeled values grows with it, with no
 length at which the error suddenly drops. So no step makes control timing invisible, and the
 one-second step rests on the timing errors stated below.
 
@@ -535,7 +535,7 @@ lands one step late. The figures are absolute concentrations, not counts of the 
 digit. How many decimals the readout shows is a display choice, and it must not affect the model
 (`docs/INTERFACE.md` § "Why the readouts show two decimals", note for developers).
 
-| Manoeuvre | Worst displacement | Agent giving the worst |
+| Maneuver | Worst displacement | Agent giving the worst |
 | --- | --- | --- |
 | Case opening: dial off to 1 MAC, reference flows | 7.3×10⁻² pp | desflurane |
 | Unperfused load, then perfusion on and dial off | 5.0×10⁻¹ pp | desflurane |
@@ -552,13 +552,13 @@ one SD of the vessel-rich or fat coefficient. It is of the same order as the sma
 own parameter uncertainties and more than ten times smaller than the largest, and in that sense the
 step is fine enough. The shift for each coefficient is in `docs/INTERFACE.md` § "Why the readouts show two decimals".
 
-**What one second does not buy.** An abrupt manoeuvre's timing error is not kept within one SD
+**What one second does not buy.** An abrupt maneuver's timing error is not kept within one SD
 of any coefficient. A ventilator start that takes effect one second late shifts the alveolar
 reading by up to 1.3 pp. That is more than one SD of any single coefficient moves a readout in
 the first hour. The shift then fades as the two runs converge: it is 1.0 pp three seconds after
 the change and 0.5 pp after eight seconds. The figure is desflurane's, with the dial at its
 18% maximum, the ventilator off for five minutes and ventilation then started at 12 L/min. It
-is about a fifth of desflurane's 1 MAC of 6.6%. The same manoeuvre gives 0.59 pp for sevoflurane
+is about a fifth of desflurane's 1 MAC of 6.6%. The same maneuver gives 0.59 pp for sevoflurane
 and 0.36 pp for isoflurane. So a reader comparing an abrupt ventilation change with a
 measurement should know that its *timing* is accurate to one second and no better.
 <!-- provenance: data/agents/desflurane.json mac_at_age_40_percent = 6.6 -->
@@ -594,8 +594,8 @@ table below gives the control grid and its errors at each rate:
 <!-- provenance: core/simulation_step.py SIMULATION_STEP_S = 1 -->
 
 The control grid is in simulated seconds. The worst displacement is the same quantity as
-in the first table, recomputed at each rate over the same three manoeuvres and all three agents
-(simulated 2026-11-21). The second worst is the next manoeuvre down at that rate. The margin is
+in the first table, recomputed at each rate over the same three maneuvers and all three agents
+(simulated 2026-11-21). The second worst is the next maneuver down at that rate. The margin is
 the ratio of the two, computed before rounding.
 
 **A test keeps the two timing tables above current.** Each time the tests run, it recomputes the
@@ -604,18 +604,18 @@ reference adult's volumes, the supported input ranges or the step itself therefo
 test's result before it can make this section wrong.
 
 The test that recomputes the two timing tables (`tests/reference/test_control_resolution.py`)
-runs each manoeuvre on time and one step late, and takes the worst difference over all six
+runs each maneuver on time and one step late, and takes the worst difference over all six
 displayed compartments. It also fixes the step at which the figures were computed, because the
-table and the step are one decision. The worst manoeuvre at each rate is checked by
+table and the step are one decision. The worst maneuver at each rate is checked by
 `test_the_ventilator_start_binds_the_per_rate_table_at_every_rate`, and the second worst and the
 margin by `test_the_second_worst_manoeuvre_and_the_margin_above_it`.
 
-**Read the worst column as an upper limit over the three manoeuvres.** At every rate, the worst is
+**Read the worst column as an upper limit over the three maneuvers.** At every rate, the worst is
 the ventilator start with desflurane, and the second worst is the unperfused load, then perfusion
 on and dial off. That order came from runs of the model and could change, so a test rechecks it
 whenever the tables are recomputed. At 300×, the ventilator start leads the unperfused load by
 only 3%, and both round to 1.0×10¹ pp in the table. A parameter change that swapped them would
-leave the limit correct but the name of the worst manoeuvre wrong.
+leave the limit correct but the name of the worst maneuver wrong.
 
 **At higher playback rates, the errors of the ventilator start and the unperfused load converge,
 because they level off at different delays.** The ventilator start's transient is largely over
@@ -626,11 +626,11 @@ Neither the figures nor the margin can therefore be scaled between rates. Use th
 table.
 
 **An ordinary dial change is well below both the worst and the second-worst columns.** It is the
-case opening, a third manoeuvre, and its error is about 19 times smaller than the worst at 1× and
+case opening, a third maneuver, and its error is about 19 times smaller than the worst at 1× and
 5×. The ratio narrows to 17 times at 20×, 14 times at 60× and about 6 times at 300×, where the case
 opening reaches 1.7 pp. Use this comparison to judge what a user's own actions cost. To see how
-far the worst figure stands above the other abrupt manoeuvres, use the second-worst column. The
-tens of percentage points at 300× come from abrupt manoeuvres.
+far the worst figure stands above the other abrupt maneuvers, use the second-worst column. The
+tens of percentage points at 300× come from abrupt maneuvers.
 
 Three things follow.
 
@@ -640,7 +640,7 @@ Three things follow.
   stale against it. The rate limits only which instants a reader can *choose*.
 - **Pause, change, resume places a change on a chosen whole second at every rate.** No steps are
   taken while the run is paused, so a setting changed during the pause acts from the step on which
-  the run resumes. Use this route to time a manoeuvre, and faster playback to watch one. No route
+  the run resumes. Use this route to time a maneuver, and faster playback to watch one. No route
   places a change between two whole seconds, because a run holds no instant there.
 - **At 20× and faster, controls are timed twice as finely as the screen shows.** The screen is
   redrawn every 0.2 s of real time, which is every second tick. At 1× and 5× the run takes at most
@@ -936,7 +936,7 @@ every shipped vaporizer maximum, the highest being desflurane's 18%, so no shipp
 
 The 0.99 limit leaves a margin of 0.01, about 100 times the largest excess. Pushing a computed
 fraction back to 1 would hide an error the size of the largest excess instead of limiting it. The
-limit belongs to the model, not to one agent's vapour pressure, so a later gas delivered at a high
+limit belongs to the model, not to one agent's vapor pressure, so a later gas delivered at a high
 fraction does not need a new limit.
 
 #### Squarings, and why the limits were kept
@@ -1300,7 +1300,7 @@ to judge whether each test is any good.
 | A reader could be misled into | What stops it | Tested by |
 | --- | --- | --- |
 | reading a run as a prediction for a real patient whose data was entered into it | the use statement stays in view. It is the disclaimer at the foot of the window. The simulated patient is always the built-in reference adult. Cardiac output and ventilation are teaching controls, and a user can set either one to a value measured in a patient. Only the use statement stops a user reading that run as a prediction for that patient (§ "What keeps a real patient's data out of a run") | `test_the_educational_disclaimer_says_what_the_tool_is_not`, `test_the_dashboard_carries_the_educational_disclaimer`, `test_the_region_and_the_use_disclaimer_stay_in_the_viewport`, `test_every_run_simulates_the_shipped_reference_adult` |
-| reading a correct concentration as belonging to a different agent | agent colour is never the only cue. The agent name is always visible in every top-level window, within the limit stated in `docs/INTERFACE.md` § "Minimum displayed outputs" -> "What this list requires once the layout is the reader's". A separate tool checks the ISO 5360 agent colours and the text colour that stays readable on each (`tools/contrast_check.py`, which reads the colours from `src/anesthesia_sim/app/theme.py`) | `test_agent_dropdown_options_pair_every_color_with_the_agent_name`, `test_every_agent_has_render_objects_in_its_own_identification_color`, `test_the_agent_name_stays_legible_while_the_run_disables_the_selector` |
+| reading a correct concentration as belonging to a different agent | agent color is never the only cue. The agent name is always visible in every top-level window, within the limit stated in `docs/INTERFACE.md` § "Minimum displayed outputs" -> "What this list requires once the layout is the reader's". A separate tool checks the ISO 5360 agent colors and the text color that stays readable on each (`tools/contrast_check.py`, which reads the colors from `src/anesthesia_sim/app/theme.py`) | `test_agent_dropdown_options_pair_every_color_with_the_agent_name`, `test_every_agent_has_render_objects_in_its_own_identification_color`, `test_the_agent_name_stays_legible_while_the_run_disables_the_selector` |
 | reading a run halted by a failure as one the user paused | a halt has its own status words, and the two failure modes have different words. The status word, the transport controls and the banner are set from the run's status alone, never from a compartment value. A halted run therefore still shows as stopped, and does not offer Pause, even when its values cannot be read. When a run halts before any of it has been drawn on screen, its banner says so, instead of claiming that a step was rolled back | `test_refresh_view_reports_a_failed_run_as_stopped_not_paused`, `test_refresh_view_reports_the_supported_run_length_as_stopped_not_failed`, `test_a_halt_is_shown_when_the_snapshot_itself_is_refused`, `test_a_halt_is_stated_from_the_run_status_alone`, `test_a_halt_no_frame_was_drawn_for_is_worded_as_one_rather_than_as_a_failed_step` |
 | reading a run that a mark stopped as one the user paused, while two runs are compared | the status word reads "Paused — stopped on your mark". While two runs are compared, the branch control hides its own "stopped on your mark", so this status word is the only cue. A failure, or reaching the supported run length, overrides this word. A MAC target's row reads "reached" from its first crossing on. A new branch reads "Paused" at the instant it starts from its parent run, though it carries the parent's halt record, because no step of the branch stopped it | `test_a_halt_on_a_mark_is_told_apart_from_a_pause_during_a_comparison`, `test_a_branch_opened_on_a_mark_crossing_is_not_said_to_be_stopped_by_it`, `test_a_run_a_mark_stopped_is_not_worded_as_the_user_s_own_pause` |
 | reading a run whose Reset the model refused as one still running, or as one that was reset | a refused Reset leaves the run exactly as it was, and the interface halts the run and states the halt (`docs/INTERFACE.md` § "Reset behavior") | `test_a_reset_the_core_refuses_halts_the_run_visibly`, `test_a_reset_the_core_refuses_leaves_the_run_exactly_as_it_was`, `test_a_refused_reset_names_the_way_out_in_the_banner`, `test_a_tissue_flow_mismatch_is_stated_in_litres_per_minute` |
@@ -1311,17 +1311,17 @@ to judge whether each test is any good.
 | believing a setting above the vaporizer maximum was simulated | such a setting is **rejected, not capped**, so no run continues on a value the user did not choose. The maximum itself is accepted by the circuit and by the record of settings a run is built from. That record carries the maximum beside the dial setting | `test_rejects_delivered_concentration_above_the_vaporizer_maximum`, `test_explicit_delivered_concentration_above_the_agent_max_is_rejected`, `test_accepts_delivered_concentration_exactly_at_the_vaporizer_maximum`, `test_rejects_a_dial_above_the_vaporizer_maximum`, `test_a_run_cannot_open_or_change_under_a_dial_above_the_vaporizer_maximum` |
 | reading a displayed value as resolved to its last digit | the number of decimals shown is a recorded choice within a justified range. Only the display rounds. The model keeps the precision that the display discards | `test_the_model_keeps_precision_the_display_throws_away`, `test_concentration_decimals_are_a_choice_within_a_recorded_band` |
 | reading a control mark on the timeline as a measurement | the timeline labels its marks "Settings only — not a measurement." | `test_the_interface_says_a_control_mark_is_an_input_not_a_measurement` |
-| reading a modelled compartment value as a measured one | the readout section states, beside its values, that they are model outputs and not measurements (`INTERPRETATION_DISCLAIMER_TEXT`; `docs/INTERFACE.md` § "The statement that the readouts are model outputs"). The chart's hover names every value it reports as modelled (`docs/INTERFACE.md` § "The chart's hover readout: what the tooltip may show") | `test_the_interface_says_the_readouts_are_model_outputs_not_measurements`, `test_the_readouts_say_they_are_model_outputs_beside_the_values`, `test_the_hover_reports_the_drawn_state_through_the_formatters` |
+| reading a modeled compartment value as a measured one | the readout section states, beside its values, that they are model outputs and not measurements (`INTERPRETATION_DISCLAIMER_TEXT`; `docs/INTERFACE.md` § "The statement that the readouts are model outputs"). The chart's hover names every value it reports as modeled (`docs/INTERFACE.md` § "The chart's hover readout: what the tooltip may show") | `test_the_interface_says_the_readouts_are_model_outputs_not_measurements`, `test_the_readouts_say_they_are_model_outputs_beside_the_values`, `test_the_hover_reports_the_drawn_state_through_the_formatters` |
 | reading one compartment's concentration as another's where two traces are drawn on top of each other | the compartment is named in text on every value line. The hover reports every compartment whose drawn point at the pointer's instant is inside the hover radius, each under its own name. It does not pick the nearest trace for the reader (`docs/INTERFACE.md` § "When more than one trace is within reach"). This matters because the top of the percent axis is fixed in MAC for every agent: 3 MAC unless the reader chooses 1.5 or 4.5 MAC (`ChartCeiling`). On the 3 MAC axis, with the chart at its preferred height and the reference adult at the opening ventilation, cardiac output and fresh gas flow, the fat trace moves less than 4 px over its whole first hour at a 1 MAC dial, and less than 12 px at the agent's vaporizer maximum. Raising any of those three settings makes fat rise faster and spreads its trace further, and so does the 1.5 MAC top, which draws every trace twice as tall. At those settings, two fat traces, from two runs or two dials, are drawn closer together than the hover radius, and no pointer position can pick one out from the other (`docs/INTERFACE.md` § "MAC multiples as a display unit") | `test_two_compartments_within_one_hover_radius_answer_under_their_own_names`, `test_a_contended_hover_names_no_run_while_only_one_is_drawn`, `test_at_opening_settings_fat_first_hour_spans_under_4_px_at_1_mac_and_12_px_at_vaporizer_max` |
 | comparing two compartments of one run in one hover box as values from one instant, when the box took them from different instants | every compartment of one run is reported at the run's drawn instant nearest the pointer in time. So the instant that labels a value depends only on the pointer's position along the time axis, and the pointer's height decides only which traces are in reach (`docs/INTERFACE.md` § "The instant each value is reported at") | `test_every_compartment_of_one_run_answers_at_one_instant`, `test_a_vertical_hand_movement_never_moves_the_instant_a_hover_reports`, `test_a_trace_answers_only_where_its_point_at_the_named_instant_is_in_reach` |
 | reading the hover's value as a live readout after the pointer has left the plot | the hover box shows only while the pointer is over the plot (`docs/INTERFACE.md` § "When the hover readout appears"). It closes as soon as the pointer leaves, and no later screen update brings it back. A box left open would change with every screen update, so its values would climb while a run plays, at an instant the reader is not looking at | `test_the_hover_hides_when_the_pointer_leaves_and_a_later_frame_does_not_bring_it_back` |
 | reading one run's displayed value, or the record of what was changed on it, as the other's while two are compared | while more than one run is drawn, every place that shows a value, or the record of what was changed, names its run in text. `docs/INTERFACE.md` § "Naming the run in a comparison" lists the eight places | `test_the_hover_names_the_run_only_while_more_than_one_is_drawn`, `test_two_runs_within_the_hover_radius_answer_under_their_own_names`, `test_a_small_pointer_movement_never_swaps_which_run_the_hover_answers`, `test_the_wash_in_state_and_off_scale_lines_name_their_run`, `test_a_lone_run_leaves_the_shared_chart_lines_unnamed`, `test_each_run_s_unmarked_changes_line_is_named_while_runs_are_compared`, `test_the_sidebar_panels_name_the_run_they_record`, `test_a_lone_run_leaves_the_sidebar_panel_headings_unnamed`, `test_the_halt_and_refusal_banners_name_their_run`, `test_a_halt_stated_without_a_frame_still_names_the_run_it_stopped`, `test_a_lone_run_leaves_the_notice_banner_unnamed`, `test_hidden_notice_banners_take_no_height`, `test_the_schematic_follows_its_run_through_a_reset_an_agent_change_and_a_comparison`, `test_no_value_is_in_view_without_its_run_and_compartment_at_any_scroll_position`, `test_a_run_heading_follows_a_scroll_of_the_page`, `test_a_run_heading_follows_a_taller_window_that_brings_its_run_into_view`, `test_the_panel_follows_its_run_through_an_agent_change_and_a_comparison` |
 | reading a preview of a dragged setting as part of the run that happened | the preview is drawn only while the slider handle is held, inside a tinted region with a label saying the value is not applied, and the hover never reports from it (`docs/INTERFACE.md` § "A preview of an unapplied setting") | `test_a_held_thumb_previews_the_setting_without_applying_it`, `test_a_preview_is_drawn_only_inside_its_region_with_its_label`, `test_the_hover_never_answers_from_a_preview` |
-| reading a cost as a figure the project supplies, or as computed at a price other than the one it used | the project supplies no price. A cost is shown only beside the two numbers it multiplied, the liquid volume and the price per millilitre. The volume is shown in whole millilitres and the cost is computed before rounding, so the product of the two numbers shown can differ from the cost by up to about half a millilitre's price. The readout says that they are rounded. Beside them are the bottle price, currency and date that the price came from, and words saying that the price is the reader's (`docs/INTERFACE.md` § "A cost at the reader's price") | `test_no_cost_is_shown_until_the_reader_sets_a_price`, `test_the_cost_is_the_delivered_liquid_times_the_bottle_price_over_the_bottle_volume`, `test_the_displayed_cost_reproduces_gas_man_s_printed_costs`, `test_the_cost_is_computed_from_the_unrounded_figures_not_the_ones_shown`, `test_each_run_is_priced_at_its_own_agent_s_price`, `test_no_cost_is_shown_where_one_cannot_be_trusted` |
-| reading a cost computed from a price entered in the wrong form: a price per millilitre typed as the bottle price, a bottle volume typed in litres or as a count of bottles, the price and the volume swapped, or a price in another currency | the price is entered as a bottle price and a bottle volume, and the volume field names its unit, millilitres of liquid. The readout shows the price per millilitre of liquid that the two give. The first mistake makes that price 100 to 250 times too low, and the second makes it 100 to 1000 times too high. A swap shows only where price and volume differ widely. At Gas Man's default sevoflurane price, a swap changes the cost by only 8 %. The currency is stored and shown as its three-letter ISO 4217 code, never as a bare "$" (`docs/INTERFACE.md` § "A cost at the reader's price") | `test_an_entry_that_is_not_a_plain_positive_price_is_refused_with_its_reason`, `test_a_refused_entry_changes_nothing_and_says_why`, `test_a_price_per_millilitre_is_shown_to_four_figures_in_millilitres_of_liquid`, `test_a_currency_that_is_not_three_capital_letters_is_refused` |
+| reading a cost as a figure the project supplies, or as computed at a price other than the one it used | the project supplies no price. A cost is shown only beside the two numbers it multiplied, the liquid volume and the price per milliliter. The volume is shown in whole milliliters and the cost is computed before rounding, so the product of the two numbers shown can differ from the cost by up to about half a milliliter's price. The readout says that they are rounded. Beside them are the bottle price, currency and date that the price came from, and words saying that the price is the reader's (`docs/INTERFACE.md` § "A cost at the reader's price") | `test_no_cost_is_shown_until_the_reader_sets_a_price`, `test_the_cost_is_the_delivered_liquid_times_the_bottle_price_over_the_bottle_volume`, `test_the_displayed_cost_reproduces_gas_man_s_printed_costs`, `test_the_cost_is_computed_from_the_unrounded_figures_not_the_ones_shown`, `test_each_run_is_priced_at_its_own_agent_s_price`, `test_no_cost_is_shown_where_one_cannot_be_trusted` |
+| reading a cost computed from a price entered in the wrong form: a price per milliliter typed as the bottle price, a bottle volume typed in liters or as a count of bottles, the price and the volume swapped, or a price in another currency | the price is entered as a bottle price and a bottle volume, and the volume field names its unit, milliliters of liquid. The readout shows the price per milliliter of liquid that the two give. The first mistake makes that price 100 to 250 times too low, and the second makes it 100 to 1000 times too high. A swap shows only where price and volume differ widely. At Gas Man's default sevoflurane price, a swap changes the cost by only 8 %. The currency is stored and shown as its three-letter ISO 4217 code, never as a bare "$" (`docs/INTERFACE.md` § "A cost at the reader's price") | `test_an_entry_that_is_not_a_plain_positive_price_is_refused_with_its_reason`, `test_a_refused_entry_changes_nothing_and_says_why`, `test_a_price_per_millilitre_is_shown_to_four_figures_in_millilitres_of_liquid`, `test_a_currency_that_is_not_three_capital_letters_is_refused` |
 | reading a container's fill height, or its filled area, as the amount of agent it holds | a container's height shows the compartment's tension on the concentration chart's own scale. Its label prints its amount and its share of all the agent, and a bar under the label draws that share on one scale for all six (`docs/INTERFACE.md` § "The compartment schematic: what its heights, amounts and share bar assert") | `test_a_container_s_height_is_its_tension_and_not_its_amount`, `test_fat_s_share_grows_through_the_first_hour_while_its_container_stays_nearly_empty`, `test_each_share_bar_is_painted_to_its_share_on_one_scale_under_its_own_label`, `test_the_circuit_fills_to_its_closed_form_tension_on_the_chart_s_scale`, `test_a_tension_above_the_chart_s_top_fills_the_container_and_keeps_its_value` |
-| reading a container cut off at its top as one filled to its top or above the scale, or a cut label digit as another digit | a container, label line or share bar is drawn only while it is whole in view and clear of its run's heading, and a line in the warning colour says when the containers are hidden. Where no scroll position can show a whole row of containers, the Area shows its too-small notice instead (`docs/INTERFACE.md` § "The compartment schematic: what its heights, amounts and share bar assert") | `test_no_container_label_line_or_share_bar_is_painted_cut_at_any_scroll_position`, `test_a_canvas_paints_each_part_only_while_its_clear_part_holds_it_whole`, `test_a_box_too_short_for_a_row_of_containers_shows_a_notice_in_place_of_the_schematic`, `test_an_area_shorter_than_its_view_s_legible_height_shows_the_notice_and_is_not_held_taller` |
-| reading an amount of agent vapour as millilitres of liquid, or a liquid-equivalent amount as vapour, which misreads it by a factor of about 180 to 210, depending on the agent | no panel prints a bare "mL" beside an agent amount: every amount says vapour or liquid (`docs/INTERFACE.md` § "The compartment schematic: what its heights, amounts and share bar assert") | `test_no_agent_amount_is_printed_with_a_bare_millilitre_unit`, `test_the_delivered_agent_is_shown_at_its_derived_precision_with_its_unit_named`, `test_patient_inputs_reach_the_drawn_liquid_figure_through_the_model`, `test_a_unit_picked_in_one_view_reaches_every_view_and_survives_a_restart` |
+| reading a container cut off at its top as one filled to its top or above the scale, or a cut label digit as another digit | a container, label line or share bar is drawn only while it is whole in view and clear of its run's heading, and a line in the warning color says when the containers are hidden. Where no scroll position can show a whole row of containers, the Area shows its too-small notice instead (`docs/INTERFACE.md` § "The compartment schematic: what its heights, amounts and share bar assert") | `test_no_container_label_line_or_share_bar_is_painted_cut_at_any_scroll_position`, `test_a_canvas_paints_each_part_only_while_its_clear_part_holds_it_whole`, `test_a_box_too_short_for_a_row_of_containers_shows_a_notice_in_place_of_the_schematic`, `test_an_area_shorter_than_its_view_s_legible_height_shows_the_notice_and_is_not_held_taller` |
+| reading an amount of agent vapor as milliliters of liquid, or a liquid-equivalent amount as vapor, which misreads it by a factor of about 180 to 210, depending on the agent | no panel prints a bare "mL" beside an agent amount: every amount says vapor or liquid (`docs/INTERFACE.md` § "The compartment schematic: what its heights, amounts and share bar assert") | `test_no_agent_amount_is_printed_with_a_bare_millilitre_unit`, `test_the_delivered_agent_is_shown_at_its_derived_precision_with_its_unit_named`, `test_patient_inputs_reach_the_drawn_liquid_figure_through_the_model`, `test_a_unit_picked_in_one_view_reaches_every_view_and_survives_a_restart` |
 
 <!-- provenance: app/formatting.py CHART_AXIS_TOP_MAC = 3 -->
 <!-- not-restated: 8 % -->
@@ -1688,7 +1688,7 @@ checking than its evidence supports. The test therefore drives five kinds of run
 - a *ventilator start*: the envelope corner, but with alveolar ventilation at
   zero for the first 300 s and then at its maximum. While ventilation is off, the
   circuit fills to the dial setting and the lungs take up none of it. This is an
-  ordinary manoeuvre, and the earlier method exceeded the limit set from runs
+  ordinary maneuver, and the earlier method exceeded the limit set from runs
   held at the corner.
 - an *unperfused load, then dial off*: the envelope corner with cardiac output at
   zero for 600 s, then perfusion at its maximum with the vaporizer closed for
@@ -2319,7 +2319,7 @@ a tissue:blood ratio of 1.2, and 1.8 L of pulmonary and arterial blood. They onl
 the added capacity is. They are not proposed as parameters. The added capacity equals 20.1% of
 desflurane's fast pool, 19.7% of sevoflurane's and 23.4% of isoflurane's, about the same share
 for all three. The fast pool is the alveolar gas, the venous blood and the vessel-rich group, and
-`test_the_omitted_lung_store_is_the_share_of_the_fast_pool_printed` computes the three shares. But closing the residuals needs +2.41 gas-equivalent litres for desflurane and
+`test_the_omitted_lung_store_is_the_share_of_the_fast_pool_printed` computes the three shares. But closing the residuals needs +2.41 gas-equivalent liters for desflurane and
 −1.32 for isoflurane. The conclusion does not need precise volumes. Any capacity that scales
 with blood solubility is the same *fraction* of every agent's fast pool. So adding it moves all
 three rows together, and it cannot produce a residual in one agent alone.
@@ -2347,7 +2347,7 @@ dead space is an alveolar-ventilation decrement of $`V_D f`$ and nothing
 else.** The sixth row tested the dead space as a non-zero $`F_I`$. That would
 describe this model's circuit, not Yasuda's apparatus.
 
-**Modelled as a ventilation decrement, the dead space fails for the same reason
+**Modeled as a ventilation decrement, the dead space fails for the same reason
 as the second row. It is the second row's mechanism, at a size taken from the
 source.** The model has no respiratory rate, so the table runs the decrement
 across the conventional range of rates for a paralysed, normocapnic adult. It
@@ -2438,7 +2438,7 @@ sevoflurane and 15% for isoflurane. That is the same rank order as the
 residuals, which is what made the hypothesis attractive.
 <!-- not-restated: 5 % -->
 
-*What the methods sections settled in its favour.* The fifth table row rules
+*What the methods sections settled in its favor.* The fifth table row rules
 out the reading in which the published value is a **flow-weighted** alveolar
 fraction. So the hypothesis rested entirely on the published $`F_A`$ being an
 end-tidal sample instead. The "Materials and Methods" section of Yasuda 1991
@@ -2482,7 +2482,7 @@ end-tidal gas and inspired gas simultaneously in eight surgical patients.
 - His patients were 52 ± 16 years old, against Yasuda's 25 ± 5, and
   physiologic dead space depends on age.
 
-For the hypothesis to hold, both limits would have to resolve in its favour,
+For the hypothesis to hold, both limits would have to resolve in its favor,
 and the measured solubility ordering would also have to reverse. Yasuda's 50 ml
 guard does not settle the question either. It protects against contamination
 from the **apparatus**, whereas Carpenter's 20% is physiologic dead space inside
@@ -2564,7 +2564,7 @@ project cannot test it:**
 1. *The published value.* Desflurane's recovery, the agent recovered divided
    by the agent taken up, was 105 ± 25% in those eight volunteers. Isoflurane,
    measured in the same sitting, had 102 ± 13% (PMID 2001028). Desflurane's figure has the
-   wider spread of the two, and it is centred above complete recovery.
+   wider spread of the two, and it is centered above complete recovery.
 
 `test_no_measured_tissue_solubility_reaches_desflurane_s_published_elimination` checks the
 vessel-rich coefficient claim, and `test_a_larger_circuit_can_only_slow_the_elimination` checks
@@ -3220,7 +3220,7 @@ cardiac output, no uptake.
 The second procedure recovers each tissue group's volume from its uptake over
 the initial wash-in. It adds up the uptake that the Fick principle gives,
 $`\dot U_i = Q_i\lambda_{b:g}(F_a-F_i)`$. It then divides the total by the
-amount of agent that one litre of the tissue holds at the end of the run,
+amount of agent that one liter of the tissue holds at the end of the run,
 $`\lambda_{i:g}F_i`$, where $`F_i`$ is the tissue's own fraction.
 
 The tests for the two procedures are
@@ -3366,7 +3366,7 @@ A correct number is still a safety failure if the interface shows it with the
 wrong units, label, patient context or model version, or after it has gone out
 of date. The interface also has safety features, such as the distinction
 between a halted and a paused run, the rule on displayed precision and the
-ISO 5360 agent colours.
+ISO 5360 agent colors.
 
 A lower class for any part of the application would save no
 work, because this project checks all its code the same way. Class A, for
@@ -3376,7 +3376,7 @@ integration testing.
 Code that looks cosmetic cannot be split off into a lower class, because it
 carries clinical meaning. The chart's frame (`app/chart_frame.py`) decides what
 a chart line claims about a run. The styling file (`app/theme.py`) defines the
-ISO 5360 agent colours. The rule for which instants the chart draws is a safety
+ISO 5360 agent colors. The rule for which instants the chart draws is a safety
 feature of the interface. The chart computes the run's exact state at each
 instant that it draws, and every control change is one of those instants
 (`docs/INTERFACE.md` § "Interface boundary").
@@ -3555,10 +3555,10 @@ derives it from the dial's percent. The screen converts for display. The model
 treats a fraction and a percent as different kinds of number, and rejects one
 where the other is wanted.
 
-**The vaporizer setting is stored as the percent dialled.** It is the only
+**The vaporizer setting is stored as the percent dialed.** It is the only
 concentration that is set rather than computed. Converting a fraction back to a
 percent does not always return the setting, so a value kept as a fraction could
-not give back what a user dialled. A new run starts the dial at the agent's
+not give back what a user dialed. A new run starts the dial at the agent's
 published percent, without converting it. An error message about a setting
 gives it in percent, beside the vaporizer maximum, which is also stored in
 percent. Like the vaporizer setting, the flows are stored as set (§ "Time").
@@ -3653,7 +3653,7 @@ defect.
 | $`V_A`$ | Modeled alveolar gas volume | L gas | `AlveolarCompartment.gas_volume_l` |
 | $`V_v`$ | Venous blood-pool volume | L blood | `VenousBloodCompartment.volume_l` |
 | $`V_i`$ | Volume of tissue group $`i`$ | L tissue | `TissueGroup.volume_l` |
-| $`\dot V_F`$ | Fresh gas flow at the common gas outlet: carrier gas plus the vapour the vaporizer added, not the flowmeter setting (see `docs/MODEL.md` § "Breathing circuit") | L gas/min | `BreathingCircuit.fresh_gas_flow_l_min` |
+| $`\dot V_F`$ | Fresh gas flow at the common gas outlet: carrier gas plus the vapor the vaporizer added, not the flowmeter setting (see `docs/MODEL.md` § "Breathing circuit") | L gas/min | `BreathingCircuit.fresh_gas_flow_l_min` |
 | $`\dot V_A`$ | Alveolar ventilation | L gas/min | `AlveolarCompartment.alveolar_ventilation_l_min` |
 | $`Q`$ | Cardiac output | L blood/min | `PatientCompartments.cardiac_output_l_min` |
 | $`Q_i`$ | Blood flow to tissue group $`i`$, formed as $`f_iQ`$ and never stored | L blood/min | `TissueGroup.blood_flow_l_min_at` |
@@ -3748,7 +3748,7 @@ The changed model runs without error and gives a plausible curve. Its circuit
 settles at $`F_I = F_A + \dot V_FF_D/\dot V_A`$.
 At the opening fresh gas flow of 4.0 L/min, with the reference adult's 4 L/min
 alveolar ventilation and a 2% dial, that is two percentage points above
-alveolar. In the steady state every litre of delivered agent reaches the
+alveolar. In the steady state every liter of delivered agent reaches the
 patient, as in a closed circuit, but nothing ties the fresh gas flow to uptake.
 At 4.0 L/min and the same dial, the vaporizer adds agent about thirteen times
 faster than at the 0.3 L/min that this patient's uptake would set.

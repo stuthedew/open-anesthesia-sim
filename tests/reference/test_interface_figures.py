@@ -613,7 +613,7 @@ def test_the_trace_colour_tables_are_what_the_palette_gives() -> None:
     )
 
     share, lightest = _one(
-        "#### The exempt gridline grey",
+        "#### The exempt gridline gray",
         r"A gridline at 3:1 would be (\d+)% as dark as the lightest trace \((\d\.\d\d):1\)",
     )
     lightest_contrast = min(contrast(colour, PANEL, "normal") for colour in colours.values())

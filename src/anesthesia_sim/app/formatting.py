@@ -285,7 +285,7 @@ AGENT_AMOUNT_UNIT_DISPLAY: Final[Mapping[AgentAmountUnit, DisplayUnit]] = Mappin
 # liquid entry, because converting the stored total to liquid gives a figure
 # too high by a fixed fraction (`docs/MODEL.md` § "Units and symbols"). That
 # error grows with the store, and `docs/INTERFACE.md` § "Agent amounts in
-# millilitres, and the cost" gives the size of store at which it passes 1 mL.
+# milliliters, and the cost" gives the size of store at which it passes 1 mL.
 # A compartment's amount has no entry, because `PL-2881` derived a precision of
 # two significant figures for it, not a count of decimals.
 # `format_compartment_amount` applies that precision instead. Money has no entry
@@ -1863,7 +1863,7 @@ def format_compartment_share(share: float) -> str:
 
 
 # A price per millilitre of liquid is shown to four significant figures
-# (`docs/INTERFACE.md` § "Agent amounts in millilitres, and the cost",
+# (`docs/INTERFACE.md` § "Agent amounts in milliliters, and the cost",
 # `PL-1P15`). A cost's decimals come from its currency, through
 # `minor_unit_decimals`, so no constant here states them (`PL-7R8S`).
 PRICE_PER_LIQUID_ML_SIGNIFICANT_FIGURES: Final = 4
