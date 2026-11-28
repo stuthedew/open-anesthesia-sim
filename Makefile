@@ -241,7 +241,7 @@ check: sync
 	python3 tools/full_text_check.py
 # Under `uv run`, unlike the bare lines above, because it reads project source:
 # the docstrings of every module, for the citations in them, and that source
-# targets 3.14. The 3.11 floor parser cannot read all of it, and this names each
+# targets the Python `requires-python` names. The 3.11 floor parser cannot read all of it, and this names each
 # file it could not on a "Not checked" line and passes. That is right in the CI
 # floor section, whose bare line is there to prove the tool needs no
 # virtualenv, and wrong here, whose job is to check: under 3.11 it is two files
@@ -278,7 +278,7 @@ check: sync
 # `uv run`, like the two lines above, for a reason about the *input* rather
 # than about the tool. These read `app/`, `tests/` and
 # modules under `src/anesthesia_sim/` with `ast`, and that source
-# targets 3.14. PEP 695 (3.12) type parameters in `app/bookmarks.py`
+# targets the Python `requires-python` names. PEP 695 (3.12) type parameters in `app/bookmarks.py`
 # are a `SyntaxError` to the 3.11 parser these tools promise to run under, and
 # `ast.parse`'s `feature_version` only ever narrows the accepted syntax - it
 # cannot teach an older parser a newer language. So the parser has to be the
@@ -293,7 +293,7 @@ check: sync
 #
 # `workflow_paths_check.py` joined them under `PL-JBZK` for the same reason
 # about its input: it reads every file under `tests/` with `ast` to decide
-# whether that file imports the simulator, and `tests/` targets 3.14 like the
+# whether that file imports the simulator, and `tests/` targets the same Python as the
 # rest of the tree.
 #
 # `agent_identity_check.py` is here for the same reason: it reads every
@@ -306,7 +306,7 @@ check: sync
 # its three rules are not in `tools/doc_check.py` beside the other checks that
 # read `docs/MODEL.md`: it parses every module under `src/anesthesia_sim/core/`
 # with `ast` to resolve the Symbols table's Code column, and `doc_check.py` also
-# runs bare in the CI floor section. A rule resting on a 3.14 parse could only
+# runs bare in the CI floor section. A rule resting on a parse of that newer source could only
 # decline there, file by file wherever 3.12+ syntax sits, which is the noise
 # `PL-MB3F` moved this gate's `doc_check.py` line to `uv run` to stop.
 #
@@ -318,7 +318,7 @@ check: sync
 #
 # `fixture_id_check.py` joined them under `PL-7922`, and its input is the
 # broadest of the group: every `*.py` in the repository, so `tests/` and `src/`
-# both, which is the same 3.14 argument `workflow_paths_check.py` makes. It
+# both, which is the same argument `workflow_paths_check.py` makes. It
 # refuses a `PL-` literal outside `store.ID_ALPHABET`, which `ID_PATTERN`
 # matches nowhere - so a fixture carrying one exercises nothing and every
 # assertion resting on it passes vacuously (`PL-GXPP`, 261 substitutions), and

@@ -3,11 +3,13 @@ id: PL-V9L3
 title: The working-method write-up states the dead-ends startup tier as live and dates its instrumentation to last week, when both sit unmerged on a branch
 priority: P2
 effort: S
-status: ready
+status: done
 classes: defect, docs
 feature: public-history
 deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-09-13
+closed: 2026-11-28
+pr: 2375
 not-delegable: the edit is to a published artifact outside this repository, which only its holder can change; nothing in this tree changes, so no command here can prove it
 ---
 
@@ -81,3 +83,11 @@ until he decides.
 **Done when, as answered.** The artifact's closing paragraph states the instrumentation's dates and removal and the dead-ends record's present size correctly, and a dated line under it says what changed from the version of 2026-09-13.
 
 **Reclassified 2026-11-28.** From `docs` to `defect, docs`, under `PL-W0WC`'s definition of a defect. The published write-up is a work product of this project, and two of its statements are untrue: that the dead-ends record runs at the start of every session, and the date it gives the record's instrumentation.
+
+**Corrected 2026-11-28.** The artifact (https://claude.ai/artifact/WXRgVEHTqSj9JiV4oQxGAd) was republished as version 12, labelled "Dated correction, 28 Nov 2026". Its closing section now says, before and after:
+
+- Before: "a short record of design approaches already tried and refuted — nine lines, about 2 KB, emitted at the start of every session." After: "a short record of design approaches already tried and refuted, printed at the start of every session. On 28 November 2026 it held six entries in seven lines, 2,325 bytes." The size is `python3 tools/dead_ends.py emit` on `main` that day.
+- Before: "The instrumentation went in last week and has no data yet." After: "Instrumentation to count those reads went in on 13 September 2026, the day this page was published. It was removed on 3 November 2026, because no open decision still depended on it, so the question was never answered." The dates are the merges of `#527` and `#1989` (`PL-3HQ6`) on `origin/main`.
+- Added below them, as a dated correction notice in the ICMJE form the answer of 2026-11-22 chose: "Correction, 28 November 2026. The version of 13 September 2026 described the record as “nine lines, about 2 KB” and said “The instrumentation went in last week and has no data yet.” The instrumentation went in on 13 September 2026, the day of publication, and it was removed on 3 November 2026. The size given above is the record's size on 28 November 2026."
+
+Nothing else on the page changed.

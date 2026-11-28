@@ -654,6 +654,151 @@ def test_a_tier_three_only_file_with_no_gap_is_an_error(tmp_path: Path) -> None:
     assert any("records no `provenance_gap`" in e for e in _errors(root))
 
 
+def _noted(note: str) -> dict[str, object]:
+    """The clean data file with its one source's note replaced."""
+    return _sourced(dict(SOURCE) | {"note": note})
+
+
+def _note_findings(root: Path) -> doc_check.Report:
+    report = doc_check.Report()
+    doc_check.check_data_note_citations(root, report)
+    return report
+
+
+def test_a_note_naming_a_missing_test_file_is_an_error(tmp_path: Path) -> None:
+    """The miss `desflurane.json` carried for three weeks (`PL-DBGT`, `PL-LNFG`)."""
+    note = "A test, in tests/unit/test_published_wash_in.py, holds the curve."
+    errors = _note_findings(_repo(tmp_path, data=_noted(note))).errors
+    assert errors == [
+        "src/anesthesia_sim/data/agents/demo.json sources[0].note: cites "
+        "tests/unit/test_published_wash_in.py, which the repository does not hold; a "
+        "provenance note must name only files the repository holds"
+    ]
+
+
+def test_a_note_naming_a_missing_section_is_an_error(tmp_path: Path) -> None:
+    note = "See docs/MODEL.md, 'Parameter provenance', and docs/MODEL.md's 'Known gaps'."
+    errors = _note_findings(_repo(tmp_path, data=_noted(note))).errors
+    assert errors == [
+        "src/anesthesia_sim/data/agents/demo.json sources[0].note: cites docs/MODEL.md, "
+        "'Known gaps', which names no section of docs/MODEL.md; point the note at the "
+        "section's current title"
+    ]
+
+
+def test_a_note_citing_files_and_sections_that_exist_passes(tmp_path: Path) -> None:
+    """Every form the shipped notes use, each naming something that is there.
+
+    A trailing period, comma or possessive is not part of the path, a title may
+    hold an apostrophe, a shortened heading still resolves, and a directory may
+    end in its slash.
+    """
+    note = (
+        "tests/unit/test_family.py, and the suite in tests/unit/, hold it; "
+        "docs/MODEL.md's 'Known limitations' says why. See docs/MODEL.md, section "
+        "'Parameter provenance', and docs/MODEL.md 'Known'. Read docs/MODEL.md."
+    )
+    report = _note_findings(_repo(tmp_path, data=_noted(note)))
+    assert (report.errors, report.declined) == ([], [])
+
+
+def test_a_note_title_holding_an_apostrophe_is_read_whole(tmp_path: Path) -> None:
+    """`'Desflurane's residual, and why ...'` ends at its last quotation mark."""
+    note = "See docs/MODEL.md, 'Demo's limits, and why', for the reason."
+    errors = _note_findings(_repo(tmp_path, data=_noted(note))).errors
+    assert len(errors) == 1
+    assert "'Demo's limits, and why', which names no section" in errors[0]
+
+
+def test_a_note_url_or_unit_is_not_read_as_a_path(tmp_path: Path) -> None:
+    """A path inside a URL leaves the repository, and `L/min` names no tracked directory."""
+    note = "Retrieved from https://example.invalid/docs/missing.md at 5 L/min (docs/nothing/)."
+    data = _noted("n") | {"provenance_gap": note}
+    errors = _note_findings(_repo(tmp_path, data=data)).errors
+    assert errors == [
+        "src/anesthesia_sim/data/agents/demo.json provenance_gap: cites docs/nothing, which "
+        "the repository does not hold; a provenance note must name only files the "
+        "repository holds"
+    ]
+
+
+def test_a_note_path_under_a_dot_directory_or_the_package_is_read(tmp_path: Path) -> None:
+    """`.claude/rules/...` and `core/parameters.py` are cited today, so both are held."""
+    note = "See .claude/rules/gone.md, core/thing.py, core/gone.py and data/agents/demo.json."
+    root = _repo(tmp_path, data=_noted(note))
+    (root / ".claude" / "rules").mkdir(parents=True)
+    (root / ".claude" / "rules" / "kept.md").write_text("", encoding="utf-8")
+    errors = _note_findings(root).errors
+    assert [error.split(": cites ")[1].split(",")[0] for error in errors] == [
+        ".claude/rules/gone.md",
+        "core/gone.py",
+    ]
+
+
+def test_a_note_naming_a_test_no_cited_file_defines_is_an_error(tmp_path: Path) -> None:
+    """A test renamed under a note that names it by function, as `desflurane.json` does."""
+    note = (
+        f"tests/unit/test_family.py holds {FAMILY_TEST} and test_renamed_away, "
+        "which test_family.py runs."
+    )
+    errors = _note_findings(_repo(tmp_path, data=_noted(note))).errors
+    assert errors == [
+        "src/anesthesia_sim/data/agents/demo.json sources[0].note: names the test "
+        "test_renamed_away, which no file it cites defines; point the note at the test's "
+        "current name"
+    ]
+
+
+def test_a_note_naming_a_test_with_no_file_is_held_to_the_whole_suite(tmp_path: Path) -> None:
+    note = f"{FAMILY_TEST} holds it, and test_nowhere does not."
+    errors = _note_findings(_repo(tmp_path, data=_noted(note))).errors
+    assert [error.split("names the test ")[1].split(",")[0] for error in errors] == ["test_nowhere"]
+
+
+def test_a_labelled_section_names_its_labelled_heading(tmp_path: Path) -> None:
+    """`docs/machine-survey.md section (b8), 'Flow bounds'` names `### (b8) Flow bounds`."""
+    note = "See docs/MODEL.md section (b8), 'Flow bounds', for the limits."
+    root = _repo(tmp_path, data=_noted(note), model=MODEL + "\n### (b8) Flow bounds\n")
+    note_two = "See docs/MODEL.md section (b9), 'Gone'."
+    assert _note_findings(root).errors == []
+    root_two = _repo(tmp_path / "two", data=_noted(note_two))
+    errors = _note_findings(root_two).errors
+    assert len(errors) == 1
+    assert "'(b9) Gone', which names no section" in errors[0]
+
+
+def test_a_note_citing_a_file_git_does_not_track_is_an_error(tmp_path: Path) -> None:
+    """A test written in the working copy and never committed passes no machine's check."""
+    root = _repo(tmp_path, data=_noted("tests/unit/test_family.py and tests/unit/test_new.py"))
+    (root / "tests" / "unit" / "test_new.py").write_text("", encoding="utf-8")
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
+    subprocess.run(
+        ["git", "-C", str(root), "rm", "-q", "--cached", "tests/unit/test_new.py"], check=True
+    )
+    errors = _note_findings(root).errors
+    assert [error.split(": cites ")[1].split(",")[0] for error in errors] == [
+        "tests/unit/test_new.py"
+    ]
+
+
+def test_a_data_file_that_is_not_json_is_declined_by_name(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    (root / "src" / "anesthesia_sim" / "data" / "agents" / "demo.json").write_text(
+        "{ not json", encoding="utf-8"
+    )
+    report = _note_findings(root)
+    assert report.errors == []
+    assert len(report.declined) == 1
+    assert report.declined[0].startswith("src/anesthesia_sim/data/agents/demo.json: cannot be read")
+    assert report.declined[0].endswith("so no citation in it was checked")
+
+
+def test_this_repository_resolves_every_data_note_citation() -> None:
+    report = _note_findings(Path(__file__).resolve().parents[2])
+    assert (report.errors, report.declined) == ([], [])
+
+
 def test_a_recorded_gap_satisfies_the_rule(tmp_path: Path) -> None:
     entry = dict(SOURCE) | {"tier": "reference-implementation", "adopted": True}
     data = _sourced(entry) | {"provenance_gap": "No primary source has been adopted."}
