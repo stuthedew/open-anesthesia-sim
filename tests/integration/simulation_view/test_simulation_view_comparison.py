@@ -30,9 +30,13 @@ from anesthesia_sim.app.dashboard_frame import (
     run_label,
 )
 from anesthesia_sim.app.playback import DEFAULT_PLAYBACK_RATE
+from anesthesia_sim.app.qt_agent_cost import RunAgentCost
+from anesthesia_sim.app.qt_schematic import RunSchematic
 from anesthesia_sim.app.run_series import RecordedQuantity
+from anesthesia_sim.app.run_surfaces import AccountingPanel
 from anesthesia_sim.app.run_view import RunView
 from anesthesia_sim.app.simulation_view import SimulationView
+from anesthesia_sim.app.views import RunDials
 from anesthesia_sim.core.supported_ranges import CaseInstant
 from tests.integration.simulation_view.simulation_view_support import (
     COMPARED,
@@ -1049,9 +1053,10 @@ def test_resetting_the_trunk_takes_every_widget_the_branch_placed_off_the_dashbo
     without being listed for removal.
 
     Inside the Areas, the Views build the branch's dials, schematic and panels from each frame,
-    and the frame after the Reset holds one run. An Area builds a notice of its own the first
-    time it is too small for its View, and keeps it, hidden, while the View fits. That notice is
-    the Area's and not the run's, so it may stay once the run is gone.
+    and the frame after the Reset holds one run. The test first checks that the fork built each
+    of them, so that their deletion is checked rather than assumed. An Area builds a notice of
+    its own the first time it is too small for its View, and keeps it, hidden, while the View
+    fits. That notice is the Area's and not the run's, so it may stay once the run is gone.
     """
 
     view = _case_view(application, _branched_case())
@@ -1076,7 +1081,10 @@ def test_resetting_the_trunk_takes_every_widget_the_branch_placed_off_the_dashbo
     assert placed == set(view._slots[BRANCH_RUN_INDEX].placed), (
         "the dashboard did not list for removal every widget it placed for the branch"
     )
-    assert built_in_areas, "the Views built nothing for the branch"
+    built_types = {type(widget) for widget in built_in_areas}
+    assert {RunDials, RunSchematic, AccountingPanel, RunAgentCost} <= built_types, (
+        f"the Views built only {sorted(kind.__name__ for kind in built_types)} for the branch"
+    )
     assert any(branch_name in text for text in _visible_strings(view))
 
     view.runs[TRUNK_RUN_INDEX]._reset_button.click()
