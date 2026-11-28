@@ -91,6 +91,7 @@ from anesthesia_sim.app.qt_widgets import (
     SelectorComboBox,
     announce,
     initial_window_geometry,
+    number_kept_with_its_unit,
     styled_label,
     wrapped_lines,
     wrapping_label,
@@ -635,6 +636,34 @@ def test_a_wrapping_label_never_ends_a_line_with_a_number_whose_unit_starts_the_
     for width in range(unit, one_line + 1):
         lines = wrapped_lines(label.text(), label.font(), width)
         assert not any(line.endswith("1") for line in lines[:-1]), (width, lines)
+
+
+def test_a_space_is_kept_only_between_a_whole_number_and_a_word_that_is_not_a_dash() -> None:
+    """`PL-BQB6`: the build line reads the same whatever its commit's last character.
+
+    The build line names the commit, such as "g4561b965". Kept with the next
+    word wherever it ended in a digit, the line's wording changed from one
+    commit to the next, and the approved wording list failed on every commit
+    whose name ended in a digit. A dash follows the release number at a
+    release, so the space before a dash stays ordinary too.
+    """
+
+    kept = "\N{NO-BREAK SPACE}"
+    written = {
+        "vapour at 20 °C and 1 atm.": f"vapour at 20{kept}°C and 1{kept}atm.",
+        "the numbers 1.5, 3 or 4.5 ×MAC": f"the numbers 1.5, 3{kept}or 4.5{kept}×MAC",
+        "a price of 2,000 per litre": f"a price of 2,000{kept}per litre",
+        "Version 0.6.24+g4561b965 — Sevoflurane model": (
+            "Version 0.6.24+g4561b965 — Sevoflurane model"
+        ),
+        "Version 0.6.24+g4561b96a — Sevoflurane model": (
+            "Version 0.6.24+g4561b96a — Sevoflurane model"
+        ),
+        "Version 0.7.0 — Sevoflurane model": "Version 0.7.0 — Sevoflurane model",
+        "Run 1 – Run 2": "Run 1 – Run 2",
+    }
+
+    assert {text: number_kept_with_its_unit(text) for text in written} == written
 
 
 def test_wrapped_lines_are_none_where_a_word_has_no_room_even_for_an_ellipsis(

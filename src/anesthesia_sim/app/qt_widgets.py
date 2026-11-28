@@ -612,15 +612,25 @@ class ClauseWrappingLabel(QLabel):
             super().setText(lines)
 
 
-#: A space that follows a digit, such as the one in "1 atm" or in "20 °C".
-# regex: a space with a digit before it and a character other than white space
-# after it, in free prose, which no parser reads. `str.replace` cannot test the
-# characters on each side of the space it replaces.
-_SPACE_AFTER_A_NUMBER: Final = re.compile(r"(?<=\d) (?=\S)")
+#: The space between a number and the word after it, such as the one in "1 atm"
+#: or in "20 °C". The number is a whole word: digits, with a point or a comma
+#: between groups of them.
+# regex: a number, a space and the first character of the next word, in free
+# prose, which no parser reads. String methods cannot test the characters on
+# each side of the space.
+_SPACE_AFTER_A_NUMBER: Final = re.compile(
+    r"""
+    (?<![\w.,])                     # The number starts a word.
+    (\d+(?:[.,]\d+)*)               # Digits, with a point or a comma between groups.
+    [ ]                             # One ordinary space.
+    (?=[^\s\-\N{EN DASH}\N{EM DASH}])  # The next word, which is not a dash.
+    """,
+    re.VERBOSE,
+)
 
 
 def number_kept_with_its_unit(text: str) -> str:
-    """Return `text` with each space that follows a digit made a no-break space.
+    """Return `text` with the space between each number and the next word made a no-break space.
 
     A line that wraps then never ends in a number whose unit starts the next
     line. A reader who stops at the end of "Tensions are in % of 1" could
@@ -631,9 +641,16 @@ def number_kept_with_its_unit(text: str) -> str:
     unit." Qt's word wrap breaks no line at a no-break space. A space after a
     number that no unit follows, as in "between 1 and 2", becomes one too,
     which only keeps the two words on one line.
+
+    Two spaces after digits stay ordinary. One follows digits that end a
+    longer word, such as the commit "g4561b965" in a build's version, which
+    are not a number. The other comes before a dash, which is not a unit.
+    The build line "Version 0.6.24+g4561b965 — Sevoflurane model" therefore
+    reads the same whether its commit, or its release number, ends in a
+    digit or a letter.
     """
 
-    return _SPACE_AFTER_A_NUMBER.sub("\N{NO-BREAK SPACE}", text)
+    return _SPACE_AFTER_A_NUMBER.sub("\\g<1>\N{NO-BREAK SPACE}", text)
 
 
 def breakable_words(text: str) -> list[str]:

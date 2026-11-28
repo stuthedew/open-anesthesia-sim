@@ -3220,9 +3220,10 @@ its widest word only where its row is.
 Each line of the header and the pinned row is a `FlowLayout` row
 (`app/qt_widgets.py`). Its words are a label that `wrapping_label` builds,
 which wraps where its row is narrower than its one line and ends a word wider
-than the row in an ellipsis (`wrapped_lines`). The label puts a no-break space
-after each number (`number_kept_with_its_unit`). The View chooser wraps its
-own title the same way (`ViewChooser.title_lines`). Each heading is placed
+than the row in an ellipsis (`wrapped_lines`). The label joins each whole
+number to the word after it with a no-break space, unless that word is a dash
+(`number_kept_with_its_unit`). The View chooser wraps its own title the same
+way (`ViewChooser.title_lines`). Each heading is placed
 again after each resize of a scroll box's viewport (`pin_on_scroll`), after
 each resize and move of the splitter that holds its area (`_AreaSplitter`),
 and when a pinned run's name joins the header (`AreaFrame.show_pin`). A
