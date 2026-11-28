@@ -1,4 +1,4 @@
-"""Refuse a bare `python3` aimed at the 3.14 trees, as a `PreToolUse` hook on Bash.
+"""Refuse a bare `python3` aimed at the product trees, as a `PreToolUse` hook on Bash.
 
 **What it promises** (`PL-61FT`). It refuses a bare interpreter, on its own
 or behind a wrapper `shell_split.WRAPPERS` names, that is handed `src` or
@@ -11,7 +11,7 @@ string, or a file redirected onto the interpreter's input. It also refuses
 reads only a tree written with its slash, and only a path that names a
 directory or Python source: a last part with no suffix, or one ending in
 `.py`, `.pyi` or `.pyw`. Code that opens
-`src/anesthesia_sim/data/agents/sevoflurane.json` parses no 3.14 source
+`src/anesthesia_sim/data/agents/sevoflurane.json` parses no product source
 (`PL-7LCY`). The words after a script are that script's own `argv`, which the
 interpreter never parses, so it does not read them (`PL-CDZ8`).
 Outside the promise: an interpreter named by path, which is the deliberate
@@ -26,7 +26,7 @@ writing it. A false refusal is worked when a session meets one, and never
 probed for.
 
 Two interpreters are in play here and both halves are deliberate. `src/` and
-`tests/` target 3.14 - `pyproject.toml`'s `requires-python` gives the range
+`tests/` target the Python that `pyproject.toml`'s `requires-python` names,
 and `.python-version` pins the patch release. Everything under `tools/`
 and `.claude/hooks/`, plus `bin/docket` and the `subprojects/docket/` tree it
 runs, runs under whatever bare `python3` is on PATH, with no virtualenv and
@@ -69,7 +69,7 @@ the floor on PATH as `python3` does, and `timeout 60 /usr/bin/python3.11` is
 still the deliberate spelling.
 
 **Narrow on purpose: a guarded path in the command, nothing inferred.** A
-tool under `tools/` that *parses* 3.14 source has the same exposure without
+tool under `tools/` that *parses* product source has the same exposure without
 naming a tree here - which is why `make check` runs every such tool under `uv
 run python`, and the `Makefile` is the list - but deciding which tool reads
 which tree is a list that would drift, and `CLAUDE.md` is explicit that a tool
@@ -100,7 +100,7 @@ import shell_split
 # widen the pattern. The first lookbehind lets a leading `./` or an absolute
 # path through while keeping `mysrc/` out. The second keeps out
 # `subprojects/docket/src/` and `subprojects/docket/tests/`, which are floor
-# code rather than the 3.14 trees - `subprojects/docket/pyproject.toml` is the
+# code rather than the product trees - `subprojects/docket/pyproject.toml` is the
 # file declaring 3.11 - and so the right trees to aim a bare interpreter at. A
 # relative `src/` after a `cd` into that subproject is still read as the
 # product tree: paths are read as written, and no `cd` is followed.
@@ -137,7 +137,7 @@ STDIN_READS = ("<", "<>", "<<<")
 
 
 def bare_call_at_a_tree(command: str) -> str | None:
-    """The interpreter call in `command` that aims a bare `python3` at a 3.14 tree, or None."""
+    """The interpreter call in `command` that aims a bare `python3` at a product tree, or None."""
     # Split the way bash splits it, by `shell_split.py` beside this file, which the
     # four Bash guards share (`PL-PVW2`). A regex would not do, because the failing
     # shape puts the path inside a quoted argument: `python3 -c "import ast;
@@ -176,7 +176,7 @@ def bare_call_at_a_tree(command: str) -> str | None:
         elif kind == "-m":
             # A module is handed its words, and parses one only where it names a
             # directory or Python source, as a `-c` string is read below: `python3
-            # -m json.tool` on an agent data file parses no 3.14 source (`PL-SMM1`).
+            # -m json.tool` on an agent data file parses no product source (`PL-SMM1`).
             sources = [word for word in arguments[after:] if not NOT_SOURCE.search(word)]
             read = arguments[:after] + sources
         else:
@@ -202,7 +202,8 @@ def bare_call_at_a_tree(command: str) -> str | None:
 
 REASON = (
     "A bare `python3` on PATH here is the tools interpreter, held to a 3.11 "
-    "floor, and `src/` and `tests/` target 3.14. Parsing them with it reports a "
+    "floor, and `src/` and `tests/` target the newer Python that `pyproject.toml`'s "
+    "`requires-python` names. Parsing them with it reports a "
     "SyntaxError in code that is correct, in more than one module. For "
     "example:\n\n"
     "    src/anesthesia_sim/app_metadata.py\n"
@@ -216,7 +217,7 @@ REASON = (
     "Use the project interpreter instead:\n\n"
     "    uv run python -m compileall src/\n"
     "    uv run pytest tests/unit/...\n\n"
-    "The same applies to a tool that reads 3.14 source without naming a tree "
+    "The same applies to a tool that reads product source without naming a tree "
     "on the command line: `make check` runs every such tool under `uv run "
     "python` for exactly that reason, and the `Makefile` is the list. "
     "`doc_check.py` and `possessive_section_check.py` also run bare in the CI "
@@ -233,7 +234,7 @@ REASON = (
 
 
 def decide(payload: str) -> str:
-    """The refusal of a call in `payload` that parses a 3.14 tree under the floor, or ""."""
+    """The refusal of a call in `payload` that parses a product tree under the floor, or ""."""
     call = hook_input.bash_call(payload)
     if call is None or bare_call_at_a_tree(call.command) is None:
         return ""

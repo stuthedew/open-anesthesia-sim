@@ -33,7 +33,7 @@ They cost the push no time. In a four-CPU session container on 2026-10-26,
 the three that ran then took 61 s side by side, bounded by `doc_check` alone
 at 59 s, and all seven took 61 s. The four run under the tree's `.venv/bin/python`,
 the interpreter `make check`'s `uv run` uses, because `fixture_id_check`
-parses `src/`, whose Python 3.14 syntax the bare `python3` running this hook
+parses `src/`, whose newer Python syntax the bare `python3` running this hook
 need not read.
 
 **What counts as a push**: a git call whose command, after git's own options,

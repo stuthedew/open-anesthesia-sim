@@ -1,7 +1,8 @@
 """Tests for the floor-interpreter guard, `.claude/hooks/floor_interpreter_guard.py`.
 
 Two interpreters are in play in this repository and both halves are deliberate.
-`src/` and `tests/` target 3.14; `tools/`, `.claude/hooks/`, `bin/docket` and
+`src/` and `tests/` target the Python `pyproject.toml`'s `requires-python`
+names; `tools/`, `.claude/hooks/`, `bin/docket` and
 the `subprojects/docket/` tree it runs use whatever bare `python3` is on PATH,
 which `tools/ruff.toml` pins at the 3.11 floor
 `subprojects/docket/pyproject.toml` declares, so that a hook and a bare
@@ -83,7 +84,7 @@ FLOOR_PARSE = (
 
 @pytest.mark.parametrize("command", FLOOR_PARSE)
 def test_a_floor_parse_of_the_3_14_trees_is_denied(command: str) -> None:
-    """Every spelling that points the bare interpreter at 3.14 source is refused."""
+    """Every spelling that points the bare interpreter at product source is refused."""
     decision = _decision(command)
     assert decision is not None, f"{command!r} was allowed"
     assert decision["permissionDecision"] == "deny"
@@ -112,7 +113,7 @@ ALLOWED = (
     "make check",
     "python3 -c 'print(1)'",
     # A path in a comment is nobody's argument.
-    "python3 -c 'print(1)'  # src/ is the 3.14 tree",
+    "python3 -c 'print(1)'  # src/ is the product tree",
     # A reserved word opens the correct invocation as it opens any other, and
     # one written as an argument is a word.
     "for f in src/a.py src/b.py; do uv run python -m py_compile $f; done",
@@ -123,7 +124,7 @@ ALLOWED = (
 
 @pytest.mark.parametrize("command", ALLOWED)
 def test_a_correct_invocation_is_left_alone(command: str) -> None:
-    """The guard is narrow: nothing here is a floor parse of 3.14 source."""
+    """The guard is narrow: nothing here is a floor parse of product source."""
     assert _decision(command) is None, f"{command!r} was denied"
 
 
@@ -137,7 +138,7 @@ DOCKET_FLOOR = (
 
 @pytest.mark.parametrize("command", DOCKET_FLOOR)
 def test_the_docket_subproject_is_floor_code_and_is_admitted(command: str) -> None:
-    """`subprojects/docket/` is the tree the 3.11 floor exists for, not a 3.14 one.
+    """`subprojects/docket/` is the tree the 3.11 floor exists for, not a product one.
 
     Its `pyproject.toml` is the file declaring the floor, and `bin/docket` runs
     it under the bare interpreter by design. Refusing it told a session the
@@ -343,7 +344,7 @@ def test_a_bare_tree_name_is_a_floor_parse(command: str, refused: bool) -> None:
 
 IN_A_C_STRING = (
     # `PL-7LCY`'s two reproductions, with the rest of each script cut. Code that
-    # opens a data file parses no 3.14 source.
+    # opens a data file parses no product source.
     (
         'python3 -c "import json; '
         "d=json.load(open('src/anesthesia_sim/data/agents/sevoflurane.json')); print(d)\"",
@@ -445,7 +446,7 @@ IN_A_HEREDOC = (
     "script as a `<<<` string is refused. Found probing, `PL-R417`'s closing sweep, 2026-10-06"
 )
 FLOOR_PARSE_ERROR = (
-    "parses 3.14 source with the 3.11 floor, and reports a SyntaxError in correct code"
+    "parses product source with the 3.11 floor, and reports a SyntaxError in correct code"
 )
 
 # Spellings outside the promise, each read wrongly today (`PL-61FT`): the
@@ -513,7 +514,7 @@ def test_a_known_gap_keeps_todays_verdict(
 def test_json_tool_on_a_data_file_is_admitted() -> None:
     """A module parses a word it is handed only where it names Python source (`PL-SMM1`).
 
-    Pretty-printing an agent's data file parses no 3.14 source, so it is no
+    Pretty-printing an agent's data file parses no product source, so it is no
     floor parse. A module handed a tree or a `.py` file still is.
     """
     data = "src/anesthesia_sim/data/agents/sevoflurane.json"
