@@ -8347,6 +8347,16 @@ def test_marker_held_figures_names_what_each_marker_kind_ties(
     assert doc_check._marker_held_figures([paragraph, marker], figures) == tied
 
 
+def test_a_figure_in_a_section_citation_is_no_figure_the_paragraph_states() -> None:
+    """Regression for `PL-G05S`: a heading's "1 MAC" read as a figure of every citing paragraph."""
+    paragraph = (
+        'See § "MAC-awake and 1 MAC as chart references", and §§ "One 2 L heading", '
+        '"Another 3 s heading", for the line at 1.8 %.'
+    )
+
+    assert doc_check._unit_figures([paragraph], [paragraph]) == [("1.8", "%")]
+
+
 def test_a_grouped_figure_is_read_whole_and_an_e_notation_one_as_no_figure() -> None:
     """Regression for `PL-TCD3`'s review: "86 400 s" read as "400 s", "9.6e-12 s" as "12 s".
 

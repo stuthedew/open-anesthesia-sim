@@ -1043,6 +1043,10 @@ MARKER_SOURCE_RE = re.compile(r"^(?P<relative>\S+\.(?:json|py))\s+(?P<assertions
 # regex: a number with its thousands set apart by spaces is a flat token, searched for through
 # prose.
 GROUPED_NUMBER_RE = re.compile(r"(?<![\d.])\d{1,3}(?: \d{3})+(?:\.\d+)?(?![\d.])")
+#: A citation of a section by its heading text in straight quotes, after one
+#: section mark, or of several headings after a double mark, separated by
+#: commas. `_untied_figures` reads no figure inside one.
+SECTION_CITATION_RE = re.compile(r'§{1,2}\s*"[^"\n]*"(?:\s*,\s*"[^"\n]*")*')
 # regex: an assertion in a marker is a flat `key = number` token.
 ASSERTION_RE = re.compile(r"^(?P<key>[A-Za-z_][\w.]*)\s*=\s*(?P<value>[-+]?\d+(?:\.\d+)?)$")
 
@@ -2929,7 +2933,13 @@ def _untied_figures(prose: str, raw: str) -> Iterator[tuple[str, str | None]]:
     unasked (`PL-TCD3`). A number in e-notation, such as "9.6e-12 s", is read
     as no figure, as a math span's exponent is not one. Read digit by digit,
     it gave "12 s".
+
+    A section citation names a heading, so a number in the heading's title is
+    no figure the line states. Read as one, the "1 MAC" of § "MAC-awake and
+    1 MAC as chart references" made each paragraph that cites the section a
+    paragraph that states a figure and names no test (`PL-G05S`).
     """
+    prose = SECTION_CITATION_RE.sub("§", prose)
     prose = GROUPED_NUMBER_RE.sub(lambda found: found.group().replace(" ", ""), prose)
     for found in PROSE_FIGURE_RE.finditer(prose):
         yield found.group("number"), found.group("unit")
