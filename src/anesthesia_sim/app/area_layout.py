@@ -2293,7 +2293,9 @@ class ViewChooser(QToolButton):
         if width >= hint.width():
             return hint.height()
 
-        return hint.height() + (len(self._lines(width)) - 1) * self.fontMetrics().lineSpacing()
+        extra = max(len(self._lines(width)) - 1, 0)
+
+        return hint.height() + extra * self.fontMetrics().lineSpacing()
 
     def paintEvent(self, event: QPaintEvent) -> None:  # Qt spells this in camelCase.
         if self.width() >= self.sizeHint().width():

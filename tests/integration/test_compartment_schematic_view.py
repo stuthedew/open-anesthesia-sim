@@ -22,7 +22,14 @@ from typing import NoReturn
 import pytest
 from PySide6.QtCore import QEvent, QPoint, QRect, QRectF, Qt
 from PySide6.QtGui import QColor, QFontMetrics, QImage, QPainter
-from PySide6.QtWidgets import QAbstractSlider, QApplication, QLabel, QScrollArea, QWidget
+from PySide6.QtWidgets import (
+    QAbstractSlider,
+    QApplication,
+    QLabel,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
 
 from anesthesia_sim.app import simulation_view as simulation_view_module
 from anesthesia_sim.app.area_layout import AreaFrame, ViewScroll
@@ -39,6 +46,7 @@ from anesthesia_sim.app.compartment_schematic import (
 from anesthesia_sim.app.controller import BranchedCase, SimulationController
 from anesthesia_sim.app.dashboard_frame import TRUNK_RUN_INDEX, WITHHELD_CONCENTRATION_TEXT
 from anesthesia_sim.app.formatting import ChartCeiling, format_compartment_share, format_elapsed
+from anesthesia_sim.app.pinned_heading import pin_on_scroll
 from anesthesia_sim.app.preferences import (
     PREFERENCES_FILE_NAME,
     Preferences,
@@ -1580,6 +1588,69 @@ def _middle_row(image: QImage, part: QRectF) -> set[int]:
         image.pixel(x, row)
         for x in range(max(int(part.left()), 0), min(int(part.right()), image.width()))
     }
+
+
+def test_a_run_s_legible_height_counts_its_heading_as_drawn_in_a_box_scrolled_sideways(
+    application: QApplication, shown: list[SimulationView]
+) -> None:
+    """`PL-BQB6`: the height a run needs is where its containers end, however its heading wraps.
+
+    A run's line and share caption wrap at the part of the run in view, so
+    the heading grows taller as a box scrolls the run sideways. The height
+    the run says shows its containers whole (`RunSchematic.legible_height`)
+    must be where the containers' lower edge stands, or the Area can show
+    cut containers without its too-small notice. The run here is 300 px
+    wider than its row of compartment names, as in a wide Area. Before the
+    fix, the height took the heading's size hint, which measures the lines
+    at the width of the names row less the part out of view, so it counted
+    lines the drawn heading does not take.
+    """
+
+    view = _paused_dashboard(application, shown, _SCHEMATIC_AND_BRANCH, (1366, 900), branched=True)
+    source = _schematic(view).schematics[0]
+    run = RunSchematic(source._shown, "Run 1")
+    names = run.findChild(ContainerNames)
+    assert names is not None
+    run.setMinimumWidth(names.minimumSizeHint().width() + 300)
+    # The box moves the headings in the widget it scrolls, as a View's box
+    # does, so the run is held in one.
+    held = QWidget()
+    QVBoxLayout(held).addWidget(run)
+    box = QScrollArea()
+    box.setWidgetResizable(True)
+    box.setWidget(held)
+    box.resize(400, 900)
+    pin_on_scroll(box)
+    box.show()
+    application.processEvents()
+    bar = box.horizontalScrollBar()
+    feet: list[int] = []
+    legible: list[int] = []
+    wrapped: list[bool] = []
+
+    try:
+        for position in range(0, bar.maximum() + 1, 5):
+            bar.setValue(position)
+
+            # A taller heading reaches the run's layout and then the box one
+            # pass at a time, so one delivery can leave the canvas where the
+            # shorter heading put it. Six passes moved it to its place at
+            # every position on 2026-11-28, and ten leave room for more.
+            for _ in range(10):
+                application.processEvents()
+
+            feet.append(run.canvas.mapTo(run, QPoint(0, run.canvas.containers_bottom())).y())
+            legible.append(run.legible_height())
+            wrapped.append(run.share_text.y() > run.name_text.y())
+    finally:
+        box.close()
+        box.deleteLater()
+
+    # The premises: the box scrolls the run sideways, and the share caption
+    # wraps below the run's name in the part in view.
+    assert bar.maximum() > 0
+    assert all(wrapped)
+    assert legible == feet
 
 
 def test_no_container_label_line_or_share_bar_is_painted_cut_at_any_scroll_position(

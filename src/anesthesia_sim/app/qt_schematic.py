@@ -866,9 +866,13 @@ class RunSchematic(PinnedHeadingSection):
         box 60 px a notch (Qt's step of 20 px, three steps a notch), so a
         reader would rarely stop at one of them, and the height leaves none
         of them out (`CompartmentSchematicView.legible_height`, `PL-GWTR`).
+
+        The heading's height is taken at the width it is drawn, because its
+        run line and share caption wrap there (`PL-BQB6`). Its size hint
+        measures the lines at the width of the compartment names alone.
         """
 
-        return self.heading.sizeHint().height() + self.canvas.containers_bottom()
+        return self.heading_height() + self.canvas.containers_bottom()
 
     def show_name(self, name: str | None) -> None:
         """Name the schematic while runs are compared, or leave it unnamed when `name` is None."""

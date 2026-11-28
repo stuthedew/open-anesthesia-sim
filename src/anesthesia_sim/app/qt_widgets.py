@@ -624,13 +624,19 @@ def wrapped_lines(text: str, font: QFont, width: int) -> list[str]:
     "When the amount of text extends beyond the space available, we
     recommend clipping the text and inserting ellipses".
 
+    Where `width` leaves a word no room even for the ellipsis, the result is
+    no lines at all. The words short enough to fit would otherwise be drawn
+    without it, and they could read as something else, such as "1, at" with
+    "Run" and "10m" gone.
+
     Args:
         text: The words, with a line break wherever a new line must start.
         font: The font that the words are drawn in.
         width: The width each line must fit in, in px.
 
     Returns:
-        The lines, in order.
+        The lines, in order, or no lines where a word has no room for an
+        ellipsis.
     """
 
     metrics = QFontMetrics(font)
@@ -655,7 +661,13 @@ def wrapped_lines(text: str, font: QFont, width: int) -> list[str]:
             words = part[laid.textStart() : laid.textStart() + laid.textLength()].rstrip()
 
             if metrics.horizontalAdvance(words) > width:
-                words = metrics.elidedText(words, Qt.TextElideMode.ElideRight, max(width, 0))
+                elided = metrics.elidedText(words, Qt.TextElideMode.ElideRight, max(width, 0))
+
+                # Qt returns no text where not even the ellipsis fits.
+                if not elided:
+                    return []
+
+                words = elided
 
             lines.append(words)
 

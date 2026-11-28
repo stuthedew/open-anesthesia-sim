@@ -604,6 +604,34 @@ def test_wrapped_lines_break_between_words_and_end_a_word_too_wide_in_an_ellipsi
     assert wrapped_lines("not measurements", font, narrow) == ["not", cut]
 
 
+def test_wrapped_lines_are_none_where_a_word_has_no_room_even_for_an_ellipsis(
+    application: QApplication,
+) -> None:
+    """`PL-BQB6`: a line too narrow for an ellipsis draws none of its words.
+
+    Below the ellipsis's width, Qt's elision of a long word is empty. The
+    short words alone would then be drawn without any sign of the words
+    left out, so "Run 1, at 10m" could read as "1, at". The widths are
+    worked out from the font's own measures and Qt's own elision.
+    """
+
+    font = QFont(application.font())
+    metrics = QFontMetrics(font)
+    ellipsis = metrics.horizontalAdvance("\N{HORIZONTAL ELLIPSIS}")
+    too_narrow = ellipsis - 1
+    wide_enough = metrics.horizontalAdvance("1, at") + 1
+
+    # The premises: Qt gives no text for "Run" below the ellipsis's width, a
+    # short word still fits there, and the ellipsis fits in the wider line.
+    assert metrics.elidedText("Run", Qt.TextElideMode.ElideRight, too_narrow) == ""
+    assert metrics.horizontalAdvance("1,") <= too_narrow
+    assert metrics.elidedText("Run", Qt.TextElideMode.ElideRight, wide_enough) != ""
+
+    assert wrapped_lines("Run 1, at", font, too_narrow) == []
+    assert wrapped_lines("Run 1, at", font, 0) == []
+    assert wrapped_lines("Run 1, at", font, wide_enough) == ["Run", "1, at"]
+
+
 def test_a_wrapping_label_narrower_than_its_longest_word_ends_that_word_in_an_ellipsis(
     application: QApplication,
 ) -> None:

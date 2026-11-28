@@ -3186,7 +3186,9 @@ ellipses". Two things can still be cut, both only where the area's part in view
 is very narrow. A control is cut at the window's edge where the part is
 narrower than the control and the row's margins. Where the part is narrower
 than the row's margins and an ellipsis, no word of the row can be drawn, and no
-value with words or digits fits in that part either.
+value with words or digits fits in that part either. A line with no room for
+an ellipsis draws none of its words, because its short words alone could read
+as something else, such as "1, at" left of "Run 1, at 10m".
 
 **For developers.** The header, the rule under it and the pinned row are the
 heading of a `PinnedHeadingSection` (`AreaFrame.chrome` in

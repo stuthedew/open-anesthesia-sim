@@ -165,25 +165,13 @@ def test_a_page_scrolled_sideways_keeps_each_line_of_an_area_s_header_and_pinned
     chooser's name and of the pinned row's lines, and of the run's name in
     the schematic. Before `PL-BQB6`, the window's right edge, or the Area's
     own right edge, cut the end of a long line, such as the schematic's
-    "Tension as % of 1 atm." with its unit cut off.
+    "Tensions are in % of 1 atm." with its unit cut off.
     """
 
-    view = _paused_dashboard(application, shown, _row_of(kind), _SHORT_WINDOW_PX)
+    view = _scrolling_sideways(application, shown, kind)
     page = view._page_scroll
     across = page.horizontalScrollBar()
     down = page.verticalScrollBar()
-    width = _SHORT_WINDOW_PX[0]
-    view.resize(width, 1000)
-    application.processEvents()
-
-    while across.maximum() < _SIDEWAYS_SCROLL_PX and width > view.minimumSizeHint().width():
-        width -= 10
-        view.resize(width, 1000)
-        application.processEvents()
-
-    # The premise: the page scrolls sideways.
-    assert across.maximum() >= _SIDEWAYS_SCROLL_PX, (width, across.maximum())
-
     seen: set[AreaId] = set()
 
     for vertical in sorted({0, down.maximum()}):
@@ -282,10 +270,17 @@ def _check_every_area(view: SimulationView, where: str) -> set[AreaId]:
             continue
 
         chrome = _on_page(page, frame.chrome)
+        runs = frame.content.findChildren(RunSchematic)
         # A value counts as seen wherever its whole width and any part of its
         # height are in view below the header, so a canvas taller than the
-        # window counts as well.
-        seen = [value for value in _values(frame) if not _below(page, value, chrome).isEmpty()]
+        # window counts as well. A run's heading in the schematic is not a
+        # value. Its lines are checked as heading lines below.
+        seen = [
+            value
+            for value in _values(frame)
+            if not _below(page, value, chrome).isEmpty()
+            and not any(run.heading.isAncestorOf(value) for run in runs)
+        ]
 
         if not seen:
             continue
@@ -328,13 +323,10 @@ def _check_every_area(view: SimulationView, where: str) -> set[AreaId]:
                     shown = _clipped(page, control).size()
                     assert shown == control.size(), f"{where}: {control.accessibleName()!r} is cut"
 
-        for run in frame.content.findChildren(RunSchematic):
-            # A run's value is a widget of the run outside its heading. The
-            # heading's own lines can stand at the window's lower edge,
+        for run in runs:
+            # The heading's own lines can stand at the window's lower edge,
             # with the run's values below it, out of view.
-            if any(
-                run.isAncestorOf(value) and not run.heading.isAncestorOf(value) for value in seen
-            ):
+            if any(run.isAncestorOf(value) for value in seen):
                 view_top = max(_on_page(page, frame.view_scroll.viewport()).top(), 0)
 
                 for line in (run.name_text, run.share_text):
@@ -352,6 +344,32 @@ def _check_every_area(view: SimulationView, where: str) -> set[AreaId]:
                     _check_line_whole(page, line, where)
 
     return seen_in
+
+
+def _scrolling_sideways(
+    application: QApplication, shown: list[SimulationView], kind: ViewKind
+) -> SimulationView:
+    """Return a dashboard with `kind` in the left Area of a row, in a window that scrolls across.
+
+    The window is narrowed until the page scrolls at least
+    `_SIDEWAYS_SCROLL_PX` sideways.
+    """
+
+    view = _paused_dashboard(application, shown, _row_of(kind), _SHORT_WINDOW_PX)
+    across = view._page_scroll.horizontalScrollBar()
+    width = _SHORT_WINDOW_PX[0]
+    view.resize(width, 1000)
+    application.processEvents()
+
+    while across.maximum() < _SIDEWAYS_SCROLL_PX and width > view.minimumSizeHint().width():
+        width -= 10
+        view.resize(width, 1000)
+        application.processEvents()
+
+    # The premise: the page scrolls sideways.
+    assert across.maximum() >= _SIDEWAYS_SCROLL_PX, (width, across.maximum())
+
+    return view
 
 
 def _check_line_whole(page: QScrollArea, line: QLabel | QAbstractButton, where: str) -> bool:
