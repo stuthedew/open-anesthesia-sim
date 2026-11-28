@@ -671,8 +671,8 @@ def test_a_note_naming_a_missing_test_file_is_an_error(tmp_path: Path) -> None:
     errors = _note_findings(_repo(tmp_path, data=_noted(note))).errors
     assert errors == [
         "src/anesthesia_sim/data/agents/demo.json sources[0].note: cites "
-        "tests/unit/test_published_wash_in.py, which does not exist; a provenance note "
-        "must name only files the repository holds"
+        "tests/unit/test_published_wash_in.py, which the repository does not hold; a "
+        "provenance note must name only files the repository holds"
     ]
 
 
@@ -717,7 +717,68 @@ def test_a_note_url_or_unit_is_not_read_as_a_path(tmp_path: Path) -> None:
     errors = _note_findings(_repo(tmp_path, data=data)).errors
     assert errors == [
         "src/anesthesia_sim/data/agents/demo.json provenance_gap: cites docs/nothing, which "
-        "does not exist; a provenance note must name only files the repository holds"
+        "the repository does not hold; a provenance note must name only files the "
+        "repository holds"
+    ]
+
+
+def test_a_note_path_under_a_dot_directory_or_the_package_is_read(tmp_path: Path) -> None:
+    """`.claude/rules/...` and `core/parameters.py` are cited today, so both are held."""
+    note = "See .claude/rules/gone.md, core/thing.py, core/gone.py and data/agents/demo.json."
+    root = _repo(tmp_path, data=_noted(note))
+    (root / ".claude" / "rules").mkdir(parents=True)
+    (root / ".claude" / "rules" / "kept.md").write_text("", encoding="utf-8")
+    errors = _note_findings(root).errors
+    assert [error.split(": cites ")[1].split(",")[0] for error in errors] == [
+        ".claude/rules/gone.md",
+        "core/gone.py",
+    ]
+
+
+def test_a_note_naming_a_test_no_cited_file_defines_is_an_error(tmp_path: Path) -> None:
+    """A test renamed under a note that names it by function, as `desflurane.json` does."""
+    note = (
+        f"tests/unit/test_family.py holds {FAMILY_TEST} and test_renamed_away, "
+        "which test_family.py runs."
+    )
+    errors = _note_findings(_repo(tmp_path, data=_noted(note))).errors
+    assert errors == [
+        "src/anesthesia_sim/data/agents/demo.json sources[0].note: names the test "
+        "test_renamed_away, which no file it cites defines; point the note at the test's "
+        "current name"
+    ]
+
+
+def test_a_note_naming_a_test_with_no_file_is_held_to_the_whole_suite(tmp_path: Path) -> None:
+    note = f"{FAMILY_TEST} holds it, and test_nowhere does not."
+    errors = _note_findings(_repo(tmp_path, data=_noted(note))).errors
+    assert [error.split("names the test ")[1].split(",")[0] for error in errors] == ["test_nowhere"]
+
+
+def test_a_labelled_section_names_its_labelled_heading(tmp_path: Path) -> None:
+    """`docs/machine-survey.md section (b8), 'Flow bounds'` names `### (b8) Flow bounds`."""
+    note = "See docs/MODEL.md section (b8), 'Flow bounds', for the limits."
+    root = _repo(tmp_path, data=_noted(note), model=MODEL + "\n### (b8) Flow bounds\n")
+    note_two = "See docs/MODEL.md section (b9), 'Gone'."
+    assert _note_findings(root).errors == []
+    root_two = _repo(tmp_path / "two", data=_noted(note_two))
+    errors = _note_findings(root_two).errors
+    assert len(errors) == 1
+    assert "'(b9) Gone', which names no section" in errors[0]
+
+
+def test_a_note_citing_a_file_git_does_not_track_is_an_error(tmp_path: Path) -> None:
+    """A test written in the working copy and never committed passes no machine's check."""
+    root = _repo(tmp_path, data=_noted("tests/unit/test_family.py and tests/unit/test_new.py"))
+    (root / "tests" / "unit" / "test_new.py").write_text("", encoding="utf-8")
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
+    subprocess.run(
+        ["git", "-C", str(root), "rm", "-q", "--cached", "tests/unit/test_new.py"], check=True
+    )
+    errors = _note_findings(root).errors
+    assert [error.split(": cites ")[1].split(",")[0] for error in errors] == [
+        "tests/unit/test_new.py"
     ]
 
 

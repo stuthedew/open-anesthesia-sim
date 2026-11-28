@@ -2189,10 +2189,18 @@ them needs judgment to decide. `src/anesthesia_sim/core/parameters.py` also
 checks the vocabulary and the `authority_for` rules when it loads a file, so a
 bad entry fails as soon as the file is read.
 
-The same tool's `check_data_note_citations` fails the build when a string in a
-data file names a repository path that does not exist, or quotes a section
-title after a document's path, as `docs/PARAMETERS.md, 'Source hierarchy'`,
-that the document does not hold.
+The same tool's `check_data_note_citations` reads every string in a data file
+and fails the build on three kinds of stale citation:
+
+1. A path the repository does not track. A path is read from the repository
+   root, as `tests/reference/`, or from `src/anesthesia_sim/`, as
+   `core/parameters.py`.
+2. A section title, quoted right after a document's path, that the document
+   does not hold, as in `docs/PARAMETERS.md, 'Source hierarchy'`.
+3. A test function that no file the string cites defines.
+
+It does not read a file at the repository root named with no directory, such
+as `ROADMAP.md`, or a section title separated from its path by other words.
 
 **`tier` and `adopted` are two fields because one field alone would decide
 nothing.** Every agent file cites primary measurements that it has explicitly

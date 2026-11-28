@@ -94,7 +94,8 @@ tool checks the provenance table in `docs/PARAMETERS.md` against the data files.
 also resolves every path and section heading that the documentation cites. Its
 `check_data_note_citations` does the same for the strings of each data file under
 `src/anesthesia_sim/data/`, such as a `sources` note, which cite a path bare and a
-section as the document's path followed by the title in single quotes.
+section as the document's path followed by the title in single quotes. It also
+holds a test function a note names to the files the note cites.
 
 Its `check_source_tiers` check compares the same data files with
 `docs/PARAMETERS.md` § "Source hierarchy". Every `sources` entry declares three

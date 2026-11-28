@@ -2041,25 +2041,37 @@ def _short_citation(entry: object) -> str:
     return "(no citation)"
 
 
-#: A repository path written bare in a data file's string, such as
-#: `tests/reference/test_published_wash_in_and_elimination.py` or
-#: `docs/MODEL.md`. It starts where no word, slash, dot or colon comes before
-#: it, which keeps the paths inside a URL out, and it stops before a trailing
-#: period, comma or `'s`. `check_data_note_citations` reads a token as a
-#: citation only where its first part is a directory the repository tracks, so
-#: a unit such as `L/min` is not read as one.
+#: A path written bare in a data file's string, such as
+#: `tests/reference/test_published_wash_in_and_elimination.py`,
+#: `.claude/rules/citing-sources.md` or `core/parameters.py`. It starts where
+#: no word, slash, dot or colon comes before it, which keeps the paths inside a
+#: URL out, and it stops before a trailing period, comma or `'s`.
+#: `check_data_note_citations` reads a token as a citation only where its first
+#: part is a directory the repository or the package tracks, so a unit such as
+#: `L/min` is not read as one.
 # regex: a search through free prose for a path-shaped token; no parser reads a
 # note's prose, and `_is_path_citation` reads only a token already cut out.
-DATA_NOTE_PATH_RE = re.compile(r"(?<![\w/.:-])(?:[\w-]+/)+(?:[\w-]+(?:\.[\w-]+)*)?")
+DATA_NOTE_PATH_RE = re.compile(r"(?<![\w/.:-])\.?(?:[\w-]+/)+(?:[\w-]+(?:\.[\w-]+)*)?")
 
 #: A section title quoted after a Markdown document's path in a data file's
 #: string: `docs/PARAMETERS.md, 'Source hierarchy'`, `, section 'Title'`,
+#: `, section (b8), 'Title'`, which names the heading `(b8) Title`,
 #: `docs/MODEL.md's 'Known limitations'`, or the path and the title with a
-#: space between. The title ends at the first quotation mark that no letter or
-#: digit follows, so the apostrophe in `'Desflurane's residual'` stays inside.
-# regex: a flat match of four fixed lead-ins and a quoted title, anchored where a
+#: space between. The title ends at the first
+#: quotation mark that no letter or digit follows, so the apostrophe in
+#: `'Desflurane's residual'` stays inside.
+# regex: a flat match of fixed lead-ins and a quoted title, anchored where a
 # path ends; no parser reads a note's prose.
-DATA_NOTE_SECTION_RE = re.compile(r"(?:,\s+(?:section\s+)?|'s\s+|\s+)'(?P<title>.+?)'(?!\w)")
+DATA_NOTE_SECTION_RE = re.compile(
+    r"(?:,?\s+section\s+\((?P<label>\w+)\),\s+|,\s+(?:section\s+)?|'s\s+|\s+)'(?P<title>.+?)'(?!\w)"
+)
+
+#: A test function named in a data file's string, such as
+#: `test_no_measured_tissue_solubility_reaches_desflurane_s_published_elimination`.
+#: A test file's own name is left out, because `.py` follows it.
+# regex: a search through free prose for an identifier of a fixed shape; no
+# parser reads a note's prose.
+DATA_NOTE_TEST_RE = re.compile(r"(?<![\w/.-])test_\w+(?!\w|\.py)")
 
 
 def _strings_with_paths(value: object, path: str) -> Iterator[tuple[str, str]]:
@@ -2075,7 +2087,7 @@ def _strings_with_paths(value: object, path: str) -> Iterator[tuple[str, str]]:
 
 
 def check_data_note_citations(root: Path, report: Report) -> None:
-    """Resolve every repository path and section title a data file's strings cite.
+    """Resolve every path, section title and test name a data file's strings cite.
 
     A `sources` note or a `provenance_gap` under `src/anesthesia_sim/data/` is
     the record a reviewer reads to learn what verifies a stored value, and
@@ -2085,25 +2097,46 @@ def check_data_note_citations(root: Path, report: Report) -> None:
     `tests/reference/test_published_wash_in.py`, which did not exist, for
     three weeks with every check passing (`PL-DBGT`, `PL-LNFG`).
 
-    Two errors, each naming the data file and the key path of the string:
+    Three errors, each naming the data file and the key path of the string:
 
-    1. A path whose first part is a directory the repository tracks, and which
-       names no file or directory there.
+    1. A path whose first part is a directory the repository tracks, read from
+       the repository root, or a directory of the package, read from
+       `src/anesthesia_sim/`, and which names no tracked file or directory
+       there. A file only on the disk does not count, so a test written and
+       never committed is still reported, on every machine.
     2. A section title quoted after a Markdown document's path, as
        `DATA_NOTE_SECTION_RE` reads one, which names no heading or `**Bold.**`
        marker of that document. A title is matched as `check_citations`
        matches a `§` mark, so a shortened heading still resolves.
+    3. A test function named in the string that no `def` defines in the Python
+       files the same string cites, or in any file under `tests/` where it
+       cites none.
 
     A data file that is not valid JSON is declined by name, because none of
-    its citations can be read. A path that leaves the repository, such as one
-    in a URL, is not read, and neither is a section named without quotation
-    marks, such as `docs/machine-survey.md section (a1)`.
+    its citations can be read. Not read: a path in a URL, a file at the
+    repository root named with no directory, such as `ROADMAP.md`, and a
+    section title separated from its path by other words, such as
+    "docs/MODEL.md states the rule under 'Breathing circuit'".
     """
-    tracked = list(_walk(root))
-    top_directories = frozenset(
-        parts[0] for parts in (path.relative_to(root).parts for path in tracked) if len(parts) > 1
-    )
+    tracked = {path.relative_to(root).as_posix() for path in _walk(root)}
+    held = tracked | {
+        parent.as_posix() for path in tracked for parent in PurePosixPath(path).parents
+    }
+    package = f"{PACKAGE_ROOT}/"
+    top = {path.split("/", 1)[0] for path in held if "/" in path}
+    package_top = {
+        path[len(package) :].split("/", 1)[0]
+        for path in held
+        if path.startswith(package) and "/" in path[len(package) :]
+    }
     titles: dict[str, list[str]] = {}
+    definitions: dict[str, str] = {}
+
+    def source_of(cited: str) -> str:
+        if cited not in definitions:
+            definitions[cited] = (root / cited).read_text(encoding="utf-8")
+        return definitions[cited]
+
     for data_path in _walk(root, PACKAGE_ROOT / "data"):
         if data_path.suffix != ".json":
             continue
@@ -2116,27 +2149,47 @@ def check_data_note_citations(root: Path, report: Report) -> None:
             )
             continue
         for key_path, text in _strings_with_paths(document, ""):
+            where = f"{relative} {key_path}"
+            cited_python: list[str] = []
             for match in DATA_NOTE_PATH_RE.finditer(text):
                 token = match.group().rstrip("/") or match.group()
-                if token.split("/", 1)[0] not in top_directories:
-                    continue
-                cited = root / token
-                if not os.path.exists(cited):
+                first = token.split("/", 1)[0]
+                if first in top and token in held:
+                    cited = token
+                elif first in package_top and package + token in held:
+                    cited = package + token
+                elif first in top or first in package_top:
                     report.errors.append(
-                        f"{relative} {key_path}: cites {token}, which does not exist; "
+                        f"{where}: cites {token}, which the repository does not hold; "
                         "a provenance note must name only files the repository holds"
                     )
                     continue
-                section = DATA_NOTE_SECTION_RE.match(text, match.end())
-                if section is None or cited.suffix != ".md" or not cited.is_file():
+                else:
                     continue
-                if token not in titles:
-                    titles[token] = _headings(cited.read_text(encoding="utf-8"))
+                if cited.endswith(".py") and cited in tracked:
+                    cited_python.append(cited)
+                section = DATA_NOTE_SECTION_RE.match(text, match.end())
+                if section is None or not cited.endswith(".md") or cited not in tracked:
+                    continue
+                if cited not in titles:
+                    titles[cited] = _headings(source_of(cited))
                 title = _normalized(section["title"])
-                if not _cites_heading(title, titles[token]):
+                if section["label"]:
+                    title = f"({section['label']}) {title}"
+                if not _cites_heading(title, titles[cited]):
                     report.errors.append(
-                        f"{relative} {key_path}: cites {token}, '{title}', which names no "
-                        f"section of {token}; point the note at the section's current title"
+                        f"{where}: cites {token}, '{title}', which names no section of "
+                        f"{token}; point the note at the section's current title"
+                    )
+            searched = cited_python or sorted(
+                path for path in tracked if path.startswith("tests/") and path.endswith(".py")
+            )
+            for name in DATA_NOTE_TEST_RE.findall(text):
+                if not any(f"def {name}(" in source_of(path) for path in searched):
+                    report.errors.append(
+                        f"{where}: names the test {name}, which no "
+                        f"{'file it cites' if cited_python else 'file under tests/'} "
+                        "defines; point the note at the test's current name"
                     )
 
 
