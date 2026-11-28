@@ -1,19 +1,18 @@
 ---
 id: PL-VHBW
-title: PL-4L49's foreground walk builds only the main dashboard, so a control added to NewCaseDialog or BookmarkDialog declares nothing and is still measured by nothing
+title: PL-4L49's foreground walk builds only the main dashboard, so a control added to NewCaseDialog or WorkspaceQuestionDialog declares nothing and is still measured by nothing
 priority: P3
 effort: S
 status: ready
 classes: defect, test
 feature: chrome-colour-audit
-touches: tests/integration/simulation_view, tests/integration/test_dark_appearance.py
+touches: tests/integration/simulation_view, tests/integration/test_dark_appearance.py, tools/contrast_check.py, docs/INTERFACE.md, .claude/rules/ui-color.md
 deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-09-22
 payoff: a control added to either dialog without a declared foreground fails a test the day it is added, as one on the dashboard already does
-verify: grep -rq 'def test_every_control_in_both_dialogs_declares_a_foreground' tests/integration/simulation_view/
 ---
 
-**Problem.** PL-4L49's foreground walk builds only the main dashboard, so a control added to NewCaseDialog or BookmarkDialog declares nothing and is still measured by nothing
+**Problem.** PL-4L49's foreground walk builds only the main dashboard, so a control added to NewCaseDialog or WorkspaceQuestionDialog declares nothing and is still measured by nothing
 
 `test_every_control_that_paints_its_own_content_declares_a_foreground` walks
 `SimulationView` and its children, which is everything `main.py` shows at rest.
@@ -37,7 +36,7 @@ constructed in `tests/integration/test_qt_widgets.py` and in
 from `tests/integration/simulation_view/`, so moving it costs that
 reader a path change.
 
-**Done when** every control a reader can reach - the dashboard and both
+[superseded 2026-11-28 by the re-confirmation below] **Done when** every control a reader can reach - the dashboard and both
 dialogs - is held to declaring a foreground by one walk, and the report line's
 count covers all of them.
 
@@ -55,3 +54,22 @@ on the `SimulationView` alone.
 **Checked 2026-11-22** against `d4e8200`: still applies. The walk is now `_content_painters` in `tests/integration/simulation_view/test_simulation_view_foreground.py`, and it still collects only the `SimulationView` and its children. Neither `NewCaseDialog` nor `BookmarkDialog` is built in that file. The two dialogs are still covered only by the widget kinds that `tests/integration/test_dark_appearance.py` names.
 
 **Reclassified 2026-11-28.** From `test` to `defect, test`, under `PL-W0WC`'s rule that a known gap in expected test coverage is a defect. `PL-4L49`'s foreground walk exists so that a control added without a declared foreground fails as soon as it is added, and it does not reach the two dialogs. It is not `safety`: every control the two dialogs hold today is checked by `tests/integration/test_dark_appearance.py`, so the gap is only for a control of a kind that file does not name.
+
+**Re-confirmed 2026-11-28, when the item was started: the problem is real and
+its shape has changed.** `BookmarkDialog` is gone. Its editor, `MarkEditor`,
+moved into the Bookmarks View under `PL-CHX0`, and the walk has built every
+registered View since `PL-R51H`, so the editor is already covered. The
+interface now defines a second dialog instead, `WorkspaceQuestionDialog` in
+`src/anesthesia_sim/app/workspace_tabs.py`, which asks before a Workspace is
+deleted or reset or the set is saved or reset. Neither it nor `NewCaseDialog`
+is built in `tests/integration/simulation_view/test_simulation_view_foreground.py`.
+`tests/integration/test_dark_appearance.py`'s sweep builds `NewCaseDialog` but
+not `WorkspaceQuestionDialog`. So a third dialog would join neither test,
+which is how this gap opened a second time.
+
+**Done when** the walk opens every dialog the interface defines, through the
+action that opens it in the app, and holds each control in it to declaring a
+foreground. A test fails when `src/anesthesia_sim/app/` defines a dialog
+class the walk does not open. The dark-host sweep opens the same dialogs.
+The report line's count is read from the same walk, and the documents that
+describe the walk say it reaches the dialogs.
