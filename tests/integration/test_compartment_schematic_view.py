@@ -22,6 +22,7 @@ from typing import NoReturn
 import pytest
 from PySide6.QtCore import QEvent, QPoint, QRect, QRectF, Qt
 from PySide6.QtGui import QColor, QFontMetrics, QImage, QPainter
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QAbstractSlider,
     QApplication,
@@ -32,7 +33,7 @@ from PySide6.QtWidgets import (
 )
 
 from anesthesia_sim.app import simulation_view as simulation_view_module
-from anesthesia_sim.app.area_layout import AreaFrame, ViewScroll
+from anesthesia_sim.app.area_layout import AreaFrame, AreaNotice, ViewScroll
 from anesthesia_sim.app.bookmarks import TimeBookmark
 from anesthesia_sim.app.chart_frame import trace_style
 from anesthesia_sim.app.compartment_schematic import (
@@ -70,6 +71,7 @@ from anesthesia_sim.app.view_registry import (
     COMPARTMENT_SCHEMATIC,
     PARAMETER_CONTROLS,
     REGISTERED,
+    too_small_short_text,
 )
 from anesthesia_sim.app.views import BranchView, CompartmentSchematicView, ConcentrationView
 from anesthesia_sim.core.concentration import Percent
@@ -78,6 +80,7 @@ from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
 from anesthesia_sim.core.supported_ranges import AlveolarVentilation, CaseInstant, FreshGasFlow
 from anesthesia_sim.layout.model import LayoutModel
 from anesthesia_sim.layout.shipped import shipped_workspaces
+from anesthesia_sim.layout.sizing import PixelSize
 from anesthesia_sim.layout.tree import Area, AreaId, Orientation, Split, Window
 from anesthesia_sim.layout.workspace import Origin, Workspace, WorkspaceName, WorkspaceSet
 
@@ -1399,7 +1402,7 @@ def test_an_area_too_short_for_the_line_under_the_axis_top_control_shows_the_too
 def test_an_area_with_room_for_the_notice_alone_hides_the_pinned_row_and_shows_the_notice_whole(
     application: QApplication, shown: list[SimulationView]
 ) -> None:
-    """`PL-4XNT`: the pinned row stays over the too-small notice only where both fit.
+    """The pinned row stays over the too-small notice only where both fit (`PL-4XNT`).
 
     With a branch open in the Maintenance Workspace at 1366 by 768, the
     schematic's Area is 110 px tall under its header and shows the too-small
@@ -1419,7 +1422,7 @@ def test_an_area_with_room_for_the_notice_alone_hides_the_pinned_row_and_shows_t
     assert notice.isVisible()
     assert not schematic.isVisible()
 
-    # With no row above it, the notice stands right under the header's rule.
+    # Where the notice stands, and how tall it and the row are at the Area's width.
     notice_top = notice.mapTo(frame, QPoint(0, 0)).y()
     notice_height = notice.heightForWidth(notice.width())
     row_height = schematic.pinned_row.heightForWidth(frame.width())
@@ -1429,6 +1432,126 @@ def test_an_area_with_room_for_the_notice_alone_hides_the_pinned_row_and_shows_t
     assert not schematic.pinned_row.isVisible()
     assert not schematic.ceiling_selector.isVisible()
     assert notice_top + notice_height <= frame.height()
+
+
+def _beside_the_branch_with_the_line(
+    application: QApplication, shown: list[SimulationView], tmp_path: Path, height: int
+) -> tuple[SimulationView, CompartmentSchematicView]:
+    """Return a dashboard 1060 by `height` px, with the schematic beside the branch control.
+
+    A top that cannot be saved has been picked, so the line under the axis top
+    control shows, and the schematic's Area is too small for the schematic.
+    """
+
+    view = _paused_dashboard(
+        application,
+        shown,
+        _SCHEMATIC_AND_BRANCH,
+        (1060, height),
+        branched=False,
+        preferences_store=_RefusingStore(tmp_path),
+    )
+    schematic = _schematic(view)
+    high = schematic.ceiling_selector.findData(ChartCeiling.HIGH.name)
+    schematic.ceiling_selector.setCurrentIndex(high)
+    schematic.ceiling_selector.activated.emit(high)
+    application.processEvents()
+
+    return view, schematic
+
+
+#: How the too-small notice's sentence on making room ends (`too_small_text`).
+_ADVICE_END = ", or choose a smaller View from the menu above."
+
+
+def test_an_area_with_room_for_the_whole_notice_but_not_the_pinned_row_too_keeps_the_advice(
+    application: QApplication, shown: list[SimulationView], tmp_path: Path
+) -> None:
+    """The too-small notice keeps its sentence on making room before the pinned row (`PL-4XNT`).
+
+    An error message should state the error and what the user can do next
+    (NUREG-0700 Rev. 3, guideline 2.7.3-1, p. 2-86). The test first measures
+    the row and the whole notice in an Area that holds both. It then sizes the
+    window so that the room under the Area's header is one pixel less than the
+    two together. That room still holds the row and the notice's short
+    statement of the two sizes. The row is hidden there, and the notice keeps
+    its sentence on how to make room.
+    """
+
+    _, schematic = _beside_the_branch_with_the_line(application, shown, tmp_path, 600)
+    frame = _frame_of(schematic.pinned_row)
+    notice = frame.too_small_notice
+    assert notice is not None
+    room = frame.height() - _AREA_CHROME_PX
+    row_height = schematic.pinned_row.heightForWidth(frame.width())
+    whole_height = notice.heightForWidth(notice.width())
+
+    # The premise: the Area holds the row and the whole notice.
+    assert notice.isVisible()
+    assert schematic.pinned_row.isVisible()
+    assert notice.body_label.text().endswith(_ADVICE_END)
+
+    height = 600 - room + row_height + whole_height - 1
+    view, schematic = _beside_the_branch_with_the_line(application, shown, tmp_path, height)
+    frame = _frame_of(schematic.pinned_row)
+    notice = frame.too_small_notice
+    assert notice is not None
+    (too_small,) = view.layout_container.too_small()
+    room = frame.height() - _AREA_CHROME_PX
+    needed = PixelSize(too_small.needed.width_px, too_small.needed.height_px - _AREA_CHROME_PX)
+    short = AreaNotice(
+        notice.title_label.text(), too_small_short_text(needed, PixelSize(frame.width(), room))
+    )
+
+    # The premise: the room holds the whole notice alone, and the row with the
+    # short statement, but not the row with the whole notice.
+    assert room == row_height + whole_height - 1
+    assert whole_height <= room
+    assert row_height + short.heightForWidth(notice.width()) <= room
+    assert notice.isVisible()
+    assert not schematic.pinned_row.isVisible()
+    assert notice.body_label.text().endswith(_ADVICE_END)
+    assert notice.mapTo(frame, QPoint(0, 0)).y() + notice.heightForWidth(notice.width()) <= (
+        frame.height()
+    )
+
+
+def test_a_settle_leaves_the_keyboard_focus_on_the_axis_top_control_over_the_too_small_notice(
+    application: QApplication, shown: list[SimulationView], tmp_path: Path
+) -> None:
+    """The axis top control over the too-small notice keeps the focus at a settle (`PL-4XNT`).
+
+    Each settle shows the too-small notice again in every Area too small for
+    its View. Qt moves the keyboard focus out of a widget it hides and does not
+    give it back. So a row hidden and shown again at each settle would send the
+    user's next key to another control. The test gives the control the focus,
+    makes the window 10 px shorter, which settles the Areas, and checks that
+    the control still has the focus. The Areas are wider than a window 1060 px
+    wide, so a narrower window would not settle them again.
+    """
+
+    view, schematic = _beside_the_branch_with_the_line(application, shown, tmp_path, 600)
+    selector = schematic.ceiling_selector
+    notice = _frame_of(schematic.pinned_row).too_small_notice
+    assert notice is not None
+    view.activateWindow()
+    assert QTest.qWaitForWindowActive(view, 2000)
+    selector.setFocus(Qt.FocusReason.TabFocusReason)
+    application.processEvents()
+
+    # The premise: the control stands over the notice and has the focus.
+    assert notice.isVisible()
+    assert selector.isVisible()
+    assert selector.hasFocus()
+
+    view.resize(1060, 590)
+    application.processEvents()
+
+    # The premise: the Area is still too small, with the row over the notice.
+    assert view.layout_container.too_small() != ()
+    assert notice.isVisible()
+    assert selector.isVisible()
+    assert selector.hasFocus()
 
 
 def test_a_narrower_window_counts_the_rows_the_line_under_the_axis_top_control_takes_there(

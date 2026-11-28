@@ -2743,7 +2743,13 @@ class AreaFrame(QFrame):
         """Hide or show the View or notice under the header, with the scroll box that holds it.
 
         The View's pinned row is hidden and shown with the View. While the
-        too-small notice shows, `_restate` shows the row again where it fits.
+        too-small notice shows, `_restate` alone decides whether the row stays
+        over it, and this method leaves the row as it is. A row hidden and
+        shown again at each settle would lose the keyboard focus, because Qt
+        moves the focus out of a widget it hides and does not give it back
+        (qtbase 6.12, `QWidgetPrivate::hide_helper` in
+        `src/widgets/kernel/qwidget.cpp`, read 2026-11-28). A user working the
+        row's control would then find their next key going to another control.
         """
 
         self.content.setHidden(hidden)
@@ -2751,7 +2757,7 @@ class AreaFrame(QFrame):
         if self.view_scroll is not None:
             self.view_scroll.setHidden(hidden)
 
-        if self.pinned_row is not None:
+        if self.pinned_row is not None and (self._needed is None or self._absent):
             self.pinned_row.setHidden(hidden)
 
     def resizeEvent(self, event: QResizeEvent) -> None:
@@ -2765,17 +2771,22 @@ class AreaFrame(QFrame):
         """Write the too-small notice's body from the size the Area has now under its header.
 
         The View's pinned row stays over the notice wherever the Area has room
-        for the row and the notice's short statement, and is hidden where it
-        has not. The row holds the View's units and any control it keeps in
-        view, such as the schematic's "Axis top" control and the line under it
-        that says why a top will not be kept. So a user can still read the line
-        and pick another top in an Area that the line has made too small for
-        the schematic (`PL-4XNT`). Blender lays out an editor's header regions
+        for the row and the whole notice, and is hidden where the Area has not.
+        The row holds the View's units and any control it keeps in view, such
+        as the schematic's "Axis top" control and the line under it that says
+        why a top will not be kept. So a user can still read the line and pick
+        another top in an Area that the line has made too small for the
+        schematic (`PL-4XNT`). Blender lays out an editor's header regions
         before its main region, gives the main region what remains, and hides
         a header region only where the area cannot hold it
         (`region_rect_recursive` in `source/blender/editors/screen/area.cc`).
-        An Area held at its floor has room for the notice alone, so the row is
-        hidden there and the floor does not grow.
+
+        The notice's sentence on how to make room comes before the row. An
+        error message should state the error and what the user can do next
+        (NUREG-0700 Rev. 3, guideline 2.7.3-1, p. 2-86), and only some rows
+        hold a way to make the View fit. An Area held at its floor has room
+        for the notice's short statement alone, so the row is hidden there and
+        the floor does not grow.
         """
 
         notice, needed = self.too_small_notice, self._needed
@@ -2785,12 +2796,13 @@ class AreaFrame(QFrame):
 
         chrome = _chrome_height(self, self.width())
         has = PixelSize(max(self.width(), 0), max(self.height() - chrome, 0))
-        short = too_small_short_text(needed, has)
         room = has.height_px
         row = self.pinned_row
+        notice.body_label.setText(
+            too_small_text(needed, has, border_can_enlarge=self._border_can_enlarge)
+        )
 
         if row is not None and not self._absent:
-            notice.body_label.setText(short)
             row_height = _row_height(row, has.width_px)
             fits = row_height + notice.heightForWidth(has.width_px) <= has.height_px
             row.setVisible(fits)
@@ -2798,14 +2810,10 @@ class AreaFrame(QFrame):
             if fits:
                 room -= row_height
 
-        notice.body_label.setText(
-            too_small_text(needed, has, border_can_enlarge=self._border_can_enlarge)
-        )
-
         # Below the room the whole notice needs, the advice sentence gives way
         # to the short statement of the two sizes (`PL-Y65Q` route B).
         if notice.heightForWidth(has.width_px) > room:
-            notice.body_label.setText(short)
+            notice.body_label.setText(too_small_short_text(needed, has))
 
     def enterEvent(self, event: QEnterEvent) -> None:
         super().enterEvent(event)
