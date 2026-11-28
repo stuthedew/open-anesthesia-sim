@@ -10,6 +10,7 @@ touches: src/anesthesia_sim/core/liquid_agent.py, src/anesthesia_sim/core/agent_
 deferred-from: v0.7.0 - filed 2026-11-28 after the freeze; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-11-28
 closed: 2026-11-28
+pr: 2382
 filed-pr: 2378
 payoff: a user who reads a refusal from the model meets the same spelling as the rest of the interface
 tests: tests/unit/test_liquid_agent.py::test_the_ratio_refuses_inputs_whose_ratio_is_not_a_positive_finite_number, tests/unit/test_liquid_agent.py::test_liquid_volume_refuses_a_result_that_overflows, tests/unit/test_agent_simulation_validation.py::test_terms_not_built_as_a_totals_compensation_are_refused_by_name
