@@ -30,11 +30,16 @@ frame is assembled from the plot's laid-out width, and a widget with no size
 has no pixels for the hover to measure against.
 """
 
+import ast
+import importlib
+import pkgutil
 import re
 from collections.abc import Sequence
+from pathlib import Path
 from typing import Any, Final, NoReturn
 
 import pytest
+from PySide6 import QtWidgets
 from PySide6.QtCore import QEvent
 from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (
@@ -43,6 +48,7 @@ from PySide6.QtWidgets import (
     QAbstractSpinBox,
     QApplication,
     QComboBox,
+    QDialog,
     QLabel,
     QLayout,
     QLineEdit,
@@ -51,6 +57,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+import anesthesia_sim.app
 from anesthesia_sim.app.bookmarks import MacTarget, TimeBookmark
 from anesthesia_sim.app.chart_time_base import ChartTimeBase
 from anesthesia_sim.app.controller import BranchedCase, SimulationController, SimulationSnapshot
@@ -216,6 +223,121 @@ def built_view_kinds(view: SimulationView) -> list[str]:
     """Return the class name of each View the dashboard draws now, sorted."""
 
     return sorted(type(drawn).__name__ for drawn in view.layout_container.views())
+
+
+def interface_dialog_classes() -> frozenset[str]:
+    """Return the full class name of every dialog that `src/anesthesia_sim/app/` can open.
+
+    A dialog reaches the interface in one of two ways, and both are counted, so
+    a dialog added later is found with no edit here and the two colour tests
+    fail until they open it (`PL-VHBW`).
+
+    1. The package defines a subclass of `QDialog`. Every module is imported,
+       and the subclasses of `QDialog` are walked to any depth.
+    2. The package calls one of Qt's own dialog classes, such as
+       `QMessageBox(...)` or `QFileDialog.getOpenFileName(...)`. Each module's
+       source is parsed for such a call. A call on `QDialog` itself, such as
+       `QDialog.accept(self)`, calls a base method and builds no dialog.
+    """
+
+    package = anesthesia_sim.app.__name__
+    modules = [
+        importlib.import_module(module.name)
+        for module in pkgutil.iter_modules(anesthesia_sim.app.__path__, f"{package}.")
+    ]
+
+    found: set[str] = set()
+    pending: list[type[QDialog]] = [QDialog]
+
+    while pending:
+        for subclass in pending.pop().__subclasses__():
+            pending.append(subclass)
+
+            if subclass.__module__.startswith(f"{package}."):
+                found.add(dialog_class_name(subclass))
+
+    qt_dialogs = {
+        name
+        for name in dir(QtWidgets)
+        if isinstance(getattr(QtWidgets, name), type)
+        and issubclass(getattr(QtWidgets, name), QDialog)
+    }
+
+    for module in modules:
+        assert module.__file__ is not None, f"{module.__name__} has no source file to parse"
+        tree = ast.parse(Path(module.__file__).read_text(encoding="utf-8"))
+
+        for call in (node for node in ast.walk(tree) if isinstance(node, ast.Call)):
+            callee = call.func
+            built = _named(callee)
+
+            if built not in qt_dialogs and isinstance(callee, ast.Attribute):
+                built = _named(callee.value)
+                built = None if built == "QDialog" else built
+
+            if built is not None and built in qt_dialogs:
+                found.add(dialog_class_name(getattr(QtWidgets, built)))
+
+    return frozenset(found)
+
+
+def dialog_class_name(kind: type) -> str:
+    """Return a class's module and name, so that two dialogs of one name in two modules differ."""
+
+    return f"{kind.__module__}.{kind.__qualname__}"
+
+
+def _named(node: ast.expr) -> str | None:
+    """Return the name a bare or dotted reference ends in, such as `QMessageBox`."""
+
+    if isinstance(node, ast.Name):
+        return node.id
+
+    if isinstance(node, ast.Attribute):
+        return node.attr
+
+    return None
+
+
+def open_every_dialog(view: SimulationView) -> tuple[QDialog, ...]:
+    """Open each dialog the interface defines, through the action that opens it in the app.
+
+    A dialog is built only when a user is asked a question, so a walk of the
+    dashboard at rest reaches none of them (`PL-VHBW`). Each one is opened as
+    a user opens it, so it is parented and declared exactly as on screen,
+    and a walk of `view`'s children reaches it.
+
+    1. `NewCaseDialog` asks before a recorded run is discarded for another
+       agent. It is opened by choosing another agent in the first run, so
+       that run must already hold a recorded run.
+    2. `WorkspaceQuestionDialog` asks before the Workspaces are changed. It
+       is opened by choosing "Reset all layouts" from the Workspace strip.
+
+    Returns:
+        The open dialogs. The caller compares their classes with
+        `interface_dialog_classes`, so that a dialog this function does not
+        open fails there.
+    """
+
+    run = view.runs[0]
+    running = run.snapshot().agent_id
+    combo = run._agent_dropdown
+    other = next(
+        agent
+        for agent in (combo.itemData(index) for index in range(combo.count()))
+        if agent is not None and agent != running
+    )
+    _select_agent(run, other)
+    strip = view.tab_strip
+    _restore, reset_all = strip.default_operations()
+    strip.choose(reset_all)
+
+    new_case, workspace_question = run._new_case_dialog, strip.question
+
+    assert new_case is not None, "choosing another agent asked nothing: the run holds no record"
+    assert workspace_question is not None, "Reset all layouts asked nothing"
+
+    return (new_case, workspace_question)
 
 
 # The identities that a dashboard gives the first runs it places, in order.
