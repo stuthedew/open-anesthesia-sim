@@ -5237,10 +5237,11 @@ description of the "+" button at the end of the Workspace tabs. No contrast
 requirement measures a tooltip's colors.
 
 The dark-appearance test (`tests/integration/test_dark_appearance.py`) renders
-the dashboard, whose Bookmarks View holds the marks editor, and the new-case
-confirmation under the
-palette a dark host supplies. The dashboard it renders draws every registered
-kind of View. It
+the dashboard, whose Bookmarks View holds the marks editor, and every dialog
+the interface defines, under the palette a dark host supplies. It opens each
+dialog through the action a user takes to open it, and it fails when the
+interface defines or builds a dialog that it does not open. The dashboard it renders
+draws every registered kind of View. It
 fails on any content widget that resolves to that palette, and it checks the
 chrome and the untouched `Disabled` group against the same host. Under that
 host palette, 94.3% of the page scroll bar's pixels were darker than mid-grey
@@ -5249,8 +5250,8 @@ without the interface's own palette, and none were with it, when measured on
 
 A second test (`tests/integration/simulation_view/test_simulation_view_foreground.py`) catches any control
 that declares no color, including one added later. It builds the dashboard
-with every registered kind of View drawn, under a foreground color that this
-interface never uses, and fails
+with every registered kind of View drawn and every dialog open, under a
+foreground color that this interface never uses, and fails
 on any control that paints its own content and resolves to that color. It
 exempts kinds of control that draw no text, and the plots and the compartment
 schematic, whose text takes its color from a pen that the test cannot read. It names each kind with
