@@ -3,14 +3,16 @@ id: PL-1VWD
 title: Three refusal messages in core/ spell vapour and litres the British way (liquid_agent.py's vapour-to-liquid ratio and liquid volume refusals, agent_simulation_validation.py's TotalsCompensation refusal), where PL-KXRB moves app/'s strings to US spelling
 priority: P3
 effort: S
-status: ready
+status: done
 classes: defect, ux
 feature: prose-quality
-touches: src/anesthesia_sim/core/liquid_agent.py, src/anesthesia_sim/core/agent_simulation_validation.py, tests/unit/test_liquid_agent.py
+touches: src/anesthesia_sim/core/liquid_agent.py, src/anesthesia_sim/core/agent_simulation_validation.py, tests/unit/test_liquid_agent.py, tests/unit/test_parameters.py, tests/unit/test_agent_simulation_validation.py
 deferred-from: v0.7.0 - filed 2026-11-28 after the freeze; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-11-28
+closed: 2026-11-28
 filed-pr: 2378
 payoff: a user who reads a refusal from the model meets the same spelling as the rest of the interface
+tests: tests/unit/test_liquid_agent.py::test_the_ratio_refuses_inputs_whose_ratio_is_not_a_positive_finite_number, tests/unit/test_liquid_agent.py::test_liquid_volume_refuses_a_result_that_overflows, tests/unit/test_agent_simulation_validation.py::test_terms_not_built_as_a_totals_compensation_are_refused_by_name
 ---
 
 **Problem.** Three refusal messages in core/ spell vapour and litres the British way (liquid_agent.py's vapour-to-liquid ratio and liquid volume refusals, agent_simulation_validation.py's TotalsCompensation refusal), where PL-KXRB moves app/'s strings to US spelling
@@ -44,3 +46,16 @@ compares a whole message changes with it, such as the two in
 change, in the one package its brief did not name. It is filed rather than
 fixed in place because `core/` is on the list of paths where a defect is always
 filed.
+
+**Done 2026-11-28.** The three messages now say "vapor-to-liquid ratio",
+"L of vapor at ... mL of vapor per mL of liquid" and "a finite number of
+liters". The two tests in `tests/unit/test_liquid_agent.py` that compare a
+whole message, and the partial match in `tests/unit/test_parameters.py`,
+change with them. The `TotalsCompensation` refusal had only a partial match,
+in `tests/unit/test_stored_states.py`, so a new test in
+`tests/unit/test_agent_simulation_validation.py` compares its whole message.
+No identifier changes. Files checked for a quotation of the old wording:
+`docs/MODEL.md`, `docs/INTERFACE.md`, `docs/VERIFICATION.md`,
+`docs/PARAMETERS.md`, `README.md`, and every file under `src/` and `tests/`.
+None quotes it.
+

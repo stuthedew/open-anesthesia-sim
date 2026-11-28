@@ -97,7 +97,7 @@ def require_totals_compensation(compensation: TotalsCompensation) -> None:
         raise TypeError(
             f"compensation has type {type(compensation).__name__}, not TotalsCompensation: "
             "the compensation terms of the running totals are built as a TotalsCompensation, "
-            "which checks that each is a finite number of litres"
+            "which checks that each is a finite number of liters"
         )
 
 
