@@ -3,7 +3,7 @@ id: PL-BQB6
 title: Where the window's right edge cuts across an Area while the page scrolls sideways, a line of the Area's header or its View's pinned row is cut mid-sentence, such as the schematic's 'Tensions are in % of 1 atm.'
 priority: P1
 effort: M
-status: needs-decision
+status: ready
 classes: defect, safety
 feature: interface-areas
 touches: src/anesthesia_sim/app/area_layout.py, src/anesthesia_sim/app/pinned_heading.py
@@ -35,6 +35,8 @@ recurrences: 2026-11-28 PL-WV2L
 2. **Ellipsis.** The header keeps its height. A cut line ends in "…", so the reader sees that it continues, and scrolls to read the rest of it.
 
 **Recommendation: wrap.** Apple's Human Interface Guidelines, § "Typography" (read 2026-11-28 from `developer.apple.com`): "Avoid truncating text in scrollable regions unless people can open a separate view to read the rest of the content", and a label can avoid truncation by using "as many lines as needed". Microsoft's Windows UX guide, § "Text" (`learn.microsoft.com/windows/win32/uxguide/text-ui`, read 2026-11-28): truncated text "indicates poor layout", so "Strive for layouts and default window sizes that eliminate or reduce the amount of truncated text". Microsoft's Windows app typography page (`learn.microsoft.com/windows/apps/design/style/typography`, read 2026-11-28) prefers an ellipsis to a plain cut where text must be cut, which applies to a single word wider than the part in view. Blender's manual, § "Regions", lets a region that overflows be scrolled, and GNOME's typography page says nothing on truncation. Hiding a cut line, the third route above, has no support in any of these.
+
+**Answered 2026-11-28 for PL-BQB6: wrap** (project owner, 2026-11-28, ratified, "Agree with best practice", over ending a cut line in an ellipsis). Asked "What's best practice?", the owner was given the two sources above, re-read that day: Apple's Human Interface Guidelines, § "Typography" (https://developer.apple.com/design/human-interface-guidelines/typography, read through its JSON at `developer.apple.com/tutorials/data/design/human-interface-guidelines/typography.json`), whose passage sits in its guidance on larger text sizes, and Microsoft's Windows UX guide, § "Text" (https://learn.microsoft.com/en-us/windows/win32/uxguide/text-ui), which keeps the ellipsis to "Indicate that text is truncated" where text must be cut. So each line of an Area's header and its View's pinned row wraps to the width of the Area's part in view, and the header grows taller while the page scrolls sideways. An ellipsis is kept only for a single word wider than the part in view. `PL-B3M6` (#2369, merged 2026-11-28) already sizes a pinned row's wrapping lines by their height at the drawn width (`PinnedHeadingSection.heading_height` in `app/pinned_heading.py`, `_row_height` in `app/area_layout.py`), so the build starts from that.
 
 **How often a user meets it** (measured 2026-11-28, offscreen platform, the container's font). Each shipped Workspace was shown at 1024 by 768, 1280 by 720, 1280 by 800, 1366 by 768 and 1440 by 900. The window does not go narrower than 1136 px, and no shipped Workspace scrolled the page more than 1 px sideways. Only a row of Areas that a user arranges wider than the window reaches the cut.
 
