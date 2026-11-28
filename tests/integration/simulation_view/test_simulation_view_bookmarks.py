@@ -533,6 +533,39 @@ def test_the_bookmarks_view_lists_each_mark_once(application: QApplication) -> N
     assert sum("awake" in text for text in texts) == 1
 
 
+def test_a_mac_target_is_drawn_under_the_heading_that_says_it_was_asked_for(
+    application: QApplication,
+) -> None:
+    """The heading "MAC targets" is in view above a target's row.
+
+    A target's row reads in the same unit as the readouts, so this heading is
+    what tells a reader that the height was set rather than computed. The
+    words are checked without a display by
+    `test_a_requested_mac_target_is_not_read_as_a_measurement`, and this test
+    checks that the heading reaches the screen above the row (`PL-3QSX`).
+    """
+
+    view = _shown_view(application, SimulationController())
+    editor = _mark_editor(view)
+    editor.compartment_combo.setCurrentIndex(
+        editor.compartment_combo.findData(RecordedQuantity.ALVEOLAR.value)
+    )
+    editor.height_spin.setValue(0.5)
+    editor.add_target_button.click()
+    # Qt shows a row added to a shown list on the next pass of the event loop.
+    _settle(application)
+    targets = _marks_panel(view).targets
+    (row,) = targets.rows
+
+    assert targets.heading_label.text() == "MAC targets"
+    assert targets.heading_label.isVisibleTo(view)
+    assert row.text_label.text() == "Alveolar 0.50 ×MAC"
+    assert row.isVisibleTo(view)
+    heading_top = targets.heading_label.mapTo(targets, QPoint(0, 0)).y()
+    row_top = row.mapTo(targets, QPoint(0, 0)).y()
+    assert heading_top < row_top
+
+
 def test_a_wrapped_mark_row_is_told_apart_from_the_row_below_it(application: QApplication) -> None:
     # `PL-FPY2`: the two rows `PL-LHBY`'s review measured wrapping at 350 px.
     # When the rows were joined into one label, the first row's continuation

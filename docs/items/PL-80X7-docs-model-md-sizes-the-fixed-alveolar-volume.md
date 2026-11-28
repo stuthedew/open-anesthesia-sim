@@ -3,14 +3,16 @@ id: PL-80X7
 title: docs/MODEL.md sizes the fixed-alveolar-volume assumption against agent uptake alone, omitting the respiratory-quotient volume change of comparable size
 priority: P2
 effort: S
-status: ready
+status: done
 classes: defect, docs
 feature: model-spec-accuracy
 touches: docs/MODEL.md
 deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-09-20
+closed: 2026-11-28
+pr: 2380
 payoff: the fixed-alveolar-volume argument a nitrous-oxide scoping round is told to read sizes both terms that change alveolar volume, not one of the two
-verify: grep -q 'PL-80X7' docs/MODEL.md
+verify: grep -qF 'takes up more oxygen than it gives back as carbon dioxide' docs/MODEL.md
 ---
 
 **Problem.** docs/MODEL.md sizes the fixed-alveolar-volume assumption against agent uptake alone, omitting the respiratory-quotient volume change of comparable size
@@ -49,3 +51,9 @@ says why the verdict is unchanged.
 **Checked 2026-11-22** against `d4e8200`: still applies. The paragraph "The alveolar volume is held constant, and that is what excludes nitrous oxide" in `docs/MODEL.md` § "Alveolar gas" and the table under it still compare agent uptake alone with alveolar ventilation. Neither names the volume change from oxygen consumed minus carbon dioxide produced. No `PL-80X7` marker is in `docs/MODEL.md`. The paragraph was reworded in plain English by #1945 (`85c1ad63`), but its comparison did not change.
 
 **Reclassified 2026-11-28.** From `docs` to `defect, docs`, under `PL-W0WC`'s definition of a defect. `docs/MODEL.md` § "Nitrous oxide and the fixed alveolar volume" says that a fixed volume can ignore the 1.6% of ventilated volume that sevoflurane uptake removes. The comparison leaves out the volume change from oxygen taken up and carbon dioxide given off, which this brief sizes at 1.25%, so the argument it publishes is incomplete.
+
+**Done 2026-11-28.** `docs/MODEL.md` § "Nitrous oxide and the fixed alveolar volume" now sizes the second term. Lerou and Booij's model patient, an anesthetized 70 kg man aged 40, takes up 201 ml/min STPD of oxygen and gives off 165 ml/min STPD of carbon dioxide, a respiratory exchange ratio of 0.82 (Br J Anaesth 2001;86:12-28, Table 2, printed page 21). The difference, 36 ml/min STPD, is 44 ml/min BTPS by their Table 4's factor of 1.21038 (printed page 23), which is 1.1% of the reference adult's 4 L/min alveolar ventilation. The paper was read at full text on 2026-11-28 from the private reference corpus, and its record was checked through PubMed (PMID 11575385). Together with sevoflurane's 1.6% the two terms remove less than 3% of the ventilated volume, against nitrous oxide's 29%, so the verdict is unchanged. The paragraph adds a `derived:` marker for the 1.1%, and the list of sources gains the paper.
+
+Lerou and Booij's figures were chosen over the brief's 50 ml/min at a respiratory quotient of 0.8 because they belong to an anesthetized adult of the reference adult's weight and age, and the brief's figures had no source. They are a model paper's specification, not a measurement, and the paragraph calls them that. `verify:` changed from a search for this item's id to a search for the new sentence, because `docs/MODEL.md` is written for a clinician and carries no item ids.
+
+Files checked in the docs sweep: `docs/MODEL.md` § "Nitrous oxide and the fixed alveolar volume", § "Low flow and the closed circuit" (its 240 ml/min of oxygen is stated there as Brody's relation and not a measurement in an anesthetized adult, so the two figures do not conflict, and the circuit-side argument is unaffected, as the brief says), and the list of sources.

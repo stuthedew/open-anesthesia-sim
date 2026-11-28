@@ -582,7 +582,7 @@ coefficient the two print is the same.
 | Fat tissue:blood (derived) | 52.3077 | 53.8462 | 30.9524 | tissue:gas ÷ blood:gas |
 | 1 MAC at age 40 (percent) | 1.80 | 1.17 | 6.6 | Mapleson 1996 (tier 2) |
 | MAC-awake (fraction of 1 MAC) | 0.34 ± 0.05 | 0.31 ± 0.05 | 0.36 ± 0.063 | Katoh et al. 1993 for sevoflurane and isoflurane; Chortkoff et al. 1995 for desflurane (tier 1) |
-| Maximum delivered concentration (percent) | 8.0 | 5.0 | 18.0 | Dräger Vapor 2000 specification; Kelly and Kong 2011; Johnston et al. 1994 on the Tec 6 (tier 1) |
+| Maximum delivered concentration (percent) | 8.0 | 5.0 | 18.0 | Dräger Vapor 2000 product information; Datex-Ohmeda Tec 5 manual; Johnston et al. 1994 on the Tec 6 (tier 1) |
 | Molar mass (g/mol) | 200.05 | 184.49 | 168.04 | ChEMBL formula masses (tier 2, because a molar mass is computed from the formula) |
 | Liquid density at 20 °C (g/mL, mean ± SD) | 1.5203 ± 0.0008 | 1.5019 ± 0.0006 | 1.4651 ± 0.0004 | Laster, Fang and Eger 1994 (tier 1) |
 <!-- provenance: data/agents/sevoflurane.json blood_gas_partition_coefficient = 0.65 -->
@@ -667,14 +667,17 @@ here.
 <!-- provenance: data/agents/desflurane.json tissue_gas_partition_coefficients.vessel_rich = 0.54 -->
 
 **Maximum delivered concentration.** This is the calibrated dial maximum of
-the vaporizers that each source names: the Dräger Vapor 2000 and Datex-Ohmeda
-Sevotec 5 for sevoflurane, the Penlon Sigma Delta and Datex-Ohmeda Isotec 5
-for isoflurane, and the Tec 6 for desflurane. It sets the top of the
-delivered-concentration dial. It is a device limit. It is not a physiologic or
-safety limit, and it says nothing about whether a concentration is appropriate
-for a patient. Another desflurane vaporizer, or an injector that delivers into
-the circle, is not bound by 18%.
+the vaporizers that each source names: the Dräger Vapor 2000 and the 8% model
+of the Datex-Ohmeda Tec 5 Sevotec for sevoflurane, the Datex-Ohmeda Isotec 5
+and Penlon Sigma Delta for isoflurane, and the Tec 6 for desflurane. It sets
+the top of the delivered-concentration dial. It is a device limit. It is not a
+physiologic or safety limit, and it says nothing about whether a concentration
+is appropriate for a patient. Another desflurane vaporizer, or an injector that
+delivers into the circle, is not bound by 18%. Nor is every isoflurane
+vaporizer bound by 5%: a Dräger Vapor 2000 for isoflurane reaches 6%.
 <!-- provenance: data/agents/desflurane.json max_delivered_concentration_percent = 18 -->
+<!-- provenance: data/agents/sevoflurane.json max_delivered_concentration_percent = 8 -->
+<!-- provenance: data/agents/isoflurane.json max_delivered_concentration_percent = 5 -->
 
 These vaporizers work in two different ways. The sevoflurane and isoflurane
 vaporizers are variable-bypass vaporizers: the dial splits the fresh gas
@@ -1565,11 +1568,20 @@ $`F_v \approx 0`$, for the reference adult.
 <!-- derived: 1.6 percent from data/agents/sevoflurane.json blood_gas_partition_coefficient = 0.65 -->
 
 For sevoflurane, uptake removes 1.6% of the volume that ventilation brings
-into the alveoli, and a fixed volume can ignore that. For nitrous oxide it
-removes 29%, and that removal is the concentration effect: the gas left behind
-is concentrated, and inspired gas is drawn in to replace the volume. Adding
-nitrous oxide without lifting the constraint would give an $`F_A`$ curve that
-looks plausible and is wrong by tens of percent through induction.
+into the alveoli. Gas exchange removes nearly as much again, because the blood
+takes up more oxygen than it gives back as carbon dioxide. Lerou and Booij's
+model patient, an anesthetized 70 kg man aged 40, takes up 201 ml/min STPD of
+oxygen and gives off 165 ml/min STPD of carbon dioxide, a respiratory exchange
+ratio of 0.82. The difference, 36 ml/min STPD, is 44 ml/min BTPS, which is 1.1%
+of the reference adult's alveolar ventilation (Lerou and Booij 2001, Tables 2
+and 4). The two together remove less than 3% of the ventilated volume, and a
+fixed volume can ignore that. For nitrous oxide, uptake removes 29%, and that
+removal is the concentration effect: the gas left behind is concentrated, and
+inspired gas is drawn in to replace the volume. Adding nitrous oxide without
+lifting the constraint would give an $`F_A`$ curve that looks plausible and is
+wrong by tens of percent through induction.
+<!-- derived: 1.1 percent from data/patients/reference_adult.json default_alveolar_ventilation_l_min = 4 -->
+<!-- not-restated: 70 kg -->
 
 ### Low flow and the closed circuit
 
@@ -1924,6 +1936,8 @@ and Lowe's tissue coefficients (in Yasuda, Targ and Eger 1989, p. 373).
   Concentrations of desflurane and propofol that suppress response to command
   in humans. *Anesth Analg* 1995;81(4):737-743.
   doi:10.1097/00000539-199510000-00014.
+- Datex-Ohmeda. *Tec 5 Continuous Flow Vaporizer: Operation and Maintenance
+  Manual*, part number 1105-0100-000. August 1999, section 7.1.1, page 21.
 - Datex-Ohmeda. *Tec 6 Plus Vaporizer* specification sheet AN3307-A/1100,
   © 2000 Datex-Ohmeda Division, Instrumentarium Corp.
 - Davis NR, Mapleson WW. Structure and quantification of a physiological model
@@ -1936,9 +1950,8 @@ and Lowe's tissue coefficients (in Yasuda, Targ and Eger 1989, p. 373).
 - Dosch MP, Tharp D. *The Anesthesia Gas Machine*, chapter 5, "Processing:
   Vaporizers". University of Detroit Mercy, revised February 2026.
   <https://healthprofessions.udmercy.edu/academics/na/agm/05>
-- Dräger Vapor 2000 sevoflurane vaporizer specification: calibrated
-  concentration range 0.2-8%.
-  <https://zurichcorp.com/product/drager-vapor-2000-sevoflurane-precise-anesthesia-vaporization-for-optimal-patient-care/>
+- Drägerwerk AG & Co. KGaA. *Dräger Vapor 2000 and D-Vapor: Vaporisers for
+  Anaesthetic Agents*. Product information 90 66 655, 2015, page 6.
 - Eger EI 2nd. Partition coefficients of I-653 in human blood, saline, and
   olive oil. *Anesth Analg* 1987;66(10):971-973. PMID 3631593.
 - Eger EI 2nd, Saidman LJ. Illustrations of inhaled anesthetic uptake,
@@ -1990,8 +2003,6 @@ and Lowe's tissue coefficients (in Yasuda, Targ and Eger 1989, p. 373).
   sevoflurane and isoflurane predicted during slow and fast alveolar washout.
   *Anesth Analg* 1993;77(5):1012-1017.
   doi:10.1213/00000539-199311000-00024.
-- Kelly JM, Kong K-L. Accuracy of ten isoflurane vaporisers in current
-  clinical use. *Anaesthesia* 2011;66(8):682-688. PMID 21749341.
 - Kharasch ED. Biotransformation of sevoflurane. *Anesth Analg* 1995;81(6
   Suppl):S27-38. PMID 7486145, doi:10.1097/00000539-199512001-00005.
 - Laster MJ, Fang Z, Eger EI 2nd. Specific gravities of desflurane, enflurane,
@@ -2000,6 +2011,9 @@ and Lowe's tissue coefficients (in Yasuda, Targ and Eger 1989, p. 373).
 - Lerman J, Gregory GA, Willis MM, Eger EI 2nd. Age and solubility of volatile
   anesthetics in blood. *Anesthesiology* 1984;61(2):139-143.
   doi:10.1097/00000542-198408000-00005.
+- Lerou JG, Booij LH. Model-based administration of inhalation
+  anaesthesia. 1. Developing a system model. *Br J Anaesth*
+  2001;86(1):12-28. PMID 11575385, doi:10.1093/bja/86.1.12.
 - Lowe HJ, Ernst EA. *The Quantitative Practice of Anesthesia: Use of Closed
   Circuit.* Baltimore: Williams & Wilkins; 1981. ISBN 0683052004.
 - Mapleson WW. An electric analogue for uptake and exchange of inert gases and
@@ -2052,4 +2066,3 @@ and Lowe's tissue coefficients (in Yasuda, Targ and Eger 1989, p. 373).
 - Yasuda N, Targ AG, Eger EI 2nd. Solubility of I-653, sevoflurane,
   isoflurane, and halothane in human tissues. *Anesth Analg*
   1989;69(3):370-373. PMID 2774233.
-<!-- not-restated: 8 % -->

@@ -313,22 +313,16 @@ def test_the_stored_mac_key_names_the_age_it_holds() -> None:
 @pytest.mark.parametrize(
     ("agent_id", "specified_maximum_percent"),
     [
-        # The Dräger Vapor 2000 sevoflurane specification, "calibrated
-        # concentration range 0.2-8%", as sevoflurane.json's source entry quotes
-        # it. The gateway refused the cited page and draeger.com at CONNECT on
-        # 2026-10-17, so the specification itself was not read. Two readings in
-        # the references corpus agree with it: the Workbook for Gas Man, printed
-        # page 82, "Vaporizer settings above 5% are used with agents whose
-        # vaporizers are so-equipped, such as Sevoflurane at 8%", and Hendrickx
-        # and De Wolf in Modern Anesthetics, page 171, "starting with the maximum
-        # vaporizer setting of 8%".
+        # Dräger's product information for the Vapor 2000 and D-Vapor (order
+        # number 90 66 655, 15.07-6, 2015), page 6, Technical Data: dosage range
+        # "0.2 to 8 vol% (Sevoflurane)". Read at full text on 2026-11-28.
         ("sevoflurane", 8.0),
-        # Kelly and Kong 2011 (PMID 21749341). isoflurane.json's source entry
-        # takes it to say that both studied vaporizers are calibrated 0-5%. The
-        # abstract, read through PubMed on 2026-10-17, names the two models
-        # (Penlon Sigma Delta and Datex-Ohmeda Isotec 5) but not their scale.
-        # The full text is not in PubMed Central, and the publisher refused the
-        # request, so this 5% is the entry's reading and was not checked here.
+        # The Datex-Ohmeda Tec 5 Continuous Flow Vaporizer Operation and
+        # Maintenance Manual (part number 1105-0100-000, August 1999), section
+        # 7.1.1 on page 21: the model is headed "Isotec 5%", and its dial
+        # settings run from 0.2 to 5. Read at full text on 2026-11-28. A Dräger
+        # Vapor 2000 for isoflurane reaches 6%, so this maximum belongs to the
+        # Isotec 5 and not to every isoflurane vaporizer.
         ("isoflurane", 5.0),
         # Johnston et al. 1994 (PMID 8067562), Abstract, read through PubMed on
         # 2026-10-17: Tec 6 output "was analyzed at all integer dial settings
@@ -343,9 +337,8 @@ def test_vaporizer_maximum_matches_its_cited_specification(
 
     The maximum is a device limit rather than a model parameter. It still
     bounds the delivered-concentration control a user turns. Each comment
-    above names the source, the locator and what was read. Two of the three
-    specifications could not be read from this environment, and their
-    comments say so (`PL-FY35`). `PL-L46W` is the item for reading them.
+    above names the adopted source, the page that states the value and when
+    it was read (`PL-L46W`).
     """
 
     agent = load_agent_parameters(agent_id)

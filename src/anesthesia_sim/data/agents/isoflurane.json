@@ -63,12 +63,36 @@
             "note": "Tier 1, primary measurement, cited but not adopted (added 2026-10-18, PL-SWY5). READ FROM THE ABSTRACT ONLY, on 2026-10-18 through PubMed (PMID 25393590): the paper has no PubMed Central copy, and its publisher's host was refused by this container's egress proxy, so its methods and tables are unread. Blood:gas coefficients measured by headspace gas chromatography at 37 degrees C in blood from 120 fasting operative patients, ASA physical status I-III, aged 19-86, each assigned at random to one agent: isoflurane 1.45 +/- 0.12 (n=41), sevoflurane 0.74 +/- 0.06 (n=41) and desflurane 0.57 +/- 0.04 (n=38), mean +/- SD. The abstract reports these as 5.07, 12.12 and 7.55 percent above previously published means (all P <= 0.001), and found no significant correlation with age, body mass index, hemoglobin or hematocrit beyond weak trends for isoflurane, and no difference between women and men. It is the measurement Weber et al. 2021's Table 1 footnote names against Gas Man's set: 'Please note that the used blood/gas partition coefficients differ from them observed by Esper et al. [54].' (re-read 2026-10-18 from PMC's XML record of PMC7943506 via E-utilities efetch; reference 54 is this paper). The stored value 1.3 is the Gas Man figure and is 10.3 percent lower than Esper's isoflurane mean, about 1.25 of its SDs. Against Lerman et al. 1984's adult 1.46 above it is 11.0 percent lower. PL-D6LX carries the decision to keep the Gas Man set."
         },
         {
-            "citation": "Kelly JM, Kong K-L. Accuracy of ten isoflurane vaporisers in current clinical use. Anaesthesia. 2011;66(8):682-688.",
-            "url": "https://pubmed.ncbi.nlm.nih.gov/21749341/",
+            "citation": "Datex-Ohmeda. Tec 5 Continuous Flow Vaporizer: Operation and Maintenance Manual. Part number 1105-0100-000, August 1999. Section 7.1.1, page 21, and section 10.3, page 30.",
+            "url": "https://cdn.shopify.com/s/files/1/0579/5374/7139/files/Tec5.pdf",
             "tier": "primary",
             "adopted": true,
             "authority_for": ["max_delivered_concentration_percent"],
-            "note": "Primary source for a device capability: docs/PARAMETERS.md's source hierarchy concerns measured physiologic quantities, and a calibrated dial maximum is not one. Studies the two standard isoflurane vaporizers in current clinical use (Penlon Sigma Delta, Datex-Ohmeda Isotec 5), both calibrated 0-5%. Used here as max_delivered_concentration_percent. This is a device-capability limit on the delivered-concentration control, not a scientific model parameter; it does not affect the governing equations."
+            "note": "Tier 1, the manufacturer's own manual, which is the primary source for a device capability. docs/PARAMETERS.md's source hierarchy concerns measured physiologic quantities, and a calibrated dial maximum is not one. Adopted on 2026-11-28 in place of Kelly and Kong 2011, whose entry below says why (PL-L46W). Read at full text on 2026-11-28 from a distributor's copy of the manufacturer's PDF, at the URL above. Section 7.1.1 on page 21 is headed 'Isotec 5%' and plots the isoflurane vaporizer's output for dial settings from 0.2 to 5. Section 10.3 on page 30 calls it the '5% Vaporizer'. The Isotec 5 is one of the two vaporizers that Kelly and Kong 2011 studied. The other, the Penlon Sigma Delta, has the next entry and shows the same 5% maximum. The value is used as max_delivered_concentration_percent. It is a device-capability limit on the delivered-concentration control, not a scientific model parameter, and it does not affect the governing equations."
+        },
+        {
+            "citation": "Penlon Limited. Sigma Delta Vaporizer: User Instruction Manual. Document D0102UI, February 2002. Section 4.5, page 11, and section 7.1.3, page 31.",
+            "url": "https://kruuse.com/Files/Files/Pdf/SE/Penlon%20Vaporizer%20Manual.pdf",
+            "tier": "primary",
+            "adopted": false,
+            "authority_for": [],
+            "note": "Tier 1, the manufacturer's own manual, cited but not adopted (added 2026-11-28, PL-L46W). It covers the other vaporizer that Kelly and Kong 2011 studied. Read at full text on 2026-11-28 from a distributor's copy of the manufacturer's PDF, at the URL above. Section 7.1.3 on page 31, 'Isoflurane Models', plots output for dial settings up to '5% set'. Section 4.5 on page 11 gives the dial's markings: every 0.2% from 0 to 2%, and every 0.5% from 2% to the maximum. It does not state the maximum in words. So the manual shows a 5% setting and none higher, which agrees with the adopted Datex-Ohmeda figure, but it is not adopted because it does not state the top of the dial."
+        },
+        {
+            "citation": "Draegerwerk AG & Co. KGaA. Draeger Vapor 2000 and D-Vapor: vaporisers for anaesthetic agents. Product information 90 66 655, 15.07-6, 2015. Page 6, Technical Data.",
+            "url": "https://sakomed.com/wp-content/uploads/2025/01/Drager-Vapor-2000-and-D-Vapor-Brochure.pdf",
+            "tier": "primary",
+            "adopted": false,
+            "authority_for": [],
+            "note": "Tier 1, the manufacturer's own specification, cited but not adopted (added 2026-11-28, PL-L46W). It gives a higher maximum than the stored value, and is recorded so that a reader who checks the stored 5% against a Draeger vaporizer finds the reason for the difference here. Read at full text on 2026-11-28 from a distributor's copy of the manufacturer's PDF, at the URL above. The Technical Data table on page 6 gives the Vapor 2000's dosage range as '0.2 to 6 vol% (Isoflurane)'. Draeger's Instructions for use Draeger-Vapor 2000/Draeger-Vapor 3000 (DB01273 - GA 5327.400 enUS, edition 20, 2022-07), read at full text on 2026-11-28 from a copy at https://static1.squarespace.com/static/5dbc9198056358451a6ca436/t/66899ad25ea23424a97dfaa1/1720294111235/Draeger+DB01273_GA+Vapor_2000_enUS_Edition20_Jul-2022_final.pdf, plots isoflurane output on page 145 for set concentrations up to 6.0 vol%. So the stored 5% is the maximum of the Datex-Ohmeda and Penlon vaporizers in the entries above, and not of every isoflurane vaporizer. PL-R6NH records the question of which vaporizer the dial should follow."
+        },
+        {
+            "citation": "Kelly JM, Kong K-L. Accuracy of ten isoflurane vaporisers in current clinical use. Anaesthesia. 2011;66(8):682-688.",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/21749341/",
+            "tier": "primary",
+            "adopted": false,
+            "authority_for": [],
+            "note": "Tier 1, a primary measurement of vaporizer output, cited but not adopted. It was the adopted source for max_delivered_concentration_percent until 2026-11-28, on this entry's reading that both vaporizers it studied are calibrated 0-5% (PL-L46W). The abstract, read through PubMed (PMID 21749341) on 2026-11-28, names the two models, six Penlon Sigma Delta and four Datex-Ohmeda Isotec 5, and does not give their scales. The full text is not in PubMed Central, the publisher's page answered 403 on 2026-11-28, and the private reference corpus does not hold it, so the 0-5% reading could not be checked. The two manufacturers' manuals in the entries above each show a 5% maximum, and the Datex-Ohmeda manual is the adopted source."
         },
         {
             "citation": "Nickalls RWD, Mapleson WW. Age-related iso-MAC charts for isoflurane, sevoflurane and desflurane in man. British Journal of Anaesthesia. 2003;91(2):170-174.",
