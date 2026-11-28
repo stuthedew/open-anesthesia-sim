@@ -1505,8 +1505,8 @@ def test_a_box_too_short_for_a_row_of_containers_shows_a_notice_in_place_of_the_
     frame = view.layout_container.frame(too_small.area_id)
     notice = frame.too_small_notice
     # The row's lines wrap, so its height is taken at the width it is drawn.
-    # Its size hint gives the height at a width Qt picks from its lines' least
-    # widths, which is narrower than any Area (`measured_at_drawn_width`).
+    # Its size hint gives its height at the width of its margins alone,
+    # because a line that wraps asks for no width (`measured_at_drawn_width`).
     needed = (
         schematic.pinned_row.heightForWidth(schematic.pinned_row.width())
         + run.heading.sizeHint().height()
