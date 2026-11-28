@@ -33,11 +33,13 @@ verify: grep -qF 'A known gap in expected test coverage is a defect' .claude/ski
 
 **How the counts date a reclassified item.** `bin/docket inflow` and `bin/docket hotspots` (`subprojects/docket/src/docket/hotspots.py`, which counts items classed `defect`, `safety` or `science` by `added:`) both date an item by its `added:` field, and the model review scores closed items by `reenters:` and `recurrences:`, not by class. Keeping `added:` is therefore enough for none of them to show a reclassified item as new.
 
-**The sweep of 2026-11-28.** The 87 other open items were read against the definition. Twenty-one changed class, and each brief says why under the dated paragraph:
+**The sweep of 2026-11-28.** The 87 other open items were read against the definition. Nineteen changed class, and each brief says why under the dated paragraph:
 
-1. Seventeen gained `defect` beside their other classes and are not `safety`: PL-0217, PL-1B8B, PL-3QSX, PL-45B4, PL-4DDW, PL-80X7, PL-9MG5, PL-KXRB, PL-MKCD, PL-XRZH, PL-V9L3, PL-G05S, PL-NVT4, PL-0SCG, PL-4NF3 (from `housekeeping`, which cannot sit beside a debt class), and the test gaps PL-VHBW and PL-LNFG. Each is deferred from v0.7.0's gate with the reason in its `deferred-from`.
+1. Fifteen gained `defect` beside their other classes and are not `safety`: PL-0217, PL-3QSX, PL-45B4, PL-80X7, PL-9MG5, PL-KXRB, PL-MKCD, PL-XRZH, PL-V9L3, PL-G05S, PL-NVT4, PL-0SCG, PL-4NF3 (from `housekeeping`, which cannot sit beside a debt class), and the test gaps PL-VHBW and PL-LNFG. Each is deferred from v0.7.0's gate with the reason in its `deferred-from`.
 2. Three test gaps became `defect, safety` at P1 and joined v0.7.0's frozen list (`ROADMAP.md`). PL-FKN7, no test that a compared run's change reaches the screen, and PL-R17Y, no test that a dropped run's panels leave the dashboard, hold the gate, because only the tests themselves can show the hazard is not live. PL-L46W, the vaporizer maxima tested only against the data files' own quotation, is deferred: the Datex-Ohmeda Tec 5 manual gives the same 5% and 8% maxima.
 3. PL-7YMX became `defect` at P2 and closed in this pull request.
+
+Two more were found already fixed by another change and were dropped: PL-4DDW by #2223 and PL-1B8B by #2232. The review of this pull request found both.
 
 The rest kept their classes. Five were already `defect`: PL-2Y1L, PL-BQB6, PL-C14T, PL-LS34 and PL-VGVV. Every item classed `safety` or `science` is already counted by every defect count, so none of them was changed. Items classed `feature`, `planning` or `anticipated` are planned new capability. The other `test`, `refactor`, `perf`, `docs`, `infra`, `ux` and `housekeeping` items name no requirement they fail. PL-0DRD and PL-H1D9 were the closest cases, and each brief carries a dated paragraph saying why it stayed. PL-4XNT and PL-WV2L are untriaged and are left to triage under the new rule. The sweep judged `safety` only under the test-gap rule.
 

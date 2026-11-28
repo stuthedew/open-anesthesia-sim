@@ -1649,10 +1649,11 @@ for the rule and for keeping the filing dates on 2026-11-28.
 1. **`PL-FKN7` and `PL-R17Y` (`safety`) are not deferred.** Both were filed on
    2026-09-20 as test items, so they were present at the freeze but did not
    count as debt. In `PL-FKN7`, no test reads the screen after a compared run
-   changes: every test reads the run's own record. In `PL-R17Y`, no test
-   checks that a dropped comparison run's panels leave the dashboard. If
-   either path broke, a user could read a stale value for a run that has
-   changed or been dropped. Only a test that reads the display can show that
+   changes: every test reads the run's own record. In `PL-R17Y`, a test checks
+   that a dropped comparison run's readings leave the dashboard, but none
+   checks its transport row, notice or settings record. If either path broke,
+   a user could read a stale value for a run that has changed or been
+   dropped. Only a test that reads the display can show that
    neither happens now, so the hazard is not recorded as not live.
 2. **`PL-L46W` (`safety`) is deferred to the next gate.** The sevoflurane and
    isoflurane vaporizer maxima are tested only against the data files' own

@@ -26,4 +26,4 @@ Found by `PL-KZ60` on 2026-11-11.
 
 **Generator check.** A one-off. The misread fact is which sources the project has read, and at what depth. `PL-KZ60` (checking each survey claim against how far its source was read) already swept that fact for the survey, and no head's `misread:` line states it.
 
-**Reclassified 2026-11-28.** From `docs` to `defect, docs`, under `PL-W0WC`'s definition of a defect. `docs/machine-survey.md` says that neither ISO standard was read, and `docs/MODEL.md` quotes ISO 5360:2016 Table 2, so one of the two statements is untrue.
+**Reclassified 2026-11-28.** From `docs` to `defect, docs`, under `PL-W0WC`'s definition of a defect. `docs/machine-survey.md` says that neither ISO standard was read, and `docs/INTERFACE.md` now quotes ISO 5360:2016 Table 2, so one of the two statements is untrue.
