@@ -4,9 +4,10 @@ title: Call the person using the simulator by one name throughout docs/ARCHITECT
 priority: P3
 effort: S
 status: ready
-classes: docs
+classes: defect, docs
 feature: architecture-md-structure
 touches: docs/ARCHITECTURE.md
+deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-11-07
 payoff: a contributor reads one name for the person using the simulator, so a rule about whose action is meant cannot be misread
 verify: ! grep -qiE 'the (user|learner)|a learner' docs/ARCHITECTURE.md
@@ -31,3 +32,5 @@ verify: ! grep -qiE 'the (user|learner)|a learner' docs/ARCHITECTURE.md
 **Checked 2026-11-22** against `d4e8200`: still applies. `grep -oiw` over `docs/ARCHITECTURE.md` counts 1 "the user", 3 "a user", 6 "the learner", 9 "a learner" and 43 "the reader" or "a reader", so the document still uses three names.
 
 **Checked 2026-11-27:** the project owner asked on 2026-11-27 for the person using the simulator to be called "the user" everywhere, as general-purpose simulation software that can be used for teaching (`PL-PGVL`). `PL-PGVL` renamed every "learner" in `docs/ARCHITECTURE.md` to "user", so the document now uses two names, "the user" and "the reader". The placeholder name in **Done when** is therefore now "the user", not "the reader": change each "the reader" or "a reader" that means the person using the simulator to "the user" or "a user", and leave "reader" where it means someone reading a document.
+
+**Reclassified 2026-11-28.** From `docs` to `defect, docs`, under `PL-W0WC`'s definition of a defect. `docs/ARCHITECTURE.md` does not meet the project owner's decision of 2026-11-27 that the person using the simulator is called "the user" everywhere (`PL-PGVL`). That decision also answers this brief's question of which name to choose.

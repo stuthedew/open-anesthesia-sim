@@ -4,9 +4,10 @@ title: PL-4DCG's machine survey cites manufacturer manuals the reference corpus 
 priority: P2
 effort: S
 status: ready
-classes: docs
+classes: defect, docs
 feature: anesthesia-machine
 touches: docs/references/README.md
+deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-09-20
 payoff: stops the first machine profile stalling on five manuals nobody committed to needing, while keeping the per-profile source check that makes its values checkable rather than owner-attested
 verify: grep -qF 'is requested one at a time, as the profile that needs it is built' docs/references/README.md
@@ -138,3 +139,5 @@ values alone. Nothing about the finding weakens in the meantime; it simply has
 no bill to pay until a profile is on the table.
 
 **Checked 2026-11-22** against `d4e8200`: still applies. `docs/references/README.md` § "Where owner-supplied full texts live now" (line 633) does not say that a machine manual is requested one at a time, as the profile that needs it is built. Nor does it say how to request one. No sentence in the file mentions a machine manual.
+
+**Reclassified 2026-11-28.** From `docs` to `defect, docs`, under `PL-W0WC`'s definition of a defect. The survey does not meet its own standard, that each recorded value can be checked against the manual revision it cites (`PL-4DCG`'s `not-delegable:` line), because the project holds none of the manuals.
