@@ -620,7 +620,7 @@ def wrapped_lines(text: str, font: QFont, width: int) -> list[str]:
     `width` takes a line of its own. Qt draws such a word past the label's
     edge, where it is cut. Here it is cut at `width` and ends in an
     ellipsis, so a reader sees that it goes on (`PL-BQB6`). Microsoft's
-    "Typography in Windows", § "Clipping and ellipses", read 2026-11-28:
+    "Typography in Windows", section "Clipping and ellipses", read 2026-11-28:
     "When the amount of text extends beyond the space available, we
     recommend clipping the text and inserting ellipses".
 
