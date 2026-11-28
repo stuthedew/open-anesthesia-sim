@@ -626,25 +626,50 @@ class ClauseWrappingLabel(QLabel):
             super().setText(lines)
 
 
-#: The space between a number and the word after it, such as the one in "1 atm"
-#: or in "20 °C". The number is a whole word: digits, with a point or a comma
-#: between groups of them.
-# regex: a number, a space and the first character of the next word, in free
-# prose, which no parser reads. String methods cannot test the characters on
-# each side of the space.
-_SPACE_AFTER_A_NUMBER: Final = re.compile(
-    r"""
-    (?<![\w.,])                     # The number starts a word.
-    (\d+(?:[.,]\d+)*)               # Digits, with a point or a comma between groups.
-    [ ]                             # One ordinary space.
-    (?=[^\s\-\N{EN DASH}\N{EM DASH}])  # The next word, which is not a dash.
-    """,
-    re.VERBOSE,
+#: A number that is a whole word: digits, with a point or a comma between
+#: groups of them, and no letter, digit, point or comma just before them.
+_WHOLE_NUMBER: Final = r"(?<![\w.,])\d+(?:[.,]\d+)*"
+#: The first character of the next word, which is not a dash, because a dash
+#: is not a unit.
+_NEXT_WORD_NOT_A_DASH: Final = r"(?=[^\s\-\N{EN DASH}\N{EM DASH}])"
+# regex: a number, the spaces after it and the first character of the next
+# word, in free prose, which no parser reads. String methods cannot test the
+# characters on each side of the spaces.
+#: The spaces between a number and the word after it, such as the one in
+#: "1 atm" or in "20 °C".
+_SPACES_AFTER_A_NUMBER: Final = re.compile(f"{_WHOLE_NUMBER}( +){_NEXT_WORD_NOT_A_DASH}")
+# regex: as `_SPACES_AFTER_A_NUMBER`, in the words one line of rich text shows.
+#: The spaces and line breaks between a number and the word after it in rich
+#: text, which draws each run of them as one space.
+_SPACES_AFTER_A_NUMBER_IN_RICH_TEXT: Final = re.compile(
+    f"{_WHOLE_NUMBER}([ \t\n\r\f]+){_NEXT_WORD_NOT_A_DASH}"
+)
+#: The tags that rich text draws inside a line, such as the "<b>" of "<b>3</b>
+#: ×MAC". A number and its unit can lie on each side of one. Any other tag,
+#: such as "<br>" or "<p>", may start a new line.
+_TAGS_INSIDE_A_LINE: Final = frozenset(
+    {
+        "a",
+        "b",
+        "big",
+        "code",
+        "em",
+        "font",
+        "i",
+        "s",
+        "small",
+        "span",
+        "strong",
+        "sub",
+        "sup",
+        "tt",
+        "u",
+    }
 )
 
 
 def number_kept_with_its_unit(text: str) -> str:
-    """Return `text` with the space between each number and the next word made a no-break space.
+    """Return `text` with each space between a number and the next word made a no-break space.
 
     A line that wraps then never ends in a number whose unit starts the next
     line. A reader who stops at the end of "Tensions are in % of 1" could
@@ -654,9 +679,10 @@ def number_kept_with_its_unit(text: str) -> str:
     number with the unit, use a nonbreaking space between the number and the
     unit." Qt's word wrap breaks no line at a no-break space. A space after a
     number that no unit follows, as in "between 1 and 2", becomes one too,
-    which only keeps the two words on one line.
+    which only keeps the two words on one line. A line break after a number
+    stays, because the text asks for a new line there.
 
-    Two spaces after digits stay ordinary. One follows digits that end a
+    Two kinds of space after digits stay ordinary. One follows digits that end a
     longer word, such as the commit "g4561b965" in a build's version, which
     are not a number. The other comes before a dash, which is not a unit.
     The build line "Version 0.6.24+g4561b965 — Sevoflurane model" therefore
@@ -664,7 +690,79 @@ def number_kept_with_its_unit(text: str) -> str:
     digit or a letter.
     """
 
-    return _SPACE_AFTER_A_NUMBER.sub("\\g<1>\N{NO-BREAK SPACE}", text)
+    return _SPACES_AFTER_A_NUMBER.sub(
+        lambda spaced: spaced[0].replace(" ", "\N{NO-BREAK SPACE}"), text
+    )
+
+
+def rich_text_number_kept_with_its_unit(text: str) -> str:
+    """Return rich `text` with each number kept on the line of the next word.
+
+    This is `number_kept_with_its_unit` for text that Qt draws as rich text,
+    such as "F<sub>A</sub>". Rich text draws each run of spaces and line
+    breaks as one space, so the run after a number becomes one no-break
+    space. A number and the next word that a tag drawn inside a line divides,
+    as the "</b>" divides "<b>3</b> ×MAC", are joined too. No join is made
+    across any other tag, such as "<br>", which may start a new line. A tag
+    itself never changes, because a no-break space inside one, as in
+    "<a href='page 2 b'>", would change what the tag says.
+
+    Rich text writes a "<" that is not a tag as "&lt;", so each "<" opens a
+    tag and the next ">" closes it.
+    """
+
+    first, *tagged = text.split("<")
+    tags: list[str] = []
+    stretches = [list(first)]
+
+    for piece in tagged:
+        tag, closing, words = piece.partition(">")
+        tags.append(f"<{tag}{closing}")
+        stretches.append(list(words))
+
+    # Each character of the words that one line can hold, as the stretch of
+    # words between two tags that it is in and its place in that stretch.
+    line: list[tuple[int, int]] = []
+
+    for index, stretch in enumerate(stretches):
+        line += [(index, place) for place in range(len(stretch))]
+
+        if index == len(tags) or _tag_name(tags[index]) not in _TAGS_INSIDE_A_LINE:
+            _keep_numbers_on_their_line(stretches, line)
+            line = []
+
+    return "".join(stretches[0]) + "".join(
+        tag + "".join(stretch) for tag, stretch in zip(tags, stretches[1:], strict=True)
+    )
+
+
+def _tag_name(tag: str) -> str:
+    """Return the name of a rich-text tag in lower case, such as "b" for "</B>", or "" for none."""
+
+    inside = tag.strip("</>").split(maxsplit=1)
+
+    return inside[0].lower() if inside else ""
+
+
+def _keep_numbers_on_their_line(stretches: list[list[str]], line: list[tuple[int, int]]) -> None:
+    """Make the spaces after each number on `line` one no-break space, in `stretches`.
+
+    Args:
+        stretches: The characters of each stretch of words between two tags.
+            Each space after a number is changed in place: the first becomes
+            a no-break space and the rest become empty.
+        line: Where each character that one line can hold is, as the index
+            of its stretch and its place in that stretch.
+    """
+
+    shown = "".join(stretches[index][place] for index, place in line)
+
+    for spaced in _SPACES_AFTER_A_NUMBER_IN_RICH_TEXT.finditer(shown):
+        (index, place), *rest = line[spaced.start(1) : spaced.end(1)]
+        stretches[index][place] = "\N{NO-BREAK SPACE}"
+
+        for index, place in rest:
+            stretches[index][place] = ""
 
 
 def breakable_words(text: str) -> list[str]:
@@ -678,6 +776,17 @@ def breakable_words(text: str) -> list[str]:
     """
 
     return [word for word in text.replace("\n", " ").split(" ") if word]
+
+
+def ordinary_spaces(text: str) -> str:
+    """Return `text` with each no-break space written as an ordinary space.
+
+    A `NumberKeptWithUnitLabel` holds a no-break space after each number, and
+    a reader sees the same words either way. So the label's text is compared
+    with the words it was given through this, as `label_control` does.
+    """
+
+    return text.replace("\N{NO-BREAK SPACE}", " ")
 
 
 def wrapped_lines(text: str, font: QFont, width: int) -> list[str]:
@@ -751,9 +860,8 @@ class NumberKeptWithUnitLabel(QLabel):
     This label joins each number to the word after it with a no-break space
     as its text is set (`number_kept_with_its_unit`). Every label whose
     words wrap is one of these, and `style_label` refuses to wrap any other
-    (`PL-9RXB`). In text that Qt draws as rich text, such as
-    "F<sub>A</sub>", only the words between the tags are changed, because a
-    no-break space inside a tag would break the tag.
+    (`PL-9RXB`). Text that Qt draws as rich text, such as "F<sub>A</sub>",
+    keeps its tags as they are (`rich_text_number_kept_with_its_unit`).
 
     Args:
         text: What the label says.
@@ -768,25 +876,16 @@ class NumberKeptWithUnitLabel(QLabel):
         super().setText(self._kept(text))
 
     def _kept(self, text: str) -> str:
-        """Return `text` with each number kept with the next word, outside any tag."""
+        """Return `text` with each number kept on the line of the next word, as Qt will draw it."""
 
         rich = self.textFormat() == Qt.TextFormat.RichText or (
             self.textFormat() == Qt.TextFormat.AutoText and QtGui.Qt.mightBeRichText(text)
         )
 
-        if not rich:
-            return number_kept_with_its_unit(text)
+        if rich:
+            return rich_text_number_kept_with_its_unit(text)
 
-        # Rich text writes a "<" that is not a tag as "&lt;", so each "<"
-        # opens a tag and the next ">" closes it.
-        first, *tagged = text.split("<")
-        pieces = [number_kept_with_its_unit(first)]
-
-        for piece in tagged:
-            tag, closing, words = piece.partition(">")
-            pieces.append(f"<{tag}{closing}{number_kept_with_its_unit(words)}")
-
-        return "".join(pieces)
+        return number_kept_with_its_unit(text)
 
 
 class OneLineWhereRoomLabel(NumberKeptWithUnitLabel):
@@ -4196,13 +4295,17 @@ def label_control(label: QLabel, control: QWidget, name: str | None = None) -> N
         ValueError: `name` does not start with the label's text. A name that
             starts with the label shown is what WCAG 2.2's Understanding
             document for SC 2.5.3 (Label in Name) calls best practice, and it
-            lets a user of speech input say the label they see.
+            lets a user of speech input say the label they see. A no-break
+            space counts as an ordinary space here, because the words on
+            each side of it are the same words (`NumberKeptWithUnitLabel`).
     """
 
-    if name is not None and not name.startswith(label.text()):
+    shown = ordinary_spaces(label.text())
+
+    if name is not None and not ordinary_spaces(name).startswith(shown):
         raise ValueError(
             f"The name {name!r} for a screen reader does not start with the label "
-            f"shown beside its control, {label.text()!r}. Start the name with the "
+            f"shown beside its control, {shown!r}. Start the name with the "
             "label, as dashboard_frame.control_name does."
         )
 

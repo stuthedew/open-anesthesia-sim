@@ -27,7 +27,7 @@ from anesthesia_sim.app.dashboard_frame import (
     run_label,
 )
 from anesthesia_sim.app.formatting import format_elapsed, mac_multiple
-from anesthesia_sim.app.qt_widgets import BookmarksPanel, MarkEditor, MarkList
+from anesthesia_sim.app.qt_widgets import BookmarksPanel, MarkEditor, MarkList, ordinary_spaces
 from anesthesia_sim.app.run_series import COMPARTMENT_QUANTITIES, RecordedQuantity
 from anesthesia_sim.app.simulation_view import SimulationView
 from anesthesia_sim.app.theme import MARK_ROW_BULLET
@@ -99,7 +99,7 @@ def test_a_target_entered_in_the_editor_names_its_compartment_and_height(
     editor.height_spin.setValue(0.8)
     editor.add_target_button.click()
 
-    listed = _marks_panel(view).targets.text()
+    listed = ordinary_spaces(_marks_panel(view).targets.text())
 
     assert listed == "Vessel-rich group 0.80 ×MAC"
 
@@ -602,7 +602,7 @@ def test_a_branch_halted_on_a_mark_says_so(application: QApplication) -> None:
     assert view.runs[1].snapshot().elapsed_s == 110
     assert view.runs[1].is_running is False
 
-    listed = _marks_panel(view).targets.text()
+    listed = ordinary_spaces(_marks_panel(view).targets.text())
 
     assert f"{run_label(SECOND_RUN)} {MARK_STANDING_COMPARED_TEXT[MarkStanding.REACHED]}" in listed
     assert f"{run_label(FIRST_RUN)} {MARK_STILL_RUNNING_TEXT}" in listed
@@ -623,7 +623,7 @@ def test_a_mark_the_branch_cannot_reach_is_not_drawn_as_the_trunk_left_it(
 
     view = _halted_branch_view(application)
 
-    listed = _marks_panel(view).times.text()
+    listed = ordinary_spaces(_marks_panel(view).times.text())
 
     assert listed.endswith(
         f"{run_label(SECOND_RUN)} {MARK_STANDING_COMPARED_TEXT[MarkStanding.BEFORE_THIS_BRANCH]}"
@@ -680,8 +680,8 @@ def test_a_failed_run_s_marks_do_not_stand_as_reachable(application: QApplicatio
 
     said = MARK_STANDING_COMPARED_TEXT[MarkStanding.NOT_REACHED_BEFORE_FAILURE]
     still_reachable = f"{run_label(FIRST_RUN)} {MARK_STILL_RUNNING_TEXT}"
-    times = _marks_panel(view).times.text()
-    targets = _marks_panel(view).targets.text()
+    times = ordinary_spaces(_marks_panel(view).times.text())
+    targets = ordinary_spaces(_marks_panel(view).targets.text())
 
     assert f"{run_label(FIRST_RUN)} {said}" in times
     assert f"{run_label(FIRST_RUN)} {said}" in targets
@@ -711,7 +711,7 @@ def test_a_lone_run_states_a_mark_s_standing_without_naming_a_run(
     controller.add_time_bookmark(TimeBookmark(CaseInstant(30), "check"))
     view.present(False)
 
-    listed = _marks_panel(view).times.text()
+    listed = ordinary_spaces(_marks_panel(view).times.text())
 
     assert listed.endswith(MARK_STANDING_TEXT[MarkStanding.PASSED])
     assert run_label(FIRST_RUN) not in listed
@@ -1287,4 +1287,7 @@ def test_an_undone_removal_of_a_target_a_branch_reached_still_says_it_was_reache
     _settle(application)
 
     assert targets.text() == before
-    assert f"{run_label(SECOND_RUN)} {MARK_STANDING_COMPARED_TEXT[MarkStanding.REACHED]}" in before
+    assert (
+        f"{run_label(SECOND_RUN)} {MARK_STANDING_COMPARED_TEXT[MarkStanding.REACHED]}"
+        in ordinary_spaces(before)
+    )

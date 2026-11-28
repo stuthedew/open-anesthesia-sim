@@ -699,6 +699,45 @@ def test_a_label_that_wraps_keeps_each_number_with_the_next_word_as_its_text_is_
     assert label.text() == f"1{kept}< 2{kept}atm"
 
 
+def test_rich_text_keeps_a_number_with_a_unit_across_a_tag_and_a_run_of_spaces(
+    application: QApplication,
+) -> None:
+    """`PL-9RXB`: no line breaks after a number at a tag drawn inside a line or at a run of spaces.
+
+    Rich text draws "<b>3</b> ×MAC" with an ordinary space after the "</b>",
+    and draws a run of spaces and line breaks as one space. Each was a place
+    where a line could end with "3" and the next start with "×MAC". A tag
+    that may start a new line, such as "<br>", is not joined across, and a
+    number inside a tag's own words is left alone.
+    """
+
+    kept = "\N{NO-BREAK SPACE}"
+    label = styled_label("", color=MUTED, wrap=True)
+    label.setTextFormat(Qt.TextFormat.RichText)
+    written = {
+        "<b>3</b> ×MAC": f"<b>3</b>{kept}×MAC",
+        "3 <i>×MAC</i>": f"3{kept}<i>×MAC</i>",
+        "3 </b> <i>×MAC</i>": f"3{kept}</b><i>×MAC</i>",
+        "shows 3\n  ×MAC": f"shows 3{kept}×MAC",
+        "3 <br>×MAC and 3<br> min": "3 <br>×MAC and 3<br> min",
+        "<font size=3 color='red'>x</font> 4 — y": "<font size=3 color='red'>x</font> 4 — y",
+        "x<b>3</b> min": "x<b>3</b> min",
+    }
+
+    shown = {}
+
+    for text in written:
+        label.setText(text)
+        shown[text] = label.text()
+
+    assert shown == written
+
+    label.setTextFormat(Qt.TextFormat.PlainText)
+    label.setText("shows 3  ×MAC\n3\n×MAC")
+
+    assert label.text() == f"shows 3{kept}{kept}×MAC\n3\n×MAC"
+
+
 def test_a_plain_label_is_refused_word_wrap(application: QApplication) -> None:
     """`PL-9RXB`: only a label that keeps each number with the next word may wrap its words."""
 

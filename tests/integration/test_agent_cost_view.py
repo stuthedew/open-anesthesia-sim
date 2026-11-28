@@ -44,7 +44,7 @@ from anesthesia_sim.app.preferences import (
     RefusedEntry,
 )
 from anesthesia_sim.app.qt_agent_price import PriceEntry
-from anesthesia_sim.app.qt_widgets import ForkPanel
+from anesthesia_sim.app.qt_widgets import ForkPanel, ordinary_spaces
 from anesthesia_sim.app.simulation_view import SimulationView
 from anesthesia_sim.app.theme import PRICE_FIELD_MAX_WIDTH
 from anesthesia_sim.app.view_registry import AGENT_ACCOUNTING, AGENT_COST, BRANCH, REGISTERED
@@ -1000,11 +1000,12 @@ def test_the_displayed_cost_reproduces_gas_man_s_printed_costs(
 
     assert abs(drawn_usd() - printed_at_60_min) <= allowed(printed_at_60_min)
     assert _cost_line(cost_view) == f"USD {liquid_ml * usd_per_ml:.2f}"
-    assert panel.working_text.text() == (
+    assert ordinary_spaces(panel.working_text.text()) == (
         f"{liquid_ml:.0f} mL of liquid x USD 0.2047 per mL of liquid"
     )
     assert (
-        panel.price_text.text() == "Your price: USD 20.47 for 100 mL of liquid, as of 2008-03-05."
+        ordinary_spaces(panel.price_text.text())
+        == "Your price: USD 20.47 for 100 mL of liquid, as of 2008-03-05."
     )
     assert not panel.rounded_text.isHidden()
 
@@ -1105,7 +1106,7 @@ def test_the_cost_s_working_stays_in_liquid_when_the_amounts_are_shown_in_vapour
 
     (panel,) = cost_view.panels
     assert panel.amount_text.text() == "2.1 L vapor"
-    assert panel.working_text.text().startswith(
+    assert ordinary_spaces(panel.working_text.text()).startswith(
         f"{_liquid_ml('isoflurane', 2.08):.0f} mL of liquid x"
     )
 
@@ -1309,7 +1310,7 @@ def test_the_reader_can_discard_refused_entries_and_the_next_launch_names_none(
     (cost_view,) = _cost_views(view)
     discard = cost_view.refused_discard
 
-    assert "Price 1 in the file: " in cost_view.preferences_notice.text()
+    assert "Price 1 in the file: " in ordinary_spaces(cost_view.preferences_notice.text())
     assert not discard.isHidden()
     assert not discard.offer_button.isHidden()
     assert discard.warning.isHidden()
@@ -1361,7 +1362,7 @@ def test_keeping_the_refused_entries_changes_nothing(
     assert not discard.offer_button.isHidden()
     assert discard.warning.isHidden()
     assert discard.discard_button.isHidden()
-    assert "Price 1 in the file: " in cost_view.preferences_notice.text()
+    assert "Price 1 in the file: " in ordinary_spaces(cost_view.preferences_notice.text())
     assert (tmp_path / PREFERENCES_FILE_NAME).read_text(encoding="utf-8") == before
 
 

@@ -496,9 +496,9 @@ def test_every_label_whose_words_wrap_keeps_each_number_on_the_line_of_its_unit(
     with "×MAC", as the concentration chart's notice about a refused saved
     axis top did. A `NumberKeptWithUnitLabel` joins each number to the word
     after it with a no-break space. `style_label` refuses to wrap any other
-    label, and this walk finds a label that turned its word wrap on another
-    way. The walk covers every registered View, the run controls above the
-    Areas and every dialog the interface opens.
+    label, and this walk fails on a wrapping label of any other class. The
+    walk covers every registered View, the run controls above the Areas and
+    every dialog the interface opens.
     """
 
     wrapped = [label for label in _every_view(application).findChildren(QLabel) if label.wordWrap()]
