@@ -120,7 +120,7 @@ one of them:
    a volume. Each parameter's note says which of these cases applies, so its
    citation serves as a comparison and not as a source.
 2. **The value belongs to a set whose internal consistency is part of what is
-   being modelled**, and replacing it would mean mixing primary measurements
+   being modeled**, and replacing it would mean mixing primary measurements
    from different laboratories and cohorts. This is the argument for tier 3
    given above. The three blood:gas coefficients are an example. Between them, Eger, Strum and Eger, Lerman et al., and
    Esper et al. 2015 measured all three in this population, so the first
@@ -192,7 +192,7 @@ flow with no published counterpart.
 
 **Of all the stored values, MAC (`mac_at_age_40_percent`) is the only one
 used as a divisor for a displayed concentration.** The liquid density is the
-divisor for the displayed millilitres of liquid agent (§ "Agent amount"). The
+divisor for the displayed milliliters of liquid agent (§ "Agent amount"). The
 three stored MAC values are Mapleson's 1996 meta-analytic MACs at age 40. MAC
 divides every value shown in MAC multiples, so its tier affects a displayed
 clinical value as well as a starting dial position. § "The stored MAC" states
@@ -330,7 +330,7 @@ The Gas Man study that prints this parameter set notes the gap in its own
 footnote: its blood/gas coefficients "differ from them observed by Esper et al."
 (Weber et al. 2021, Table 1). `docs/VERIFICATION.md` § "The early wash-in curve against the published
 figures" records what Esper's desflurane value would do in this model. The Gas
-Man values were kept and labelled on 2026-09-03, rather than moved to the
+Man values were kept and labeled on 2026-09-03, rather than moved to the
 textbook 1.4 or to Lerman's measured 1.46 for isoflurane. The route to primary
 values for all three agents is a planned milestone (`ROADMAP.md`
 planned-milestone item 31).
@@ -426,7 +426,7 @@ and explicitly not adopted.** For each, the patient's data file gives the
 measured value, its reference conditions, and how far the stored number sits
 from it. Hudgel and Devadatta measured FRC by helium dilution in ten healthy
 men. Read with Wahba's review of the roughly 20 percent reduction under general
-anaesthesia, that measurement brackets the lung gas volume. Cattermole et al.'s
+anesthesia, that measurement brackets the lung gas volume. Cattermole et al.'s
 686 subjects in the 50–75 kg band give a median cardiac output of 5.51 L/min,
 and the stored value is 9.3 percent below it. Janssen et al.'s whole-body MRI
 gives a skeletal-muscle mass. Its apparent agreement with the stored muscle
@@ -452,7 +452,7 @@ measurement exists of what this model means by each of them.
 The reference patient weight identifies which patient the volumes and flows
 describe, and no equation in this model uses it. The compartment volumes and
 flows are the source's absolute values for a 70 kg adult, not quantities scaled
-from a weight, so changing the weight alone would not rescale them. The litres
+from a weight, so changing the weight alone would not rescale them. The liters
 are Gas Man's form of the data. The Workbook names Lowe and Ernst as its
 source, and that book prints the same material as per cent of a 100 kg body,
 with cardiac output an allometric function of mass.
@@ -624,7 +624,7 @@ volume and the stored 0.76 perfusion fraction is kidney + heart + brain + liver,
 at 8.6% of body weight. On ICRP's own rows those four organs are **5.36%, which
 is 3.75 L at 70 kg**, 38% below what is stored. **No stored value changes
 because of this, and none should.** Lumping the splanchnic bed into the liver
-compartment is ordinary modelling. `docs/MODEL.md` § "The reference adult" already treats
+compartment is ordinary modeling. `docs/MODEL.md` § "The reference adult" already treats
 the vessel-rich group as one lumped tissue. Nothing here is sourced to ICRP.
 <!-- provenance: data/patients/reference_adult.json tissue_groups.vessel_rich.volume_l = 6 -->
 <!-- provenance: data/patients/reference_adult.json tissue_groups.vessel_rich.perfusion_fraction = 0.76 -->
@@ -653,7 +653,7 @@ source, and an adjusted sum is not a measurement.** So neither paper can be
 promoted to a higher tier, and neither is a candidate for adoption.
 
 **References 19 and 20 are not the origin of figure 4.1b.** Reference 19
-models a 75 kg man in twelve compartments: arterial, brain grey, brain white,
+models a 75 kg man in twelve compartments: arterial, brain gray, brain white,
 heart, well-perfused organs, poorly-perfused tissue, fat and fatty marrow,
 splanchnic, skeletal muscle, skin shunt, vena cava, and lung. Lowe has ten rows
 for a 100 kg patient, and the numbers do not correspond. The vessel-rich
@@ -675,12 +675,12 @@ Radiological Protection (I.C.R.P.) (23)…". His reference 23 is that report at
 **page 151**, which is Lowe and Ernst's reference 26. So Lowe and Ernst very
 likely took the ICRP citation from Mapleson's own reference list. When Table 1
 is lumped as Smith's own footnotes describe, it reproduces **all nine rows** of
-references 19 and 20. Those nine rows sum to 58.04 litres, against Mapleson's
+references 19 and 20. Those nine rows sum to 58.04 liters, against Mapleson's
 own 58.04.
 
 **Mapleson's Table 1 is the most honestly sourced document in this chain, and
 it still measures nothing.** Its volumes are ICRP's, except for six that he
-names one by one. Grey and white matter come from Pittinger et al. The marrows
+names one by one. Gray and white matter come from Pittinger et al. The marrows
 and bone cortex come from Ellis. He derived skin nutritive himself from forearm
 geometry. The arterial-to-venous blood ratio is "taken to be as in dogs". Lung
 parenchyma comes from Cander and Forster. The air in the lungs comes from "the
@@ -713,7 +713,7 @@ lump differently.
 **Three stored values also appear in those tables, but none of them comes from
 there.** They are an alveolar ventilation of 4 l/min, a functional residual
 capacity of 2.5 l in reference 20's table only, and a skeletal muscle tissue
-volume of 33 litres. Two of the three figures in those tables descend from
+volume of 33 liters. Two of the three figures in those tables descend from
 Mapleson, and one is a coincidence. The 2.5 L is Mapleson's functional residual
 capacity. It is a mean of published human measurements, cited to Dittmer and
 Grebe's *Handbook of Respiration*, and not a round number somebody chose. It is
@@ -826,7 +826,7 @@ beside Cattermole et al.'s measured median.
 1.0 L.** Davis and Mapleson's paper (*Br J Anaesth* 1981;53:399–405) was read
 at the source on 2026-09-07. It describes a standard man of 70 kg with a total
 blood volume of 5189 ml and a cardiac output of 6480 ml/min. Page 400 states
-that **for models of inhaled anaesthetics** the two venous pools may be
+that **for models of inhaled anesthetics** the two venous pools may be
 combined, "in which case it would be marginally more accurate to make the
 arterial pool 799 ml (15.4% of the total blood volume) and the combined venous
 pool 1222 ml (23.6%)". That combined pool is the same object as $`V_v`$ here:
@@ -981,7 +981,7 @@ therefore reproduce only part of the difference between machines, and must not
 be described as reproducing all of it. The model will not fold the rest into an
 effective volume either, because that would attribute to volume a difference
 that volume did not cause. The survey
-sets out the consequence for modelling several machines.
+sets out the consequence for modeling several machines.
 
 **A search for a published source of the default fresh gas flow found a
 recommendation, not a convention.** The survey looked for a startup fresh gas
@@ -989,11 +989,11 @@ flow published by any machine in current clinical use, and no source it
 reached gives one (`docs/machine-survey.md` § "(a2)"). It read no
 manufacturer's manual. So the flow row still adopts no source. Kalmar et al. conclude
 that *"routine clinical practice using what historically is called 'low flow
-anaesthesia' (e.g. 2 L/min FGF) should be abandoned"* in favour of automated
+anaesthesia' (e.g. 2 L/min FGF) should be abandoned"* in favor of automated
 minimal-flow delivery (*J Clin Monit Comput* 2022;36(6):1601–1610,
 PMID 34978655). The paper was read in full text on 2026-09-20 from PubMed
 Central, PMC9637609, where the quoted sentence closes the abstract. The
-conclusion is the recommendation of a single-centre retrospective study, not a
+conclusion is the recommendation of a single-center retrospective study, not a
 measurement of what flows are used. But the study's own comparator is a fixed
 2 L/min group that it calls conventional low flow, and that flow already sits
 below this model's 4.0.
@@ -1183,8 +1183,8 @@ coefficients, read `docs/VERIFICATION.md` § "Desflurane's residual, and why the
 This section specifies three of an agent's stored values that play no part in the model's
 equations: its maximum delivered concentration, its MAC and its MAC-awake. A value that a clinician
 could read or act on is safety-critical whether or not the model uses it. § "Agent amount" gives the
-sources of the agent's molar mass and liquid density. `docs/INTERFACE.md` § "MAC-awake as a chart
-reference" specifies how the chart draws the MAC-awake band.
+sources of the agent's molar mass and liquid density. `docs/INTERFACE.md` § "MAC-awake and 1 MAC as
+chart references" specifies how the chart draws the MAC-awake band.
 
 #### The maximum delivered concentration
 
@@ -1320,11 +1320,11 @@ each stored MAC against the figure in Mapleson's abstract.
 Each agent stores its MAC-awake as a fraction of its MAC
 (`mac_awake.fraction_of_mac`), with a standard deviation in the same unit
 (`mac_awake.standard_deviation_fraction_of_mac`). The chart draws them as the
-MAC-awake band, which `docs/INTERFACE.md` § "MAC-awake as a chart reference"
-specifies. The sources are Katoh et al. 1993 for sevoflurane and isoflurane,
-and Chortkoff et al. 1995 for desflurane (§ "Where this project stands"). This
-subsection records how those sources were read, and why the stored values are
-the ones the band needs.
+MAC-awake band, which `docs/INTERFACE.md` § "MAC-awake and 1 MAC as chart
+references" specifies. The sources are Katoh et al. 1993 for sevoflurane and
+isoflurane, and Chortkoff et al. 1995 for desflurane (§ "Where this project
+stands"). This subsection records how those sources were read, and why the
+stored values are the ones the band needs.
 
 **The trace that the band is read against decides which published MAC-awake
 value is correct.** Katoh et al. determined sevoflurane and isoflurane MAC-awake
@@ -1376,7 +1376,7 @@ brain concentration at first eye opening was 0.30 of MAC for sevoflurane and
 Under equation 3 it was 0.34 and 0.30 (Table 3, p. 1016). The abstract quotes
 the equation 3 figures and calls them
 "nearly equal to MAC-Awake obtained by slow alveolar washout". So the stored
-values and the choice of the vessel-rich trace rest on a modelled estimate that
+values and the choice of the vessel-rich trace rest on a modeled estimate that
 agrees with an equilibrated measurement. That is weaker evidence than a direct
 measurement of the brain would be.
 
@@ -1407,9 +1407,9 @@ MAC-awake of 2.60% is 36% of a MAC of about 7.25% (PMID 7574003), Rampil's
 figure for ages 18-30 (PMID 2001020). The stored MAC is Mapleson's 6.6% at
 age 40. Dividing 2.60% by 6.6% would give 0.394 instead of the published 0.36,
 so the band would be drawn 9.4% too high and crossed too soon. Storing the fraction avoids that error. For
-desflurane, storing the fraction allows an independent check. The band's centre
+desflurane, storing the fraction allows an independent check. The band's center
 is 0.36 of the stored 6.6%, or 2.38%. Song et al. measured 2.17 ± 0.25% in the
-non-jaundiced control arm, so the centre lies within one SD of that mean.
+non-jaundiced control arm, so the center lies within one SD of that mean.
 Rampil's MAC for ages 31-65, 6.0%, describes that arm's population, and 0.36 of
 it is 2.16%, within 0.01 percentage points of Song's mean.
 
@@ -1425,7 +1425,7 @@ equations but does not say how the equations were derived from those studies.
 At age 40 the equations give 1.94% for sevoflurane and 1.19% for isoflurane.
 The stored MAC is 7.0% below Katoh's for sevoflurane and 1.3% below it for
 isoflurane, so the band sits below Katoh's own age-40 awakening concentration
-by the same proportions. The drawn centres are 0.612% sevoflurane and 0.363%
+by the same proportions. The drawn centers are 0.612% sevoflurane and 0.363%
 isoflurane, against 0.658% and 0.368% from Katoh's fractions times Katoh's
 age-40 MAC. Both differences are much less than the standard deviation of
 Katoh's fractions, 0.05 of MAC. Katoh's slow-washout patients themselves woke
@@ -1447,12 +1447,12 @@ recompute the arithmetic in the last two paragraphs.
 `test_a_desflurane_percent_over_the_stored_mac_gives_the_figures_printed` recomputes
 the desflurane figures from the stored MAC and MAC-awake fraction.
 `test_katohs_mac_equations_at_age_40_give_the_figures_printed` recomputes Katoh's MAC
-at age 40 and the band centres from the stored values.
+at age 40 and the band centers from the stored values.
 
 
 ## Agent amount
 
-Every compartment stores its agent as an equivalent gas volume, in litres of
+Every compartment stores its agent as an equivalent gas volume, in liters of
 pure agent gas at one reference condition: **20 °C and 760 mmHg, dry**. At that
 condition the ideal-gas molar volume is 24.055 L/mol
 (`test_the_reference_molar_volume_is_codatas_at_0_celsius_scaled_to_20_celsius`).
@@ -1463,7 +1463,7 @@ compartment $`x`$.
 <!-- derived: 24.055 L/mol from core/liquid_agent.py REFERENCE_TEMPERATURE_CELSIUS = 20 -->
 
 **The reference condition matters only when an amount is converted out of the
-unit**, into moles, mass, or the millilitres of liquid that a vaporizer is filled
+unit**, into moles, mass, or the milliliters of liquid that a vaporizer is filled
 from. Every governing equation works with dimensionless fractions and physical
 volumes, and every partition coefficient is a ratio. So the condition changes no
 concentration curve, mass balance or displayed concentration, and no other
@@ -1474,18 +1474,18 @@ molar volume is 25.450 L/mol at
 factor of 1.058 (`test_the_agent_amount_section_prints_what_its_inputs_give`).
 <!-- derived: 1.058 from core/liquid_agent.py REFERENCE_TEMPERATURE_CELSIUS = 20 -->
 
-**Three reasons favour a 20 °C reference condition.**
+**Three reasons favor a 20 °C reference condition.**
 <!-- provenance: core/liquid_agent.py REFERENCE_TEMPERATURE_CELSIUS = 20 -->
 
-1. **The published vapour-to-liquid constants are 20 °C constants.** The
-   consumption literature quotes one number per agent, the vapour volume
+1. **The published vapor-to-liquid constants are 20 °C constants.** The
+   consumption literature quotes one number per agent, the vapor volume
    obtained from 1 mL of liquid. The table below gives Biro's. The same number
    can be derived from the liquid's measured density, its molar mass and the
    molar volume. At 20 °C the
    derivation reproduces all three within 0.7 %. At 37 °C it runs 5.1–6.2 %
    high (`test_the_agent_amount_section_prints_what_its_inputs_give`):
 
-   | Agent | Liquid density at 20 °C, g/mL | Molar mass, g/mol | Derived mL vapour per mL liquid, 20 °C | Biro's constant | Derived, 37 °C |
+   | Agent | Liquid density at 20 °C, g/mL | Molar mass, g/mol | Derived mL vapor per mL liquid, 20 °C | Biro's constant | Derived, 37 °C |
    | --- | --- | --- | --- | --- | --- |
    | Sevoflurane | 1.5203 | 200.05 | 182.8 | 184 | 193.4 |
    | Isoflurane | 1.5019 | 184.49 | 195.8 | 195 | 207.2 |
@@ -1496,17 +1496,17 @@ factor of 1.058 (`test_the_agent_amount_section_prints_what_its_inputs_give`).
    −0.00250 ± 0.00014 g/mL per °C over 0–25 °C. The molar masses are formula
    masses, which the ChEMBL chemistry database gives to two decimals.
 
-   A model that declared 37 °C would either convert its 37 °C litres with 20 °C
+   A model that declared 37 °C would either convert its 37 °C liters with 20 °C
    constants, or print consumption figures 5.5 % below the published ones.
    That 5.5 % is $`1 - 1/1.058`$, the same for every agent. For sevoflurane,
-   1 L of vapour comes from 5.47 mL of liquid at 20 °C, and would come from
+   1 L of vapor comes from 5.47 mL of liquid at 20 °C, and would come from
    5.17 mL at 37 °C.
 
 2. **A consumption figure is converted from amounts of fresh gas, and fresh gas
    is at room temperature.** The delivered amount $`M_{\mathrm{delivered}}`$
    and the exhausted amount $`M_{\mathrm{exhausted}}`$ both accumulate from
    $`\dot V_F`$, the fresh gas flow at the common gas outlet. That flow is
-   carrier gas plus the vapour that the vaporizer added. It is on the machine
+   carrier gas plus the vapor that the vaporizer added. It is on the machine
    side of the patient, at operating-room temperature, not at 37 °C. A cost
    or waste figure is computed from those two amounts (`ROADMAP.md`
    "Planned milestones" item 28). Declaring 20 °C makes them exact. Declaring
@@ -1514,19 +1514,19 @@ factor of 1.058 (`test_the_agent_amount_section_prints_what_its_inputs_give`).
    to body temperature on $`\dot V_F`$. That correction would change the
    governing equations, not just a label.
 
-3. **Gas Man's own constants are 20 °C constants, and its litres carry no
+3. **Gas Man's own constants are 20 °C constants, and its liters carry no
    condition at all.** This model takes its partition coefficients, MACs and
    reference patient from Gas Man (`docs/PARAMETERS.md` § "Where this project stands"), so its amounts follow
    Gas Man's arithmetic. A different reference condition would make this
-   model's litre and Gas Man's litre different quantities, although every
+   model's liter and Gas Man's liter different quantities, although every
    parameter behind them is shared.
 
    Gas Man states a condition in one place only, the line
    `Volatility=209 Vapor/Liquid volume ratio (20'C)` in its settings file,
-   `GASMAN.INI`. It states none for the litres of uptake and of delivered agent
-   that it displays. This model likewise uses the condition only where vapour is
+   `GASMAN.INI`. It states none for the liters of uptake and of delivered agent
+   that it displays. This model likewise uses the condition only where vapor is
    converted to liquid. The 20 °C derivation reproduces all five of Gas Man's
-   printed vapour-to-liquid constants within 0.35 %, and the 37 °C derivation
+   printed vapor-to-liquid constants within 0.35 %, and the 37 °C derivation
    runs 5.6–6.2 % high:
 
    | Agent | Gas Man | Derived, 20 °C | Derived, 37 °C |
@@ -1559,7 +1559,7 @@ factor of 1.058 (`test_the_agent_amount_section_prints_what_its_inputs_give`).
 
 **For developers.** The code must use the one reference condition everywhere,
 and must never add gas fractions, dissolved blood concentrations and tissue
-concentrations directly. It works in litres. Two tests compute the figures in
+concentrations directly. It works in liters. Two tests compute the figures in
 this section. `test_the_reference_molar_volume_is_codatas_at_0_celsius_scaled_to_20_celsius`
 checks the 24.055 L/mol against CODATA's molar volume at 0 °C.
 `test_the_agent_amount_section_prints_what_its_inputs_give` recomputes the
@@ -1597,7 +1597,7 @@ was read.
 - Philip JH. *Workbook for Gas Man*. Appendix C's `GASMAN.INI` listing is the
   source for the `Volatility` setting. Chapter 10's closed-circuit
   liquid-injection section (printed pp. 103-105) is the source for the five
-  vapour-to-liquid constants. There the constants convert an *input*, the volume
+  vapor-to-liquid constants. There the constants convert an *input*, the volume
   of liquid injected, rather than a displayed amount. Both were read from the
   project owner's private reference library on 2026-09-16. The reading notes are
   in `docs/references/README.md` § "Philip — *Workbook for Gas Man*". The
@@ -1673,9 +1673,9 @@ muscle and fat groups are largely from animals. § "The fat group's blood
 flow" below gives what the human record supports, even at rest.
 
 `ROADMAP.md`'s planned-milestone item 35 carries an automatic coupling from the
-agent to the flow as a possible future option that a user would turn on, with a run's default behaviour
-unchanged. The evidence above favours an option, because an option can state
-its own uncertainty where a model's default behaviour cannot.
+agent to the flow as a possible future option that a user would turn on, with a run's default behavior
+unchanged. The evidence above favors an option, because an option can state
+its own uncertainty where a model's default behavior cannot.
 
 ### The fat group's blood flow
 
@@ -1844,13 +1844,13 @@ changed".
 The cardiac output is kept at a fixed 5.0 L/min, rather than scaled with the
 patient's weight, for a structural reason. A time constant is
 $`V_i \lambda_{i:b} / Q_i`$, and this model stores compartment volumes as
-fixed litres. So scaling only the flow would make every time constant
+fixed liters. So scaling only the flow would make every time constant
 proportional to $`M^{-3/4}`$: a heavier patient would equilibrate *faster* and
 a lighter one more slowly. That is an artifact of scaling one half of a
 coupled pair. At the shipped sevoflurane coefficients, a 20 kg child under a
 weight-scaled cardiac output alone would equilibrate about 2.6 times more
 slowly than the reference adult, which is the opposite of the direction in
-which paediatric inhalational uptake runs. (Salanitre and Rackow's
+which pediatric inhalational uptake runs. (Salanitre and Rackow's
 *Anesthesiology* 1969;30(4):388–94 study of pulmonary exchange in infants and
 children is the classic reference for that direction. Its PubMed record was
 retrieved, but its text has not been read, so no figure is taken from it.)
@@ -1910,10 +1910,10 @@ against the published means and standard deviations. The table's factor is
 
 **No altitude correction factor is stored, and the $`1/P`$ form in `docs/MODEL.md` § "Altitude" must
 not become one.** $`\%_\mathrm{cal} \times P_\mathrm{cal} / P_1`$ is the
-dilute-vapour limit of the flow-splitting physics. The fuller form is
+dilute-vapor limit of the flow-splitting physics. The fuller form is
 $`F \approx k\,\mathrm{SVP}/(P - \mathrm{SVP})`$, where SVP is the saturated
-vapour pressure, and it reduces to $`k\,\mathrm{SVP}/P`$ only where
-$`\mathrm{SVP} \ll P`$. Isoflurane's saturated vapour pressure is about
+vapor pressure, and it reduces to $`k\,\mathrm{SVP}/P`$ only where
+$`\mathrm{SVP} \ll P`$. Isoflurane's saturated vapor pressure is about
 240 mmHg at 20 °C, which is not small against 760. Carrying the denominator
 through gives a delivered partial pressure that *overshoots* rather than holds
 steady: on that arithmetic alone, about 16% high at 585 mmHg, where the
@@ -1931,7 +1931,7 @@ Equipment* (5th edition, 2008) says to consult the operator's manual for each
 model. That textbook could not be read for this document, so its advice is
 cited only as Dosch and Tharp report it. The size of the
 variable-bypass compensation is approximate, so no number is stored for it. An implementation of ambient pressure should
-derive the variable-bypass case from each agent's saturated vapour pressure
+derive the variable-bypass case from each agent's saturated vapor pressure
 rather than from the $`1/P`$ shortcut, and would owe each agent's SVP a source
 of its own. None is stored today.
 <!-- not-restated: 20 °C -->
@@ -1948,7 +1948,7 @@ owner's copies, and no other reader can check them. The six are these:
   ±0.5% absolute) output accuracy. Read in full text. It states the 1460 mmHg
   twice, once for the sump and once for the regulator that reduces it to the
   fresh-gas pressure. It says nothing about ambient pressure or altitude, so
-  it is not the source for that behaviour.
+  it is not the source for that behavior.
 - Andrews JJ, Johnston RV. The new Tec6 desflurane vaporizer. *Anesth Analg*
   1993;76:1338–1341. Primary. It is the source of the flow-ratio mechanism
   quoted in `docs/MODEL.md` § "Altitude", which appears in the abstract.
@@ -2127,7 +2127,7 @@ coincides with one carries a `not-restated:` marker that lists it:
 ```
 
 The check never decides which kind a figure is. `2.5` appears in this document
-as an alveolar volume in litres, a flow in litres per minute and a distance in
+as an alveolar volume in liters, a flow in liters per minute and a distance in
 standard deviations, and `2%` is sevoflurane's MAC in one sentence and a dial setting in
 the next. Binding a figure to a key by its value would be confidently wrong
 where a reader trusts most. So the writer says which kind it is, and the check
@@ -2219,7 +2219,7 @@ declares four adopted primary sources: for the tissue:gas coefficients, the
 vaporizer maximum, `mac_awake` and the liquid density. `src/anesthesia_sim/data/patients/reference_adult.json` declares
 none and records the gap.
 
-**What the check does not decide is whether a citation labelled `primary`
+**What the check does not decide is whether a citation labeled `primary`
 really is one.** That needs somebody who has read the paper. A tool that
 guessed, from the author, the journal or a product name in the title, would
 look authoritative and be wrong. The tool checks that a claim was made and is

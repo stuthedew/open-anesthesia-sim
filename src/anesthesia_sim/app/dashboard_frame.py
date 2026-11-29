@@ -31,6 +31,7 @@ enforces each of them.
 import html
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from decimal import Context, Decimal
 from enum import StrEnum
 from math import ceil, floor, isfinite
 from pathlib import Path
@@ -95,6 +96,7 @@ from anesthesia_sim.app.formatting import (
     MAC_DISPLAY_DECIMALS,
     MAC_UNIT_SUFFIX,
     VAPORIZER_LABEL,
+    entered_figure,
     format_agent_residual,
     format_agent_volume,
     format_branch_discard_warning,
@@ -421,8 +423,22 @@ REFUSED_BRANCH_TEMPLATE: Final = "Branch not opened — {error}"
 # is unchanged. Guideline 2.7.3-1 asks that "an error message should state the
 # error and possible subsequent operations" (`PL-412F`).
 REFUSED_PREVIEW_TEMPLATE: Final = (
-    "Preview not drawn — {error}. Releasing the dial still applies the new setting."
+    "Preview not drawn — {error}. Releasing the dial, or pressing Return in its box, still "
+    "applies the new setting."
 )
+# The line under a setting's box while the box holds text that is not one of the
+# slider's steps (`typed_setting_position`, `PL-LS34`). It names the range and the
+# step, because NUREG-0700 Rev. 3 guideline 2.7.3-1 asks that "an error message
+# should state the error and possible subsequent operations". It says "Enter"
+# rather than "Type", because Google's developer documentation style guide asks
+# for "enter" where text can also be pasted or spoken (word list, "type",
+# https://developers.google.com/style/word-list, read 2026-11-29).
+TYPED_SETTING_HINT_TEMPLATE: Final = "Enter {lowest} to {highest}, in steps of {step}."
+# What a screen reader adds to a setting slider's name: the key that opens the box
+# in which the setting is typed (`ParameterSlider.open_entry`, `PL-LS34`). The box
+# is hidden until it is opened, so the key would otherwise be found only by
+# chance. The key's name is the one the refused-preview banner uses.
+OPEN_SETTING_ENTRY_HINT: Final = "Press Return to enter a value."
 # A setting refused for lying outside a limit is named to the user by its control's
 # label, with the value asked for and the limit, as the stopped run's refusal names
 # its control (`SimulationController._refuse_a_setting_on_a_stopped_run`). The core's
@@ -541,7 +557,7 @@ NO_TRACES_SHOWN_TEXT: Final = (
 #: above every Area of it, however the Areas are laid out. So both notices that
 #: name the readouts use this one phrase (`PL-4246`). A second window would
 #: carry no compartment readouts (`docs/INTERFACE.md` § "What this list
-#: requires once the layout is the reader's"), so a chart in one could not use
+#: requires once the layout is the user's"), so a chart in one could not use
 #: this phrase.
 READOUTS_PLACE_TEXT: Final = "the readouts above"
 
@@ -2291,6 +2307,88 @@ def slider_position(value: float, decimals: int) -> int:
     """
 
     return round(value * DECIMAL_BASE**decimals)
+
+
+def typed_setting_position(text: str, setting: SettingReadout) -> int | None:
+    """Return the slider position of a setting typed in its box, or None where it is not a step.
+
+    The box under each slider takes a typed value (`PL-LS34`). A typed value
+    is accepted only where it is a plain number (`entered_figure`) that is one
+    of the steps the slider offers: a whole number of the setting's display
+    resolution, inside the slider's range. So the box offers exactly the
+    values that a drag offers, and nothing typed is rounded or moved to the
+    nearest step. A clinician who types 4.05 L/min where the flow steps by
+    0.1 L/min is told so, rather than given 4.0 or 4.1 without being told.
+    Trailing zeros do not matter: `4.00` is the step 4.0.
+
+    Args:
+        text: The box's text, as the user typed it.
+        setting: The control as drawn this tick.
+
+    Returns:
+        The position, in counts of the setting's display resolution, which
+        `slider_value` turns into the setting in its unit. None where the text
+        is not a plain number, is not a whole number of steps, or lies outside
+        the slider's range.
+    """
+
+    figure = entered_figure(text)
+
+    if figure is None:
+        return None
+
+    # Decimal arithmetic rounds to 28 significant digits by default, which
+    # would move a longer typed number, such as 6.4999999999999999999999999999,
+    # onto a step. Scaling under a context as precise as the typed digits keeps
+    # every one. The comparison needs no such context, because rounding to an
+    # integer ignores the context's precision.
+    exact = Context(prec=len(figure.as_tuple().digits))
+    steps = figure.scaleb(setting.decimals, context=exact)
+
+    if steps != steps.to_integral_value():
+        return None
+
+    position = int(steps)
+    lowest = slider_position(setting.minimum, setting.decimals)
+    highest = slider_position(setting.maximum, setting.decimals)
+
+    return position if lowest <= position <= highest else None
+
+
+def typed_setting_text(position: int, decimals: int) -> str:
+    """Return the number a setting's box shows for a slider position, at the setting's resolution.
+
+    The box shows the number without its unit, which the label beside the box
+    names, so the user can type over the number without deleting the unit.
+    The number has as many decimal places as the readout above the slider:
+    4.0 L/min shows as `4.0`, and 1.80% as `1.80`.
+
+    Args:
+        position: The slider position, in counts of `10**-decimals`.
+        decimals: The control's `SettingReadout.decimals`.
+    """
+
+    return f"{Decimal(position).scaleb(-decimals):f}"
+
+
+def typed_setting_hint(setting: SettingReadout) -> str:
+    """Return the line under a setting's box that names the values it takes.
+
+    It shows while the box holds text that `typed_setting_position` does not
+    accept, such as "Enter 0.2 L/min to 15.0 L/min, in steps of 0.1 L/min."
+    Each value is worded as the readout above the slider words it
+    (`setting_value_text`), with its unit.
+
+    Raises:
+        SimulationConfigurationError: If the dial's range is not a percent
+            from 0 to 100 (`setting_value_text`).
+    """
+
+    return TYPED_SETTING_HINT_TEMPLATE.format(
+        lowest=setting_value_text(setting.control, setting.minimum),
+        highest=setting_value_text(setting.control, setting.maximum),
+        step=setting_value_text(setting.control, slider_value(1, setting.decimals)),
+    )
 
 
 def slider_value(position: int, decimals: int) -> float:

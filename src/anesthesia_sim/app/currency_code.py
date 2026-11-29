@@ -2,7 +2,7 @@
 
 `PL-93B3` and `PL-1P15` set the first rule, and `PL-7R8S` the second.
 
-`docs/INTERFACE.md` § "A cost at the reader's price" says that a price's currency
+`docs/INTERFACE.md` § "A cost at the user's price" says that a price's currency
 is stored and shown as its ISO 4217 alphabetic code. It is never shown as a
 sign such as "$" that several currencies share. The store refuses a code that
 is not three capital letters, and the formatters refuse to print one. Both
@@ -11,7 +11,7 @@ against the list of codes ISO 4217 assigns, for the reason `app/preferences.py`
 gives.
 
 A cost is shown to its currency's minor unit, such as the cent
-(`docs/INTERFACE.md` § "Agent amounts in millilitres, and the cost"). The count
+(`docs/INTERFACE.md` § "Agent amounts in milliliters, and the cost"). The count
 of decimals comes from the Unicode CLDR's currency data, read through Babel,
 and this is the only module that imports Babel.
 """

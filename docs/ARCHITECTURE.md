@@ -139,7 +139,7 @@ src/anesthesia_sim/
 │   ├── halt_gate.py                # halt_gate: every slot of RunView and SimulationView is called through it (§ "Failures and halts", PL-HJKN); toolkit-independent
 │   ├── run_surfaces.py             # two of the widgets that draw one run's values in an Area, each built any number of times from nothing but the values it draws: ParameterControls and AccountingPanel (PL-9LNF); the Views build and write them (PL-RF2S); the third such widget, RunSchematic, is in qt_schematic.py, and the fourth, RunAgentCost, in qt_agent_cost.py
 │   ├── qt_widgets.py               # PySide6 leaf widgets that decide nothing: MetricPanel, ReadoutRow, ParameterSlider, NoticeLabel, NewCaseDialog, BookmarksPanel, ForkPanel, initial_window_geometry
-│   ├── formatting.py               # modeled value -> displayed string: a percent, and a multiple of the running agent's 1 MAC; toolkit-independent
+│   ├── formatting.py               # modeled value -> displayed string: a percent, and a multiple of the running agent's 1 MAC; and a figure the user typed read back as a decimal (entered_figure); toolkit-independent
 │   ├── currency_code.py            # the rules for a currency: its code is three capital letters, which the preferences store and the cost formatters both read (PL-1P15), and its amounts show to its minor unit, which CLDR gives through Babel; the one module that imports Babel (PL-7R8S); toolkit-independent
 │   ├── preferences.py              # the user's preferences.json: an AgentPrice per agent, the agent cost View's unit, and the axis top that every concentration chart and the schematic share (§ "User state: the user's preferences", PL-93B3, PL-7LZ7); toolkit-independent
 │   ├── playback.py                 # playback rate -> the simulated time each tick owes a run, and the whole steps the run takes for it; toolkit-independent
@@ -334,8 +334,8 @@ kept the invariant. The controller calls the setter once, from `_build_state()`,
 to apply the volume the session was built with, and no live setter exists
 above it. The circuit volume is a fixed model parameter rather than a control
 (`PL-GYH2`). So the per-parameter setters named above are the four that the
-interface offers, and no fifth one exists. `docs/INTERFACE.md` § "What is not
-bounded this way" gives the argument.
+interface offers, and no fifth one exists. `docs/INTERFACE.md` § "The circuit
+and alveolar gas volumes have no supported range" gives the argument.
 
 The snapshot is the run's state at one instant. It holds a fixed number of
 values, however long the run has been going. Values across the run are
@@ -1172,7 +1172,7 @@ The file holds at most one price for each shipped agent (`AgentPrice`), the
 unit in which the agent cost View shows the delivered agent, milliliters of
 liquid or liters of vapor, and the top of the MAC axis that every
 concentration chart and compartment schematic is drawn to, 1.5, 3 or 4.5 ×MAC
-(`ChartCeiling`, `PL-7LZ7`). `docs/INTERFACE.md` § "A cost at the reader's price"
+(`ChartCeiling`, `PL-7LZ7`). `docs/INTERFACE.md` § "A cost at the user's price"
 specifies what a price carries and what is refused. The project ships no price.
 
 - **What a launch does with the file.** Startup code in `app/main.py` opens the

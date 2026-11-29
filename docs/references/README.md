@@ -377,7 +377,7 @@ value (`PL-9GP1`):
   2008" (printed p. 141). Appendix C prices those bottles at 20.47 and 115.13.
   The isoflurane costs that the chapter prints are reproduced at 20.47.
   Read on 2026-10-26 for `PL-VJZK`. `docs/INTERFACE.md` § "A cost at the
-  reader's price" cites it for taking a price per bottle, for storing the
+  user's price" cites it for taking a price per bottle, for storing the
   currency as a code and for showing the date of a price.
 - **Appendix B's second table is mis-captioned.** Under "Tissue/Gas partition
   coefficients (calculated)" it lists Blood/Gas, Brain/Blood, Muscle/Blood and

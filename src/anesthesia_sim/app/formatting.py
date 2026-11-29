@@ -51,6 +51,7 @@ statement about a partial pressure, never about a depth of anesthesia. The divis
 parameter, and the interface displays its provenance.
 """
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import ROUND_HALF_EVEN, Decimal
@@ -112,6 +113,7 @@ __all__ = [
     "format_delivered_label",
     "VAPORIZER_LABEL",
     "format_elapsed",
+    "entered_figure",
     "format_entered_figure",
     "format_flow",
     "format_mac_awake_reference",
@@ -285,7 +287,7 @@ AGENT_AMOUNT_UNIT_DISPLAY: Final[Mapping[AgentAmountUnit, DisplayUnit]] = Mappin
 # liquid entry, because converting the stored total to liquid gives a figure
 # too high by a fixed fraction (`docs/MODEL.md` § "Units and symbols"). That
 # error grows with the store, and `docs/INTERFACE.md` § "Agent amounts in
-# millilitres, and the cost" gives the size of store at which it passes 1 mL.
+# milliliters, and the cost" gives the size of store at which it passes 1 mL.
 # A compartment's amount has no entry, because `PL-2881` derived a precision of
 # two significant figures for it, not a count of decimals.
 # `format_compartment_amount` applies that precision instead. Money has no entry
@@ -839,8 +841,8 @@ def mac_awake_band_percent(
     The stored value is a fraction of the agent's own MAC. The chart plots
     percent of one atmosphere. This function makes that one multiplication,
     in one place, so the band's height on a labelled axis can be tested
-    without a chart around it. `docs/INTERFACE.md` § "MAC-awake as a chart
-    reference" states what the band asserts and which trace it is read
+    without a chart around it. `docs/INTERFACE.md` § "MAC-awake and 1 MAC as
+    chart references" states what the band asserts and which trace it is read
     against.
 
     The band multiplies the *fraction* by the run's `mac_percent`, rather
@@ -1863,7 +1865,7 @@ def format_compartment_share(share: float) -> str:
 
 
 # A price per millilitre of liquid is shown to four significant figures
-# (`docs/INTERFACE.md` § "Agent amounts in millilitres, and the cost",
+# (`docs/INTERFACE.md` § "Agent amounts in milliliters, and the cost",
 # `PL-1P15`). A cost's decimals come from its currency, through
 # `minor_unit_decimals`, so no constant here states them (`PL-7R8S`).
 PRICE_PER_LIQUID_ML_SIGNIFICANT_FIGURES: Final = 4
@@ -1933,7 +1935,7 @@ def format_agent_cost(cost: float, currency: str) -> str:
     regions and a comma reads as a decimal point in many of them. The
     currency is printed as its ISO 4217 code, never as a sign such as "$"
     that several currencies share (`docs/INTERFACE.md` § "A cost at the
-    reader's price").
+    user's price").
 
     Args:
         cost: The cost, in `currency`.
@@ -1978,7 +1980,7 @@ def format_price_per_liquid_ml(price_per_ml: float, currency: str) -> str:
     the decimals. So 0.2047 is shown as `USD 0.2047 per mL of liquid`, and
     0.961360 as `USD 0.9614 per mL of liquid`. The unit says liquid, because
     a price per millilitre of vapour would be about 180 to 210 times smaller
-    (`docs/INTERFACE.md` § "A cost at the reader's price").
+    (`docs/INTERFACE.md` § "A cost at the user's price").
 
     Args:
         price_per_ml: The price of one millilitre of liquid agent, in
@@ -2008,6 +2010,31 @@ def format_price_per_liquid_ml(price_per_ml: float, currency: str) -> str:
     unit = DisplayUnit.AGENT_LIQUID_MILLILITRES.label
 
     return f"{currency} {rounded:.{max(decimals, 0)}f} per {unit}"
+
+
+# regex: a figure that the user types, such as a bottle price or a setting,
+# may hold only digits, with at most one decimal point. A sign, an exponent, a
+# thousands separator or a decimal comma is refused rather than guessed at,
+# because "1,250" could mean 1250 or 1.25 (`PL-1P15`).
+_ENTERED_FIGURE_PATTERN: Final = re.compile(r"[0-9]+(\.[0-9]*)?|\.[0-9]+")
+
+
+def entered_figure(text: str) -> Decimal | None:
+    """Return the number in a figure the user typed, or None where it is not a plain number.
+
+    A plain number is digits with at most one decimal point, after any
+    surrounding spaces are removed, such as `20.47`, `4.` or `.5`. The number
+    is returned as a `Decimal`, so its digits are the digits typed and no
+    binary rounding has happened yet. `format_entered_figure` writes a figure
+    back in the same form.
+    """
+
+    figure = text.strip()
+
+    if _ENTERED_FIGURE_PATTERN.fullmatch(figure) is None:
+        return None
+
+    return Decimal(figure)
 
 
 def format_entered_figure(figure: float) -> str:

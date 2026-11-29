@@ -617,7 +617,7 @@ class WorkspaceSet:
 
         if len(self.workspaces) == 1:
             raise LastWorkspace(
-                f"the set holds one Workspace, {self.workspaces[0].name!r}, and a reader always "
+                f"the set holds one Workspace, {self.workspaces[0].name!r}, and a user always "
                 "has one, so it cannot be removed"
             )
 

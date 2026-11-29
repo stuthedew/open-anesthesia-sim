@@ -46,6 +46,7 @@ from anesthesia_sim.app.formatting import (
     agent_amount_display_precision,
     chart_axis_top_percent,
     cost_is_exact_to_its_minor_unit,
+    entered_figure,
     format_agent_cost,
     format_agent_residual,
     format_agent_volume,
@@ -2375,6 +2376,35 @@ def test_a_figure_the_reader_entered_is_shown_as_typed(figure: float, expected: 
     assert price_from_entry("isoflurane", expected, "100", "USD", date(2026, 1, 2))
 
 
+@pytest.mark.parametrize(
+    ("text", "number"),
+    [
+        ("20.47", Decimal("20.47")),
+        (" 4 ", Decimal("4")),
+        (".5", Decimal("0.5")),
+        ("4.", Decimal("4")),
+        ("0.00005", Decimal("0.00005")),
+    ],
+)
+def test_a_typed_plain_number_is_read_with_the_digits_typed(text: str, number: Decimal) -> None:
+    """A typed figure is read as a decimal, so no binary rounding happens before it is checked."""
+
+    assert entered_figure(text) == number
+
+
+@pytest.mark.parametrize(
+    "text", ["", " ", ".", "-1", "+1", "1e3", "1,250", "6,5", "1 000", "4.0.0", "abc"]
+)
+def test_a_typed_figure_that_is_not_a_plain_number_is_read_as_none(text: str) -> None:
+    """A sign, an exponent, a separator or a decimal comma is refused rather than guessed at.
+
+    The price form has refused them since `PL-1P15`, and the box under a setting
+    slider reads a typed figure with the same function (`PL-LS34`).
+    """
+
+    assert entered_figure(text) is None
+
+
 @pytest.mark.parametrize("amount", [-0.01, math.inf, math.nan])
 def test_a_cost_or_price_that_is_negative_or_not_finite_is_refused(amount: float) -> None:
     with pytest.raises(ValueError, match="finite and not negative"):
@@ -2470,7 +2500,7 @@ def test_a_cost_too_large_to_show_to_its_minor_unit_is_refused(cost: float, curr
 def test_four_figures_keep_the_price_per_millilitre_within_a_twentieth_of_a_percent() -> None:
     """At four significant figures, rounding moves a price by at most 0.05 % of it.
 
-    `docs/INTERFACE.md` § "Agent amounts in millilitres, and the cost" states
+    `docs/INTERFACE.md` § "Agent amounts in milliliters, and the cost" states
     that bound. The largest relative rounding at n figures is half a step in
     the last figure of a value such as 1000, or 0.5 in 10^(n - 1).
     """

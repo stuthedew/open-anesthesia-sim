@@ -316,7 +316,7 @@ def test_a_desflurane_percent_over_the_stored_mac_gives_the_figures_printed() ->
         r"(\d\.\d+), so the band would be drawn (\d\.\d)% too high"
     )
     centre_fraction, centre_mac, centre = _one(
-        r"The band's centre is (\d\.\d+) of the stored (\d\.\d)%, or (\d\.\d+)%"
+        r"The band's center is (\d\.\d+) of the stored (\d\.\d)%, or (\d\.\d+)%"
     )
     song_mean, song_sd = _one(r"Song et al. measured (\d\.\d+) ± (\d\.\d+)%")
     rampil_older, older_centre, within = _one(
@@ -365,7 +365,7 @@ def test_katohs_mac_equations_at_age_40_give_the_figures_printed() -> None:
         r"isoflurane"
     )
     drawn_sevoflurane, drawn_isoflurane, katoh_sevoflurane, katoh_isoflurane = _one(
-        r"The drawn centres are (\d\.\d+)% sevoflurane and (\d\.\d+)% isoflurane, against "
+        r"The drawn centers are (\d\.\d+)% sevoflurane and (\d\.\d+)% isoflurane, against "
         r"(\d\.\d+)% and (\d\.\d+)% from Katoh's fractions times Katoh's age-40 MAC"
     )
     (katoh_sd,) = _one(r"the standard deviation of Katoh's fractions, (\d\.\d+) of MAC")
@@ -390,7 +390,7 @@ def test_katohs_mac_equations_at_age_40_give_the_figures_printed() -> None:
         assert _as_printed(fraction * katoh_mac[agent_id], from_katoh) == from_katoh
         difference = fraction * (katoh_mac[agent_id] - stored_mac) / katoh_mac[agent_id]
         assert 0 < difference < float(katoh_sd) / 2.0, (
-            f"{agent_id}: the band sits {difference:.3f} of Katoh's MAC below Katoh's own centre"
+            f"{agent_id}: the band sits {difference:.3f} of Katoh's MAC below Katoh's own center"
         )
 
 

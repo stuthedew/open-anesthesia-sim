@@ -113,7 +113,7 @@ dependencies = [
     "pydantic>=2.12.4,<3.0",
     # A cost is shown to its currency's minor unit, two decimals for USD and
     # none for JPY, as the Unicode CLDR's currency data gives it
-    # (`docs/INTERFACE.md` § "Agent amounts in millilitres, and the cost",
+    # (`docs/INTERFACE.md` § "Agent amounts in milliliters, and the cost",
     # `PL-7R8S`). Babel ships that data and keeps it current with each CLDR
     # release. Qt's `QLocale.toCurrencyString` takes the decimals from the
     # region instead of the currency, so it is not used. Only

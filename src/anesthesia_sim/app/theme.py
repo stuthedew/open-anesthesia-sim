@@ -773,10 +773,10 @@ WASH_IN_STROKE_WIDTH = 3
 # line* looks as if it has arrived somewhere. The asymptote is a definitional
 # anchor rather than a measured value with spread: by definition, F_A = F_I is
 # where net uptake stops. So it is a line and not a band, on the distinction
-# that `docs/INTERFACE.md` § "MAC-awake as a chart reference" draws between the
-# two. It uses MUTED and a wide dash, matching the 1 MAC line on the chart
-# above. It is furniture rather than a second compartment, and it declares no
-# new pair for `tools/contrast_check.py`.
+# that `docs/INTERFACE.md` § "MAC-awake and 1 MAC as chart references" draws
+# between the two. It uses MUTED and a wide dash, matching the 1 MAC line on
+# the chart above. It is furniture rather than a second compartment, and it
+# declares no new pair for `tools/contrast_check.py`.
 EQUILIBRIUM_LINE_COLOR = MUTED
 
 EQUILIBRIUM_LINE_DASH_PATTERN = [16, 8]

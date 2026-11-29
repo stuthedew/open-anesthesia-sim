@@ -16,6 +16,7 @@ themselves:
 The widgets render on Qt's `offscreen` platform, which `tests/conftest.py` selects.
 """
 
+import dataclasses
 import math
 from collections.abc import Iterator
 
@@ -25,6 +26,7 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt
 from PySide6.QtGui import (
     QAccessible,
     QColor,
+    QFocusEvent,
     QFont,
     QFontMetrics,
     QKeyEvent,
@@ -38,6 +40,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QDialog,
     QGridLayout,
+    QHBoxLayout,
     QLabel,
     QPushButton,
     QScrollArea,
@@ -46,6 +49,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from anesthesia_sim.app import qt_widgets
 from anesthesia_sim.app.control_record import ControlInput
 from anesthesia_sim.app.controller import SimulationController
 from anesthesia_sim.app.dashboard_frame import (
@@ -1145,6 +1149,493 @@ def test_a_key_step_applies_at_once_and_previews_nothing(application: QApplicati
 
     assert applied == [(slider_value(start + 1, setting.decimals), DialInput.STEP)]
     assert previewed == []
+
+
+# The flow card the typed box's tests use: 0.2 to 15.0 L/min in steps of 0.1,
+# with 4.0 L/min in force. It is built here rather than read from a run, so the
+# values the tests expect do not come from the code under test.
+_TYPED_FLOW = SettingReadout(
+    control=ControlInput.FRESH_GAS_FLOW,
+    name="Fresh gas flow",
+    qualifier="common gas outlet",
+    unit="L/min",
+    decimals=1,
+    minimum=0.2,
+    maximum=15.0,
+    value=4.0,
+    value_text="4.0 L/min",
+    secondary="",
+)
+
+
+class _TypingCard:
+    """A flow card shown in a window beside a button that takes no focus, and its signals.
+
+    The button stands for a control that a click moves no focus to, as a
+    button or a slider on macOS is. Each signal is recorded in order:
+    ("started",), ("preview", value), ("applied", value, input) and ("ended",).
+    """
+
+    def __init__(self, application: QApplication) -> None:
+        self.window = QWidget()
+        row = QHBoxLayout(self.window)
+        self.card = ParameterSlider(_TYPED_FLOW)
+        self.elsewhere = QPushButton("Elsewhere")
+        self.elsewhere.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.focusable = QPushButton("Next")
+        self.focusable.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        row.addWidget(self.card)
+        row.addWidget(self.elsewhere)
+        row.addWidget(self.focusable)
+        self.signals: list[tuple[object, ...]] = []
+        self.card.adjustment_started.connect(lambda: self.signals.append(("started",)))
+        self.card.preview_moved.connect(lambda value: self.signals.append(("preview", value)))
+        self.card.preview_ended.connect(lambda: self.signals.append(("ended",)))
+        self.card.value_changed.connect(
+            lambda value, dial_input: self.signals.append(("applied", value, dial_input))
+        )
+        self.window.show()
+        self.window.activateWindow()
+        QTest.qWaitForWindowActive(self.window)
+        self._application = application
+
+    def open(self) -> None:
+        """Give the slider the focus and press Return on it, which opens the box."""
+
+        self.card.slider.setFocus(Qt.FocusReason.TabFocusReason)
+        QTest.keyClick(self.card.slider, Qt.Key.Key_Return)
+
+    def type(self, text: str) -> None:
+        """Open the box, which selects what it holds, and type `text` over it key by key."""
+
+        self.open()
+        QTest.keyClicks(self.card.entry, text)
+
+    def enter(self, text: str) -> None:
+        """Replace what the box holds with `text` in one edit, as a paste does, opening it first."""
+
+        if not self.card.entry.isVisible():
+            self.open()
+
+        self.card.entry.selectAll()
+        self.card.entry.insert(text)
+
+    def click(self, widget: QWidget) -> None:
+        """Click the middle of `widget`, through the window as the window system does.
+
+        A click sent to the widget itself would bypass the window, where the
+        box watches for a press outside it.
+        """
+
+        centre = widget.mapTo(self.window, widget.rect().center())
+        QTest.mouseClick(
+            self.window.windowHandle(),
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+            centre,
+        )
+
+    def click_elsewhere(self) -> None:
+        """Click the button that takes no focus."""
+
+        self.click(self.elsewhere)
+
+    def settle(self) -> None:
+        """Let control return to the event loop, where a dropped value is decided."""
+
+        for _ in range(2):
+            self._application.processEvents()
+
+
+def test_return_on_the_slider_opens_the_box_with_the_setting_in_force_selected(
+    application: QApplication,
+) -> None:
+    """The box is hidden until it is asked for, so it takes no room on the card (`PL-LS34`).
+
+    Return on the slider opens it, as Return opens a Blender number field for
+    typing, and applies nothing. The box opens holding the setting in force,
+    selected, so the first key typed replaces it. Return on the box, before
+    anything is typed, closes it and gives the focus back to the slider.
+    """
+
+    typing = _TypingCard(application)
+
+    assert not typing.card.entry.isVisible()
+
+    typing.open()
+
+    assert typing.card.entry.isVisible()
+    assert QApplication.focusWidget() is typing.card.entry
+    assert typing.card.entry.selectedText() == "4.0"
+
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+
+    assert not typing.card.entry.isVisible()
+    assert QApplication.focusWidget() is typing.card.slider
+    assert typing.signals == []
+
+
+def test_a_click_on_the_value_above_the_slider_opens_the_box(application: QApplication) -> None:
+    """A user who cannot drag opens the box with one click, as on a Blender number field."""
+
+    typing = _TypingCard(application)
+    typing.click(typing.card.value_label)
+
+    assert typing.card.entry.isVisible()
+    assert QApplication.focusWidget() is typing.card.entry
+    assert typing.signals == []
+
+
+def test_a_typed_step_previews_until_return_and_then_applies_once(
+    application: QApplication,
+) -> None:
+    """`PL-LS34`: a keyboard user sees a setting's preview before applying it.
+
+    Typing 6.5 previews 6 L/min at the first key and 6.5 L/min at the third,
+    and applies nothing. The value above the slider still shows the setting in
+    force. Return applies 6.5 L/min once, marked as the end of a preview, so
+    the frame that ends the preview shows the run under the new setting, as a
+    drag's release does. The box then closes and the slider has the focus.
+    """
+
+    typing = _TypingCard(application)
+    typing.type("6.5")
+
+    assert typing.signals == [("preview", 6.0), ("preview", 6.5)]
+    assert typing.card.value_label.text() == "4.0 L/min"
+
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+
+    assert typing.signals == [
+        ("preview", 6.0),
+        ("preview", 6.5),
+        ("started",),
+        ("applied", 6.5, DialInput.RELEASE),
+        ("ended",),
+    ]
+    assert not typing.card.entry.isVisible()
+    assert QApplication.focusWidget() is typing.card.slider
+
+
+def test_escape_drops_a_typed_value_and_closes_the_box(application: QApplication) -> None:
+    typing = _TypingCard(application)
+    typing.enter("6.5")
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Escape)
+
+    assert typing.signals == [("preview", 6.5), ("ended",)]
+    assert not typing.card.entry.isVisible()
+    assert QApplication.focusWidget() is typing.card.slider
+
+    typing.open()
+
+    assert typing.card.entry.text() == "4.0"
+
+
+@pytest.mark.parametrize("text", ["6.55", "15.1", "0.1", "abc", ""])
+def test_text_that_is_not_one_of_the_slider_s_steps_draws_no_preview_and_names_the_steps(
+    application: QApplication, text: str
+) -> None:
+    """Text that is not a step ends any preview, and the line under the box says what to enter.
+
+    The box first previews 6.5 L/min, so the test also shows that a step
+    followed by text that is not one ends the preview. Return then applies
+    nothing and keeps the box open with the text, so the user can correct it.
+    """
+
+    typing = _TypingCard(application)
+    typing.enter("6.5")
+    typing.enter(text)
+    hint = "Enter 0.2 L/min to 15.0 L/min, in steps of 0.1 L/min."
+
+    assert typing.signals == [("preview", 6.5), ("ended",)]
+    assert typing.card.entry_hint.isVisible()
+    # The label keeps each number on the line of its unit with a no-break
+    # space (`NumberKeptWithUnitLabel`), so its text is read with plain spaces.
+    assert typing.card.entry_hint.text().replace("\N{NO-BREAK SPACE}", " ") == hint
+    assert typing.card.entry.accessibleDescription() == hint
+
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+
+    assert typing.signals == [("preview", 6.5), ("ended",)]
+    assert typing.card.entry.isVisible()
+    assert typing.card.entry.text() == text
+
+
+def test_a_click_outside_the_box_applies_the_typed_value_even_where_it_moves_no_focus(
+    application: QApplication,
+) -> None:
+    """A click anywhere outside the box applies a typed step, as Blender's number field does.
+
+    The button takes no focus, so only the window's own record of the press
+    tells the box about the click. The third value is not a step, so the
+    click drops it. Each click closes the box.
+    """
+
+    typing = _TypingCard(application)
+    typing.enter("6.5")
+    typing.click_elsewhere()
+    typing.enter("7")
+    typing.click_elsewhere()
+    typing.enter("6.55")
+    typing.click_elsewhere()
+
+    assert typing.signals == [
+        ("preview", 6.5),
+        ("started",),
+        ("applied", 6.5, DialInput.RELEASE),
+        ("ended",),
+        ("preview", 7.0),
+        ("started",),
+        ("applied", 7.0, DialInput.RELEASE),
+        ("ended",),
+    ]
+    assert not typing.card.entry.isVisible()
+    assert not typing.card.entry_hint.isVisible()
+
+
+def test_a_tab_out_of_the_box_applies_the_typed_value_whichever_way_it_goes(
+    application: QApplication,
+) -> None:
+    """A Tab forward and a Tab back each apply the typed step and close the box.
+
+    The box stands in the slider's place, so a Tab back from it passes over
+    the hidden slider to the control before it. In this window that is the
+    last button, because the focus wraps round. The slider shows again.
+    """
+
+    typing = _TypingCard(application)
+    typing.enter("6.5")
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Tab)
+    tabbed_to = QApplication.focusWidget()
+    typing.enter("7")
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Backtab)
+
+    assert typing.signals == [
+        ("preview", 6.5),
+        ("started",),
+        ("applied", 6.5, DialInput.RELEASE),
+        ("ended",),
+        ("preview", 7.0),
+        ("started",),
+        ("applied", 7.0, DialInput.RELEASE),
+        ("ended",),
+    ]
+    assert tabbed_to is typing.focusable
+    assert QApplication.focusWidget() is typing.focusable
+    assert (typing.card.slider.isVisible(), typing.card.entry.isVisible()) == (True, False)
+
+
+def test_the_box_takes_the_slider_s_place_while_it_is_open(application: QApplication) -> None:
+    """The box stands where the slider was, as a Blender number field turns into a text field.
+
+    So the card grows by no more than the box is taller than the slider, and
+    the value in force stays in view above it. The slider comes back, with
+    the focus, once the box closes.
+    """
+
+    typing = _TypingCard(application)
+    card = typing.card
+    column = card.layout()
+    assert column is not None
+    closed_height = card.sizeHint().height()
+
+    typing.open()
+    typing.settle()
+    open_height = card.sizeHint().height()
+
+    assert (card.slider.isVisible(), card.entry.isVisible(), card.value_label.isVisible()) == (
+        False,
+        True,
+        True,
+    )
+    assert column.indexOf(card.entry_row) == column.indexOf(card.slider) + 1
+    assert open_height - closed_height <= (
+        card.entry_row.sizeHint().height() - card.slider.sizeHint().height()
+    )
+
+    QTest.keyClick(card.entry, Qt.Key.Key_Escape)
+
+    assert (card.slider.isVisible(), card.entry.isVisible()) == (True, False)
+    assert card.slider.hasFocus()
+
+
+def test_return_while_the_handle_is_held_opens_no_box(application: QApplication) -> None:
+    """While a pointer holds the handle, the drag is the one input (`PL-M3H5`)."""
+
+    typing = _TypingCard(application)
+    slider = typing.card.slider
+    slider.setFocus(Qt.FocusReason.TabFocusReason)
+    slider.setSliderDown(True)
+    QTest.keyClick(slider, Qt.Key.Key_Return)
+    slider.setSliderDown(False)
+
+    assert not typing.card.entry.isVisible()
+
+
+def test_a_box_hidden_for_a_moment_keeps_the_typed_value_and_one_left_hidden_drops_it(
+    application: QApplication,
+) -> None:
+    """An Area that grows to hold the box hides its View for a moment.
+
+    The Area gives the focus back when it shows the View again (`PL-WV2L`),
+    and that must not drop what the user is typing. A box that stays hidden
+    drops its typed value once control returns to the event loop, because
+    nothing could apply it.
+    """
+
+    typing = _TypingCard(application)
+    typing.enter("6.5")
+    typing.focusable.setFocus(Qt.FocusReason.OtherFocusReason)
+    typing.card.hide()
+    typing.card.show()
+    typing.card.entry.setFocus(Qt.FocusReason.OtherFocusReason)
+    typing.settle()
+
+    assert typing.signals == [("preview", 6.5)]
+    assert typing.card.entry.text() == "6.5"
+
+    typing.card.hide()
+    typing.settle()
+    typing.card.show()
+
+    assert typing.signals == [("preview", 6.5), ("ended",)]
+    assert not typing.card.entry.isVisible()
+
+
+def test_the_window_losing_the_focus_to_another_application_keeps_the_typed_value(
+    application: QApplication,
+) -> None:
+    typing = _TypingCard(application)
+    typing.enter("6.5")
+    QApplication.sendEvent(
+        typing.card.entry, QFocusEvent(QEvent.Type.FocusOut, Qt.FocusReason.ActiveWindowFocusReason)
+    )
+    typing.settle()
+
+    assert typing.signals == [("preview", 6.5)]
+    assert typing.card.entry.isVisible()
+    assert typing.card.entry.text() == "6.5"
+
+
+def test_a_start_over_drops_a_typed_value_and_emits_nothing(application: QApplication) -> None:
+    """On a Reset or an agent change the run has dropped the preview already (`PL-HPD0`)."""
+
+    typing = _TypingCard(application)
+    typing.enter("6.5")
+    typing.card.cancel_hold()
+
+    assert typing.signals == [("preview", 6.5)]
+    assert not typing.card.entry.isVisible()
+
+
+def test_a_frame_drawn_while_the_box_holds_typed_text_leaves_the_text(
+    application: QApplication,
+) -> None:
+    """A frame writes the setting in force into the box only while the box holds no typed text."""
+
+    typing = _TypingCard(application)
+    typing.enter("6.5")
+    at_five = dataclasses.replace(_TYPED_FLOW, value=5.0, value_text="5.0 L/min")
+    typing.card.set_setting(at_five)
+
+    assert typing.card.entry.text() == "6.5"
+    assert typing.card.value_label.text() == "5.0 L/min"
+
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Escape)
+    typing.open()
+
+    assert typing.card.entry.text() == "5.0"
+
+
+def test_a_typed_value_equal_to_the_setting_in_force_draws_no_preview_and_applies_nothing(
+    application: QApplication,
+) -> None:
+    typing = _TypingCard(application)
+    typing.enter("4.00")
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+
+    assert typing.signals == []
+    assert not typing.card.entry.isVisible()
+
+
+def test_assistive_technology_hears_the_box_as_its_setting_with_the_unit(
+    application: QApplication,
+) -> None:
+    """The box is named for its setting, and the slider says which key opens the box."""
+
+    card = ParameterSlider(_TYPED_FLOW)
+
+    assert card.entry.accessibleName() == "Fresh gas flow, enter a value in L/min"
+    assert card.slider.accessibleDescription() == "Press Return to enter a value."
+
+    card.name_run("Run 2")
+
+    assert card.entry.accessibleName() == "Fresh gas flow for Run 2, enter a value in L/min"
+
+
+def test_a_value_a_screen_reader_writes_in_the_box_previews_and_return_applies_it(
+    application: QApplication,
+) -> None:
+    """A screen reader's write to the box counts as typing it.
+
+    UI Automation and the macOS accessibility interface set an entry field's
+    text through Qt's accessible interface, which writes it with
+    `QLineEdit.setText`. Before the fix, the box ignored that write: no
+    preview was drawn and Return closed the box and applied nothing.
+    """
+
+    typing = _TypingCard(application)
+    typing.open()
+    node = QAccessible.queryAccessibleInterface(typing.card.entry)
+    assert node is not None
+
+    node.setText(QAccessible.Text.Value, "6.5")
+
+    assert typing.signals == [("preview", 6.5)]
+
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+
+    assert typing.signals == [
+        ("preview", 6.5),
+        ("started",),
+        ("applied", 6.5, DialInput.RELEASE),
+        ("ended",),
+    ]
+
+
+def test_on_macos_voiceover_hears_the_slider_and_the_box_by_their_names_and_the_hints_after(
+    application: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """On macOS each hint is the help text, so VoiceOver still reads the setting's name.
+
+    VoiceOver reads a description in place of the name on macOS
+    (`qt_widgets.description_is_read_as_the_name`). Before the fix, a Mac user
+    heard the flow slider as "Press Return to enter a value." and the box,
+    while its text was not a step, as the range line alone, neither naming
+    the setting.
+    """
+
+    monkeypatch.setattr(qt_widgets, "description_is_read_as_the_name", lambda: True)
+    typing = _TypingCard(application)
+    slider_name = "Fresh gas flow, L/min"
+    box_name = "Fresh gas flow, enter a value in L/min"
+
+    assert typing.card.slider.accessibleName() == slider_name
+    assert typing.card.slider.accessibleDescription() == slider_name
+    assert typing.card.slider.whatsThis() == "Press Return to enter a value."
+
+    typing.enter("6.55")
+
+    assert typing.card.entry.accessibleName() == box_name
+    assert typing.card.entry.accessibleDescription() == box_name
+    assert typing.card.entry.whatsThis() == (
+        "Enter 0.2 L/min to 15.0 L/min, in steps of 0.1 L/min."
+    )
+
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Escape)
+
+    assert typing.card.entry.accessibleDescription() == ""
+    assert typing.card.entry.whatsThis() == ""
 
 
 def test_a_key_or_wheel_while_the_thumb_is_held_applies_nothing(application: QApplication) -> None:

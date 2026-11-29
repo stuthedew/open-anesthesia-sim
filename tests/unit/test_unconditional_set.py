@@ -2,7 +2,7 @@
 
 Each expected value below is transcribed from `docs/INTERFACE.md` § "Minimum
 displayed outputs" -> "What this list requires once the layout is the
-reader's", not read back from `app/unconditional_set.py`, so a value dropped
+user's", not read back from `app/unconditional_set.py`, so a value dropped
 from or added to the declaration fails here (`PL-NWTM`).
 """
 

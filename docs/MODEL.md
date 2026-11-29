@@ -331,7 +331,7 @@ $$
 
 At 2% delivered, $`\dot V_F`$ is 2% above the flowmeter setting. At the top of
 the desflurane dial, 18%, it is 22% above, so flowmeters set to 2 L/min
-deliver about 2.44 L/min. A reader who takes the simulator's fresh gas flow
+deliver about 2.44 L/min. A user who takes the simulator's fresh gas flow
 control for a flowmeter setting misjudges the circuit time constant by the
 same factor. So the control is labeled "Fresh gas flow" with "common gas
 outlet" on the line below it, because "Fresh gas flow" alone is the name on a
@@ -1074,7 +1074,7 @@ desflurane). A patient older than 40 reaches 1 MAC at a lower concentration
 than the display assumes, and a younger patient at a higher one. Two agents at
 1 MAC each are equipotent only to within those limits. The choice of MAC
 changes no curve's shape or timing. The interface prints the MAC and its age
-beside the chart, so a reader can compare it with the value they would use for
+beside the chart, so a user can compare it with the value they would use for
 their own patient.
 
 ### The MAC-awake band and the 1 MAC line
@@ -1187,7 +1187,7 @@ A positive concentration that would round to `0.00%` is displayed as
 steps of its display resolution, so the value applied to the model is exactly
 the value printed beside the control. An amount of agent gas is labeled "L
 vapor" or "mL vapor", and an amount of liquid "mL of liquid", because a bare
-"L" or "mL" beside an anesthetic invites a reader to take it as liquid.
+"L" or "mL" beside an anesthetic invites a user to take it as liquid.
 
 **Each digit shown is accurate for this model with its parameters. No
 displayed value can be trusted to its last digit as a prediction about a
@@ -1211,7 +1211,7 @@ shift. In the first hour the muscle coefficient alone moves a reading by up to
 not two patients. The readouts show two decimals because at one decimal the
 muscle and fat readings stay at `0.0%` while those compartments fill.
 
-A reader can rely on which of two compartments the readouts show as higher,
+A user can rely on which of two compartments the readouts show as higher,
 except possibly while the two cross. A gap worked out from two readings can
 differ from the true gap by up to one count of the last displayed digit.
 
@@ -1723,7 +1723,7 @@ subject acts on. A flow that fell under anesthesia would lengthen every
 tissue's time constant, $`\tau_i = V_i\lambda_{i:b}/Q_i`$. The user can
 move cardiac output and watch: a higher output carries more agent away from
 the lung, stores more of it and slows the rise of $`F_A`$. The automatic
-coupling from the agent to the flow is absent, and the reader has to supply
+coupling from the agent to the flow is absent, and the user has to supply
 it.
 
 ### The fat group's blood flow
