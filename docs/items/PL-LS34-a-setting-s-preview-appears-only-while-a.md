@@ -3,13 +3,16 @@ id: PL-LS34
 title: A setting's preview appears only while a pointer drags its slider, so a keyboard or screen-reader user cannot see what a change would do before making it
 priority: P3
 effort: M
-status: ready
+status: done
 classes: defect
 feature: presentation-safety
 touches: src/anesthesia_sim/app/qt_widgets.py, src/anesthesia_sim/app/dashboard_frame.py, src/anesthesia_sim/app/formatting.py, src/anesthesia_sim/app/agent_cost.py, docs/INTERFACE.md, docs/ARCHITECTURE.md, tests/integration/test_qt_widgets.py, tests/integration/simulation_view/test_simulation_view_controls.py, tests/unit/test_dashboard_frame.py, tests/unit/test_formatting.py, tests/integration/approved_interface_strings.json
 deferred-from: v0.7.0 - found after the freeze, not safety or science, and no user sees a wrong value from it; a setting applies from the keyboard as it always has, and only its preview is missing there, so the release waits only on the owner test drive (filed 2026-11-28)
 added: 2026-11-28
+closed: 2026-11-29
+pr: 2387
 payoff: a keyboard user can see what a setting change would do before making it, as a pointer user can
+tests: tests/integration/test_qt_widgets.py::test_a_typed_step_previews_until_return_and_then_applies_once, tests/integration/test_qt_widgets.py::test_escape_drops_a_typed_value_and_closes_the_box, tests/integration/test_qt_widgets.py::test_the_box_takes_the_slider_s_place_while_it_is_open, tests/integration/test_qt_widgets.py::test_a_value_a_screen_reader_writes_in_the_box_previews_and_return_applies_it, tests/integration/test_qt_widgets.py::test_on_macos_voiceover_hears_the_slider_and_the_box_by_their_names_and_the_hints_after, tests/integration/simulation_view/test_simulation_view_controls.py::test_a_flow_typed_in_its_box_previews_in_both_plots_until_return_applies_it, tests/integration/simulation_view/test_simulation_view_controls.py::test_a_click_on_reset_leaves_the_box_so_the_typed_flow_applies_before_the_run_starts_over, tests/integration/simulation_view/test_simulation_view_page.py::test_each_shipped_workspace_shows_its_lesson_whole_while_a_setting_is_typed, tests/unit/test_dashboard_frame.py::test_typed_text_that_is_not_one_of_the_slider_s_steps_is_refused
 ---
 
 **Problem.** The concentration chart and the wash-in plot draw a preview of a setting only while a pointer holds a setting slider's handle (`qt_widgets.ParameterSlider`, `PL-5B1N`). A key press, a wheel step, a click on the track and a screen reader's own command to set the value each apply the setting at once and draw no preview, because the slider starts a preview only when its handle is pressed or dragged (`_on_thumb_pressed` and `_on_thumb_moved`). `test_a_key_step_applies_at_once_and_previews_nothing` in `tests/integration/test_qt_widgets.py` and `test_a_click_on_a_slider_s_track_applies_at_once_and_draws_no_preview` in `tests/integration/simulation_view/test_simulation_view_controls.py` hold that a key and a click draw no preview. `test_a_value_set_by_assistive_technology_applies_once_in_the_setting_s_unit` in `tests/integration/test_qt_widgets.py` holds that a screen reader's command applies at once. So a user who works from the keyboard, or who cannot drag, never sees what a change would do before making it.
@@ -82,3 +85,5 @@ Where the box goes is put to the coordinator, because each placement trades whet
 The full check also found that on macOS, where VoiceOver reads a description in place of the name, the slider was heard as "Press Return to enter a value." alone. Both hints now go through `name_control`, which makes them the help text on macOS. `test_on_macos_voiceover_hears_the_slider_and_the_box_by_their_names_and_the_hints_after` failed before the fix.
 
 **Not built, filed as `PL-ZV7Q`.** A pointer gets no sign that a click on the value above the slider opens the box. No source read in this round names a pointer shape or a hover cue for it.
+
+**Documents checked at close-out, 2026-11-29.** `docs/INTERFACE.md` § "A preview of an unapplied setting", its text-alternatives and screen-reader paragraphs, and the paragraph on macOS descriptions were updated for the box in the slider's place, the hints and the click on Reset. `docs/ARCHITECTURE.md`'s `formatting.py` entry names `entered_figure`. `README.md` says nothing about typing a setting. `ROADMAP.md` names no typed entry. `docs/MODEL.md`, `docs/VERIFICATION.md` and `docs/PARAMETERS.md` are unchanged, because no model value or method changed.
