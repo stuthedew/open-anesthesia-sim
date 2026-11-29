@@ -61,7 +61,7 @@ from anesthesia_sim.app.controller import SimulationController
 from anesthesia_sim.app.dashboard_frame import run_label
 from anesthesia_sim.app.formatting import ChartCeiling
 from anesthesia_sim.app.preferences import Preferences
-from anesthesia_sim.app.qt_widgets import wrapped_lines
+from anesthesia_sim.app.qt_widgets import ordinary_spaces, wrapped_lines
 from anesthesia_sim.app.run_presentation import ShownFrame, ValuesStanding, shown_drawn
 from anesthesia_sim.app.run_series import COMPARTMENT_QUANTITIES
 from anesthesia_sim.app.theme import (
@@ -732,7 +732,9 @@ _NOTICE_BODY = (
 def _texts(widget: QWidget) -> list[str]:
     """Return every string that `widget` and its descendants show, in the order they were built."""
 
-    return [label.text() for label in widget.findChildren(QLabel) if label.isVisible()]
+    return [
+        ordinary_spaces(label.text()) for label in widget.findChildren(QLabel) if label.isVisible()
+    ]
 
 
 def test_an_area_of_an_unknown_kind_shows_the_notice_and_nothing_else(

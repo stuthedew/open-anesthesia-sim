@@ -60,7 +60,7 @@ from anesthesia_sim.app.qt_schematic import (
     RunSchematic,
     SchematicCanvas,
 )
-from anesthesia_sim.app.qt_widgets import ForkPanel
+from anesthesia_sim.app.qt_widgets import ForkPanel, ordinary_spaces
 from anesthesia_sim.app.run_series import COMPARTMENT_QUANTITIES
 from anesthesia_sim.app.run_view import RunView
 from anesthesia_sim.app.simulation_view import SimulationView
@@ -1703,7 +1703,10 @@ def test_a_box_too_short_for_a_row_of_containers_shows_a_notice_in_place_of_the_
     assert too_small.needed.height_px == needed + _AREA_CHROME_PX
     assert not schematic.isVisible()
     assert notice is not None and notice.isVisible()
-    assert [notice.title_label.text(), notice.body_label.text()] == [
+    assert [
+        ordinary_spaces(notice.title_label.text()),
+        ordinary_spaces(notice.body_label.text()),
+    ] == [
         "Too small for Compartment schematic.",
         f"It needs at least {too_small.needed.width_px} by {needed} px; this Area is "
         f"{frame.width()} by {has}. Make the window taller, or choose a smaller View from "
