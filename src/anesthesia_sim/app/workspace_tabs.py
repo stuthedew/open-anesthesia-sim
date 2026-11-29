@@ -804,9 +804,10 @@ class WorkspaceTabs(QWidget):
         self.refusal_label = styled_label("", color=WARNING, size_px=METRIC_QUALIFIER_SIZE)
         self.refusal_label.hide()
         # Conditional text: what the store reported, or what a save did.
-        self.notice_label = styled_label("", color=WARNING, size_px=METRIC_QUALIFIER_SIZE)
+        self.notice_label = styled_label(
+            "", color=WARNING, size_px=METRIC_QUALIFIER_SIZE, wrap=True
+        )
         self.notice_label.setObjectName("workspaceNotice")
-        self.notice_label.setWordWrap(True)
         self.notice_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.dismiss_button = QToolButton(self)
         self.dismiss_button.setObjectName("dismissWorkspaceNotice")

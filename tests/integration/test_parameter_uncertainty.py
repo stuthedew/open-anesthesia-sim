@@ -510,7 +510,7 @@ def _displayed_step_ml(amount_ml: float) -> float:
 def test_a_two_figure_amount_s_finest_step_is_a_thirty_first_of_an_sd() -> None:
     """Where the amount label's step is finest against one SD, and how fine.
 
-    Amounts below half the finest step read `<0.01 mL vapour` and show no
+    Amounts below half the finest step read `<0.01 mL vapor` and show no
     step, so they are left out.
     """
 

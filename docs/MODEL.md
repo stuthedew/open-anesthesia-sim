@@ -1186,7 +1186,7 @@ A positive concentration that would round to `0.00%` is displayed as
 `<0.01%`, so `0.00%` means that no agent has arrived. Each slider moves in
 steps of its display resolution, so the value applied to the model is exactly
 the value printed beside the control. An amount of agent gas is labeled "L
-vapour" or "mL vapour", and an amount of liquid "mL of liquid", because a bare
+vapor" or "mL vapor", and an amount of liquid "mL of liquid", because a bare
 "L" or "mL" beside an anesthetic invites a reader to take it as liquid.
 
 **Each digit shown is accurate for this model with its parameters. No

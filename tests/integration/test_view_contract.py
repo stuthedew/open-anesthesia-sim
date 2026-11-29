@@ -622,11 +622,14 @@ def test_a_refused_saved_top_is_named_on_every_chart_and_schematic_until_a_top_i
         mac_percent = view.runs[0].controller.snapshot().agent_mac_percent
 
         _assert_every_view_at(charts, schematic, "3 ×MAC", 3 * mac_percent, _marks_every(0.5, 3))
+        # Each notice keeps each number on one line with the word after it, so
+        # no line ends with "3" while "×MAC" starts the next (`PL-9RXB`).
+        kept = "\N{NO-BREAK SPACE}"
         for shown in [*charts, schematic]:
             assert not shown.ceiling_notice.isHidden()
             assert shown.ceiling_notice.text() == (
-                "The saved axis top, 7, is not one of the numbers 1.5, 3 or 4.5 ×MAC, so every "
-                "chart and schematic shows 3 ×MAC. Choose a top to replace it."
+                f"The saved axis top, 7, is not one of the numbers 1.5, 3{kept}or 4.5{kept}×MAC, "
+                f"so every chart and schematic shows 3{kept}×MAC. Choose a top to replace it."
             )
 
         _pick_ceiling(schematic, ChartCeiling.STANDARD)

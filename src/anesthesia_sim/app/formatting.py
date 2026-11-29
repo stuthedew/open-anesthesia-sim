@@ -223,7 +223,7 @@ class AgentAmountUnit(Enum):
     it is when a spelling on screen changes (`AGENT_AMOUNT_UNIT_DISPLAY` gives
     the spellings).
     `docs/INTERFACE.md` § "The compartment schematic: what its heights, amounts
-    and share bar assert" sets the spellings "mL vapour" and
+    and share bar assert" sets the spellings "mL vapor" and
     "mL of liquid". A spelling is added to `DisplayUnit` by the first View
     that prints it. Each member's name says whether it measures vapour or
     liquid. About 183 mL of sevoflurane vapour come from 1 mL of liquid, so a
@@ -241,6 +241,21 @@ class AgentAmountUnit(Enum):
     LITRES_OF_VAPOUR = "litres of vapour"
     MILLILITRES_OF_LIQUID = "millilitres of liquid"
     MILLILITRES_OF_VAPOUR = "millilitres of vapour"
+
+
+# How each agent amount unit is written on screen, taken from its `DisplayUnit`
+# member. Every member names vapour or liquid, so no amount is printed with a
+# bare "mL" or "L" beside it (`docs/INTERFACE.md` § "The compartment schematic: what
+# its heights, amounts and share bar assert"). It is defined here, before the
+# precision table, because a refusal of a unit with no derived precision names
+# the unit by this spelling, and that refusal can fire while the module loads.
+AGENT_AMOUNT_UNIT_DISPLAY: Final[Mapping[AgentAmountUnit, DisplayUnit]] = MappingProxyType(
+    {
+        AgentAmountUnit.LITRES_OF_VAPOUR: DisplayUnit.AGENT_VAPOUR_LITRES,
+        AgentAmountUnit.MILLILITRES_OF_LIQUID: DisplayUnit.AGENT_LIQUID_MILLILITRES,
+        AgentAmountUnit.MILLILITRES_OF_VAPOUR: DisplayUnit.AGENT_VAPOUR_MILLILITRES,
+    }
+)
 
 
 # Each entry below is the finest number of decimals that `docs/INTERFACE.md`
@@ -298,7 +313,8 @@ def _finest_derived_decimals(amount: AgentAmount, unit: AgentAmountUnit) -> int:
         return _FINEST_DERIVED_DECIMALS[(amount, unit)]
     except KeyError:
         raise ValueError(
-            f"No displayed precision is derived for a {amount.value} in {unit.value}. "
+            f"No displayed precision is derived for a {amount.value} in "
+            f"{AGENT_AMOUNT_UNIT_DISPLAY[unit].recorded}. "
             "Derive one in the section 'Displayed precision' of docs/INTERFACE.md and add it to "
             "app/formatting.py before showing this amount in this unit."
         ) from None
@@ -348,8 +364,9 @@ class AgentAmountPrecision:
         if self.decimals > finest:
             raise ValueError(
                 f"{self.decimals} decimals is finer than the {finest} that docs/INTERFACE.md "
-                f"section 'Displayed precision' derives for a {self.amount.value} in "
-                f"{self.unit.value}. A finer count would claim a resolution the model does "
+                f"section 'Displayed precision' derives for the {self.amount.value} in "
+                f"{AGENT_AMOUNT_UNIT_DISPLAY[self.unit].recorded}. A finer count would claim a "
+                "resolution the model does "
                 "not support, so it is refused."
             )
 
@@ -1616,19 +1633,6 @@ def _format_run_total(amount: float, precision: AgentAmountPrecision, unit: str)
     return f"{rendered} {unit}"
 
 
-# How each agent amount unit is written on screen, taken from its `DisplayUnit`
-# member. Every member names vapour or liquid, so no amount is printed with a
-# bare "mL" or "L" beside it (`docs/INTERFACE.md` § "The compartment schematic: what
-# its heights, amounts and share bar assert").
-AGENT_AMOUNT_UNIT_DISPLAY: Final[Mapping[AgentAmountUnit, DisplayUnit]] = MappingProxyType(
-    {
-        AgentAmountUnit.LITRES_OF_VAPOUR: DisplayUnit.AGENT_VAPOUR_LITRES,
-        AgentAmountUnit.MILLILITRES_OF_LIQUID: DisplayUnit.AGENT_LIQUID_MILLILITRES,
-        AgentAmountUnit.MILLILITRES_OF_VAPOUR: DisplayUnit.AGENT_VAPOUR_MILLILITRES,
-    }
-)
-
-
 def format_delivered_agent(amount: float, unit: AgentAmountUnit) -> str:
     """Render the amount of agent that a run has delivered, in `unit`, followed by the unit.
 
@@ -1777,7 +1781,7 @@ def format_compartment_amount(litres: float) -> str:
     """
 
     if isinstance(litres, bool) or not isinstance(litres, int | float):
-        raise TypeError(f"a compartment's amount is a number of litres, not {litres!r}")
+        raise TypeError(f"a compartment's amount is a number of liters, not {litres!r}")
 
     if not isfinite(litres) or litres < 0.0:
         raise ValueError(
@@ -1991,11 +1995,11 @@ def format_price_per_liquid_ml(price_per_ml: float, currency: str) -> str:
             `currency` is not three capital letters.
     """
 
-    _require_currency_amount(price_per_ml, "a price per millilitre")
+    _require_currency_amount(price_per_ml, "a price per milliliter")
     _require_currency_code(currency)
 
     if price_per_ml == 0.0:
-        raise ValueError("a price per millilitre must be positive, not 0.0")
+        raise ValueError("a price per milliliter must be positive, not 0.0")
 
     rounded, decimals = _round_to_figures(
         Decimal(price_per_ml), PRICE_PER_LIQUID_ML_SIGNIFICANT_FIGURES, None

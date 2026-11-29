@@ -282,10 +282,11 @@ DISABLED_RULE_RE = re.compile(r":(?:disabled|!enabled)", re.IGNORECASE)
 UNSPELLED = "\0"
 
 #: Where the other half of the coverage question is decided: whether a control
-#: on the *built* dashboard declares a foreground at all. That needs a built
-#: widget tree - which widget a stylesheet reached is settled by Qt, not by the
-#: source - so it cannot be decided here, and a tool that reported only what it
-#: could measure would read identically either way (PL-4L49).
+#: on the *built* dashboard, or in a dialog it opens, declares a foreground at
+#: all. That needs a built widget tree - which widget a stylesheet reached is
+#: settled by Qt, not by the source - so it cannot be decided here, and a tool
+#: that reported only what it could measure would read identically either way
+#: (PL-4L49).
 CONTROL_COVERAGE_TEST = Path("tests/integration/simulation_view/test_simulation_view_foreground.py")
 
 #: The mapping in that module naming every control kind that declares no
@@ -1668,7 +1669,7 @@ def read_undeclared_controls(root: Path) -> tuple[tuple[str, ...], tuple[str, ..
     `app/`, because the question is only decidable against a built widget tree:
     a stylesheet declares a color for whatever Qt's selector matching says it
     reached, which an `ast` walk cannot resolve. `CONTROL_COVERAGE_TEST` builds
-    the dashboard and holds every content-painting widget to resolving a color
+    the dashboard, opens every dialog, and holds every content-painting widget to resolving a color
     the theme declares; what it exempts is what nothing here can measure.
 
     Reading a test is a departure - every other input this file has is under
@@ -2275,7 +2276,7 @@ class Report:
     #: How many modules under `APP` the palette and the symbols came from, so
     #: the report says what it read rather than leaving that to be assumed.
     modules_read: int
-    #: The control kinds on the built dashboard that declare no foreground, so
+    #: The control kinds on the built dashboard and in its dialogs that declare no foreground, so
     #: the report says what nothing measures and not only what this does.
     undeclared_controls: tuple[str, ...]
     #: Why that count could not be read, when it could not. An error rather

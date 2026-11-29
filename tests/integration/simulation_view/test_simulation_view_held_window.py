@@ -23,6 +23,7 @@ from anesthesia_sim.app.chart_time_base import (
     time_base_for_span,
 )
 from anesthesia_sim.app.controller import SimulationController
+from anesthesia_sim.app.qt_widgets import ordinary_spaces
 from anesthesia_sim.app.simulation_view import SimulationView
 from anesthesia_sim.app.views import ConcentrationView, WashInView
 from tests.integration.simulation_view.simulation_view_support import (
@@ -243,7 +244,7 @@ def test_a_branch_taken_while_held_keeps_the_window_with_both_runs_on_it(
     assert (frame.start_s, frame.stop_s) == (1800.0, 2700.0)
     # Each run is at its own instant, so the line names each one (blind
     # review, pass 1 F2). The branch starts at the trunk's first keyframe.
-    assert chart_view._window.held_text.text() == (
+    assert ordinary_spaces(chart_view._window.held_text.text()) == (
         "Showing 30m to 45m. Now: Run 1 at 50m, Run 2 at 0s."
     )
 

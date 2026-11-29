@@ -84,7 +84,7 @@ def test_the_concentration_chart_tells_a_screen_reader_what_it_plots_and_where_i
         "Agent concentration and relative partial pressure over time, whole run so far, "
         "15 minutes shown"
     )
-    assert "Modelled sevoflurane at 10m: Circuit (inspired) " in described.text(
+    assert "Modeled sevoflurane at 10m: Circuit (inspired) " in described.text(
         QAccessible.Text.Description
     )
     assert (
@@ -96,7 +96,7 @@ def test_the_concentration_chart_tells_a_screen_reader_what_it_plots_and_where_i
     _advance(controller, 60)
     view.present(False)
 
-    assert "Modelled sevoflurane at 11m: " in described.text(QAccessible.Text.Description)
+    assert "Modeled sevoflurane at 11m: " in described.text(QAccessible.Text.Description)
 
     chart.withhold()
 
@@ -225,14 +225,14 @@ def test_the_wash_in_plot_tells_a_screen_reader_what_it_plots_and_each_run_s_rat
     heading_name = QAccessible.queryAccessibleInterface(heading).text(QAccessible.Text.Name)
 
     assert described.role() is QAccessible.Role.Graphic
-    assert heading_name == "Wash-in: FA/FI, alveolar as a fraction of the modelled circuit"
+    assert heading_name == "Wash-in: FA/FI, alveolar as a fraction of the modeled circuit"
     assert described.text(QAccessible.Text.Name) == (
         f"{heading_name}, whole run so far, 15 minutes shown"
     )
     assert described.text(QAccessible.Text.Description).splitlines() == [
         "Line chart.",
         "Model outputs — not measurements.",
-        "Modelled sevoflurane at 10m: Wash-in FA/FI (alveolar / modelled circuit), "
+        "Modeled sevoflurane at 10m: Wash-in FA/FI (alveolar / modeled circuit), "
         f"{format_wash_in_ratio(reading.plotted_ratio)}.",
         "Equilibrium, FA = FI",
     ]
@@ -278,7 +278,7 @@ def test_a_held_wash_in_plot_tells_a_screen_reader_the_ratio_at_its_right_edge(
 
     assert described.text(QAccessible.Text.Name).endswith("held: not following the run")
     assert described.text(QAccessible.Text.Description).splitlines()[2] == (
-        "Modelled sevoflurane at 45m: Wash-in FA/FI (alveolar / modelled circuit), "
+        "Modeled sevoflurane at 45m: Wash-in FA/FI (alveolar / modeled circuit), "
         f"{format_wash_in_ratio(reading.plotted_ratio)}."
     )
 

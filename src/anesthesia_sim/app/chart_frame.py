@@ -315,7 +315,7 @@ WASH_IN_RATIO_PLAIN_NAME: Final = plain_text(WASH_IN_RATIO_NAME)
 # may show" derives the three-line form. The label uses a solidus rather than a
 # division sign, because every non-ASCII character shown to a reader must first
 # have been rendered and checked by eye (`tools/glyph_check.py`).
-WASH_IN_HOVER_LABEL: Final = f"Wash-in {WASH_IN_RATIO_PLAIN_NAME} (alveolar / modelled circuit)"
+WASH_IN_HOVER_LABEL: Final = f"Wash-in {WASH_IN_RATIO_PLAIN_NAME} (alveolar / modeled circuit)"
 
 # The text that the wash-in hover prints, instead of a number, at a column past
 # equilibrium. The crossing column, where the trace passes equilibrium, is drawn only
@@ -331,7 +331,7 @@ WASH_IN_HOVER_PAST_EQUILIBRIUM_TEXT: Final = "Alveolar exceeds inspired: not a w
 # separate from the heading that would otherwise carry the word.
 # `docs/INTERFACE.md` § "The chart's hover readout" explains why the qualifiers
 # come before the number.
-_HOVER_MODELLED_MARKER: Final = "Modelled"
+_HOVER_MODELLED_MARKER: Final = "Modeled"
 
 # What separates the tokens of the hover's run-context line. It is one constant
 # rather than a literal at each join, so a line built from three tokens or from

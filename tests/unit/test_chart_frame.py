@@ -1076,7 +1076,7 @@ def test_the_chart_s_text_alternative_gives_each_shown_trace_s_latest_value() ->
 
     assert concentration_chart_description(frame).splitlines()[:3] == [
         "Line chart.",
-        "Modelled sevoflurane at 10m: Alveolar (end-tidal-equivalent) 1.12%, 0.62 ×MAC; "
+        "Modeled sevoflurane at 10m: Alveolar (end-tidal-equivalent) 1.12%, 0.62 ×MAC; "
         "Muscle 0.06%, 0.03 ×MAC; Fat <0.01%, <0.01 ×MAC.",
         "1 MAC sevoflurane (age 40) = 1.8%, reference adult (alveolar).",
     ]
@@ -1119,8 +1119,8 @@ def test_the_chart_s_text_alternative_names_each_run_and_says_when_nothing_is_dr
     compared = replace(_frame(trunk, visible=(RecordedQuantity.ALVEOLAR,)), runs=(trunk, branch))
 
     assert latest_values_lines(compared) == (
-        "Modelled sevoflurane, Run 1, at 10m: Alveolar (end-tidal-equivalent) 1.12%, 0.62 ×MAC.",
-        "Modelled sevoflurane, Run 2, at 5m: Alveolar (end-tidal-equivalent) 1.45%, 0.81 ×MAC.",
+        "Modeled sevoflurane, Run 1, at 10m: Alveolar (end-tidal-equivalent) 1.12%, 0.62 ×MAC.",
+        "Modeled sevoflurane, Run 2, at 5m: Alveolar (end-tidal-equivalent) 1.45%, 0.81 ×MAC.",
     )
     assert latest_values_lines(_frame(trunk, visible=())) == ()
     assert concentration_chart_description(_frame(trunk, visible=())).splitlines()[1] == (
@@ -1176,27 +1176,27 @@ def test_the_wash_in_plot_s_text_alternative_gives_each_run_s_last_drawn_point()
     frame = replace(_frame(trunk), runs=(trunk, undrawn, crossed))
 
     assert latest_wash_in_lines(frame) == (
-        "Modelled sevoflurane, Run 1, at 9m: Wash-in FA/FI (alveolar / modelled circuit), 0.71.",
-        "Modelled sevoflurane, Run 2, at 5m: Wash-in FA/FI (alveolar / modelled circuit), "
+        "Modeled sevoflurane, Run 1, at 9m: Wash-in FA/FI (alveolar / modeled circuit), 0.71.",
+        "Modeled sevoflurane, Run 2, at 5m: Wash-in FA/FI (alveolar / modeled circuit), "
         "Alveolar exceeds inspired: not a wash-in fraction.",
     )
     assert latest_wash_in_lines(replace(_frame(trunk), runs=(trunk, crossed)))[0] == (
-        "Modelled sevoflurane, Run 1, at 9m: Wash-in FA/FI (alveolar / modelled circuit), 0.71."
+        "Modeled sevoflurane, Run 1, at 9m: Wash-in FA/FI (alveolar / modeled circuit), 0.71."
     )
     assert latest_wash_in_lines(_frame(trunk)) == (
-        "Modelled sevoflurane at 9m: Wash-in FA/FI (alveolar / modelled circuit), 0.71.",
+        "Modeled sevoflurane at 9m: Wash-in FA/FI (alveolar / modeled circuit), 0.71.",
     )
     assert wash_in_plot_description(_frame(trunk)).splitlines() == [
         "Line chart.",
         "Model outputs — not measurements.",
-        "Modelled sevoflurane at 9m: Wash-in FA/FI (alveolar / modelled circuit), 0.71.",
+        "Modeled sevoflurane at 9m: Wash-in FA/FI (alveolar / modeled circuit), 0.71.",
         "Equilibrium, FA = FI",
     ]
     assert wash_in_plot_name(None) == (
-        "Wash-in: FA/FI, alveolar as a fraction of the modelled circuit"
+        "Wash-in: FA/FI, alveolar as a fraction of the modeled circuit"
     )
     assert wash_in_plot_name(_frame(trunk)) == (
-        "Wash-in: FA/FI, alveolar as a fraction of the modelled circuit, whole run so far, "
+        "Wash-in: FA/FI, alveolar as a fraction of the modeled circuit, whole run so far, "
         "1 hour shown"
     )
 
@@ -1459,18 +1459,18 @@ def test_the_hover_names_the_run_only_while_more_than_one_is_drawn() -> None:
     second = replace(first, label=run_label(SECOND_RUN))
 
     assert format_trace_hover(first, RecordedQuantity.ALVEOLAR, 0, 1).splitlines()[0] == (
-        "Modelled sevoflurane \u00b7 20m8s"
+        "Modeled sevoflurane \u00b7 20m8s"
     )
     assert format_trace_hover(first, RecordedQuantity.ALVEOLAR, 0, 2).splitlines()[0] == (
-        "Modelled sevoflurane \u00b7 Run 1 \u00b7 20m8s"
+        "Modeled sevoflurane \u00b7 Run 1 \u00b7 20m8s"
     )
     assert format_trace_hover(second, RecordedQuantity.ALVEOLAR, 0, 2).splitlines()[0] == (
-        "Modelled sevoflurane \u00b7 Run 2 \u00b7 20m8s"
+        "Modeled sevoflurane \u00b7 Run 2 \u00b7 20m8s"
     )
 
     # The wash-in hover shares the context line, so it names the run too.
     assert format_wash_in_hover(second, second.wash_in[0], 0, 2).splitlines()[0] == (
-        "Modelled sevoflurane \u00b7 Run 2 \u00b7 20m8s"
+        "Modeled sevoflurane \u00b7 Run 2 \u00b7 20m8s"
     )
 
     # Naming the run changes nothing else about the readout.
@@ -1819,7 +1819,7 @@ def test_a_contended_hover_names_no_run_while_only_one_is_drawn() -> None:
 
     assert target is not None
     assert target.readout.splitlines() == [
-        "Modelled sevoflurane",
+        "Modeled sevoflurane",
         "Muscle · 20m   0.14%   0.08 ×MAC",
         "Fat · 20m   0.01%   <0.01 ×MAC",
     ]
@@ -1909,7 +1909,7 @@ def test_every_compartment_of_one_run_answers_at_one_instant() -> None:
         (RecordedQuantity.VESSEL_RICH, 1200.0),
     )
     assert target.readout.splitlines() == [
-        "Modelled sevoflurane",
+        "Modeled sevoflurane",
         "Mixed venous · 20m   0.53%   0.30 ×MAC",
         "Vessel-rich group · 20m   0.60%   0.33 ×MAC",
     ]
@@ -2147,7 +2147,7 @@ def test_the_hover_states_the_instant_at_the_clock_s_own_resolution() -> None:
     run = _run_frame((410.0,), alveolar=(0.01,))
 
     assert format_trace_hover(run, RecordedQuantity.ALVEOLAR, 0, 1).splitlines()[0] == (
-        "Modelled sevoflurane · 6m50s"
+        "Modeled sevoflurane · 6m50s"
     )
 
 
@@ -2191,7 +2191,7 @@ def test_the_hover_value_belongs_to_the_instant_it_prints(
 
         assert time_s == printed_s
         assert format_trace_hover(run, RecordedQuantity.CIRCUIT, index, 1).splitlines()[0] == (
-            f"Modelled desflurane · {format_elapsed(printed_s)}"
+            f"Modeled desflurane · {format_elapsed(printed_s)}"
         )
 
     for index in near:
@@ -2364,7 +2364,7 @@ def test_a_run_out_of_reach_leaves_the_three_line_form_standing() -> None:
     )
     assert tuple(reading.run for reading in target.readings) == (0,)
     assert target.readout == format_trace_hover(first, RecordedQuantity.ALVEOLAR, 0, 2)
-    assert target.readout.splitlines()[0] == "Modelled sevoflurane · Run 1 · 20m8s"
+    assert target.readout.splitlines()[0] == "Modeled sevoflurane · Run 1 · 20m8s"
 
 
 def test_a_compared_hover_states_each_run_s_own_instant() -> None:
@@ -2386,7 +2386,7 @@ def test_a_compared_hover_states_each_run_s_own_instant() -> None:
     assert target is not None
     assert tuple(reading.time_s for reading in target.readings) == (1208.0, 1204.0)
     assert target.readout.splitlines() == [
-        "Modelled sevoflurane",
+        "Modeled sevoflurane",
         "Alveolar (end-tidal-equivalent)",
         "Run 1 · 20m8s   1.43%   0.79 ×MAC",
         "Run 2 · 20m4s   1.43%   0.79 ×MAC",
@@ -2486,7 +2486,7 @@ def test_a_compared_trace_readout_of_one_point_names_its_agent_compartment_and_r
     run = _run_frame((1208.0,), alveolar=(0.0143,))
 
     assert format_compared_trace_hover(((run, RecordedQuantity.ALVEOLAR, 0),), 2).splitlines() == [
-        "Modelled sevoflurane",
+        "Modeled sevoflurane",
         "Alveolar (end-tidal-equivalent)",
         "Run 1 · 20m8s   1.43%   0.79 ×MAC",
     ]
@@ -2510,7 +2510,7 @@ def test_the_wash_in_hover_answers_every_run_in_reach_in_its_own_units() -> None
     assert target.quantities == (RecordedQuantity.WASH_IN_RATIO,)
     assert tuple(reading.run for reading in target.readings) == (0, 1)
     assert target.readout.splitlines() == [
-        "Modelled sevoflurane",
+        "Modeled sevoflurane",
         WASH_IN_HOVER_LABEL,
         "Run 1 · 1m40s   0.71",
         "Run 2 · 1m40s   0.68",

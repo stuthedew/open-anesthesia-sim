@@ -3,13 +3,16 @@ id: PL-4NF3
 title: Rename learner to user in bin/docket arm's owner-ask text (subprojects/docket/src/docket/arming.py READ_ASK) and in the docket tests that pin it, which PL-PGVL left because a change to those tests holds the pull request for the owner's read
 priority: P3
 effort: S
-status: ready
+status: done
 classes: defect
 touches: subprojects/docket/src/docket/arming.py, subprojects/docket/tests/test_cli.py, subprojects/docket/tests/test_arming.py
 deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-11-27
+closed: 2026-11-28
+pr: 2381
 filed-pr: 2328
 payoff: a session reads one wording of how to put a question to the owner, in the user's terms
+tests: subprojects/docket/tests/test_cli.py::test_arm_read_ask_asks_in_user_terms_with_screenshots
 ---
 
 **Problem.** Rename learner to user in bin/docket arm's owner-ask text (subprojects/docket/src/docket/arming.py READ_ASK) and in the docket tests that pin it, which PL-PGVL left because a change to those tests holds the pull request for the owner's read
@@ -21,3 +24,5 @@ payoff: a session reads one wording of how to put a question to the owner, in th
 **Generator check.** One-off: the remainder of `PL-PGVL`.
 
 **Reclassified 2026-11-28.** From `housekeeping` to `defect`, under `PL-W0WC`'s definition of a defect. `bin/docket arm`'s owner-ask text does not meet the project owner's decision of 2026-11-27 that the person using the simulator is called "the user" (`PL-PGVL`). The class `housekeeping` cannot sit beside a debt class, so `defect` replaces it.
+
+**Done 2026-11-28.** `READ_ASK` in `subprojects/docket/src/docket/arming.py` now says "Word the question in clinical terms, as a user would put it", which is rule 10's wording, and "say what a user sees" and "what the owner or a user would notice" where it said "learner". The comment above `READ_ASK` and the one above the simulator-hold text say "user" too. In `subprojects/docket/tests/test_cli.py` and `subprojects/docket/tests/test_arming.py`, every example ask says "user" or "users", and `test_arm_read_ask_asks_in_learner_terms_with_screenshots` is renamed `test_arm_read_ask_asks_in_user_terms_with_screenshots`. The order test still passes, because "as a user would put it" does not contain "what a user sees". No branch of the gate changed: only text the gate prints and the example asks the tests feed it. The two test files pass in full (604 tests).

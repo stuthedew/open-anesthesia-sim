@@ -677,7 +677,7 @@ def test_every_string_the_view_shows_is_on_the_approved_list(
 def test_a_changed_line_that_only_a_screen_reader_hears_differs_from_the_approved_list(
     application: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A chart description that says "Measured" where it said "Modelled" fails the comparison.
+    """A chart description that says "Measured" where it said "Modeled" fails the comparison.
 
     The concentration chart's long description gives its values in words that
     a screen reader reads and the screen does not show. Only that description
@@ -689,7 +689,7 @@ def test_a_changed_line_that_only_a_screen_reader_hears_differs_from_the_approve
     monkeypatch.setattr(
         ConcentrationChart,
         "graphic_description",
-        lambda chart: describe(chart).replace("Modelled", "Measured"),
+        lambda chart: describe(chart).replace("Modeled", "Measured"),
     )
     approved = json.loads(APPROVED_FILE.read_text(encoding="utf-8"))
     agent_id, seconds = RECORDED_POINTS["10 min"]
@@ -697,13 +697,13 @@ def test_a_changed_line_that_only_a_screen_reader_hears_differs_from_the_approve
         {"10 min": approved["10 min"]}, {"10 min": _strings_at(application, agent_id, seconds)}
     )
     said = "Description of ConcentrationChart: "
-    gone = [line for line in differences if line.startswith(f"  10 min, gone: '{said}Modelled ")]
+    gone = [line for line in differences if line.startswith(f"  10 min, gone: '{said}Modeled ")]
     new = [line for line in differences if line.startswith(f"  10 min, new: '{said}Measured ")]
 
     assert gone, differences
     assert len(gone) + len(new) == len(differences), differences
     assert [
-        line.replace("new: ", "gone: ").replace("Measured ", "Modelled ") for line in new
+        line.replace("new: ", "gone: ").replace("Measured ", "Modeled ") for line in new
     ] == gone
 
 

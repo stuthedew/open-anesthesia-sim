@@ -3045,7 +3045,7 @@ pinned area or in a window of its own (`PL-2KXB`).
 ### The statement that the readouts are model outputs
 
 The heading row of the readout section shows **"Model outputs — not
-measurements."** beside "Modelled concentrations:" and the agent's name. The
+measurements."** beside "Modeled concentrations:" and the agent's name. The
 chart's hover text labels every value as modelled. No monitor displays the
 compartments that this simulator exists to show, so a user cannot check these
 readouts against a measured value. A polished display makes them easy to
@@ -3183,22 +3183,55 @@ Workspace is pinned to. The pinned row states the view's units and that its
 values are modelled. While the page carries the area's top above the window's
 edge, both stand at the top of the area's part in view, over the top of the
 view. A heading inside the view, such as a run's name in the compartment
-schematic, then stands under them. While the page is scrolled sideways, each
-line of the header and the pinned row starts at the left edge of the part in
-view, and so does a run's name. The header and the pinned row then end at
-the area's right edge, so a control at the row's end, such as the
-schematic's "Axis top", stays in view with the area. NUREG-0700 Rev. 3,
-guideline 1.5-15, p. 1-59, asks that general labels "remain along the top (or bottom) and left (or
-right) edges of the display" while it scrolls, and a Blender area keeps its
-header at the area's edge ("A header is a small horizontal strip, which sits
-either at the top or bottom of an area", Blender Manual, "Regions"). A long
-line can still be cut at its end, where the window's right edge cuts across
-an area, or where the part of an area in view is narrower than the line
-(`PL-BQB6`). A control that Tab or Shift+Tab moves the focus to is
-scrolled into view below the header and the pinned row, never under them.
-WCAG 2.2, success criterion 2.4.11, "Focus Not Obscured (Minimum)", asks that
-a control taking the focus is "not entirely hidden due to author-created
-content", and names sticky headers as the usual cause.
+schematic, then stands under them. While the page is scrolled sideways, the
+header and the pinned row span only the area's part in view, and so does the
+line that names a run in the compartment schematic. Each line starts at the
+left edge of that part. A notice that the area shows in place of its view,
+such as the notice that the area is too small, spans the same part, so it is
+read from its first word (`PL-WV2L`). NUREG-0700 Rev. 3, guideline 1.5-15, p. 1-59, asks that
+general labels "remain along the top (or bottom) and left (or right) edges of
+the display" while it scrolls, and a Blender area keeps its header at the
+area's edge ("A header is a small horizontal strip, which sits either at the
+top or bottom of an area", Blender Manual, "Regions"). A control that Tab or
+Shift+Tab moves the focus to is scrolled into view below the header and the
+pinned row, never under them. WCAG 2.2, success criterion 2.4.11, "Focus Not
+Obscured (Minimum)", asks that a control taking the focus is "not entirely
+hidden due to author-created content", and names sticky headers as the usual
+cause. A sideways scroll can show a notice in place of a view that has the
+keyboard focus. The focus then moves to the area's View chooser, which stays
+in view, so the scroll neither takes the focus out of the area nor moves the
+page. The focus returns to the view when the view shows again (`PL-WV2L`).
+
+**No line of the header or the pinned row is cut at an edge** (`PL-BQB6`).
+Where the area, or its part in view, is narrower than a line, the line's words
+wrap between words at the right edge of that part. The header grows taller for
+each line it wraps onto, and so does the pinned row. A control at the row's
+end, such as the schematic's "Axis top", stands at the right end of the part in
+view, and moves under the row's words, at the left, where the two do not fit
+side by side. A word wider than the part in view ends in an ellipsis, so a
+reader sees that it goes on. Microsoft's "Typography in Windows", section
+"Clipping and ellipses", read 2026-11-28: "When the amount of text extends
+beyond the space available, we recommend clipping the text and inserting
+ellipses". A number stays on the line of the word after it, so a unit, such as
+the "1 atm" of "Tensions are in % of 1 atm.", is never read apart from its
+number. Google's developer documentation style guide, "Units of measurement",
+read 2026-11-28: "For most units of measurement, when you specify a number
+with the unit, use a nonbreaking space between the number and the unit." The
+same is true of every other line in the interface whose words wrap, such as the
+concentration chart's notice about a refused saved axis top, which must not
+end a line with "3" and start the next with "×MAC" (`PL-9RXB`). The
+View chooser gives the room of its menu arrow, and then the room before its
+title, to its title. So it draws no part of its title only where the part in
+view is narrower than the row's margins, the chooser's own edges and an
+ellipsis. Two things can still be cut, both only where the area's part in
+view is very narrow. A control is cut at the window's edge where the part is
+narrower than the control and the row's margins. Where the part is narrower
+than the row's margins and an ellipsis, no word of the row can be drawn. Where
+the part is too narrow for a line to draw any of its words, no value with
+words or digits fits in that part either. Where a word of a line
+has no room even for an ellipsis, none of the line's words is drawn. Its short
+words alone could read as something else, such as "1, at" with "Run" and "10m"
+gone.
 
 **For developers.** The header, the rule under it and the pinned row are the
 heading of a `PinnedHeadingSection` (`AreaFrame.chrome` in
@@ -3212,7 +3245,37 @@ and each box inside a view, such as a chart's key (`FittedScroll`), are a
 the headings, through every box around it from the innermost out. Every
 registered view is checked in an area at the window's top, at every position
 of the page's scroll down and sideways, and with the focus moved back through
-its controls (`tests/integration/test_area_header_page_scroll.py`).
+its controls (`tests/integration/test_area_header_page_scroll.py`). That test
+also requires each line of the header, of the pinned row and of a run's
+heading in the schematic to be wholly in view, drawn whole, and narrower than
+its widest word only where its row is.
+
+Each line of the header and the pinned row is a `FlowLayout` row
+(`app/qt_widgets.py`). Its words are a label that `wrapping_label` builds,
+which wraps where its row is narrower than its one line and ends a word wider
+than the row in an ellipsis (`wrapped_lines`). The label joins each whole
+number to the word after it with a no-break space, unless that word is a dash
+(`number_kept_with_its_unit`). Every label whose words wrap does the same,
+because it is a `NumberKeptWithUnitLabel` (`app/qt_widgets.py`), and
+`style_label` refuses to wrap any other label. In rich text it also
+joins a number to the next word across a tag drawn inside a line, such as
+the `</b>` of `<b>3</b> ×MAC` (`rich_text_number_kept_with_its_unit`). A test walks every View and
+every dialog and fails on a wrapping label of any other class
+(`test_every_label_whose_words_wrap_keeps_each_number_on_the_line_of_its_unit`
+in `tests/integration/simulation_view/test_simulation_view_foreground.py`). The View chooser wraps its own title the same
+way (`ViewChooser.title_lines`). Each heading is placed
+again after each resize of a scroll box's viewport (`pin_on_scroll`), after
+each resize and move of the splitter that holds its area (`_AreaSplitter`),
+and when a pinned run's name joins the header (`AreaFrame.show_pin`). A
+heading's lines wrap at the width of the columns of its section in view,
+whether or not its rows are in view (`_columns_in_view`). The heading is drawn
+narrower than its least width wherever the part in view is narrower, but Qt's
+box layout measures a wrapped line's height at no less than that least width.
+So each line of the heading, and each line of a view's pinned row
+(`_panel_row` in `app/views.py`), is measured at the width it is drawn
+(`measured_at_drawn_width` in `app/pinned_heading.py`). An area's need counts
+the lines its header wraps onto at the area's width (`_chrome_height` in
+`app/area_layout.py`).
 
 #### Values required only with their chart
 
@@ -4570,14 +4633,14 @@ and `test_each_compared_run_s_dials_name_the_run_to_a_screen_reader` in
 modelled** (`PL-N5JB`). A screen reader can reach a panel's value or its
 second line on its own, away from the panel's name above it. So each of the
 two lines carries an accessible name built from the strings the panel shows:
-the compartment, its gloss where the panel shows one, the word "modelled" and
-the line. Examples are "Alveolar, end-tidal-equivalent, modelled: 1.20%" and
-"Mixed venous, modelled: 0.44 ×MAC". The gloss is there because "Circuit"
+the compartment, its gloss where the panel shows one, the word "modeled" and
+the line. Examples are "Alveolar, end-tidal-equivalent, modeled: 1.20%" and
+"Mixed venous, modeled: 0.44 ×MAC". The gloss is there because "Circuit"
 alone could be taken for the vaporizer setting. The clock's lines carry its
-name without "modelled", such as "Simulated time: 1m30s". While runs are
+name without "modeled", such as "Simulated time: 1m30s". While runs are
 compared, each name starts with its run, such as "Run 2, Alveolar,
-end-tidal-equivalent, modelled: 1.20%". A withheld value, which the screen
-shows as a dash, is named in words, such as "Circuit, inspired, modelled:
+end-tidal-equivalent, modeled: 1.20%". A withheld value, which the screen
+shows as a dash, is named in words, such as "Circuit, inspired, modeled:
 percent not shown". The names change on every frame with the values they
 carry (`test_each_reading_is_named_with_its_compartment_and_that_it_is_modelled`,
 `test_a_withheld_reading_is_named_in_words_not_by_its_dash` and
@@ -4775,7 +4838,7 @@ chart's heading and the time axis's caption, such as "Agent concentration and
 relative partial pressure over time, whole run so far, 15 minutes shown". Its
 description opens "Line chart." Then, for each run, it gives the latest drawn
 value of each trace shown, in percent and in multiples of 1 MAC, as the hover
-words them, such as "Modelled sevoflurane at 10m: Circuit (inspired) 1.45%,
+words them, such as "Modeled sevoflurane at 10m: Circuit (inspired) 1.45%,
 0.81 ×MAC; Alveolar (end-tidal-equivalent) 1.12%, 0.62 ×MAC". The instant is
 that of the run's last drawn point, which is the right edge of a held window.
 The 1 MAC and MAC-awake references follow, each worded as its legend entry
@@ -4803,12 +4866,12 @@ in `tests/integration/simulation_view/test_simulation_view_charts.py`).
 **The wash-in plot and each run's compartment schematic have a text
 alternative too** (`PL-R1M6`). Each reports itself as an image in the same
 way. The wash-in plot's name is its heading and the time axis's caption, such
-as "Wash-in: FA/FI, alveolar as a fraction of the modelled circuit, whole run
+as "Wash-in: FA/FI, alveolar as a fraction of the modeled circuit, whole run
 so far, 15 minutes shown". The subscripts are dropped, as Qt drops them when
 it reads the heading's label. Its description opens "Line chart." and "Model
 outputs — not measurements.". Then it gives the last point each run's trace
-draws, worded as the hover words it, such as "Modelled sevoflurane at 10m:
-Wash-in FA/FI (alveolar / modelled circuit), 0.85.". As in the concentration
+draws, worded as the hover words it, such as "Modeled sevoflurane at 10m:
+Wash-in FA/FI (alveolar / modeled circuit), 0.85.". As in the concentration
 chart's description, the instant is that of the last drawn point, so a held
 window gives the ratio at its right edge. It ends with the equilibrium line,
 "Equilibrium, FA = FI". It leaves out the row above the plot, which a screen
@@ -4850,7 +4913,7 @@ records VoiceOver reading a description in place of the name, all read
 containers are joined, says that the values are modelled, and gives the
 tensions' unit and the amounts' unit. Then it takes the schematic's lines in the order a reader meets them:
 what the shares are of, one line for each container, such as "Fat: 0.03%,
-140 mL vapour, 20% of agent", the line that names any container above the
+140 mL vapor, 20% of agent", the line that names any container above the
 scale, and the caption that names the scale. Each caption is one line, because
 the screen breaks a caption in the middle of a sentence where its column is
 narrow. Each compartment's amount and share appear nowhere else in text, so
@@ -5262,10 +5325,11 @@ description of the "+" button at the end of the Workspace tabs. No contrast
 requirement measures a tooltip's colors.
 
 The dark-appearance test (`tests/integration/test_dark_appearance.py`) renders
-the dashboard, whose Bookmarks View holds the marks editor, and the new-case
-confirmation under the
-palette a dark host supplies. The dashboard it renders draws every registered
-kind of View. It
+the dashboard, whose Bookmarks View holds the marks editor, and every dialog
+the interface defines, under the palette a dark host supplies. It opens each
+dialog through the action a user takes to open it, and it fails when the
+interface defines or builds a dialog that it does not open. The dashboard it renders
+draws every registered kind of View. It
 fails on any content widget that resolves to that palette, and it checks the
 chrome and the untouched `Disabled` group against the same host. Under that
 host palette, 94.3% of the page scroll bar's pixels were darker than mid-grey
@@ -5274,8 +5338,8 @@ without the interface's own palette, and none were with it, when measured on
 
 A second test (`tests/integration/simulation_view/test_simulation_view_foreground.py`) catches any control
 that declares no color, including one added later. It builds the dashboard
-with every registered kind of View drawn, under a foreground color that this
-interface never uses, and fails
+with every registered kind of View drawn and every dialog open, under a
+foreground color that this interface never uses, and fails
 on any control that paints its own content and resolves to that color. It
 exempts kinds of control that draw no text, and the plots and the compartment
 schematic, whose text takes its color from a pen that the test cannot read. It names each kind with
@@ -6260,8 +6324,8 @@ litres.** Two figures give every label of 0.10 mL or more the same relative
 step, 1% to 10% of the amount
 (`test_a_compartment_s_amount_is_shown_to_two_figures_and_no_finer_than_0_01_ml`).
 A smaller amount is shown in steps of 0.01 mL, which is coarser. A positive
-amount that would round to 0.00 mL reads `<0.01 mL vapour`,
-and exactly zero reads `0 mL vapour`.
+amount that would round to 0.00 mL reads `<0.01 mL vapor`,
+and exactly zero reads `0 mL vapor`.
 
 **Between patients, one SD of a partition coefficient shifts a compartment's
 amount by a share of it, not by a fixed volume.** Runs that change each of the four
@@ -6331,7 +6395,7 @@ print fat's amount in steps of 1000 mL by 24 h. A test checks the two-figure rul
 The 0.01 mL limit is a provisional choice made for legibility. A finer limit
 would print four or more decimals for a moment's worth of agent. The limit can
 only make an amount coarser than the two-figure rule would show it, which the
-one-sided bound allows. A test checks the forms `<0.01 mL vapour` and `0 mL vapour`
+one-sided bound allows. A test checks the forms `<0.01 mL vapor` and `0 mL vapor`
 (`test_a_compartment_s_amount_is_shown_to_two_figures_and_no_finer_than_0_01_ml`).
 
 The formatting module (`app/formatting.py`) puts this section into code. It holds
@@ -6376,17 +6440,17 @@ plays, but a value under the pointer is one that somebody went looking for.
 The box has three lines: the run context, what the value is, and the value.
 
 ```
-Modelled sevoflurane · 20m8s
+Modeled sevoflurane · 20m8s
 Alveolar (end-tidal-equivalent)
 1.28%   0.71 ×MAC
 ```
 
 The lines that qualify the value come first, so a reader reaches `1.28%` only after
-passing "Modelled" and the compartment. A qualifier below the number would come too
+passing "Modeled" and the compartment. A qualifier below the number would come too
 late, because the number has already been read.
 
-1. **Run context: "Modelled", the agent, the run when more than one is drawn, and
-   the instant.** "Modelled" appears in every box, not only for the compartments
+1. **Run context: "Modeled", the agent, the run when more than one is drawn, and
+   the instant.** "Modeled" appears in every box, not only for the compartments
    that a monitor also measures. The agent is there because one percentage means
    different things under different agents: 1.28% is 0.71 MAC of sevoflurane and
    0.19 MAC of desflurane (`test_the_hover_s_percent_is_the_mac_multiples_printed`
@@ -6443,7 +6507,7 @@ over giving the run a fourth line of its own and over holding the curve's line
 width and the legend to be sufficient).
 
 ```
-Modelled sevoflurane · Run 2 · 20m8s
+Modeled sevoflurane · Run 2 · 20m8s
 Alveolar (end-tidal-equivalent)
 1.28%   0.71 ×MAC
 ```
@@ -6511,7 +6575,7 @@ breaking near-ties toward the trunk and over leaving the targeting alone until
 the axis compression is fixed).
 
 ```
-Modelled sevoflurane
+Modeled sevoflurane
 Alveolar (end-tidal-equivalent)
 Run 1 · 20m8s   1.28%   0.71 ×MAC
 Run 2 · 20m8s   1.35%   0.75 ×MAC
@@ -6527,7 +6591,7 @@ with its compartment, and its gloss where it has one, such as "Alveolar
 (end-tidal-equivalent)". The run follows when the chart draws more than one run:
 
 ```
-Modelled sevoflurane
+Modeled sevoflurane
 Muscle · Run 1 · 20m   0.14%   0.08 ×MAC
 Muscle · Run 2 · 20m   0.08%   0.05 ×MAC
 Fat · Run 1 · 20m   0.01%   <0.01 ×MAC
@@ -6728,8 +6792,8 @@ reader has hidden the compartment. The wash-in trace responds with a plain ratio
 because $`F_A/F_I`$ is dimensionless and has neither a percent nor a MAC reading:
 
 ```
-Modelled sevoflurane · 20m8s
-Wash-in FA/FI (alveolar / modelled circuit)
+Modeled sevoflurane · 20m8s
+Wash-in FA/FI (alveolar / modeled circuit)
 0.71
 ```
 
@@ -7309,14 +7373,29 @@ not be kept (§ "The chart's fixed MAC axis") stands in the same row, under the
 control, so it stays beside the control wherever the schematic is scrolled.
 While the line shows, the Area counts it in the height the schematic needs, so
 an Area too short for the line and a whole row of containers shows the
-too-small notice instead. That notice takes the place of the whole View, the
-row with the control and the line included, until the Area is made taller or
-a top clears the line (`PL-B3M6`,
+too-small notice instead. The notice takes the place of the part of the View
+that scrolls, until the Area is made taller or a top clears the line. The row
+with the control and the line stays over the notice wherever the Area has room
+for the row and the whole notice, so the user can still read why the top will
+not be kept and pick another top in that Area (`PL-4XNT`). This follows
+Blender, which lays out an editor's header regions before its main region,
+gives the main region what is left, and hides a header region only where the
+area cannot hold it (`region_rect_recursive` in Blender's
+`source/blender/editors/screen/area.cc`). An Area with room for the whole
+notice alone shows only the notice, with its sentence on how to make room. An
+error message should state the error and what the user can do next
+(NUREG-0700 Rev. 3, guideline 2.7.3-1, p. 2-86), and only some Views' rows
+hold a way to make the View fit. Six tests in
+`tests/integration/test_compartment_schematic_view.py` check this row
+(`PL-B3M6`):
 `test_the_line_under_the_axis_top_control_is_in_view_at_any_scroll_position`,
-`test_an_area_too_short_for_the_line_under_the_axis_top_control_shows_the_too_small_notice`
+`test_an_area_too_short_for_the_line_under_the_axis_top_control_shows_the_too_small_notice`,
+`test_an_area_with_room_for_the_notice_alone_hides_the_pinned_row_and_shows_the_notice_whole`,
+`test_an_area_with_room_for_the_whole_notice_but_not_the_pinned_row_too_keeps_the_advice`,
+`test_a_settle_leaves_the_keyboard_focus_on_the_axis_top_control_over_the_too_small_notice`
 and
-`test_a_narrower_window_counts_the_rows_the_line_under_the_axis_top_control_takes_there`
-in `tests/integration/test_compartment_schematic_view.py`). No amount is a prediction about a
+`test_a_narrower_window_counts_the_rows_the_line_under_the_axis_top_control_takes_there`.
+No amount is a prediction about a
 patient to its last digit, for the reason § "Displayed precision" gives for
 the readouts.
 <!-- not-restated: 1.1 -->
@@ -7382,15 +7461,15 @@ that the amounts held in the body read high at that condition.
 "mL".** Millilitres of vapour and millilitres of liquid differ by a factor of
 about 180 to 210, depending on the agent. At the reference condition, 1 mL of
 liquid gives about 183 mL of sevoflurane vapour or about 210 mL of desflurane
-vapour (`docs/PARAMETERS.md` § "Agent amount"). A vapour amount is written "mL vapour", as in
-"38 mL vapour". A liquid amount is written "mL of liquid", as in
+vapour (`docs/PARAMETERS.md` § "Agent amount"). A vapour amount is written "mL vapor", as in
+"38 mL vapor". A liquid amount is written "mL of liquid", as in
 "39 mL of liquid". The model holds no liquid, so a liquid amount is worked
 out from a vapour amount, as the volume of liquid agent that would give that
 much vapour. That volume is what a vaporizer uses up. A caption under a liquid
 amount says that the vaporizer used this liquid. The accounting View shows
-amounts in litres, under a caption that begins "Litres of equivalent pure
+amounts in litres, under a caption that begins "Liters of equivalent pure
 agent gas", which marks them as vapour, and names their condition. The agent cost panel writes its delivered amount
-as "mL of liquid" or "L vapour", whichever unit the reader chose, and its
+as "mL of liquid" or "L vapor", whichever unit the reader chose, and its
 caption says what that unit measures. These spellings may change while the
 interface is being built. `test_the_vapour_per_liquid_figures_are_the_derived_ratios`
 in `tests/reference/test_interface_figures.py` computes the factors, and
@@ -7457,7 +7536,9 @@ edges of the display" (O'Hara, Brookhaven National Laboratory for the U.S.
 Nuclear Regulatory Commission, 2020, guideline 1.5-15, p. 1-59). So no tension,
 amount or share is in view without its run, its compartment and what its
 share is of. The heading follows a scroll of the whole page as well as a
-scroll of the Area.
+scroll of the Area. While the page scrolls sideways, the line that names the
+run and the share caption span the part of the run in view, and their words
+wrap at its right edge, so neither is cut there (`PL-BQB6`).
 
 **No container, label line or share bar is drawn in part** (`PL-GWTR`). A
 container shows its tension as the height of its fill. A container cut off at
@@ -7489,7 +7570,11 @@ the window taller in place of its usual advice to drag a border. The Area is
 not held taller, because the page would then grow and push the concentration
 chart's title and key above the window's top after a branch (`PL-DKQ5`). With
 one run, or with two on a 1680 by 1050 or a 1920 by 1080 screen, the schematic
-is shown.
+is shown. The box is checked again after each sideways scroll of the page.
+While the page is scrolled sideways, the Area's header, its pinned row and each
+run's heading are drawn only as wide as the part of the Area in view, so their
+lines can wrap onto more rows and leave the box shorter. The Area measures each
+of them at the width it is drawn (`PL-WV2L`).
 
 Two compared runs can be at
 different times, as when one is a branch taken at an earlier point. A
@@ -7570,8 +7655,14 @@ canvas's pixels without painting them again. The View declares its
 `legible_height`: the heading, and the canvas down to the containers' lower
 edge. `AreaLayout` shows the too-small notice wherever the box is shorter, and
 asks `largest_height` in `layout/sizing.py` whether a border could give the
-Area that height. Ten tests in
-`tests/integration/test_compartment_schematic_view.py` hold the rest.
+Area that height. It measures the Area's header and pinned row at the width
+they are drawn (`_heading_width`, `_row_height`), and checks the box again once
+a sideways scroll has moved an Area's heading (`PinnedHeadingSection.slid`).
+The Area then places its notices in the part in view again
+(`AreaNotice.span_part_in_view`), and a View that is hidden while it has the
+keyboard focus gives it to the View chooser (`AreaFrame._move_focus_out_of`).
+Twelve tests in `tests/integration/test_compartment_schematic_view.py` hold
+the rest.
 
 1. `test_no_value_is_in_view_without_its_run_and_compartment_at_any_scroll_position`
    scrolls the Maintenance Workspace through every position, with two runs at
@@ -7607,6 +7698,21 @@ Area that height. Ten tests in
    painted strings, which the interface's wording test reads.
 10. `test_each_move_of_a_run_heading_asks_its_canvas_to_repaint` checks that
     a scroll of the box asks every run's canvas to paint again.
+11. `test_a_sideways_scroll_that_wraps_the_pinned_row_shows_the_too_small_notice`
+    scrolls the page sideways 10 px at a time, until less of the Area is in
+    view than the pinned row's least width. The line under the axis top
+    control shows, and at the page's left end the box is 1 px taller than the
+    schematic needs. The test checks that the notice shows exactly where the
+    box is shorter than the height worked out from the header, the row and
+    the run's heading as they are drawn, and that it states that need and the
+    room below the header. It checks that each line of the notice starts and
+    ends in the part of the Area in view, and that the notice goes once the
+    page is back at its left end.
+12. `test_a_sideways_scroll_that_shows_the_too_small_notice_keeps_the_focus_in_the_area`
+    gives the schematic's scroll box the focus and scrolls the page right
+    until the notice shows. It checks that the page stays where the scroll
+    put it, that the View chooser has the focus, and that the scroll box has
+    it again once the page is back at its left end.
 
 `test_a_row_s_clear_part_is_its_part_in_view_below_the_heading` in
 `tests/integration/test_pinned_heading.py` checks `clear_of_heading`. Three

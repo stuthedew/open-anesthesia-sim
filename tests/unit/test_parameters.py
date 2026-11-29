@@ -930,7 +930,7 @@ def test_an_agent_record_refuses_a_molar_mass_whose_ratio_overflows() -> None:
 
     agent = load_agent_parameters("sevoflurane")
 
-    with pytest.raises(SimulationConfigurationError, match="give a vapour-to-liquid ratio"):
+    with pytest.raises(SimulationConfigurationError, match="give a vapor-to-liquid ratio"):
         replace(agent, molar_mass_g_mol=1e-306)
 
 

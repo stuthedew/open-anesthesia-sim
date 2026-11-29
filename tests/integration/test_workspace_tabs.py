@@ -26,7 +26,7 @@ from anesthesia_sim.app.area_layout import AreaFrame
 from anesthesia_sim.app.bookmarks import TimeBookmark
 from anesthesia_sim.app.chart_time_base import time_base_for_span
 from anesthesia_sim.app.controller import BranchedCase, SimulationController
-from anesthesia_sim.app.qt_widgets import ForkPanel
+from anesthesia_sim.app.qt_widgets import ForkPanel, ordinary_spaces
 from anesthesia_sim.app.simulation_view import SimulationView
 from anesthesia_sim.app.view_contract import View, ViewScope
 from anesthesia_sim.app.view_registry import BOOKMARKS, BRANCH, CONCENTRATION_CHART, WASH_IN
@@ -749,7 +749,7 @@ def test_a_pinned_run_dropped_while_every_frame_fails_is_stated_as_not_open(
 
         assert notice is not None
         assert notice.isVisible()
-        assert notice.title_label.text() == "Run 2 is not open."
+        assert ordinary_spaces(notice.title_label.text()) == "Run 2 is not open."
         assert not frame.content.isVisible()
 
 
@@ -982,7 +982,7 @@ def _lock_caption(branch_view: BranchView) -> str:
     panel = branch_view.panel
     assert panel is not None and panel.lock_text.isVisible()
 
-    return panel.lock_text.text()
+    return ordinary_spaces(panel.lock_text.text())
 
 
 def test_a_branch_taken_in_a_workspace_pinned_to_a_run_that_is_not_open_says_where_it_went(

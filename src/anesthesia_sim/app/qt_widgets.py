@@ -44,6 +44,7 @@ can reach is declared on the palette instead, by
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from enum import Enum
@@ -51,6 +52,7 @@ from functools import partial
 from math import ceil
 from typing import Final
 
+from PySide6 import QtGui
 from PySide6.QtCore import (
     QElapsedTimer,
     QEvent,
@@ -80,6 +82,8 @@ from PySide6.QtGui import (
     QPen,
     QPolygon,
     QResizeEvent,
+    QTextLayout,
+    QTextOption,
     QWheelEvent,
 )
 from PySide6.QtWidgets import (
@@ -99,6 +103,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSizePolicy,
     QSlider,
+    QSpacerItem,
     QSpinBox,
     QStyle,
     QStyleOptionComboBox,
@@ -226,13 +231,14 @@ def styled_label(
         bold: Whether the text is bold.
         italic: Whether the text is italic.
         wrap: Whether the text may break across lines. Off by default,
-            because a value that wraps loses its unit (`PL-3355`).
+            because a value that wraps loses its unit (`PL-3355`). A label
+            that wraps is a `NumberKeptWithUnitLabel`.
 
     Returns:
         The label.
     """
 
-    label = QLabel(text)
+    label = NumberKeptWithUnitLabel(text) if wrap else QLabel(text)
     style_label(label, color=color, size_px=size_px, bold=bold, italic=italic, wrap=wrap)
 
     return label
@@ -251,7 +257,19 @@ def style_label(
 
     Use this for a class that is itself a label, which `styled_label` cannot
     build. The arguments are the same as `styled_label`'s.
+
+    Raises:
+        TypeError: `wrap` is true and `label` is not a
+            `NumberKeptWithUnitLabel`, so a line could end with a number
+            whose unit starts the next line (`PL-9RXB`).
     """
+
+    if wrap and not isinstance(label, NumberKeptWithUnitLabel):
+        raise TypeError(
+            f"A {type(label).__name__} cannot wrap its words. Build a label whose words "
+            "wrap as a NumberKeptWithUnitLabel, which keeps each number on the line of "
+            "the word after it."
+        )
 
     label.setStyleSheet(foreground_stylesheet(color))
     label.setWordWrap(wrap)
@@ -608,7 +626,269 @@ class ClauseWrappingLabel(QLabel):
             super().setText(lines)
 
 
-class OneLineWhereRoomLabel(QLabel):
+#: A number that is a whole word: digits, with a point or a comma between
+#: groups of them, and no letter, digit, point or comma just before them.
+_WHOLE_NUMBER: Final = r"(?<![\w.,])\d+(?:[.,]\d+)*"
+#: The first character of the next word, which is not a dash, because a dash
+#: is not a unit.
+_NEXT_WORD_NOT_A_DASH: Final = r"(?=[^\s\-\N{EN DASH}\N{EM DASH}])"
+# regex: a number, the spaces after it and the first character of the next
+# word, in free prose, which no parser reads. String methods cannot test the
+# characters on each side of the spaces.
+#: The spaces between a number and the word after it, such as the one in
+#: "1 atm" or in "20 °C".
+_SPACES_AFTER_A_NUMBER: Final = re.compile(f"{_WHOLE_NUMBER}( +){_NEXT_WORD_NOT_A_DASH}")
+# regex: as `_SPACES_AFTER_A_NUMBER`, in the words one line of rich text shows.
+#: The spaces and line breaks between a number and the word after it in rich
+#: text, which draws each run of them as one space.
+_SPACES_AFTER_A_NUMBER_IN_RICH_TEXT: Final = re.compile(
+    f"{_WHOLE_NUMBER}([ \t\n\r\f]+){_NEXT_WORD_NOT_A_DASH}"
+)
+#: The tags that rich text draws inside a line, such as the "<b>" of "<b>3</b>
+#: ×MAC". A number and its unit can lie on each side of one. Any other tag,
+#: such as "<br>" or "<p>", may start a new line.
+_TAGS_INSIDE_A_LINE: Final = frozenset(
+    {
+        "a",
+        "b",
+        "big",
+        "code",
+        "em",
+        "font",
+        "i",
+        "s",
+        "small",
+        "span",
+        "strong",
+        "sub",
+        "sup",
+        "tt",
+        "u",
+    }
+)
+
+
+def number_kept_with_its_unit(text: str) -> str:
+    """Return `text` with each space between a number and the next word made a no-break space.
+
+    A line that wraps then never ends in a number whose unit starts the next
+    line. A reader who stops at the end of "Tensions are in % of 1" could
+    take "% of 1" for the unit, with "atm." on the line below (`PL-BQB6`).
+    Google's developer documentation style guide, "Units of measurement",
+    read 2026-11-28: "For most units of measurement, when you specify a
+    number with the unit, use a nonbreaking space between the number and the
+    unit." Qt's word wrap breaks no line at a no-break space. A space after a
+    number that no unit follows, as in "between 1 and 2", becomes one too,
+    which only keeps the two words on one line. A line break after a number
+    stays, because the text asks for a new line there.
+
+    Two kinds of space after digits stay ordinary. One follows digits that end a
+    longer word, such as the commit "g4561b965" in a build's version, which
+    are not a number. The other comes before a dash, which is not a unit.
+    The build line "Version 0.6.24+g4561b965 — Sevoflurane model" therefore
+    reads the same whether its commit, or its release number, ends in a
+    digit or a letter.
+    """
+
+    return _SPACES_AFTER_A_NUMBER.sub(
+        lambda spaced: spaced[0].replace(" ", "\N{NO-BREAK SPACE}"), text
+    )
+
+
+def rich_text_number_kept_with_its_unit(text: str) -> str:
+    """Return rich `text` with each number kept on the line of the next word.
+
+    This is `number_kept_with_its_unit` for text that Qt draws as rich text,
+    such as "F<sub>A</sub>". Rich text draws each run of spaces and line
+    breaks as one space, so the run after a number becomes one no-break
+    space. A number and the next word that a tag drawn inside a line divides,
+    as the "</b>" divides "<b>3</b> ×MAC", are joined too. No join is made
+    across any other tag, such as "<br>", which may start a new line. A tag
+    itself never changes, because a no-break space inside one, as in
+    "<a href='page 2 b'>", would change what the tag says.
+
+    Rich text writes a "<" that is not a tag as "&lt;", so each "<" opens a
+    tag and the next ">" closes it.
+    """
+
+    first, *tagged = text.split("<")
+    tags: list[str] = []
+    stretches = [list(first)]
+
+    for piece in tagged:
+        tag, closing, words = piece.partition(">")
+        tags.append(f"<{tag}{closing}")
+        stretches.append(list(words))
+
+    # Each character of the words that one line can hold, as the stretch of
+    # words between two tags that it is in and its place in that stretch.
+    line: list[tuple[int, int]] = []
+
+    for index, stretch in enumerate(stretches):
+        line += [(index, place) for place in range(len(stretch))]
+
+        if index == len(tags) or _tag_name(tags[index]) not in _TAGS_INSIDE_A_LINE:
+            _keep_numbers_on_their_line(stretches, line)
+            line = []
+
+    return "".join(stretches[0]) + "".join(
+        tag + "".join(stretch) for tag, stretch in zip(tags, stretches[1:], strict=True)
+    )
+
+
+def _tag_name(tag: str) -> str:
+    """Return the name of a rich-text tag in lower case, such as "b" for "</B>", or "" for none."""
+
+    inside = tag.strip("</>").split(maxsplit=1)
+
+    return inside[0].lower() if inside else ""
+
+
+def _keep_numbers_on_their_line(stretches: list[list[str]], line: list[tuple[int, int]]) -> None:
+    """Make the spaces after each number on `line` one no-break space, in `stretches`.
+
+    Args:
+        stretches: The characters of each stretch of words between two tags.
+            Each space after a number is changed in place: the first becomes
+            a no-break space and the rest become empty.
+        line: Where each character that one line can hold is, as the index
+            of its stretch and its place in that stretch.
+    """
+
+    shown = "".join(stretches[index][place] for index, place in line)
+
+    for spaced in _SPACES_AFTER_A_NUMBER_IN_RICH_TEXT.finditer(shown):
+        (index, place), *rest = line[spaced.start(1) : spaced.end(1)]
+        stretches[index][place] = "\N{NO-BREAK SPACE}"
+
+        for index, place in rest:
+            stretches[index][place] = ""
+
+
+def breakable_words(text: str) -> list[str]:
+    """Return the words of `text` between the places where Qt may break a line.
+
+    Those places are an ordinary space and a line break. A no-break space
+    joins the words on each side of it into one word, as Qt's word wrap
+    treats them. Python's `str.split` with no argument would split there too,
+    so a label that measured its widest word with it would take "1 atm" for
+    two words.
+    """
+
+    return [word for word in text.replace("\n", " ").split(" ") if word]
+
+
+def ordinary_spaces(text: str) -> str:
+    """Return `text` with each no-break space written as an ordinary space.
+
+    A `NumberKeptWithUnitLabel` holds a no-break space after each number, and
+    a reader sees the same words either way. So the label's text is compared
+    with the words it was given through this, as `label_control` does.
+    """
+
+    return text.replace("\N{NO-BREAK SPACE}", " ")
+
+
+def wrapped_lines(text: str, font: QFont, width: int) -> list[str]:
+    """Return the lines that `text` takes when it is drawn `width` px wide in `font`.
+
+    Each line break in `text` starts a new line. Between them, the words
+    break where Qt's own word wrap breaks them, so a label drawn with these
+    lines breaks where a word-wrapped `QLabel` does. A word wider than
+    `width` takes a line of its own. Qt draws such a word past the label's
+    edge, where it is cut. Here it is cut at `width` and ends in an
+    ellipsis, so a reader sees that it goes on (`PL-BQB6`). Microsoft's
+    "Typography in Windows", section "Clipping and ellipses", read 2026-11-28:
+    "When the amount of text extends beyond the space available, we
+    recommend clipping the text and inserting ellipses".
+
+    Where `width` leaves a word no room even for the ellipsis, the result is
+    no lines at all. Otherwise the words short enough to fit would be drawn
+    alone, and they could read as something else, such as "1, at" with "Run"
+    and "10m" gone.
+
+    Args:
+        text: The words, with a line break wherever a new line must start.
+        font: The font that the words are drawn in.
+        width: The width each line must fit in, in px.
+
+    Returns:
+        The lines, in order, or no lines where a word has no room for an
+        ellipsis.
+    """
+
+    metrics = QFontMetrics(font)
+    option = QTextOption()
+    option.setWrapMode(QTextOption.WrapMode.WordWrap)
+    lines: list[str] = []
+
+    for part in text.split("\n"):
+        layout = QTextLayout(part, font)
+        layout.setTextOption(option)
+        layout.beginLayout()
+        line = layout.createLine()
+
+        while line.isValid():
+            line.setLineWidth(max(width, 0))
+            line = layout.createLine()
+
+        layout.endLayout()
+
+        for index in range(layout.lineCount()):
+            laid = layout.lineAt(index)
+            words = part[laid.textStart() : laid.textStart() + laid.textLength()].rstrip()
+
+            if metrics.horizontalAdvance(words) > width:
+                elided = metrics.elidedText(words, Qt.TextElideMode.ElideRight, max(width, 0))
+
+                # Qt returns no text where not even the ellipsis fits.
+                if not elided:
+                    return []
+
+                words = elided
+
+            lines.append(words)
+
+    return lines
+
+
+class NumberKeptWithUnitLabel(QLabel):
+    """A label whose lines never end with a number whose unit starts the next line.
+
+    A word-wrapped `QLabel` can end a line with "3" and start the next with
+    "×MAC", and a reader who stops at the line's end reads a bare number.
+    This label joins each number to the word after it with a no-break space
+    as its text is set (`number_kept_with_its_unit`). Every label whose
+    words wrap is one of these, and `style_label` refuses to wrap any other
+    (`PL-9RXB`). Text that Qt draws as rich text, such as "F<sub>A</sub>",
+    keeps its tags as they are (`rich_text_number_kept_with_its_unit`).
+
+    Args:
+        text: What the label says.
+        parent: The widget the label is drawn in.
+    """
+
+    def __init__(self, text: str = "", parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setText(text)
+
+    def setText(self, text: str) -> None:  # Qt spells this in camelCase.
+        super().setText(self._kept(text))
+
+    def _kept(self, text: str) -> str:
+        """Return `text` with each number kept on the line of the next word, as Qt will draw it."""
+
+        rich = self.textFormat() == Qt.TextFormat.RichText or (
+            self.textFormat() == Qt.TextFormat.AutoText and QtGui.Qt.mightBeRichText(text)
+        )
+
+        if rich:
+            return rich_text_number_kept_with_its_unit(text)
+
+        return number_kept_with_its_unit(text)
+
+
+class OneLineWhereRoomLabel(NumberKeptWithUnitLabel):
     """Words on one line where the row has room, wrapped between words where it has not.
 
     Qt's own word wrap guesses a width of its own for a label's size hint, so
@@ -617,10 +897,20 @@ class OneLineWhereRoomLabel(QLabel):
     label asks for its one-line width instead, and keeps Qt's word wrap for a
     row that gives it less. Its least width is its longest word, so a long
     text cannot hold the row it sits in at the text's full length
-    (`PL-92XM`).
+    (`PL-92XM`). A line break in the text starts a new line at every width.
+
+    The label can still be drawn narrower than its longest word. An Area's
+    header and pinned row are drawn only as wide as the part of the Area in
+    view while the page scrolls sideways (`PL-BQB6`). Qt would draw that word
+    past the label's edge, where it is cut. This label cuts it at the edge
+    and ends it in an ellipsis instead (`wrapped_lines`), so a reader sees
+    that the word goes on. A number stays on the line of the word after it,
+    so a unit is never read apart from its number
+    (`NumberKeptWithUnitLabel`).
 
     Args:
-        text: The words on one line.
+        text: The words on one line, or on several where each line break
+            starts a new one.
     """
 
     def __init__(self, text: str) -> None:
@@ -632,22 +922,68 @@ class OneLineWhereRoomLabel(QLabel):
 
         return margins.left() + margins.right() + 2 * self.margin()
 
+    def _widest_word_px(self) -> int:
+        metrics = self.fontMetrics()
+
+        return max(metrics.horizontalAdvance(word) for word in breakable_words(self.text()) or [""])
+
     def sizeHint(self) -> QSize:  # Qt spells this in camelCase.
-        # One pixel more than the text's advance, so the layout's rounding
-        # cannot leave the words a fraction too narrow and break them.
-        width = self.fontMetrics().horizontalAdvance(self.text()) + 1 + self._extra_px()
+        # One pixel more than the widest line's advance, so the layout's
+        # rounding cannot leave the words a fraction too narrow and break them.
+        metrics = self.fontMetrics()
+        widest = max(metrics.horizontalAdvance(line) for line in self.text().split("\n"))
+        width = widest + 1 + self._extra_px()
 
         return QSize(width, self.heightForWidth(width))
 
     def minimumSizeHint(self) -> QSize:  # Qt spells this in camelCase.
-        metrics = self.fontMetrics()
-        widest = max(metrics.horizontalAdvance(word) for word in self.text().split() or [""])
-        width = widest + 1 + self._extra_px()
+        width = self._widest_word_px() + 1 + self._extra_px()
 
         return QSize(width, self.heightForWidth(self.sizeHint().width()))
 
+    def paintEvent(self, event: QPaintEvent) -> None:  # Qt spells this in camelCase.
+        drawn = self.contentsRect().adjusted(
+            self.margin(), self.margin(), -self.margin(), -self.margin()
+        )
 
-class LinesHeldLabel(QLabel):
+        # Where every word fits, Qt's own drawing breaks the words at the
+        # same places as `wrapped_lines`, and it is left to draw them.
+        if self._widest_word_px() <= drawn.width():
+            super().paintEvent(event)
+            return
+
+        painter = QPainter(self)
+        self.style().drawItemText(
+            painter,
+            drawn,
+            self.alignment().value,
+            self.palette(),
+            self.isEnabled(),
+            "\n".join(wrapped_lines(self.text(), self.font(), drawn.width())),
+            self.foregroundRole(),
+        )
+        painter.end()
+
+
+def wrapping_label(
+    text: str, *, color: str, size_px: int | None = None, bold: bool = False, italic: bool = False
+) -> OneLineWhereRoomLabel:
+    """A label in one of the theme's colours and sizes, on one line where it has room.
+
+    Where it has less room, its words wrap between words, and a word wider
+    than the label ends in an ellipsis (`OneLineWhereRoomLabel`). Use it for
+    a line that a reader must be able to read whole at any width, such as a
+    line of an Area's header or of its View's pinned row (`PL-BQB6`). The
+    arguments are `styled_label`'s, without `wrap`.
+    """
+
+    label = OneLineWhereRoomLabel(text)
+    style_label(label, color=color, size_px=size_px, bold=bold, italic=italic, wrap=True)
+
+    return label
+
+
+class LinesHeldLabel(NumberKeptWithUnitLabel):
     """Words that wrap between words, and keep the height their lines need at their width.
 
     A word-wrapped `QLabel` reports its height for a width, and a layout that
@@ -714,6 +1050,23 @@ class FlowLayout(QLayout):
     An item wider than the row whose height depends on its width, such as
     words that wrap, is given the row's width and the height it needs at
     that width (`PL-K4CZ`).
+
+    The row's size hint is its size with every item on one line. Qt's
+    example returns its minimum size instead. A row inside another row is
+    then placed whole wherever the outer row has room for that one line, and
+    wraps only where the outer row gives it less (`PL-BQB6`).
+
+    An item stands at the top of its line, unless its alignment, set with
+    `setAlignment`, centres it on the line. A stretch, added with
+    `add_stretch`, takes the free space of the line it ends up on, so the
+    items after it on that line stand at the line's right end. The CSS
+    Flexible Box Layout Module Level 1 (W3C Candidate Recommendation Draft,
+    14 October 2025, https://www.w3.org/TR/css-flexbox-1/, read 2026-11-28),
+    § 8.1, gives an auto margin the same part: "any positive free space is
+    distributed to auto margins". An
+    item that wraps onto a line of its own after a stretch starts at the
+    left edge, as § 9.3 starts each line with the first item that did not
+    fit on the line before it.
     """
 
     def __init__(
@@ -722,7 +1075,8 @@ class FlowLayout(QLayout):
         """Build an empty row.
 
         Args:
-            horizontal_spacing: The gap between neighbours on one line.
+            horizontal_spacing: The gap between neighbours on one line. A
+                stretch adds no gap of its own.
             vertical_spacing: The gap between lines.
             parent: The widget this layout manages, if it is the top layout.
         """
@@ -735,6 +1089,14 @@ class FlowLayout(QLayout):
 
     def addItem(self, item: QLayoutItem) -> None:  # Qt spells this in camelCase.
         self._items.append(item)
+
+    def add_stretch(self) -> None:
+        """Add a stretch, which takes the free space of its line, as `QBoxLayout.addStretch` does.
+
+        A stretch adds no gap of its own.
+        """
+
+        self.addItem(QSpacerItem(0, 0, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum))
 
     def count(self) -> int:
         return len(self._items)
@@ -765,7 +1127,14 @@ class FlowLayout(QLayout):
         self._lay_out(rect, apply=True)
 
     def sizeHint(self) -> QSize:  # Qt spells this in camelCase.
-        return self.minimumSize()
+        sizes = [item.sizeHint() for item in self._laid_items() if item.spacerItem() is None]
+        gaps = self._horizontal_spacing * max(len(sizes) - 1, 0)
+        margins = self.contentsMargins()
+
+        return QSize(
+            sum(size.width() for size in sizes) + gaps + margins.left() + margins.right(),
+            max((size.height() for size in sizes), default=0) + margins.top() + margins.bottom(),
+        )
 
     def minimumSize(self) -> QSize:  # Qt spells this in camelCase.
         size = QSize()
@@ -794,40 +1163,102 @@ class FlowLayout(QLayout):
             if (widget := item.widget()) is None or not widget.isHidden()
         ]
 
-    def _lay_out(self, rect: QRect, *, apply: bool) -> int:
-        """Place the items inside `rect`, or only measure, and return the height used."""
+    def _lines(self, width: int) -> list[list[tuple[QLayoutItem, QSize]]]:
+        """Return the items on each line of a row `width` px wide, with the size each is given.
 
-        margins = self.contentsMargins()
-        inner = rect.adjusted(margins.left(), margins.top(), -margins.right(), -margins.bottom())
-        x = inner.x()
-        y = inner.y()
-        line_height = 0
+        A line holds at least one item that is not a stretch. A stretch stays
+        on the line of the item before it.
+        """
+
+        lines: list[list[tuple[QLayoutItem, QSize]]] = []
+        current: list[tuple[QLayoutItem, QSize]] = []
+        used = 0
 
         for item in self._laid_items():
+            if item.spacerItem() is not None:
+                current.append((item, QSize(0, 0)))
+                continue
+
             size = item.sizeHint()
 
             # An item wider than the row, whose height depends on its width,
             # takes the row's width and the height it needs there. A legend
             # entry whose words wrap is such an item, and it would otherwise
             # run past the right edge.
-            if size.width() > inner.width() and item.hasHeightForWidth():
-                size = QSize(inner.width(), item.heightForWidth(inner.width()))
+            if size.width() > width and item.hasHeightForWidth():
+                size = QSize(width, item.heightForWidth(width))
 
-            next_x = x + size.width() + self._horizontal_spacing
+            placed = any(entry.spacerItem() is None for entry, _ in current)
+            start = used + self._horizontal_spacing if placed else 0
 
-            if next_x - self._horizontal_spacing > inner.right() and line_height > 0:
-                x = inner.x()
-                y = y + line_height + self._vertical_spacing
-                next_x = x + size.width() + self._horizontal_spacing
-                line_height = 0
+            if placed and start + size.width() > width:
+                lines.append(current)
+                current = []
+                start = 0
+
+            current.append((item, size))
+            used = start + size.width()
+
+        if any(entry.spacerItem() is None for entry, _ in current):
+            lines.append(current)
+
+        return lines
+
+    def _lay_out(self, rect: QRect, *, apply: bool) -> int:
+        """Place the items inside `rect`, or only measure, and return the height used."""
+
+        margins = self.contentsMargins()
+        inner = rect.adjusted(margins.left(), margins.top(), -margins.right(), -margins.bottom())
+        y = inner.y()
+
+        # A row narrower than its margins has no room, which is a width of 0.
+        for number, line in enumerate(self._lines(max(inner.width(), 0))):
+            if number:
+                y += self._vertical_spacing
+
+            height = max(size.height() for _, size in line)
 
             if apply:
-                item.setGeometry(QRect(QPoint(x, y), size))
+                self._place(line, inner, y, height)
 
-            x = next_x
-            line_height = max(line_height, size.height())
+            y += height
 
-        return y + line_height - rect.y() + margins.bottom()
+        return y - rect.y() + margins.bottom()
+
+    def _place(
+        self, line: list[tuple[QLayoutItem, QSize]], inner: QRect, top: int, height: int
+    ) -> None:
+        """Give each item of one line its place, `height` px tall from `top`, inside `inner`."""
+
+        sized = [size for item, size in line if item.spacerItem() is None]
+        used = sum(size.width() for size in sized) + self._horizontal_spacing * (len(sized) - 1)
+        free = max(inner.width() - used, 0)
+        stretches = sum(1 for item, _ in line if item.spacerItem() is not None)
+        stretched = 0
+        x = inner.x()
+        placed = False
+
+        for item, size in line:
+            if item.spacerItem() is not None:
+                # The line's free space is shared out among its stretches, the
+                # last of them taking what the rounding leaves.
+                share = free * (stretched + 1) // stretches - free * stretched // stretches
+                stretched += 1
+                x += share
+                continue
+
+            if placed:
+                x += self._horizontal_spacing
+
+            vertical = item.alignment() & Qt.AlignmentFlag.AlignVertical_Mask
+            y = top
+
+            if vertical & Qt.AlignmentFlag.AlignVCenter:
+                y = top + (height - size.height()) // 2
+
+            item.setGeometry(QRect(QPoint(x, y), size))
+            x += size.width()
+            placed = True
 
 
 class MetricPanel(QFrame):
@@ -1919,7 +2350,7 @@ class ParameterSlider(QWidget):
             self.preview_ended.emit()
 
 
-class NoticeLabel(QLabel):
+class NoticeLabel(NumberKeptWithUnitLabel):
     """The banner above a run's values: a stopped run or a refused setting, or nothing.
 
     The banner is word-wrapped and bold. It is drawn in `theme.WARNING`, the
@@ -1957,7 +2388,7 @@ class NoticeLabel(QLabel):
     """
 
     def __init__(self, parent: QWidget | None = None, *, announces: bool = True) -> None:
-        super().__init__(parent)
+        super().__init__("", parent)
         self._announces = announces
         self.setWordWrap(True)
         font = QFont(self.font())
@@ -3881,13 +4312,17 @@ def label_control(label: QLabel, control: QWidget, name: str | None = None) -> N
         ValueError: `name` does not start with the label's text. A name that
             starts with the label shown is what WCAG 2.2's Understanding
             document for SC 2.5.3 (Label in Name) calls best practice, and it
-            lets a user of speech input say the label they see.
+            lets a user of speech input say the label they see. A no-break
+            space counts as an ordinary space here, because the words on
+            each side of it are the same words (`NumberKeptWithUnitLabel`).
     """
 
-    if name is not None and not name.startswith(label.text()):
+    shown = ordinary_spaces(label.text())
+
+    if name is not None and not ordinary_spaces(name).startswith(shown):
         raise ValueError(
             f"The name {name!r} for a screen reader does not start with the label "
-            f"shown beside its control, {label.text()!r}. Start the name with the "
+            f"shown beside its control, {shown!r}. Start the name with the "
             "label, as dashboard_frame.control_name does."
         )
 

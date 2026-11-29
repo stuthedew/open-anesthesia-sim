@@ -3,14 +3,17 @@ id: PL-4XNT
 title: The too-small notice hides an Area's pinned row too, so a schematic that a top that cannot be saved tips into the notice also hides the axis top control and the line that says why
 priority: P2
 effort: M
-status: ready
+status: done
 classes: defect, ux
 feature: schematic
 touches: src/anesthesia_sim/app/area_layout.py, tests/integration/test_compartment_schematic_view.py, docs/INTERFACE.md
 deferred-from: v0.7.0 - new: PL-B3M6's review found it on 2026-11-28; not safety or science, and no user sees a wrong value from it, since the too-small notice shows no value (triage 2026-11-28)
 added: 2026-11-28
+closed: 2026-11-28
+pr: 2377
 filed-pr: 2369
 payoff: a user whose axis top cannot be saved still reads why in the schematic's Area and can pick another top there, rather than losing the whole schematic to a notice
+tests: tests/integration/test_compartment_schematic_view.py::test_an_area_too_short_for_the_line_under_the_axis_top_control_shows_the_too_small_notice, tests/integration/test_compartment_schematic_view.py::test_an_area_with_room_for_the_notice_alone_hides_the_pinned_row_and_shows_the_notice_whole, tests/integration/test_compartment_schematic_view.py::test_an_area_with_room_for_the_whole_notice_but_not_the_pinned_row_too_keeps_the_advice, tests/integration/test_compartment_schematic_view.py::test_a_settle_leaves_the_keyboard_focus_on_the_axis_top_control_over_the_too_small_notice
 ---
 
 **Problem.** The too-small notice hides an Area's pinned row too, so a schematic that a top that cannot be saved tips into the notice also hides the axis top control and the line that says why
@@ -76,3 +79,74 @@ and the line is rewritten to match. The route, such as keeping the pinned row
 over the too-small notice, is chosen from a cited source (Blender's manual
 and the platform guides on a region too small for its content), as the
 second paragraph above says.
+
+**Built 2026-11-28.** The row stays over the notice wherever both fit, the
+route the second paragraph named. `AreaFrame._restate` measures the row and
+the whole notice at the Area's width. Where both fit under the header, it
+shows the row and gives the notice the height that is left. Where they do
+not, it hides the row and gives the whole height to the notice, as before. So an Area held at its floor, which has room for the notice alone,
+keeps the floor it had. The source is Blender's region layout, read at
+`raw.githubusercontent.com/blender/blender/931bb2e7/source/blender/editors/screen/area.cc`
+on 2026-11-28: `region_rect_recursive` places an editor's header regions
+before its main region, gives the main region the rectangle that is left, and
+marks a header region too small (`RGN_FLAG_TOO_SMALL`) only where the area
+cannot hold it. `docs/interface-provenance.md` § "An editor cannot refuse a
+size, and there is no minimum-size contract at all" records the same reading.
+This does not reach that file's divergence "A required value is never hidden to
+make room": the row holds no required value, and the notice still says the
+View does not fit. No manual or platform guide covers a region too small for
+its content in more detail than that source.
+
+Measured on the offscreen platform in the container's font: the Maintenance
+Workspace at 1366 by 768 with a branch open gives the schematic's Area 110 px
+under its header, the row needs 44 px and the notice 85 px, so the row is
+hidden there. At 1440 by 900 the Area is not too small.
+
+`test_an_area_too_short_for_the_line_under_the_axis_top_control_shows_the_too_small_notice`
+now checks that the notice, the control and the line are visible, with the row
+above the notice and the notice drawn whole, and its existing end checks that
+a top picked through that control clears the line and shows the schematic.
+Run against `main` at `da24c42b` with only the test file changed (`QT_QPA_PLATFORM=offscreen
+pytest tests/integration/test_compartment_schematic_view.py`), it fails at
+`assert line.isVisible()`. The new
+`test_an_area_with_room_for_the_notice_alone_hides_the_pinned_row_and_shows_the_notice_whole`
+holds the other branch, and passes on `main` too, because `main` hid the row
+everywhere.
+
+**Blind review, 2026-11-28.** Both passes found that every settle hid the row
+and showed it again while the notice showed, because `show_too_small` and
+`show_pin` hid it through `_set_content_hidden` before `_restate` showed it.
+Qt moves the focus out of a widget it hides and does not give it back
+(`QWidgetPrivate::hide_helper` in qtbase 6.12's
+`src/widgets/kernel/qwidget.cpp`, read at `raw.githubusercontent.com/qt/qtbase/v6.12.0`
+on 2026-11-28), so a user on the "Axis top" control lost the focus to the
+View chooser at each settle. `_set_content_hidden` now leaves the row to
+`_restate` while the notice shows. Both passes also found that, in an Area
+with room for the whole notice but not for the row as well, the first build
+showed the row and cut the notice's sentence on how to make room. The row now
+shows only where the row and the whole notice fit. NUREG-0700 Rev. 3,
+guideline 2.7.3-1 (p. 2-86), read in full at `osti.gov/servlets/purl/1644018`
+on 2026-11-28, asks that an error message "state the error and possible
+subsequent operations", and the row holds such an operation only for some
+Views. With the schematic beside the branch control in a window 1060 by 600
+and the line shown, the Area has 169 px under its header, the row needs 65,
+the whole notice 85 and the short statement 68. Pass 1 also found that the
+row is measured at the Area's full width while the page scrolls sideways;
+that is `PL-WV2L`'s work, and this thread builds it next.
+
+`test_an_area_with_room_for_the_whole_notice_but_not_the_pinned_row_too_keeps_the_advice`
+and `test_a_settle_leaves_the_keyboard_focus_on_the_axis_top_control_over_the_too_small_notice`
+hold the two fixes. Run against this branch's commit `9ece6482` with only the
+test file changed (`QT_QPA_PLATFORM=offscreen uv run pytest
+tests/integration/test_compartment_schematic_view.py -k "whole_notice_but_not
+or settle_leaves_the_keyboard"`), they fail at `assert not
+schematic.pinned_row.isVisible()` and `assert selector.hasFocus()`.
+
+Documents checked: `docs/INTERFACE.md` § "The compartment schematic: what its
+heights, amounts and share bar assert" (rewritten as the done-when asks) and
+its developer note, § "Values that must stay reachable" on a View too small
+for its Area, `docs/interface-provenance.md` §§ "An editor cannot refuse a size" and
+"Diverged, and each divergence has a specific cause", `docs/ARCHITECTURE.md`'s
+package map entries for `area_layout.py`, `pinned_heading.py` and `sizing.py`,
+`ROADMAP.md`'s lines naming `area_layout.py` and the too-small notice, and
+`.claude/rules/ui-areas.md`. None but the first needed a change.

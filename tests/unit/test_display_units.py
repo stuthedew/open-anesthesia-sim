@@ -55,10 +55,10 @@ _SPELLINGS = [
     (DisplayUnit.FLOW, "L/min", "L/min", "L/min"),
     (DisplayUnit.CONCENTRATION, "percent of 1 atm", "%", "% of 1 atm"),
     (DisplayUnit.MAC_MULTIPLE, "multiple of MAC", "×MAC", "×MAC"),
-    (DisplayUnit.AGENT_VAPOUR_MILLILITRES, "millilitres of vapour", "mL vapour", "mL vapour"),
-    (DisplayUnit.AGENT_VAPOUR_LITRES, "litres of vapour", "L vapour", "L vapour"),
-    (DisplayUnit.AGENT_LIQUID_MILLILITRES, "millilitres of liquid", "mL of liquid", "mL of liquid"),
-    (DisplayUnit.ACCOUNTED_AGENT_LITRES, "litres of equivalent pure agent gas", "L", "L"),
+    (DisplayUnit.AGENT_VAPOUR_MILLILITRES, "milliliters of vapor", "mL vapor", "mL vapor"),
+    (DisplayUnit.AGENT_VAPOUR_LITRES, "liters of vapor", "L vapor", "L vapor"),
+    (DisplayUnit.AGENT_LIQUID_MILLILITRES, "milliliters of liquid", "mL of liquid", "mL of liquid"),
+    (DisplayUnit.ACCOUNTED_AGENT_LITRES, "liters of equivalent pure agent gas", "L", "L"),
 ]
 
 
@@ -114,14 +114,14 @@ def test_the_cost_views_unit_names_are_the_members_full_spellings() -> None:
     """The selector names each unit as its `DisplayUnit` member writes it in full (`PL-2TWX`)."""
 
     assert UNIT_CHOICES == (
-        (AgentAmountUnit.MILLILITRES_OF_LIQUID, "millilitres of liquid"),
-        (AgentAmountUnit.LITRES_OF_VAPOUR, "litres of vapour"),
+        (AgentAmountUnit.MILLILITRES_OF_LIQUID, "milliliters of liquid"),
+        (AgentAmountUnit.LITRES_OF_VAPOUR, "liters of vapor"),
     )
 
 
 def test_a_refused_bottle_volume_names_its_unit_from_the_member() -> None:
     with pytest.raises(
-        SimulationConfigurationError, match="the bottle volume in millilitres of liquid"
+        SimulationConfigurationError, match="the bottle volume in milliliters of liquid"
     ):
         AgentPrice("isoflurane", 20.47, 0.0, "USD", date(2008, 3, 5))
 
@@ -131,8 +131,10 @@ def test_a_refused_bottle_volume_names_its_unit_from_the_member() -> None:
 _APP = Path(display_units.__file__).parent
 
 #: Every spelling of an agent amount's unit that is long enough to find in a
-#: string without guessing. The accounting panel's bare "L" is not: a search for
-#: one letter would report most strings in the package.
+#: string without guessing, and the word the preferences file stores for each
+#: unit, which keeps the spelling of builds up to v0.6.24 (`PL-KXRB`). The
+#: accounting panel's bare "L" is not long enough: a search for one letter would
+#: report most strings in the package.
 _AMOUNT_SPELLINGS = sorted(
     {
         spelling.casefold()
@@ -141,6 +143,7 @@ _AMOUNT_SPELLINGS = sorted(
         for spelling in (unit.recorded, unit.label, unit.axis_title)
         if len(spelling) > 1
     }
+    | {member.value for member in AgentAmountUnit}
 )
 
 
@@ -179,22 +182,22 @@ def test_the_search_for_a_typed_amount_unit_finds_one_in_each_kind_of_string() -
 
     source = (
         "def caption(amount: float) -> str:\n"
-        '    """Return the amount in litres of vapour."""\n'
-        '    return f"{amount} L vapour"\n'
-        'NAME = "Millilitres of liquid"\n'
+        '    """Return the amount in liters of vapor."""\n'
+        '    return f"{amount} L vapor"\n'
+        'NAME = "Milliliters of liquid"\n'
         'OTHER = "Show as"\n'
         "class Stored:\n"
-        '    UNIT = "litres of vapour"\n'
+        '    UNIT = "liters of vapor"\n'
     )
 
     assert _typed_amount_units(source) == [
-        (3, " L vapour"),
-        (4, "Millilitres of liquid"),
-        (7, "litres of vapour"),
+        (3, " L vapor"),
+        (4, "Milliliters of liquid"),
+        (7, "liters of vapor"),
     ]
     assert _typed_amount_units(source, skip_class="Stored") == [
-        (3, " L vapour"),
-        (4, "Millilitres of liquid"),
+        (3, " L vapor"),
+        (4, "Milliliters of liquid"),
     ]
 
 
@@ -283,8 +286,8 @@ def test_every_agent_amount_unit_names_the_reference_condition() -> None:
     body = "Amounts in the body read high,\nas they are gas at body temperature."
 
     assert dashboard_frame.ACCOUNTING_UNIT_CAPTION == (
-        f"Litres of equivalent pure agent gas,\nat 20 °C and 1 atm.\n{body}"
+        f"Liters of equivalent pure agent gas,\nat 20 °C and 1 atm.\n{body}"
     )
-    assert AMOUNT_UNIT_TEXT == "Amounts are millilitres of vapour at 20 °C and 1 atm."
+    assert AMOUNT_UNIT_TEXT == "Amounts are milliliters of vapor at 20 °C and 1 atm."
     assert VAPOUR_CAPTION_TEMPLATE.endswith(" at 20 °C and 1 atm.")
     assert LIQUID_CAPTION_TEMPLATE.endswith(" at 20 °C.")

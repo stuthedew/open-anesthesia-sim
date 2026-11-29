@@ -20,6 +20,7 @@ from PySide6.QtWidgets import QApplication
 from anesthesia_sim.app.area_layout import SPLIT_SIDE_BY_SIDE_LABEL
 from anesthesia_sim.app.controller import SimulationController
 from anesthesia_sim.app.main import open_workspaces
+from anesthesia_sim.app.qt_widgets import ordinary_spaces
 from anesthesia_sim.app.simulation_view import SimulationView
 from anesthesia_sim.app.workspace_tabs import (
     RESET_ALL_LABEL,
@@ -166,7 +167,7 @@ def test_save_writes_the_whole_set_and_the_next_launch_opens_on_it(
     question.proceed_button.click()
 
     assert strip.notice_label.isVisible()
-    assert strip.notice_label.text() == (
+    assert ordinary_spaces(strip.notice_label.text()) == (
         f"Saved 4 Workspaces as the default, in {tmp_path / WORKSPACES_FILE_NAME}."
     )
     launch = open_workspaces(str(tmp_path), {})
@@ -201,7 +202,7 @@ def test_save_is_unavailable_with_the_stores_reason_in_a_read_only_session(
     assert not enabled
     assert "schema version 999 by a newer build" in tooltip
     assert strip.notice_label.isVisible()
-    assert "schema version 999 by a newer build" in strip.notice_label.text()
+    assert "schema version 999 by a newer build" in ordinary_spaces(strip.notice_label.text())
     strip.save_as_default(strip.save_entry())
     assert strip.question is None
     assert (tmp_path / WORKSPACES_FILE_NAME).read_text(encoding="utf-8") == written

@@ -16,6 +16,7 @@ selects.
 """
 
 from collections.abc import Iterator, Mapping
+from itertools import pairwise
 
 import pytest
 from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QRect, Qt
@@ -60,13 +61,17 @@ from anesthesia_sim.app.controller import SimulationController
 from anesthesia_sim.app.dashboard_frame import run_label
 from anesthesia_sim.app.formatting import ChartCeiling
 from anesthesia_sim.app.preferences import Preferences
+from anesthesia_sim.app.qt_widgets import ordinary_spaces, wrapped_lines
 from anesthesia_sim.app.run_presentation import ShownFrame, ValuesStanding, shown_drawn
 from anesthesia_sim.app.run_series import COMPARTMENT_QUANTITIES
 from anesthesia_sim.app.theme import (
     AREA_HANDLE_LINE_WIDTH,
     AREA_HANDLE_WIDTH,
     AREA_KEYBOARD_STEP,
+    CONTROL_BORDER_WIDTH,
+    MENU_ARROW_ROOM,
     PRIMARY,
+    VIEW_CHOOSER_PADDING_LEFT,
 )
 from anesthesia_sim.app.view_contract import (
     STATE_VERSION_KEY,
@@ -81,7 +86,14 @@ from anesthesia_sim.app.view_contract import (
     ViewScope,
     ViewTick,
 )
-from anesthesia_sim.app.view_registry import RegisteredView, RetiredTag, registry, retirements
+from anesthesia_sim.app.view_registry import (
+    COMPARTMENT_SCHEMATIC,
+    REGISTERED,
+    RegisteredView,
+    RetiredTag,
+    registry,
+    retirements,
+)
 from anesthesia_sim.layout.model import Handle, LayoutModel
 from anesthesia_sim.layout.run_identity import RunId, SessionToken
 from anesthesia_sim.layout.sizing import PixelSize, TooSmall
@@ -720,7 +732,9 @@ _NOTICE_BODY = (
 def _texts(widget: QWidget) -> list[str]:
     """Return every string that `widget` and its descendants show, in the order they were built."""
 
-    return [label.text() for label in widget.findChildren(QLabel) if label.isVisible()]
+    return [
+        ordinary_spaces(label.text()) for label in widget.findChildren(QLabel) if label.isVisible()
+    ]
 
 
 def test_an_area_of_an_unknown_kind_shows_the_notice_and_nothing_else(
@@ -1575,6 +1589,190 @@ def test_the_choosers_arrow_sits_to_the_right_of_its_title(
     assert max(y for _, y in arrow_ink) <= max(y for _, y in title_ink)
 
 
+def test_a_chooser_narrower_than_its_title_wraps_the_title_at_the_left_and_grows_taller(
+    application: QApplication,
+) -> None:
+    """`PL-BQB6`: in a narrow part of an Area in view, the title wraps rather than being cut.
+
+    The chooser is drawn as it is and with no title. The pixels that differ
+    belong to the title. Each of the title's two lines starts at the left of
+    the space inside the chooser's edge and padding, as Microsoft's
+    "Typography in Windows" asks ("Align left by default"). The style alone
+    would centre each line, which would start the shorter line about half
+    the difference in the two words' widths further right.
+    """
+
+    chooser = ViewChooser(
+        Area(AreaId(1), COMPARTMENT_SCHEMATIC), REGISTERED, lambda _area, _kind: None
+    )
+    chooser.show()
+    application.processEvents()
+    metrics = chooser.fontMetrics()
+    first, second = chooser.text().split()
+    edge = CONTROL_BORDER_WIDTH + VIEW_CHOOSER_PADDING_LEFT
+    around = edge + CONTROL_BORDER_WIDTH + MENU_ARROW_ROOM
+    narrow = around + max(metrics.horizontalAdvance(first), metrics.horizontalAdvance(second)) + 1
+    one_line = chooser.sizeHint()
+
+    # The premise: the two words fit one under the other, not side by side.
+    assert narrow < around + metrics.horizontalAdvance(chooser.text())
+    assert abs(metrics.horizontalAdvance(first) - metrics.horizontalAdvance(second)) > 8
+
+    assert chooser.heightForWidth(one_line.width()) == one_line.height()
+    assert chooser.heightForWidth(narrow) == one_line.height() + metrics.lineSpacing()
+
+    ink = _title_ink(application, chooser, narrow)
+    middle = chooser.height() // 2
+    starts = [min(x for x, y in ink if upper == (y < middle)) for upper in (True, False)]
+
+    assert chooser.title_lines() == [first, second]
+    assert ink
+    assert all(_starts_at(edge, start) for start in starts), starts
+    # The two lines start from one edge, so they differ only by their first
+    # letters' bearings and antialiasing (`_starts_at`).
+    assert abs(starts[0] - starts[1]) <= 2, starts
+    chooser.close()
+
+
+def _starts_at(edge: int, start: int) -> bool:
+    """Return whether ink first drawn at `start` px belongs to a line of text drawn from `edge`.
+
+    A letter's ink starts its left side bearing past the place its text is
+    drawn from. For the Views' titles that bearing is 0 or 1 px in Inter and
+    in DejaVu Sans (`QFontMetrics.leftBearing`, measured 2026-11-28), and
+    antialiasing can shade the pixel on either side of a letter's edge. So
+    the ink may start from 1 px before `edge` to 2 px after it.
+    """
+
+    return edge - 1 <= start <= edge + 2
+
+
+def _title_ink(
+    application: QApplication, chooser: ViewChooser, width: int
+) -> list[tuple[int, int]]:
+    """Return the pixels of the chooser's title, drawn `width` px wide.
+
+    The chooser is drawn as it is and with no title. The pixels that differ
+    belong to the title, and to the arrow where the title has taken its room.
+    """
+
+    chooser.resize(width, chooser.heightForWidth(width))
+    application.processEvents()
+    titled = chooser.grab().toImage()
+    title = chooser.text()
+    chooser.setText("")
+    untitled = chooser.grab().toImage()
+    chooser.setText(title)
+
+    return [
+        (x, y)
+        for x in range(titled.width())
+        for y in range(titled.height())
+        if titled.pixelColor(x, y) != untitled.pixelColor(x, y)
+    ]
+
+
+def test_a_chooser_s_title_stays_where_it_is_as_the_chooser_narrows_until_it_wraps(
+    application: QApplication,
+) -> None:
+    """`PL-BQB6`: narrowing the chooser by 1 px moves its title by no more than 1 px.
+
+    The style centres a title on one line, and the chooser draws a wrapped
+    title at the left. Before the fix, the chooser drew the title itself as
+    soon as it was narrower than its full width, so the title jumped 6 px to
+    the left as the page scrolled the Area 1 px further out of view. Every
+    width is tried, from the chooser's full width down to the narrowest at
+    which the title is on one line.
+    """
+
+    chooser = ViewChooser(
+        Area(AreaId(1), COMPARTMENT_SCHEMATIC), REGISTERED, lambda _area, _kind: None
+    )
+    chooser.show()
+    application.processEvents()
+    edge = CONTROL_BORDER_WIDTH + VIEW_CHOOSER_PADDING_LEFT
+    around = edge + CONTROL_BORDER_WIDTH + MENU_ARROW_ROOM
+    one_line = around + chooser.fontMetrics().horizontalAdvance(chooser.text())
+    widths = range(chooser.sizeHint().width(), one_line - 1, -1)
+    starts = [min(x for x, _ in _title_ink(application, chooser, width)) for width in widths]
+    chooser.close()
+
+    # The premise: the style leaves room on each side of the title at full
+    # width, which the chooser gives up before the title wraps.
+    assert len(starts) > 4
+    assert all(abs(later - earlier) <= 1 for earlier, later in pairwise(starts)), starts
+    # At the narrowest, the title starts where a wrapped one does.
+    assert _starts_at(edge, starts[-1]), starts
+
+
+def test_a_chooser_s_title_never_runs_into_its_menu_arrow(application: QApplication) -> None:
+    """`PL-BQB6`: at every width near the one where it wraps, the title ends before the arrow.
+
+    The arrow and the space on each side of it take `MENU_ARROW_ROOM` px at
+    the chooser's right end, inside its border. Every width is tried from the
+    chooser's full width down to 10 px below the narrowest at which the title
+    is on one line. At each, every line of the title must fit the room left
+    of the arrow, and no pixel of the title may be drawn in the arrow's room.
+    So a title kept on one line in less room than it needs fails here.
+    """
+
+    chooser = ViewChooser(
+        Area(AreaId(1), COMPARTMENT_SCHEMATIC), REGISTERED, lambda _area, _kind: None
+    )
+    chooser.show()
+    application.processEvents()
+    metrics = chooser.fontMetrics()
+    edge = CONTROL_BORDER_WIDTH + VIEW_CHOOSER_PADDING_LEFT
+    around = edge + CONTROL_BORDER_WIDTH + MENU_ARROW_ROOM
+    one_line = around + metrics.horizontalAdvance(chooser.text())
+    too_wide: dict[int, list[str]] = {}
+    over: dict[int, int] = {}
+
+    for width in range(chooser.sizeHint().width(), one_line - 11, -1):
+        end = max(x for x, _ in _title_ink(application, chooser, width))
+        lines = chooser.title_lines()
+
+        if any(metrics.horizontalAdvance(line) > width - around for line in lines):
+            too_wide[width] = lines
+
+        if end > width - CONTROL_BORDER_WIDTH - MENU_ARROW_ROOM:
+            over[width] = end
+
+    chooser.close()
+
+    assert not too_wide, too_wide
+    assert not over, over
+
+
+def test_a_chooser_too_narrow_for_its_arrow_and_an_ellipsis_still_names_its_view(
+    application: QApplication,
+) -> None:
+    """`PL-BQB6`: the menu arrow gives its room to the title before the title is lost.
+
+    The chooser is drawn 1 px too narrow to hold an ellipsis beside its
+    arrow. Before the fix, the chooser drew its arrow and no part of its
+    title there, while a value of its View could be wholly in view below it.
+    """
+
+    chooser = ViewChooser(
+        Area(AreaId(1), COMPARTMENT_SCHEMATIC), REGISTERED, lambda _area, _kind: None
+    )
+    chooser.show()
+    application.processEvents()
+    metrics = chooser.fontMetrics()
+    edge = CONTROL_BORDER_WIDTH + VIEW_CHOOSER_PADDING_LEFT
+    around = edge + CONTROL_BORDER_WIDTH + MENU_ARROW_ROOM
+    width = around + metrics.horizontalAdvance("\N{HORIZONTAL ELLIPSIS}") - 1
+
+    ink = _title_ink(application, chooser, width)
+    chooser.close()
+
+    # The title's first line starts with its first letter, at the left.
+    assert ink
+    assert _starts_at(edge, min(x for x, _ in ink))
+    assert chooser.title_lines()[0].startswith(chooser.text()[0]), chooser.title_lines()
+
+
 def _opened_by(application: QApplication, menu: QMenu, target: QWidget, send: QEvent) -> bool:
     """Return whether sending `send` to `target` opens `menu`, and close the menu afterwards."""
 
@@ -2318,6 +2516,94 @@ def test_an_area_held_at_its_floor_shows_its_whole_notice(
     assert _texts(frame) == [
         "Too small for Big view.",
         f"Needs 300 by 200 px; has 170 by {frame.height() - _CHROME_PX}.",
+    ]
+
+    for label in (notice.title_label, notice.body_label):
+        assert label.height() >= label.heightForWidth(label.width()) > 0
+
+
+# A pinned run's name too long for a header 300 px wide, so the header wraps.
+_LONG_PIN = "A run from an earlier session, with a name longer than the header"
+
+
+def _pinned_long(application: QApplication, container: AreaLayout, frame: AreaFrame) -> int:
+    """Pin `_LONG_PIN` on every Area, and return how much taller `frame`'s header grew.
+
+    The Areas are checked against their Views' needs again, as each frame of
+    the dashboard does (`AreaLayout.follow_needs`).
+    """
+
+    one_line = frame.header.height()
+    container.show_pin(_LONG_PIN, absent=False)
+
+    for _ in range(3):
+        application.processEvents()
+        container.follow_needs()
+
+    application.processEvents()
+
+    return frame.header.height() - one_line
+
+
+def _notice_texts(frame: AreaFrame) -> list[str]:
+    """Return what `frame` shows other than the pinned run's name."""
+
+    return [text for text in _texts(frame) if text != _LONG_PIN]
+
+
+def test_a_header_that_wraps_counts_each_of_its_lines_in_its_area_s_need_and_notice(
+    application: QApplication, hosts: list[QWidget]
+) -> None:
+    """`PL-BQB6`: an Area holds its View under the header's height as drawn, every line of it.
+
+    The window is 300 px wide and just tall enough for the Big view under a
+    header of one line. A long pinned run's name wraps the header onto more
+    lines, so the View no longer fits, and the Area shows its too-small
+    notice. The notice gives the room the Area has under the header as drawn.
+    The run's name wraps as well, so none of it runs past the header's edge.
+    """
+
+    _, container = _host_sized(
+        application, hosts, LayoutModel.single_area(_BIG), (300, 200 + _CHROME_PX)
+    )
+    frame = container.frame(AreaId(1))
+    # The premise: the View fits under a header of one line.
+    assert frame.content.isVisible()
+
+    grown = _pinned_long(application, container, frame)
+    pin = frame.pin_label
+
+    # The premise: the run's name wraps, and so the header is taller.
+    assert grown > 0
+    assert len(wrapped_lines(pin.text(), pin.font(), pin.width())) > 1
+    assert pin.geometry().right() < frame.header.width()
+    assert pin.height() >= pin.heightForWidth(pin.width())
+    assert not frame.content.isVisible()
+    assert _notice_texts(frame) == _too_small_texts(300, 200 - grown)
+
+
+def test_an_area_held_at_its_floor_under_a_header_that_wraps_shows_its_whole_notice(
+    application: QApplication, hosts: list[QWidget]
+) -> None:
+    """`PL-BQB6`: an Area's floor holds its header's every line as well as the whole notice.
+
+    This is `test_an_area_held_at_its_floor_shows_its_whole_notice` with a
+    long pinned run's name, which wraps the header of the Area 170 px wide.
+    """
+
+    model = _layout(_column((0.9, 0.1), _area(1), Area(AreaId(2), _BIG)), 3)
+    _, container = _host_sized(application, hosts, model, (170, 300))
+    frame = container.frame(AreaId(2))
+    grown = _pinned_long(application, container, frame)
+    notice = frame.too_small_notice
+
+    # The premise: the header wraps, and the Area is held at its floor.
+    assert grown > 0
+    assert frame.height() == frame.minimumHeight()
+    assert notice is not None
+    assert _notice_texts(frame) == [
+        "Too small for Big view.",
+        f"Needs 300 by 200 px; has 170 by {frame.height() - _CHROME_PX - grown}.",
     ]
 
     for label in (notice.title_label, notice.body_label):

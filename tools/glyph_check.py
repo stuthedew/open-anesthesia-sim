@@ -189,6 +189,15 @@ CONFIRMED: dict[int, str] = {
         "DejaVu Sans at 12 px, which holds the glyph itself, and looked at beside the "
         "confirmed middle dot it must not be mistaken for (PL-FPY2, 2026-09-22)."
     ),
+    0x2026: (
+        "HORIZONTAL ELLIPSIS - the mark that ends a word cut to fit an Area's part in "
+        "view, which `wrapped_lines` in app/qt_widgets.py takes from "
+        "`QFontMetrics.elidedText`, and `_ELLIPSIS` in app/area_layout.py, which looks for "
+        "it (PL-BQB6). Seen in the Qt build (PySide6 6.12.0, offscreen, 2026-11-28) at the "
+        "end of a wrapping label's bold word and of each line of a View chooser's title, in "
+        "the container's Inter and in DejaVu Sans, which CI draws in, at device pixel "
+        "ratios 1 and 2, as three dots on the baseline with no replacement box."
+    ),
     0x2070: "SUPERSCRIPT ZERO" + _RESIDUAL_EXPONENT_SEEN,
     0x25B6: "BLACK RIGHT-POINTING TRIANGLE" + _WINDOW_STEP_SEEN,
     0x25C0: "BLACK LEFT-POINTING TRIANGLE" + _WINDOW_STEP_SEEN,

@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QApplication
 
 from anesthesia_sim.app.controller import SimulationController
 from anesthesia_sim.app.failures import FailureKind
+from anesthesia_sim.app.qt_widgets import ordinary_spaces
 from anesthesia_sim.app.theme import INK
 from anesthesia_sim.app_metadata import APP_BUILD_VERSION
 from anesthesia_sim.core.exceptions import SimulationConfigurationError, SimulationExecutionError
@@ -92,7 +93,9 @@ def test_show_details_reveals_the_details_copy_and_the_report_line(
 
     assert details.toggle.text() == "Hide details"
     assert details.details_text.isVisible()
-    assert details.details_text.text() == _expected_details(f"SimulationNumericalError: {error}")
+    assert ordinary_spaces(details.details_text.text()) == _expected_details(
+        f"SimulationNumericalError: {error}"
+    )
     assert details.copy_button.isVisible()
     assert details.report_text.isVisible()
     assert details.report_text.text() == (
