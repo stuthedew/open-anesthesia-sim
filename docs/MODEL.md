@@ -1554,79 +1554,101 @@ Each limitation in this section can change what a displayed value means.
 
 ### Nitrous oxide and the fixed alveolar volume
 
-Nitrous oxide, simultaneous gases, and the concentration and second-gas
-effects are one constraint: the alveolar volume is constant. The table
-compares pulmonary uptake with alveolar ventilation early in induction, when
-$`F_v \approx 0`$, for the reference adult.
+The model keeps the volume of gas in the lungs fixed, and its lungs breathe out
+the same volume that they breathe in. Early in an induction, the model's
+alveolar concentration therefore reads lower than a patient's. The shortfall,
+as a share of the patient's value, is as follows:
+
+- Less than 3% for sevoflurane at 2%
+- Less than 5% for desflurane at 6.6%, its MAC at age 40
+- Less than 10% at the highest vaporizer settings
+<!-- provenance: data/agents/desflurane.json mac_at_age_40_percent = 6.6 -->
+<!-- derived: 10 percent from data/agents/desflurane.json max_delivered_concentration_percent = 18 -->
+<!-- not-restated: 5 % -->
+
+For example, where a patient's alveolar sevoflurane is 2.00%, the model's is
+above 1.94%. A gap of less than 3% is small enough to ignore. The gap is smaller
+on a ventilator that delivers a set volume, and it shrinks as uptake slows, once
+the venous blood returns agent to the lungs.
+
+The fixed volume is also why the model leaves out nitrous oxide, simultaneous
+gases, and the concentration and second-gas effects.
+
+**Why the model reads low.** The blood takes gas out of the lungs in two ways.
+It takes up agent, and it takes up more oxygen than it gives back as carbon
+dioxide. A patient's lungs make up the lost volume in one of three ways:
+
+- They draw in more inspired gas. A ventilator that delivers a set inspired
+  volume prevents this.
+- They breathe out less.
+- They shrink a little.
+
+The model's lungs do none of these, so a patient's lungs hold more agent than
+the model's. Drawing in more gas adds the most agent: the lost volume times the
+inspired concentration. Breathing out less, or shrinking, adds the lost volume
+times the alveolar concentration, which is lower than the inspired concentration
+while the blood takes up agent. A patient's alveolar concentration therefore
+runs higher than the model's by up to about the share of alveolar ventilation
+that the blood removes.
+
+Gas Man models drawing in more gas. With that extra inspired gas switched off,
+Gas Man behaves as this model does. It draws "a curve shape representative of
+the response to trace or low anesthetic tension administration, no matter how
+high the actual concentration" (Philip, Workbook, p. 92).
+
+**How large the gap is.** The table gives the share of alveolar ventilation
+that uptake removes for the reference adult early in an induction, when
+$`F_v \approx 0`$.
 
 | Gas | $`\lambda_{b:g}`$ | $`F_A - F_v`$ | $`\dot M_{\mathrm{pulmonary}}`$ | Of $`\dot V_A`$ |
 | --- | --- | --- | --- | --- |
 | Sevoflurane at 2% | 0.65 | 0.02 | 0.065 L/min | 1.6% |
 | Desflurane at 6.6% | 0.42 | 0.066 | 0.139 L/min | 3.5% |
+| Sevoflurane at 8%, its vaporizer maximum | 0.65 | 0.08 | 0.260 L/min | 6.5% |
+| Isoflurane at 5%, its vaporizer maximum | 1.3 | 0.05 | 0.325 L/min | 8.1% |
+| Desflurane at 18%, its vaporizer maximum | 0.42 | 0.18 | 0.378 L/min | 9.5% |
 | Nitrous oxide at 70% | 0.47 | 0.50 | 1.18 L/min | 29% |
 <!-- provenance: data/agents/sevoflurane.json blood_gas_partition_coefficient = 0.65 -->
 <!-- provenance: data/agents/desflurane.json blood_gas_partition_coefficient = 0.42 -->
+<!-- provenance: data/agents/isoflurane.json blood_gas_partition_coefficient = 1.3 -->
 <!-- provenance: data/agents/desflurane.json mac_at_age_40_percent = 6.6 -->
 <!-- derived: 3.5 percent from data/agents/desflurane.json blood_gas_partition_coefficient = 0.42 -->
 <!-- derived: 1.6 percent from data/patients/reference_adult.json default_cardiac_output_l_min = 5, default_alveolar_ventilation_l_min = 4 -->
 <!-- derived: 1.6 percent from data/agents/sevoflurane.json blood_gas_partition_coefficient = 0.65 -->
+<!-- derived: 6.5 percent from data/agents/sevoflurane.json max_delivered_concentration_percent = 8 -->
+<!-- derived: 8.1 percent from data/agents/isoflurane.json max_delivered_concentration_percent = 5 -->
+<!-- derived: 9.5 percent from data/agents/desflurane.json max_delivered_concentration_percent = 18 -->
+<!-- not-restated: 0.05 -->
+<!-- not-restated: 0.18 -->
 
-For sevoflurane at 2%, uptake removes 1.6% of the volume that ventilation
-brings into the alveoli. Gas exchange also removes volume, because the blood
-takes up more oxygen than it gives back as carbon dioxide. The anesthetized
-70 kg man aged 40 in Lerou and Booij's simulation model takes up 201 ml/min
-STPD of oxygen and gives off 165 ml/min STPD of carbon dioxide, a respiratory
-exchange ratio of 0.82. The difference, 36 ml/min STPD, is 44 ml/min BTPS,
-which is 1.1% of the reference adult's alveolar ventilation (Lerou and Booij
-2001, Tables 2 and 4). Other figures for a 70 kg adult are higher. Brody's
-relation, which § "Low flow and the closed circuit" uses, gives about
-240 ml/min of oxygen. The Gas Man Workbook gives 250 ml/min for the 70 kg
-patient whose ventilation and cardiac output the reference adult takes
-(Philip, Workbook, p. 127). At the same exchange ratio, these make the term
-1.3% and 1.4%. The two terms together remove less than 3% of the ventilated
-volume.
+The rows at the vaporizer maxima assume that the alveolar concentration has
+reached the dial while the venous blood holds no agent. The alveolar
+concentration lags the dial, so these shares are upper bounds.
+
+Gas exchange removes another 1.1% to 1.4% of alveolar ventilation. The
+anesthetized 70 kg man aged 40 in Lerou and Booij's simulation model takes up
+201 ml/min STPD of oxygen and gives off 165 ml/min STPD of carbon dioxide, a
+respiratory exchange ratio of 0.82. The difference, 36 ml/min STPD, is 44 ml/min
+BTPS, which is 1.1% of the reference adult's alveolar ventilation (Lerou and
+Booij 2001, Tables 2 and 4). Two other figures for a 70 kg adult's oxygen uptake
+are higher. Brody's relation, which § "Low flow and the closed circuit" uses,
+gives about 240 ml/min. The Gas Man Workbook gives 250 ml/min for the patient
+whose ventilation and cardiac output the reference adult uses (Philip, Workbook,
+p. 127). At the same exchange ratio, these give 1.3% and 1.4%. Together with
+uptake, gas exchange gives the figures at the top of this section. For
+sevoflurane at 2%, for example, the two remove up to 3.0% of alveolar
+ventilation. The patient's value is then up to 3.0% above the model's, so the
+model's is up to 2.9% below the patient's.
 <!-- derived: 1.1 percent from data/patients/reference_adult.json default_alveolar_ventilation_l_min = 4 -->
 <!-- derived: 1.3 percent from data/patients/reference_adult.json default_alveolar_ventilation_l_min = 4 -->
 <!-- derived: 1.4 percent from data/patients/reference_adult.json default_alveolar_ventilation_l_min = 4 -->
 <!-- not-restated: 70 kg -->
 
-A patient's lungs make up the volume removed in one of three ways. They draw
-in more inspired gas, they breathe out less, or they shrink a little. A
-ventilator that delivers a set inspired volume rules out the first way. The
-model's lungs do none of these. They keep a fixed volume and breathe in and out
-equal volumes. Each of the three ways leaves more agent in a patient's lungs
-than in the model's. When the lungs draw in more gas, the extra agent is the
-volume removed times the inspired concentration. When they breathe out less or
-shrink, it is the volume removed times the alveolar concentration, which is
-lower while the blood takes up agent. So early in an induction, before the
-venous blood returns agent, a patient's alveolar concentration runs higher
-than the model's by up to about the share of the ventilated volume that the
-blood removes. Gas Man models the first way and
-shows the same effect. With uptake's effect on inspired ventilation switched
-off, it draws "a curve shape representative of the
-response to trace or low anesthetic tension administration, no matter how high
-the actual concentration" (Philip, Workbook, p. 92). For sevoflurane at 2% the
-difference is less than 3%, and a fixed volume can ignore it.
-
-The share grows with the alveolar concentration and with the agent's
-solubility in blood. Desflurane at 6.6%, its MAC at age 40, removes 3.5% by
-uptake, or about 5% with gas exchange. If the alveolar concentration reached the
-vaporizer's maximum while the venous blood still held no agent, uptake would
-remove 6.5% for sevoflurane at 8%, 8.1% for isoflurane at 5% and 9.5% for
-desflurane at 18%. The alveolar concentration lags the dial, so these are
-upper bounds. Early in an induction at the highest settings, the model's
-alveolar concentration can therefore read up to about a tenth lower than a
-patient's.
-<!-- provenance: data/agents/desflurane.json mac_at_age_40_percent = 6.6 -->
-<!-- derived: 6.5 percent from data/agents/sevoflurane.json max_delivered_concentration_percent = 8 -->
-<!-- derived: 8.1 percent from data/agents/isoflurane.json max_delivered_concentration_percent = 5 -->
-<!-- derived: 9.5 percent from data/agents/desflurane.json max_delivered_concentration_percent = 18 -->
-
-For nitrous oxide, uptake removes 29%, and that removal is the concentration
-effect: the gas left behind is concentrated, and the lungs make up the volume
-in the ways above. Adding nitrous oxide without lifting the constraint would
-give an $`F_A`$ curve that looks plausible and is wrong by tens of percent
-through induction.
+**Nitrous oxide.** Uptake of nitrous oxide at 70% removes 29% of alveolar
+ventilation. That removal causes the concentration effect: the gas left behind
+is concentrated, and the lungs make up the volume in the ways above. Adding
+nitrous oxide without lifting the fixed volume would give an $`F_A`$ curve that
+looks plausible and is wrong by tens of percent through induction.
 
 ### Low flow and the closed circuit
 
