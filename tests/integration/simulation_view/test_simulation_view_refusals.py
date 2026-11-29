@@ -253,8 +253,8 @@ def test_a_preview_rebuilt_on_changed_data_names_the_dial_in_the_banner_until_th
         "this run holds, so it would predict a different case. The simulator's data may "
         "have changed since this run began, or the simulator may have a fault. Reopen the "
         "simulator and run the case again to preview a setting. If this notice comes back, "
-        "the cause is a fault in the simulator. Releasing the dial still applies the new "
-        "setting."
+        "the cause is a fault in the simulator. Releasing the dial, or pressing Return in its "
+        "box, still applies the new setting."
     )
     (logged,) = caplog.records
     assert logged.levelno == logging.ERROR

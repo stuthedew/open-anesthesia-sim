@@ -51,6 +51,7 @@ statement about a partial pressure, never about a depth of anesthesia. The divis
 parameter, and the interface displays its provenance.
 """
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import ROUND_HALF_EVEN, Decimal
@@ -112,6 +113,7 @@ __all__ = [
     "format_delivered_label",
     "VAPORIZER_LABEL",
     "format_elapsed",
+    "entered_figure",
     "format_entered_figure",
     "format_flow",
     "format_mac_awake_reference",
@@ -2008,6 +2010,31 @@ def format_price_per_liquid_ml(price_per_ml: float, currency: str) -> str:
     unit = DisplayUnit.AGENT_LIQUID_MILLILITRES.label
 
     return f"{currency} {rounded:.{max(decimals, 0)}f} per {unit}"
+
+
+# regex: a figure that the user types, such as a bottle price or a setting,
+# may hold only digits, with at most one decimal point. A sign, an exponent, a
+# thousands separator or a decimal comma is refused rather than guessed at,
+# because "1,250" could mean 1250 or 1.25 (`PL-1P15`).
+_ENTERED_FIGURE_PATTERN: Final = re.compile(r"[0-9]+(\.[0-9]*)?|\.[0-9]+")
+
+
+def entered_figure(text: str) -> Decimal | None:
+    """Return the number in a figure the user typed, or None where it is not a plain number.
+
+    A plain number is digits with at most one decimal point, after any
+    surrounding spaces are removed, such as `20.47`, `4.` or `.5`. The number
+    is returned as a `Decimal`, so its digits are the digits typed and no
+    binary rounding has happened yet. `format_entered_figure` writes a figure
+    back in the same form.
+    """
+
+    figure = text.strip()
+
+    if _ENTERED_FIGURE_PATTERN.fullmatch(figure) is None:
+        return None
+
+    return Decimal(figure)
 
 
 def format_entered_figure(figure: float) -> str:

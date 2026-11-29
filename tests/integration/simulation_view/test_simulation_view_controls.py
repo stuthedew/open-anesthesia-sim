@@ -1098,6 +1098,116 @@ def test_a_thumb_held_when_the_run_starts_over_is_let_go_and_its_release_applies
     assert _concentration(view).chart.preview_label(0) is None
 
 
+def _enter_flow(control: ParameterSlider, text: str) -> None:
+    """Open the flow box with Return on its slider, then enter `text` in one edit, as pasted."""
+
+    control.slider.setFocus(Qt.FocusReason.TabFocusReason)
+    QTest.keyClick(control.slider, Qt.Key.Key_Return)
+    control.entry.insert(text)
+
+
+def test_a_flow_typed_in_its_box_previews_in_both_plots_until_return_applies_it(
+    application: QApplication,
+) -> None:
+    """`PL-LS34`: a keyboard user sees what a flow would do before applying it.
+
+    While the box holds 6.5, both plots label the preview as a drag's preview
+    is labelled. The flow in force, the value above the slider and the run's
+    record of changes stay as they were. Return applies 6.5 L/min once, and
+    the frame after it draws no preview.
+    """
+
+    controller, view, _, control, signals = _flow_slider_at_four(application, _Platform.FUSION)
+    plots = (_concentration(view).chart, _wash_in(view).chart)
+
+    _enter_flow(control, "6.5")
+    view.render_tick()
+    held = (
+        [plot.preview_label(0) for plot in plots],
+        controller.settings().fresh_gas_flow_l_min,
+        control.value_label.text(),
+        controller.record().control_timeline,
+    )
+    QTest.keyClick(control.entry, Qt.Key.Key_Return)
+    view.render_tick()
+
+    assert held == (["Preview: Fresh gas flow 6.5 L/min, not applied"] * 2, 4.0, "4.0 L/min", ())
+    assert controller.settings().fresh_gas_flow_l_min == 6.5
+    assert [change.new_value for change in controller.record().control_timeline] == [6.5]
+    assert [plot.preview_label(0) for plot in plots] == [None, None]
+    assert signals == [("preview", 6.5), ("applied", 6.5), "preview ended"]
+
+
+@pytest.mark.parametrize("how", ["Reset", "agent change"])
+def test_a_flow_typed_when_the_run_starts_over_is_dropped_and_applies_nothing(
+    application: QApplication, how: str
+) -> None:
+    """A value typed before a Reset or an agent change does not set the new run.
+
+    The start-over ends the box's preview as it ends a drag's (`PL-HPD0`) and
+    closes the box. The new run's settings and its record of changes are what
+    the start-over left, and the box opens again on the new run's flow.
+    """
+
+    controller, view, run, control, signals = _flow_slider_at_four(application, _Platform.FUSION)
+
+    _enter_flow(control, "6.5")
+    view.render_tick()
+    _start_over(application, run, how)
+    view.render_tick()
+    started_over = (controller.settings(), controller.record().control_timeline)
+    open_after_start_over = control.entry.isVisible()
+    _settle(application)
+    view.render_tick()
+    control.slider.setFocus(Qt.FocusReason.TabFocusReason)
+    QTest.keyClick(control.slider, Qt.Key.Key_Return)
+
+    assert started_over[1] == ()
+    assert open_after_start_over is False
+    assert control.entry.text() == f"{started_over[0].fresh_gas_flow_l_min:.1f}"
+    assert (controller.settings(), controller.record().control_timeline) == started_over
+    assert signals == [("preview", 6.5)]
+    assert _concentration(view).chart.preview_label(0) is None
+
+
+def test_a_click_on_reset_leaves_the_box_so_the_typed_flow_applies_before_the_run_starts_over(
+    application: QApplication,
+) -> None:
+    """A press on Reset is a click outside the box, so it applies the typed step first.
+
+    Blender's number field applies a typed value on a click outside it, and
+    the Reset button is outside the box. So the old run records 6.5 L/min at
+    the press, before the Reset question, and the new run keeps it, because a
+    Reset keeps the settings (`SimulationController.reset`). That is what
+    Return and then Reset would give. The click goes through the window, as
+    the window system sends it, so the box's watch for a press outside it
+    sees the press.
+    """
+
+    controller, view, run, control, signals = _flow_slider_at_four(application, _Platform.FUSION)
+    button = run._reset_button
+
+    _enter_flow(control, "6.5")
+    view.render_tick()
+    QTest.mouseClick(
+        view.windowHandle(),
+        Qt.MouseButton.LeftButton,
+        Qt.KeyboardModifier.NoModifier,
+        button.mapTo(view, button.rect().center()),
+    )
+    at_the_click = (list(signals), control.entry.isVisible())
+
+    if run._reset_dialog is not None:
+        run._reset_dialog.discard_button.click()
+
+    _settle(application)
+    view.render_tick()
+
+    assert at_the_click == ([("preview", 6.5), ("applied", 6.5), "preview ended"], False)
+    assert controller.settings().fresh_gas_flow_l_min == 6.5
+    assert control.entry.isVisible() is False
+
+
 # ---------------------------------------------------------- the playback
 
 
