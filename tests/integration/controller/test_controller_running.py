@@ -343,10 +343,10 @@ def test_the_circuit_volume_is_a_build_time_parameter_with_no_live_setter() -> N
     no interface control can change it after that. The setter that used to be
     on `SimulationController` was public and had no bounds. Any caller of the
     app layer could use it to put the circuit outside the verified domain
-    that `docs/INTERFACE.md` § "What is not bounded this way" describes,
-    through a control the interface has never offered. The test asserts on
-    the class rather than on an instance, so re-adding the method fails here
-    whatever a run has done.
+    that `docs/INTERFACE.md` § "The circuit and alveolar gas volumes have no
+    supported range" describes, through a control the interface has never
+    offered. The test asserts on the class rather than on an instance, so
+    re-adding the method fails here whatever a run has done.
 
     `BreathingCircuit.set_circuit_volume` is deliberately left in place. It is
     how the parameter reaches the circuit at all, and it is where the

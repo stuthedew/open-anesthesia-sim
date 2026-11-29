@@ -2748,7 +2748,7 @@ class SimulationView(QWidget):
 
         Every cost at that agent's price is redrawn on the frame drawn here,
         whether or not the run is advancing (`docs/INTERFACE.md` § "A cost at the
-        reader's price", `PL-1P15`). Setting a price drops any refused entry
+        user's price", `PL-1P15`). Setting a price drops any refused entry
         for the agent. Removing a price drops both the price and any refused
         entry.
 

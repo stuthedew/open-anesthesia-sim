@@ -553,11 +553,13 @@ def test_the_user_directory_is_the_override_where_set_and_the_platforms_otherwis
     )
     assert user_data_directory("", {USER_DIRECTORY_VARIABLE: str(tmp_path)}) == tmp_path
 
-    with pytest.raises(
-        LayoutRefused,
-        match=f"no application data location and {USER_DIRECTORY_VARIABLE} is unset or empty",
-    ):
+    with pytest.raises(LayoutRefused) as refusal:
         user_data_directory("", {})
+
+    assert str(refusal.value) == (
+        "there is no directory to keep the user's Workspaces in: the platform reported no "
+        "application data location and ANESTHESIA_SIM_USER_DIR is unset or empty"
+    )
 
 
 def test_a_first_save_creates_every_missing_level_of_the_directory(tmp_path: Path) -> None:

@@ -151,7 +151,7 @@ def test_the_isolated_time_constants_are_the_ones_printed() -> None:
 
     for heading, pattern in (
         (
-            "### What the reader chooses: traces, window and playback rate",
+            "### What the user chooses: traces, window and playback rate",
             r"isolated time constant is about (\d+) min for the muscle group and about (\d+) h "
             r"for fat",
         ),
@@ -189,7 +189,7 @@ def test_the_mac_awake_band_takes_the_share_of_the_plot_printed() -> None:
     desflurane, and on a 4 MAC axis 2.50% for sevoflurane.
     """
 
-    heading = "### MAC-awake as a chart reference"
+    heading = "### MAC-awake and 1 MAC as chart references"
     sevoflurane, desflurane = _one(
         heading,
         r"the band spans (\d\.\d\d)% of the plot height for sevoflurane and (\d\.\d\d)% for "
@@ -304,7 +304,7 @@ def test_the_hover_s_fat_values_after_a_fork_are_the_ones_printed() -> None:
         heading, r"At (\d+) s the fat value reads either `([^`]+)` or `([^`]+)`"
     )
     trunk_modelled, branch_modelled = _one(
-        heading, r"The modelled values are (\d\.\d+)% and (\d\.\d+)%"
+        heading, r"The modeled values are (\d\.\d+)% and (\d\.\d+)%"
     )
     stored_fold, shown_fold = _one(
         heading, r"about a (\w+)fold difference in stored agent that the box shows as (\w+)fold"
@@ -417,7 +417,7 @@ def test_the_vapour_per_liquid_figures_are_the_derived_ratios() -> None:
     }
     (isoflurane,) = _one(
         "#### What the cost readout shows",
-        r"One millilitre of liquid isoflurane gives about (\d+) mL of vapour",
+        r"One milliliter of liquid isoflurane gives about (\d+) mL of vapor",
     )
     schematic = "### The compartment schematic: what its heights, amounts and share bar assert"
     low, high = _one(
@@ -425,8 +425,8 @@ def test_the_vapour_per_liquid_figures_are_the_derived_ratios() -> None:
     )
     sevoflurane, desflurane = _one(
         schematic,
-        r"1 mL of liquid gives about (\d+) mL of sevoflurane vapour or about (\d+) mL of "
-        r"desflurane vapour",
+        r"1 mL of liquid gives about (\d+) mL of sevoflurane vapor or about (\d+) mL of "
+        r"desflurane vapor",
     )
 
     assert str(round(ratios["isoflurane"])) == isoflurane
@@ -613,7 +613,7 @@ def test_the_trace_colour_tables_are_what_the_palette_gives() -> None:
     )
 
     share, lightest = _one(
-        "#### The exempt gridline grey",
+        "#### The exempt gridline gray",
         r"A gridline at 3:1 would be (\d+)% as dark as the lightest trace \((\d\.\d\d):1\)",
     )
     lightest_contrast = min(contrast(colour, PANEL, "normal") for colour in colours.values())

@@ -1178,7 +1178,7 @@ classed `safety`, because it builds a unit conversion that is displayed.
 - PL-XV0D (S) A run's halt record, bookmark_halt, is filtered by instant when a mark is removed rather than re-derived from the current marks as the standings are since PL-1ZQ4, so a branch reset after a mark was removed and re-added names the removed mark and its old label, and a trunk halted on a mark loses "stopped on your mark" from its Branch here button once the same mark is removed and added back, although its row still reads passed
 - PL-Y65Q (S) An Area too small for its View is held at a floor of header, rule, padding and one line, so its notice gets about 31 px: the body that states the size the View needs and the size the Area has gets 0 px of the 119-153 px it needs, and even the "Too small for ..." title gets 0 px
 - PL-YDRT (S) docs/MODEL.md and the Katoh 1993 source notes for sevoflurane and isoflurane say Katoh measured the brain concentration at awakening directly, but the paper's own title says the cerebral concentration was predicted, so a modelled estimate is recorded as a tier 1 direct measurement
-- PL-PTDZ (S) The washout figures in docs/INTERFACE.md § "MAC-awake as a chart reference" (2.86, 6.55 and 7.31 min crossings, 1.69% alveolar, 0.84 MAC after 3 hours) depend on the blood:gas and tissue coefficients, volumes, ventilation, cardiac output and the protocol, but no test pins them, so a parameter change leaves six figures in the specification stale with no check firing
+- PL-PTDZ (S) The washout figures in docs/INTERFACE.md § "MAC-awake and 1 MAC as chart references" (2.86, 6.55 and 7.31 min crossings, 1.69% alveolar, 0.84 MAC after 3 hours) depend on the blood:gas and tissue coefficients, volumes, ventilation, cardiac output and the protocol, but no test pins them, so a parameter change leaves six figures in the specification stale with no check firing
 - PL-000W (S) Which field holds a control's value is mapped twice: controller._control_value maps each ControlInput to an UptakeEquationSettings field, and dashboard_frame's flows dict maps three of them to the run's displayed settings, so a fifth control has to be added to both
 - PL-D1LR (S) docs/MODEL.md lines 6057 and 6363 say the gas accumulators are displayed to six decimals of a litre (1e-6 L) and size the canonical-versus-display margin against that, but § on the agent-accounting panel (line 10154) says its amounts have shown 0.1 L since PL-TG60, so both margins are measured against a resolution the display no longer has (found by the PL-XK00 blind review, 2026-10-25)
 - PL-SP6H (S) Check two docs/MODEL.md agent-amount precision claims against the figures they cite: 0.1 L is said to lie between a quarter of an SD and six SDs, but the quoted 0.016-0.23 L shifts give about 0.43 SD at the coarse end; and 0.1 mL of delivered liquid is said to lie inside the density's band, though at 8% and 10 L/min over 24 h one step is about a thirtieth of an SD
@@ -1607,8 +1607,8 @@ place of the picture, gave the MAC-awake band without the legend's
 "population, read against vessel-rich group trace". So a screen-reader user
 was not told which trace to read the band against, and reading it against the
 alveolar trace is the first misreading that `docs/INTERFACE.md` § "MAC-awake
-as a chart reference" names. The text alternative now words the 1 MAC line and
-the band as their legend entries do.
+and 1 MAC as chart references" names. The text alternative now words the 1 MAC
+line and the band as their legend entries do.
 
 **`PL-BQB6` (`safety`) joined the frozen list on 2026-11-28, after the
 freeze, and waits for the owner's choice of route.** `PL-DKQ5`'s review found
@@ -1790,7 +1790,7 @@ deferred, because a user can be misled by it now.
    is a check that the model conserves mass.
 
 9. **What a stored price records, and what a cost readout shows beside the cost**
-   (queue item `PL-VJZK`). `docs/INTERFACE.md` § "A cost at the reader's price"
+   (queue item `PL-VJZK`). `docs/INTERFACE.md` § "A cost at the user's price"
    states what a stored price carries, including its currency and the date on
    which it applied. It also states what a cost readout shows beside the cost:
    the modelled liquid volume that the cost multiplies, the price it used, and
@@ -3266,7 +3266,7 @@ eventual feature is recorded here as intent, rather than as an item in the
 queue. The item's brief keeps the measurement that the build will need
 first. The rule the build must satisfy is `docs/INTERFACE.md` § "Minimum
 displayed outputs" -> "What this list requires once the layout is the
-reader's".
+user's".
 
 *A window reopens where it was, as in Blender* (project owner, 2026-11-09:
 "Do whatever blender does", `PL-KYGF`). v0.6.0 left this out, because a
@@ -3301,7 +3301,7 @@ type. It is stated once, instead of being argued again for each mechanism.
 Any later floating mechanism must comply with the occlusion rule, rather
 than being ruled out ahead of time. **It is settled** (`PL-WLWY`, project
 owner, 2026-09-15), in `docs/INTERFACE.md` § "Minimum displayed outputs" ->
-"What this list requires once the layout is the reader's". That section also
+"What this list requires once the layout is the user's". That section also
 holds the rule's one exception: a question that blocks input to the
 application may cover a required value while every run waits (project owner,
 2026-11-28, ratified, `PL-JV5H`).
@@ -6599,7 +6599,7 @@ eventual feature is recorded as intent in planned-milestone item 34, not as an
 as a fixed one, as beat 3 of § "The cadence" says. Nothing that the entry
 guarded is lost with it. The rule that a break-out build must satisfy is
 `docs/INTERFACE.md` § "Minimum displayed outputs" -> "What this list requires once
-the layout is the reader's". Item 34's entry cites the brief for the Qt
+the layout is the user's". Item 34's entry cites the brief for the Qt
 measurement that the build will need first.
 
 **Five entries are deferred to Gate 3 on § "The cadence" beat 3's terms**

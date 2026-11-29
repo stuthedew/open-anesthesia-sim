@@ -430,7 +430,7 @@ class TestWorkspaceSetOperations:
         alone = a_set("Default")
 
         with pytest.raises(
-            LastWorkspace, match="holds one Workspace, 'Default', and a reader always has one"
+            LastWorkspace, match="holds one Workspace, 'Default', and a user always has one"
         ):
             alone.remove(0)
 

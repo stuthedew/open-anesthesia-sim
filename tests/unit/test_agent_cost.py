@@ -362,7 +362,7 @@ def test_the_cost_is_the_delivered_liquid_times_the_bottle_price_over_the_bottle
 def test_the_cost_is_computed_from_the_unrounded_figures_not_the_ones_shown() -> None:
     """Run `docs/INTERFACE.md`'s desflurane case: 6 % at 1 L/min for 60 min, USD 115.13 per 240 mL.
 
-    The case is in § "A cost at the reader's price". The cost is 3600 mL of
+    The case is in § "A cost at the user's price". The cost is 3600 mL of
     vapour divided by desflurane's unrounded vapour-to-liquid ratio, about
     209.7, times 115.13 / 240, which is USD 8.23. The figures shown beside it,
     17 mL and USD 0.4797 per mL, multiply to USD 8.15. So the readout says that
@@ -459,7 +459,7 @@ def test_no_cost_is_shown_where_one_cannot_be_trusted(
 ) -> None:
     """Each case that `docs/INTERFACE.md` lists shows its reason and no number.
 
-    § "A cost at the reader's price", under "When no cost is shown", lists
+    § "A cost at the user's price", under "When no cost is shown", lists
     them.
     """
 
@@ -601,7 +601,7 @@ def test_a_cost_is_drawn_as_a_value_and_a_missing_cost_as_a_reason_under_one_lab
     The panel draws a reason as a sentence rather than as a value, so that the
     reason is never the largest text on screen (`PL-PZD9`). The label over
     both says in words that the price is the reader's (`docs/INTERFACE.md`
-    § "A cost at the reader's price", item 6). So a readout with no cost
+    § "A cost at the user's price", item 6). So a readout with no cost
     still names the run's agent, as one with a cost does.
     """
 
