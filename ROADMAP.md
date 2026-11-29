@@ -1099,7 +1099,7 @@ classed `safety`, because it builds a unit conversion that is displayed.
 - PL-HQPF (M) The accounting panel's unit caption ('Litres of equivalent pure agent gas') and the schematic's unit ('mL vapour') do not name the condition an agent amount is stated at, 20 °C and 1 atm, so a user cannot tell that an amount held in the body is stated at room temperature and reads 5.8% high
 - PL-RJN9 (S) The agent cost View's two captions in src/anesthesia_sim/app/agent_cost.py write '20 degrees C' as text, a second copy of core/liquid_agent.py's REFERENCE_TEMPERATURE_CELSIUS, so a change to the reference temperature would leave the captions naming the old one
 
-**Cleared before v0.7.0's implementation begins, unless deferred - 221 entries**
+**Cleared before v0.7.0's implementation begins, unless deferred - 222 entries**
 
 - PL-H57W (L) Since PL-CZXN no check measures whether a branch that changes no core function weakens a core unit test, because PL-7FPD's route compares only the display modules' mutants; the same comparison over core's mutants took 538 to 968 s for one changed test file
 - PL-5B1N (M) Simulated traces should be solid and a dotted trace should mean an uncommitted predicted future, but dash pattern is already spent as the six traces' colour-blind-safe channel
@@ -1322,6 +1322,7 @@ classed `safety`, because it builds a unit conversion that is displayed.
 - PL-FKN7 (S) The branch's presentation_requested wiring is untested: every branch test reads the controller, none reads the display
 - PL-R17Y (S) No test proves a dropped branch's widgets leave the dashboard; the trunk-Reset test asserts Python-side state only
 - PL-L46W (S) Obtain and read the Dräger Vapor 2000 sevoflurane specification and Kelly and Kong 2011's full text, and type their locators into the test that pins the sevoflurane and isoflurane vaporizer maxima
+- PL-KCQX (M) The line under an open setting box that names the range pushes the plots out of view, and leaving the box with text that is not a step drops it with no notice
 
 ### Captures after the cut
 
@@ -1665,6 +1666,15 @@ for the rule and for keeping the filing dates on 2026-11-28.
    vaporizer and an 8% sevoflurane vaporizer. The Isotec 5 is one of the two
    vaporizers the isoflurane file's source names. The item's `deferred-from`
    records the check.
+
+**`PL-KCQX` (`safety`) joined the frozen list on 2026-11-29, after the
+freeze.** The review of `PL-LS34`, the box in which a setting is typed, found
+it. Leaving the box with text that is not one of the slider's steps, such as
+"6,5" for 6.5 L/min, drops the text with no notice, so a user can move on
+believing a setting is in force that the run never received. The line that
+names the range also pushes the lesson out of view while the box is open. A
+`safety` finding re-enters this gate whenever it is made, and it is not
+deferred, because a user can be misled by it now.
 
 ### Required scope
 
