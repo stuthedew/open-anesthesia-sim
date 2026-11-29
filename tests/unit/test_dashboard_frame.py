@@ -1682,8 +1682,8 @@ def test_a_preview_of_another_case_puts_the_dial_and_the_remedy_in_the_banner(
         "this run holds, so it would predict a different case. The simulator's data may "
         "have changed since this run began, or the simulator may have a fault. Reopen the "
         "simulator and run the case again to preview a setting. If this notice comes back, "
-        "the cause is a fault in the simulator. Releasing the dial still applies the new "
-        "setting."
+        "the cause is a fault in the simulator. Releasing the dial, or pressing Return in its "
+        "box, still applies the new setting."
     )
     (note,) = refusal.value.__notes__
     assert note.startswith(
