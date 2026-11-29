@@ -106,3 +106,24 @@ and `README.md`, none of which describes how this test searches;
 `tests/reference/test_published_vapour_to_liquid.py`, whose docstrings cite
 this test for how it reads a table and a published input, which did not
 change.
+
+**Owner's read, 2026-11-29.** The change to this test's code waited for the
+project owner's read, asked as whether the test may fail whenever any printed
+copy of a figure stops matching, instead of passing while one copy still
+matches. The owner's standing answer of the same day, which the project's
+coordinator applied to this question: "Have all of these research best practice? If not,
+please do and then if obvious answer then go with that, or re-present after"
+(project owner, 2026-11-29). The research gives one answer, so "Require every
+copy" was taken:
+
+1. Shore J. Fail fast. *IEEE Software* 2004;21(5):21-25,
+   doi:10.1109/MS.2004.1331296, read in full from
+   martinfowler.com/ieeeSoftware/failFast.pdf on 2026-11-29. A system that
+   fails fast "fails immediately and visibly" when a problem occurs, while
+   working around problems makes software "fail slowly": it keeps working
+   after the error and fails in strange ways later. A test that passes on one
+   copy while another has dropped out is the slow kind.
+2. This project's safety standard, in `CLAUDE.md`, prefers an obvious failure
+   to a plausible-looking number when correctness cannot be established, and
+   `.claude/rules/test-oracles.md` item 6 asks that a regression test fail
+   against the code before the fix, which the first regression test does.
