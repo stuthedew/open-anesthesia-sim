@@ -2,11 +2,11 @@
 id: PL-NVT4
 title: Under Qt's Fusion style, four control edges drawn from the declared palette measure 1.1 to 2.0:1, below the 3:1 that docs/INTERFACE.md says is met
 priority: P3
-effort: S
-status: needs-decision
+effort: M
+status: ready
 classes: defect, ux, docs
 feature: chrome-colour-audit
-touches: src/anesthesia_sim/app/qt_widgets.py, tests/integration/test_dark_appearance.py, docs/INTERFACE.md
+touches: src/anesthesia_sim/app/interface_style.py, src/anesthesia_sim/app/main.py, tests/integration/test_interface_style.py, tools/contrast_check.py, docs/INTERFACE.md, docs/ARCHITECTURE.md, .claude/rules/ui-color.md, docs/items/PL-8G4V-move-the-trial-s-custom-qt-style-into-the-app.md
 deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-09-22
 payoff: docs/INTERFACE.md's claim to meet SC 1.4.11 is true of the scroll bar, the check box, the entry and the spin box on every platform
@@ -97,7 +97,7 @@ it ships, these four edges are the project's on every platform. `PL-8G4V`
 also says to leave the check box indicator to Fusion until `PL-MF90` (one
 token set and one component set) designs it.
 
-**Decision needed** (put to the coordinator 2026-11-28).
+**Decision needed** (put to the coordinator 2026-11-28, decided 2026-11-29 below).
 
 - **A. Recommended.** State it truthfully now and fix it in the custom style.
   `docs/INTERFACE.md` says which controls meet 1.4.11 and that, under Fusion,
@@ -119,6 +119,48 @@ token set and one component set) designs it.
   application-wide style installed ahead of the order `PL-BVC5` and
   `PL-8G4V` set, and a check box drawn before `PL-MF90` designs it. `PL-8G4V`
   would later absorb or replace it.
+
+**Decided 2026-11-29: route B.** The owner asked on 2026-11-29 for current
+best practice to be researched, and for a clear answer to be taken without
+asking again. Four sources were read that day, and they settle it.
+
+1. WCAG 2.2 (W3C Recommendation, https://www.w3.org/TR/WCAG22/), § 5.2.1:
+   "For Level AA conformance, the web page satisfies all the Level A and
+   Level AA success criteria". Its only statements of partial conformance,
+   §§ 5.4 and 5.5, cover content from third parties and unsupported
+   languages. So no statement can keep an AA claim while the project's own
+   controls fail 1.4.11. Route A would have to withdraw the claim.
+2. UK Government Digital Service, "Understanding accessibility requirements
+   for public sector bodies" (gov.uk, last updated 30 September 2024): "A
+   simple code change that improves your website or app's colour contrast is
+   relatively low cost and would improve things for a lot of people with
+   sight impairments. You might not be able to argue that changing this is a
+   disproportionate burden." And: "You cannot take things like lack of time
+   or knowledge into account in your assessment - or argue that making things
+   accessible is a disproportionate burden because you've not given it
+   priority." Route A's only reason was the order of planned work.
+3. W3C WAI, "Developing an Accessibility Statement" (updated 11 March 2021):
+   state any known limitation in common terms. This still applies to
+   anything left unmet after the fix.
+4. Qt 6.12, "QProxyStyle Class": "a convenience class that simplifies
+   dynamically overriding QStyle elements". It is also the mechanism
+   `PL-BVC5` chose, so the fix is the first part of that style rather than a
+   detour from it.
+
+The rule in `PL-8G4V` to leave the check box to Fusion until `PL-MF90`
+designs it was written because the trial's replacement indicator drew some
+states wrongly. The fix draws over the box's edge only, and Fusion still
+draws every state, so that reason does not apply to it.
+
+**How it is drawn.** A `QProxyStyle` over Fusion, installed on the
+application only when the platform style is Fusion, draws over each of the
+four edges in `MUTED`, which is the edge colour of the interface's own
+selectors (`selector_stylesheet`). The scroll bar's handle turns `INK` under
+the pointer and while dragged, as an outlined button turns `INK` when
+pressed (`outlined_button_stylesheet`). A disabled control and a control
+with the keyboard focus keep Fusion's own drawing. SC 1.4.11 exempts the
+first, and the second shows Fusion's focus colour. On macOS and Windows the
+platform still draws these controls, so nothing changes there.
 
 **Why it is not the session's alone.** Route B installs an
 application-wide style ahead of an order the owner ratified in `PL-BVC5`, and
