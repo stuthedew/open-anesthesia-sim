@@ -59,3 +59,11 @@ payoff: a keyboard user can see what a setting change would do before making it,
 6. After a branch is opened or dropped, the run ends the preview and the box keeps its text, as a held handle does. An edit of the box to another step draws a new preview.
 
 **Before the fix.** The widget tests need the box, which the fix added. A variant that needs nothing new, `ParameterSlider(...).findChildren(QLineEdit)` on a flow card, fails on `origin/main` at b8a085f7 with "AssertionError: the setting card holds no box to type its value in", and passes on the branch.
+
+**Checked 2026-11-29: the box does not fit two shipped Workspaces.** The full integration suite at 041fc1c9 failed three layout tests, measured in Inter and in DejaVu Sans 9 pt under the offscreen platform.
+
+1. Under each slider, as built, the box row adds 29 px to the setting cards. In Induction at 1440 by 900 the wash-in plot then overruns its box by 2 px, where main leaves 14 px. In Maintenance at 1366 by 768 the schematic canvas overruns by 1 px, where main leaves 24. The schematic's room for macOS text falls from 38 px to about 9, where `_MAC_CANVAS_FOOT_LOWER_PX` asks for 34 (`PL-H100`).
+2. Beside each slider, tried and reverted, the cards grow 8 px in Inter and 14 in DejaVu, because the box is taller than the slider. The sliders in Maintenance at 1366 shrink from 143 to 90 px, so a 0.1 L/min step of fresh gas flow goes from 1.4 px to 0.9 px. The room for macOS text is 24 px of the 34 asked for.
+3. Gas Man's Picture screen, run on 2026-11-29 in its Web Edition 5.0, shows each setting's box beside its vertical gauge at all times. Blender's manual, "Input Fields" § "Number Fields", opens a number field for typing only on a click or Return. Neither Apple's, GNOME's nor Microsoft's slider guidance says where the field goes.
+
+Where the box goes is put to the coordinator, because each placement trades whether the box is always in view against a shipped Workspace showing its lesson whole. The rest of the build is the same under any answer.

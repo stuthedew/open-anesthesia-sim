@@ -1638,7 +1638,7 @@ def test_a_refused_preview_outranks_a_refused_setting_and_says_the_release_still
 
     assert preview == (
         "Preview not drawn — the reason the preview gave. "
-        "Releasing the dial still applies the new setting."
+        "Releasing the dial, or pressing Return in its box, still applies the new setting."
     )
     assert notice(running, setting, refused_preview=preview) == preview
     assert run_notice(running, setting, elapsed_s=0, refused_preview=preview) == Notice(
