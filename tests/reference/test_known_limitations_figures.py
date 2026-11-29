@@ -2,10 +2,18 @@
 
 `docs/MODEL.md` sizes each limitation with figures a reader uses to judge how
 much it matters, and `docs/PARAMETERS.md` § "The evidence behind the known
-limitations" keeps the working behind them. Both are read here as one text.
-Many of the figures are arithmetic on a stored parameter, a physical constant
-or a published value that the same paragraph states. Before
-`PL-19W8`, nothing checked that arithmetic. This module redoes it.
+limitations" keeps the working behind them. Many of the figures are
+arithmetic on a stored parameter, a physical constant or a published value
+that the same paragraph states. Before `PL-19W8`, nothing checked that
+arithmetic. This module redoes it.
+
+Some figures are printed more than once, in these two documents or in
+`docs/VERIFICATION.md`, so each figure is searched for in all three documents
+whole. Each test says how many copies its pattern finds in each document. It
+fails when a copy stops matching or a new one appears, so none of those copies
+can drift from the others unchecked (`PL-3TJR`). A pattern cannot find a copy
+that gives the figure in other words, so each such copy that this module
+checks has a pattern of its own.
 
 Each test reads the inputs and the result from the text as printed, takes the
 stored parameters from the data files through the loaders, and compares the
@@ -25,9 +33,14 @@ The expected values are the printed figures, never a run of the shipped model.
 
 import math
 import re
+import sys
+from collections import Counter
 from dataclasses import replace
 from functools import cache
 from pathlib import Path
+from typing import Any
+
+import pytest
 
 from anesthesia_sim.core.governing_equations import (
     ALVEOLAR_FRACTION,
@@ -59,7 +72,11 @@ VERIFICATION_PATH = MODEL_PATH.with_name("VERIFICATION.md")
 #: The document that holds the evidence behind the limitations, and the table
 #: of Yasuda, Targ and Eger's Table 1.
 PARAMETERS_PATH = MODEL_PATH.with_name("PARAMETERS.md")
-EVIDENCE_HEADING = "## The evidence behind the known limitations"
+
+#: The three documents that state these figures, each named as a failure names it.
+MODEL = "docs/MODEL.md"
+PARAMETERS = "docs/PARAMETERS.md"
+VERIFICATION = "docs/VERIFICATION.md"
 
 #: One standard atmosphere in mmHg, the pressure that `STANDARD_ATMOSPHERE_PA`
 #: holds in pascals. The section works in mmHg, and `core/liquid_agent.py`
@@ -71,40 +88,61 @@ BODY_TEMPERATURE_CELSIUS = 37.0
 
 
 @cache
-def _section_text() -> str:
-    """The prose of `docs/MODEL.md` and of the evidence section, with each run
-    of whitespace made one space.
+def _texts() -> dict[str, str]:
+    """The whole text of each document that states these figures, under its
+    name, with each run of whitespace made one space.
 
-    The whole of `docs/MODEL.md` is read, because the clinician's text states
-    some of these figures where they first matter, outside its known
-    limitations.
+    Each document is read whole, because a figure can be printed where it
+    first matters as well as where it is worked out.
     """
 
-    model = MODEL_PATH.read_text(encoding="utf-8")
-    parameters = PARAMETERS_PATH.read_text(encoding="utf-8")
-    start = parameters.index(EVIDENCE_HEADING)
-    end = parameters.find("\n## ", start + len(EVIDENCE_HEADING))
-    evidence = parameters[start : end if end >= 0 else None]
+    return {
+        name: " ".join(path.read_text(encoding="utf-8").split())
+        for name, path in (
+            (MODEL, MODEL_PATH),
+            (PARAMETERS, PARAMETERS_PATH),
+            (VERIFICATION, VERIFICATION_PATH),
+        )
+    }
 
-    return " ".join(f"{model}\n{evidence}".split())
 
+def _statements(pattern: str, counts: dict[str, int]) -> list[Any]:
+    """Every match of `pattern`, once each text states it as many times as `counts` says.
 
-def _one(pattern: str) -> tuple[str, ...]:
-    """The groups that every match of `pattern` gives, or a failure naming it.
-
-    A figure may be stated both in `docs/MODEL.md` and in the evidence
-    section. Each statement must give the same figures, so that neither copy
-    can drift from the other.
+    `counts` gives the number of statements in each text that states the
+    figures, and a text it leaves out must state none. So a copy that is
+    reworded until the pattern no longer finds it fails here, and so does a
+    new copy, where a search of all the texts together would pass on any one
+    copy and leave the others unchecked (`PL-3TJR`).
     """
 
     # regex: a search for one sentence's figures through free prose, which no
     # parser reads; the caller's pattern names the sentence's fixed words.
-    matches = re.findall(pattern, _section_text())
-    assert matches, (
-        f"neither docs/MODEL.md nor docs/PARAMETERS.md § 'The evidence behind the known "
-        f"limitations' states this as {pattern!r}. If the sentence was reworded, update the "
-        f"pattern here so the figure stays checked."
+    found = {name: re.findall(pattern, text) for name, text in _texts().items()}
+    wrong = [
+        f"the number of statements of it in {name} is {len(matches)}, not {counts.get(name, 0)}"
+        for name, matches in found.items()
+        if len(matches) != counts.get(name, 0)
+    ]
+    assert not wrong, (
+        f"{'; '.join(wrong)}, as {pattern!r}. If a sentence was reworded, update the pattern "
+        f"here. If a text gained or lost a copy, update the texts named here. Then every copy "
+        f"of the figure stays checked."
     )
+
+    return [match for matches in found.values() for match in matches]
+
+
+def _one(pattern: str, *texts: str) -> tuple[str, ...]:
+    """The groups of the statements of `pattern` in `texts`, or a failure naming it.
+
+    `texts` names each text once for every statement of the figure in it, so a
+    text that prints the figure twice is named twice. Every statement must give
+    the same figures, so that no copy can drift from another.
+    """
+
+    assert texts, f"name each text that states {pattern!r}"
+    matches = _statements(pattern, Counter(texts))
     assert len(set(matches)) == 1, (
         f"the statements matching {pattern!r} give different figures: {sorted(set(matches))}"
     )
@@ -145,10 +183,13 @@ def _molar_volume_l_mol(celsius: float) -> float:
 def test_the_reference_condition_gap_is_the_ratio_of_molar_volumes() -> None:
     """The 5.8 % overstatement and the 5.5 % shortfall come from 37 °C against 20 °C."""
 
-    (reference,) = _one(r"molar volume at that condition is (\d+\.\d+) L/mol")
-    (body,) = _one(r"measured at 37 °C, where the molar volume is (\d+\.\d+) L/mol")
-    (overstated,) = _one(r"overstates it by (\d+\.\d) ?%")
-    (fewer,) = _one(r"stores hold (\d+\.\d) ?% fewer moles")
+    (reference,) = _one(r"molar volume at that condition is (\d+\.\d+) L/mol", MODEL)
+    (body,) = _one(r"measured at 37 °C, where the molar volume is (\d+\.\d+) L/mol", MODEL)
+    (overstated,) = _one(r"overstates it by (\d+\.\d) ?%", MODEL)
+    (fewer,) = _one(r"stores hold (\d+\.\d) ?% fewer moles", MODEL)
+    # The notes for developers in docs/PARAMETERS.md restate both in other words.
+    noted = _one(r"and the (\d+\.\d) ?% and (\d+\.\d) ?% from their ratio", PARAMETERS)
+    (store_high,) = _one(r"reads a store (\d+\.\d) ?% high", PARAMETERS)
     at_body = _molar_volume_l_mol(BODY_TEMPERATURE_CELSIUS)
 
     assert _as_printed(at_body, body) == body
@@ -157,20 +198,55 @@ def test_the_reference_condition_gap_is_the_ratio_of_molar_volumes() -> None:
         overstated
     )
     assert _as_printed((1.0 - REFERENCE_MOLAR_VOLUME_L_MOL / at_body) * 100.0, fewer) == fewer
+    assert noted == (overstated, fewer), (
+        f"the note in docs/PARAMETERS.md gives {noted}, not {(overstated, fewer)}"
+    )
+    assert store_high == overstated, (
+        f"the note in docs/PARAMETERS.md gives {store_high}, not {overstated}"
+    )
 
 
 def test_the_humidification_dilution_follows_from_the_water_vapour_pressure() -> None:
-    """47 mmHg of water leaves 713 mmHg, a 6.2 % dilution and a 6.6 % overstatement."""
+    """47 mmHg of water leaves 713 mmHg, a 6.2 % dilution and a 6.6 % overstatement.
 
-    water, rest = _one(r"saturated with water vapou?r at (\d+) mmHg, which leaves (\d+) mmHg")
-    (dilution,) = _one(r"diluted by 47/760, or (\d+\.\d) ?%")
-    (above,) = _one(r"the undiluted figure is (\d+\.\d) ?% above the humidified one")
+    The 713 mmHg and the two percents are printed in `docs/MODEL.md` and again
+    in `docs/PARAMETERS.md`, which words them differently, so each copy is read
+    with its own pattern.
+    """
+
+    water, rest = _one(
+        r"saturated with water vapou?r at (\d+) mmHg, which leaves (\d+) mmHg", MODEL
+    )
+    (dilution,) = _one(r"diluted by 47/760, or (\d+\.\d) ?%", MODEL)
+    above, above_water, above_rest = _one(
+        r"the undiluted figure is (\d+\.\d) ?% above the humidified one \((\d+)/(\d+)\)", MODEL
+    )
+    # The notes for developers in docs/PARAMETERS.md restate the figures in other words.
+    noted = _one(
+        r"computes the (\d+) mmHg, the (\d+\.\d) ?% and the (\d+\.\d) ?% from (\d+) mmHg",
+        PARAMETERS,
+    )
+    (factor_rest,) = _one(
+        r"multiplies every computed \$`F_A/F_I`\$ by exactly (\d+)/760", PARAMETERS
+    )
     water_mmhg = float(water)
     dry_mmhg = STANDARD_ATMOSPHERE_MMHG - water_mmhg
 
     assert _as_printed(dry_mmhg, rest) == rest
     assert _as_printed(water_mmhg / STANDARD_ATMOSPHERE_MMHG * 100.0, dilution) == dilution
     assert _as_printed(water_mmhg / dry_mmhg * 100.0, above) == above
+    assert (above_water, above_rest) == (water, rest), (
+        f"the ratio printed is {above_water}/{above_rest}"
+    )
+    assert noted == (rest, dilution, above, water), f"the note in docs/PARAMETERS.md gives {noted}"
+    assert factor_rest == rest, f"docs/PARAMETERS.md gives the factor as {factor_rest}/760"
+
+
+#: The pattern of isoflurane's saturated vapor pressure, which `docs/MODEL.md`
+#: § "Altitude" and `docs/PARAMETERS.md` both print, in different words.
+ISOFLURANE_VAPOR_PRESSURE = (
+    r"Isoflurane's (?:saturated vapor pressure )?is about (\d+) mmHg at 20 °C"
+)
 
 
 def test_the_variable_bypass_overshoot_at_altitude_follows_from_the_fuller_form() -> None:
@@ -181,8 +257,8 @@ def test_the_variable_bypass_overshoot_at_altitude_follows_from_the_fuller_form(
     the ratio at 760 mmHg is the overshoot.
     """
 
-    (svp,) = _one(r"Isoflurane's (?:saturated vapor pressure )?is about (\d+) mmHg at 20 °C")
-    overshoot, ambient = _one(r"about (\d+)%(?: high)? at (\d+) mmHg")
+    (svp,) = _one(ISOFLURANE_VAPOR_PRESSURE, MODEL, PARAMETERS)
+    overshoot, ambient = _one(r"about (\d+)%(?: high)? at (\d+) mmHg", MODEL, PARAMETERS)
     svp_mmhg = float(svp)
 
     def partial_pressure(ambient_mmhg: float) -> float:
@@ -193,10 +269,55 @@ def test_the_variable_bypass_overshoot_at_altitude_follows_from_the_fuller_form(
     assert _as_printed((ratio - 1.0) * 100.0, overshoot) == overshoot
 
 
-def test_lowe_and_ernsts_cardiac_output_at_the_reference_weight() -> None:
-    """0.2 M^(3/4) at the reference patient's 70 kg is the 4.84 L/min printed."""
+def test_a_copy_reworded_out_of_its_pattern_fails_the_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A figure that two texts print fails when one copy no longer matches its pattern.
 
-    printed, weight = _one(r"(\d+\.\d+) L/min at (\d+) kg")
+    `PL-0217` respelled the evidence section's copy of isoflurane's vapor
+    pressure from "vapour" to "vapor", and the pattern still read "vapour".
+    That copy stopped being compared with the model, and the test still passed
+    on the copy in `docs/MODEL.md` (`PL-3TJR`). This test puts the old
+    spelling back in the evidence section's copy alone.
+    """
+
+    texts = dict(_texts())
+    reworded = texts[PARAMETERS].replace(
+        "Isoflurane's saturated vapor pressure", "Isoflurane's saturated vapour pressure"
+    )
+    assert reworded != texts[PARAMETERS], "docs/PARAMETERS.md no longer has this sentence"
+    texts[PARAMETERS] = reworded
+    monkeypatch.setattr(sys.modules[__name__], "_texts", lambda: texts)
+
+    with pytest.raises(
+        AssertionError, match=re.escape(f"statements of it in {PARAMETERS} is 0, not 1")
+    ):
+        _one(ISOFLURANE_VAPOR_PRESSURE, MODEL, PARAMETERS)
+
+
+def test_a_copy_in_a_text_not_named_fails_the_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A new copy of a figure, in words its pattern finds, fails until its test names the text.
+
+    Otherwise the new copy could print a different figure and nothing would
+    compare it with the model.
+    """
+
+    texts = dict(_texts())
+    texts[VERIFICATION] += " Isoflurane's is about 250 mmHg at 20 °C."
+    monkeypatch.setattr(sys.modules[__name__], "_texts", lambda: texts)
+
+    with pytest.raises(
+        AssertionError, match=re.escape(f"statements of it in {VERIFICATION} is 1, not 0")
+    ):
+        _one(ISOFLURANE_VAPOR_PRESSURE, MODEL, PARAMETERS)
+
+
+def test_lowe_and_ernsts_cardiac_output_at_the_reference_weight() -> None:
+    """0.2 M^(3/4) at the reference patient's 70 kg is the 4.84 L/min printed.
+
+    `docs/MODEL.md` prints the figure once, and `docs/PARAMETERS.md` § "The
+    cardiac-output relation in Lowe and Ernst" prints it twice.
+    """
+
+    printed, weight = _one(r"(\d+\.\d+) L/min at (\d+) kg", MODEL, PARAMETERS, PARAMETERS)
     reference_weight_kg = load_reference_adult_parameters().weight_kg
 
     assert float(weight) == reference_weight_kg
@@ -211,12 +332,16 @@ def test_the_fitted_fat_time_constants_imply_the_flows_printed() -> None:
     """
 
     sevoflurane, isoflurane, desflurane = _one(
-        r"are (\d+) for sevoflurane, (\d+) for isoflurane and (\d+) for desflurane"
+        r"are (\d+) for sevoflurane, (\d+) for isoflurane and (\d+) for desflurane", PARAMETERS
     )
-    time_constants = _one(r"time constants of ([\d,]+), ([\d,]+), ([\d,]+) and ([\d,]+) minutes")
+    time_constants = _one(
+        r"time constants of ([\d,]+), ([\d,]+), ([\d,]+) and ([\d,]+) minutes", PARAMETERS
+    )
     flows = _one(
         r"(?:\(Table 4 of each paper\)|their fitted time constants) give "
-        r"(\d\.\d), (\d\.\d), (\d\.\d) and (\d\.\d)"
+        r"(\d\.\d), (\d\.\d), (\d\.\d) and (\d\.\d)",
+        MODEL,
+        PARAMETERS,
     )
 
     for agent_id, printed in (
@@ -239,22 +364,40 @@ def test_the_fitted_fat_time_constants_imply_the_flows_printed() -> None:
 
 
 def test_the_muscle_group_equilibrates_in_the_minutes_printed() -> None:
-    """The muscle time constants V λ / Q span the 85 to 135 minutes printed."""
+    """The muscle time constants V λ / Q span the 85 to 135 minutes printed.
 
-    shortest, longest = _one(r"The muscle group equilibrates in (\d+) to (\d+) minutes")
+    `docs/MODEL.md` § "Time constants" gives sevoflurane's in other words, and
+    so do the notes for developers in `docs/PARAMETERS.md`, so each copy is
+    read with its own pattern.
+    """
+
+    shortest, longest = _one(r"The muscle group equilibrates in (\d+) to (\d+) minutes", MODEL)
+    (sevoflurane_printed,) = _one(
+        r"against isolated time constants of (\d+) minutes for muscle", MODEL
+    )
+    noted = _one(r"the muscle group's (\d+) to (\d+) minutes", PARAMETERS)
     patient = load_reference_adult_parameters()
     muscle_flow_l_min = float(patient.muscle_perfusion_fraction) * float(
         patient.default_cardiac_output_l_min
     )
-    minutes = [
-        float(patient.muscle_volume_l) * _tissue_blood(agent_id, "muscle") / muscle_flow_l_min
+    minutes = {
+        agent_id: float(patient.muscle_volume_l)
+        * _tissue_blood(agent_id, "muscle")
+        / muscle_flow_l_min
         for agent_id in ("desflurane", "sevoflurane", "isoflurane")
-    ]
+    }
+    spread = (min(minutes.values()), max(minutes.values()))
 
-    assert (_as_printed(min(minutes), shortest), _as_printed(max(minutes), longest)) == (
+    assert (_as_printed(spread[0], shortest), _as_printed(spread[1], longest)) == (
         shortest,
         longest,
     ), f"the muscle time constants are {minutes} min"
+    assert _as_printed(minutes["sevoflurane"], sevoflurane_printed) == sevoflurane_printed, (
+        f"sevoflurane's muscle time constant is {minutes['sevoflurane']!r} min"
+    )
+    assert noted == (shortest, longest), (
+        f"the note in docs/PARAMETERS.md gives {noted}, not {(shortest, longest)}"
+    )
 
 
 def test_baker_and_farmerys_set_differs_by_the_percents_printed() -> None:
@@ -268,21 +411,29 @@ def test_baker_and_farmerys_set_differs_by_the_percents_printed() -> None:
     """
 
     fat, fat_above, model_fat = _one(
-        r"puts sevoflurane's fat coefficient at (\d+\.\d), (\d+)% above this model's (\d+\.\d)"
+        r"puts sevoflurane's fat coefficient at (\d+\.\d), (\d+)% above this model's (\d+\.\d)",
+        PARAMETERS,
     )
     muscle, muscle_below, model_muscle = _one(
-        r"isoflurane's muscle coefficient at (\d+\.\d+), (\d+)% below this model's (\d+\.\d+)"
+        r"isoflurane's muscle coefficient at (\d+\.\d+), (\d+)% below this model's (\d+\.\d+)",
+        PARAMETERS,
     )
-    (vessel_rich_above,) = _one(r"Its vessel-rich figures are (\d+)% above this model's")
+    (vessel_rich_above,) = _one(
+        r"Its vessel-rich figures are (\d+)% above this model's", PARAMETERS
+    )
     sevoflurane_blood_gas, isoflurane_blood_gas = _one(
-        r"own blood:gas values, (\d\.\d) for sevoflurane and (\d\.\d) for isoflurane"
+        r"own blood:gas values, (\d\.\d) for sevoflurane and (\d\.\d) for isoflurane",
+        PARAMETERS,
+        PARAMETERS,
     )
     fat_gas_above, muscle_gas_below = _one(
         r"sevoflurane fat coefficient is (\d+)% above this model's and its isoflurane muscle "
-        r"coefficient (\d+)% below"
+        r"coefficient (\d+)% below",
+        PARAMETERS,
     )
     sevoflurane_vr, isoflurane_vr = _one(
-        r"vessel-rich coefficient is (\d+)% above for sevoflurane and (\d+)% above for isoflurane"
+        r"vessel-rich coefficient is (\d+)% above for sevoflurane and (\d+)% above for isoflurane",
+        PARAMETERS,
     )
 
     stored_fat = _tissue_blood("sevoflurane", "fat")
@@ -321,11 +472,7 @@ def test_baker_and_farmerys_set_differs_by_the_percents_printed() -> None:
 def test_yasudas_muscle_spreads_are_the_percents_printed() -> None:
     """Each muscle SD over its mean is the percent printed beside it."""
 
-    # regex: a search for each "N% for agent (mean ± SD)" figure through free prose.
-    rows = re.findall(
-        r"(\d+)% (?:of the mean )?for \w+ \((\d+\.\d+) ± (\d+\.\d+)\)", _section_text()
-    )
-    assert len(rows) == 3, f"expected three 'N% for agent (mean ± SD)' figures, found {rows}"
+    rows = _statements(r"(\d+)% (?:of the mean )?for \w+ \((\d+\.\d+) ± (\d+\.\d+)\)", {MODEL: 3})
 
     for printed, mean, sd in rows:
         assert _as_printed(float(sd) / float(mean) * 100.0, printed) == printed, (
@@ -375,7 +522,7 @@ def test_the_yasuda_table_holds_the_stored_coefficients() -> None:
 def test_yasudas_fat_spreads_are_the_percents_printed() -> None:
     """Fat's SD is 17% to 19% of its mean across the three agents, as the section prints."""
 
-    low, high = _one(r"against (\d+)% to (\d+)% for fat")
+    low, high = _one(r"against (\d+)% to (\d+)% for fat", MODEL)
     spreads = [
         sd / mean * 100.0
         for (_agent_id, tissue), (_stored, mean, sd) in _yasuda_table().items()
@@ -391,7 +538,8 @@ def test_the_stored_set_differs_from_yasudas_means_by_the_percents_printed() -> 
 
     cells_differing, largest, stored_fat, mean_fat = _one(
         r"means in (\w+) of nine cells, by up to (\d+)% \(isoflurane fat, "
-        r"(\d+\.\d) against (\d+\.\d)\)"
+        r"(\d+\.\d) against (\d+\.\d)\)",
+        MODEL,
     )
     table = _yasuda_table()
     gaps = {cell: abs(stored / mean - 1.0) * 100.0 for cell, (stored, mean, _sd) in table.items()}
@@ -433,7 +581,7 @@ def _lung_store_gas_equivalent_l(agent_id: str) -> float:
     capacity is its volume times the blood:gas coefficient.
     """
 
-    tissue_kg, tissue_blood, blood_l = (float(x) for x in _one(LUNG_STORE_INPUTS))
+    tissue_kg, tissue_blood, blood_l = (float(x) for x in _one(LUNG_STORE_INPUTS, MODEL))
     blood_gas = float(_agent(agent_id).blood_gas_partition_coefficient)
 
     return (tissue_kg * tissue_blood + blood_l) * blood_gas
@@ -448,15 +596,7 @@ def test_the_omitted_lung_store_is_the_share_of_the_fast_pool_printed() -> None:
     holds both copies to one calculation.
     """
 
-    printed = _one(LUNG_STORE_SHARES)
-    # regex: the same sentence's figures, in the developer's document.
-    in_verification = re.findall(
-        LUNG_STORE_SHARES, " ".join(VERIFICATION_PATH.read_text(encoding="utf-8").split())
-    )
-    assert in_verification == [printed], (
-        f"docs/VERIFICATION.md gives the lung store's shares as {in_verification}, "
-        f"docs/MODEL.md as {printed}"
-    )
+    printed = _one(LUNG_STORE_SHARES, MODEL, VERIFICATION)
     patient = load_reference_adult_parameters()
     for agent_id, share in zip(LUNG_STORE_AGENTS, printed, strict=True):
         agent = _agent(agent_id)
@@ -544,11 +684,13 @@ def test_the_omitted_lung_store_lowers_the_wash_in_by_the_amounts_printed() -> N
 
     first_low, first_high, late_low, late_high = _one(
         r"lowers \$`F_A/F_I`\$ by (\d\.\d+) to (\d\.\d+) at one minute of wash-in, but by "
-        r"only (\d\.\d+) to (\d\.\d+) at 30 minutes"
+        r"only (\d\.\d+) to (\d\.\d+) at 30 minutes",
+        MODEL,
     )
     low_flow, low_flow_low, low_flow_high = _one(
         r"with (\d\.\d) L/min of fresh gas and the other settings at their defaults, the "
-        r"drop at 30 minutes is (\d\.\d+) to (\d\.\d+)"
+        r"drop at 30 minutes is (\d\.\d+) to (\d\.\d+)",
+        MODEL,
     )
     drops = {agent_id: _lung_store_drops(agent_id) for agent_id in LUNG_STORE_AGENTS}
     at_one_minute = [first for first, _late in drops.values()]
@@ -598,14 +740,11 @@ def _fourth_compartment_table() -> list[tuple[str, float, float, float, float, s
     5 of the two Yasuda 1991 papers.
     """
 
-    # regex: each cohort row of the section's markdown table, mean ± SD cells.
-    rows = re.findall(
+    # Each cohort row of the section's markdown table, with mean ± SD cells.
+    rows = _statements(
         r"\| (\w+), \*Anesth\w*(?: Analg)?\* 1991 \| ([\d,]+) ± [\d,]+ \| ([\d.]+) ± [\d.]+ \| "
         r"([\d,]+) ± [\d,]+ \| ([\d.]+) ± [\d.]+ \| ([\d,]+) \|",
-        _section_text(),
-    )
-    assert len(rows) == 4, (
-        f"expected four cohort rows in the fourth-compartment table, found {rows}"
+        {MODEL: 4},
     )
 
     return [
@@ -646,14 +785,16 @@ def test_the_fourth_compartment_and_the_fat_group_fill_as_printed() -> None:
 
     hour_low, hour_high, trace_low, trace_high = _one(
         r"After an hour it is at (\d+) to (\d+)% of arterial, against the trace's "
-        r"(\d\.\d) to (\d\.\d)%"
+        r"(\d\.\d) to (\d\.\d)%",
+        MODEL,
     )
-    ratio_low, ratio_high = _one(r"runs at (four) to (six and a half) times the trace's")
+    ratio_low, ratio_high = _one(r"runs at (four) to (six and a half) times the trace's", MODEL)
     model_low, model_high, fitted_low, fitted_high = _one(
         r"it takes up (\d\.\d) to (\d\.\d) times as much agent as the model's whole fat "
-        r"group, or (\d\.\d) to (\d\.\d) times as much as the studies' fitted fat group"
+        r"group, or (\d\.\d) to (\d\.\d) times as much as the studies' fitted fat group",
+        MODEL,
     )
-    _one(r"over any case from half an hour to four hours")
+    _one(r"over any case from half an hour to four hours", MODEL)
     model_fat_volume_l = float(load_reference_adult_parameters().fat_volume_l)
 
     fourth_at_hour, trace_at_hour, ratios, over_model, over_fitted = [], [], [], [], []
