@@ -2329,11 +2329,7 @@ class EntryNote(QFrame):
             window.installEventFilter(self)
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # Qt spells this in camelCase.
-        if event.type() in (
-            QEvent.Type.Wheel,
-            QEvent.Type.MouseButtonPress,
-            QEvent.Type.Resize,
-        ):
+        if event.type() in (QEvent.Type.Wheel, QEvent.Type.MouseButtonPress, QEvent.Type.Resize):
             self.hide_note()
 
         return False

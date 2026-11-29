@@ -1347,7 +1347,10 @@ _FLOW_STEPS = "Enter 0.2 L/min to 15.0 L/min, in steps of 0.1 L/min"
         ("15.1", f'"15.1" is outside the range. {_FLOW_STEPS}.'),
         ("0.1", f'"0.1" is outside the range. {_FLOW_STEPS}.'),
         ("6,5", f'"6,5" is not a number. Use digits, with a point for decimals. {_FLOW_STEPS}.'),
-        ("6 L/min", f'"6 L/min" is not a number. Use digits, with a point for decimals. {_FLOW_STEPS}.'),
+        (
+            "6 L/min",
+            f'"6 L/min" is not a number. Use digits, with a point for decimals. {_FLOW_STEPS}.',
+        ),
         ("", f"The box is empty. {_FLOW_STEPS}."),
     ],
 )
@@ -1541,7 +1544,7 @@ def test_a_tab_out_of_the_box_with_text_that_is_not_a_step_drops_it_and_reports_
             "refused",
             'Setting refused — the fresh gas flow box held "6,5", which is not a number. '
             f"Use digits, with a point for decimals. {_FLOW_STEPS}",
-        ),
+        )
     ]
     assert not typing.card.entry.isVisible()
 
