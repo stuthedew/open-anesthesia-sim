@@ -4595,13 +4595,16 @@ screen reader can tell the rows apart. A value that a screen reader sets
 arrives in the setting's unit and counts as one input, like a key press. It is
 ignored while the handle is held, a value beyond the range applies as the
 nearest end, and a value that is not a finite number is ignored. Each slider's
-accessible description says that Return opens the box in which the setting is
+hint for a screen reader says that Return opens the box in which the setting is
 typed. The box is named for its setting and unit too, such as "Fresh gas flow,
-enter a value in L/min", and while it holds text that is not a step, the line
-under it that names the range and the step is its accessible description
+enter a value in L/min". While it holds text that is not a step, its hint is
+the line under it that names the range and the step. A hint is the description
+on Windows and Linux and the help text on macOS, as the paragraph on macOS
+below says
 (`test_assistive_technology_hears_each_slider_as_its_setting_with_the_unit` and
 `test_a_value_set_by_assistive_technology_applies_once_in_the_setting_s_unit`
 and `test_assistive_technology_hears_the_box_as_its_setting_with_the_unit`
+and `test_on_macos_voiceover_hears_the_slider_and_the_box_by_their_names_and_the_hints_after`
 in `tests/integration/test_qt_widgets.py`, and
 `test_the_accessible_tree_names_each_setting_slider_and_gives_its_value_with_the_unit`
 and `test_each_compared_run_s_dials_name_the_run_to_a_screen_reader` in
@@ -6969,7 +6972,7 @@ it takes no room in any Workspace. Return on the slider, or a click on the
 value above the slider, opens it under the slider, as a click or Return opens
 a Blender number field for typing. It opens with the setting in force
 selected, and has the focus. A screen reader hears the key as the slider's
-description: "Press Return to enter a value." While the box holds one of
+hint: "Press Return to enter a value." While the box holds one of
 the slider's steps that differs from the setting in force, both plots draw its
 preview, labelled as a drag's preview is. The value above the slider stays the
 setting in force. A step is a number inside the slider's range with no more

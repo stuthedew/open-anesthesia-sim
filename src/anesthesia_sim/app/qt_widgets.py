@@ -2465,9 +2465,22 @@ class ParameterSlider(QWidget):
         # the unit (`_SettingSliderAccessible`).
         name, unit = self._setting_name
         subject = name if self._run_name is None else f"{name} for {self._run_name}"
-        self.slider.setAccessibleName(f"{subject}, {unit}")
-        self.slider.setAccessibleDescription(OPEN_SETTING_ENTRY_HINT)
-        self.entry.setAccessibleName(f"{subject}, enter a value in {unit}")
+        name_control(self.slider, f"{subject}, {unit}", OPEN_SETTING_ENTRY_HINT)
+        self._name_entry()
+
+    def _name_entry(self) -> None:
+        """Name the box for its setting, with the steps it takes as its hint while they show.
+
+        `name_control` puts the hint where each platform's screen reader reads
+        it after the name, so VoiceOver on macOS still hears the setting.
+        """
+
+        name, unit = self._setting_name
+        subject = name if self._run_name is None else f"{name} for {self._run_name}"
+        # The label keeps each number on its unit's line with a no-break space,
+        # and the screen reader is given the same words with plain spaces.
+        hint = "" if self.entry_hint.isHidden() else ordinary_spaces(self.entry_hint.text())
+        name_control(self.entry, f"{subject}, enter a value in {unit}", hint)
 
     def set_setting(self, setting: SettingReadout) -> None:
         """Write the range, position and text from this tick's setting.
@@ -2608,7 +2621,7 @@ class ParameterSlider(QWidget):
         hint = typed_setting_hint(self._setting) if position is None else ""
         self.entry_hint.setText(hint)
         self.entry_hint.setHidden(position is not None)
-        self.entry.setAccessibleDescription(hint)
+        self._name_entry()
 
         if position is None or position == self._in_force_position():
             self._end_entry_preview()
@@ -2778,7 +2791,6 @@ class ParameterSlider(QWidget):
         self._entry_edited = False
         self._entry_preview = None
         self._presses.watch(False)
-        self.entry.setAccessibleDescription("")
         self._show_setting_in_entry()
 
         if self.entry.hasFocus():
@@ -2786,6 +2798,7 @@ class ParameterSlider(QWidget):
 
         self.entry_hint.setHidden(True)
         self.entry_row.setHidden(True)
+        self._name_entry()
 
     def _end_entry_preview(self) -> None:
         """End the box's preview, where it drew one, and keep the typed text."""

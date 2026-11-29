@@ -50,6 +50,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from anesthesia_sim.app import qt_widgets
 from anesthesia_sim.app.control_record import ControlInput
 from anesthesia_sim.app.controller import SimulationController
 from anesthesia_sim.app.dashboard_frame import (
@@ -1565,6 +1566,41 @@ def test_assistive_technology_hears_the_box_as_its_setting_with_the_unit(
     card.name_run("Run 2")
 
     assert card.entry.accessibleName() == "Fresh gas flow for Run 2, enter a value in L/min"
+
+
+def test_on_macos_voiceover_hears_the_slider_and_the_box_by_their_names_and_the_hints_after(
+    application: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """On macOS each hint is the help text, so VoiceOver still reads the setting's name.
+
+    VoiceOver reads a description in place of the name on macOS
+    (`qt_widgets.description_is_read_as_the_name`). Before the fix, a Mac user
+    heard the flow slider as "Press Return to enter a value." and the box,
+    while its text was not a step, as the range line alone, neither naming
+    the setting.
+    """
+
+    monkeypatch.setattr(qt_widgets, "description_is_read_as_the_name", lambda: True)
+    typing = _TypingCard(application)
+    slider_name = "Fresh gas flow, L/min"
+    box_name = "Fresh gas flow, enter a value in L/min"
+
+    assert typing.card.slider.accessibleName() == slider_name
+    assert typing.card.slider.accessibleDescription() == slider_name
+    assert typing.card.slider.whatsThis() == "Press Return to enter a value."
+
+    typing.enter("6.55")
+
+    assert typing.card.entry.accessibleName() == box_name
+    assert typing.card.entry.accessibleDescription() == box_name
+    assert typing.card.entry.whatsThis() == (
+        "Enter 0.2 L/min to 15.0 L/min, in steps of 0.1 L/min."
+    )
+
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Escape)
+
+    assert typing.card.entry.accessibleDescription() == ""
+    assert typing.card.entry.whatsThis() == ""
 
 
 def test_a_key_or_wheel_while_the_thumb_is_held_applies_nothing(application: QApplication) -> None:
