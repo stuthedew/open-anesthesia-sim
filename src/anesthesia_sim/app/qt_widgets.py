@@ -2852,7 +2852,7 @@ class ParameterSlider(QWidget):
         self._leave_entry()
 
     def _leave_entry(self) -> None:
-        """Apply the typed step as the user leaves the box, or drop text that is not a step and say so.
+        """Apply the typed step as the user leaves the box, or drop and report other text.
 
         Dropped text is reported through `entry_refused`, so the run's banner
         says that the setting did not change, as Blender reports a typed

@@ -1428,7 +1428,7 @@ class RunView(QWidget):
 
     @halt_gate
     def refuse_typed_setting(self, refusal: str) -> None:
-        """Show a typed setting that the user left unapplied as a refused setting, and redraw at once.
+        """Show a typed setting the user left unapplied as a refused setting, and redraw.
 
         A setting's box drops text that is not one of the slider's steps when
         the user leaves it (`ParameterSlider.entry_refused`). The banner then

@@ -110,12 +110,12 @@ from anesthesia_sim.app.stylesheets import (
 from anesthesia_sim.app.theme import (
     ACCENT,
     AGENT_COLOR_SCHEMES,
+    ENTRY_NOTE_WIDTH,
     INK,
     MENU_ARROW_SIZE,
     MUTED,
     PANEL,
     PANEL_RADIUS,
-    ENTRY_NOTE_WIDTH,
     PARAMETER_SLIDER_LEAST_LENGTH,
     WARNING,
 )
