@@ -44,3 +44,27 @@ sentence around it change their search patterns to the new spelling, with no
 figure, tolerance or comparison changed. Files checked: the three documents,
 `docs/MODEL.md`, `README.md`, and every file under `src/` and `tests/` that
 cites one of the renamed headings.
+
+**Owner's read, 2026-11-29.** The reference-test search strings that this
+item, `PL-G05S` and `PL-4VHG` changed waited for the project owner's read,
+asked as whether the tests that compare the model with published data may
+find their figures by the new spelling and heading names. His answer: "Have
+all of these research best practice? If not, please do and then if obvious
+answer then go with that, or re-present after" (project owner, 2026-11-29).
+The research, read on 2026-11-29, gives one answer, so the new wording was
+taken:
+
+1. The Microsoft Writing Style Guide, "Use US spelling and avoid non-English
+   words" (learn.microsoft.com, updated 2022-06-24): "When the spelling of
+   English words varies by locale, use the US spelling."
+2. The Google developer documentation style guide's word list
+   (developers.google.com/style/word-list, updated 2026-11-19) names
+   Merriam-Webster as its preferred dictionary and says to use the first form
+   an entry lists, so "canceled" rather than "cancelled".
+3. Meszaros, *xUnit Test Patterns* (Addison-Wesley, 2007), "Fragile Test",
+   read as the chapter draft at xunitpatterns.com, which says the printed
+   chapter, at page 239, may differ. A test that breaks because something it
+   locates things by has changed has "Interface Sensitivity", and the remedy
+   is to change how the test locates them, kept in one place, which "does not
+   discourage necessary changes from being made". Keeping the old spellings
+   so that the tests need not change is the case it warns against.
