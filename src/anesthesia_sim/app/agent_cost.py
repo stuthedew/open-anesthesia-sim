@@ -30,7 +30,7 @@ belongs to (`SimulationSnapshot.agent_vapour_per_liquid`). No other module in
 `src/` calls `liquid_volume_ml`, and a test checks that.
 
 **The cost at the reader's price** (`PL-1P15`). `docs/INTERFACE.md` § "A cost at
-the reader's price" specifies it. The cost is the delivered liquid volume
+the user's price" specifies it. The cost is the delivered liquid volume
 times the price per millilitre of liquid. That price is the reader's bottle
 price divided by the bottle volume (`AgentPrice.price_per_liquid_ml`). The
 project ships no price, so for a run whose agent has no price, the readout
@@ -287,7 +287,7 @@ WITHHELD_DELIVERED: Final = DeliveredShown(
 
 #: The line over the cost. It says in words that the price is the reader's,
 #: not only through a colour or a style, so that no reader misses the statement
-#: (`docs/INTERFACE.md` § "A cost at the reader's price", item 6). The wording is a
+#: (`docs/INTERFACE.md` § "A cost at the user's price", item 6). The wording is a
 #: placeholder, but what it must say is not.
 COST_LABEL_TEMPLATE: Final = "Cost of the {agent}, at your price"
 
@@ -309,7 +309,7 @@ COST_PRICE_TEMPLATE: Final = (
 COST_ROUNDED_TEXT: Final = "Rounded, so the figures may not multiply exactly."
 
 #: Why no cost is shown, in each case that `docs/INTERFACE.md` § "A cost at the
-#: reader's price" lists. Each but the last ends with what the reader can do,
+#: user's price" lists. Each but the last ends with what the reader can do,
 #: because a refusal a user reads says what to do next (NUREG-0700 Rev. 3,
 #: guideline 2.7.3-1, `PL-VT87`). A delivered amount that cannot be converted to
 #: liquid has no remedy in this View, so its text names none. The wording is a
@@ -476,7 +476,7 @@ def price_from_entry(
     """Return the price the reader entered, or refuse it with the reason.
 
     The texts are as the reader typed them. `AgentPrice` then applies every
-    check that `docs/INTERFACE.md` § "A cost at the reader's price" lists, the
+    check that `docs/INTERFACE.md` § "A cost at the user's price" lists, the
     same checks it applies when the preferences file is read. A refused entry
     changes nothing, so the stored price, if any, stays in force.
 
@@ -504,7 +504,7 @@ def entry_date(
     bottle price, bottle volume and currency. Once one of them states something
     else, the reader is entering another price, so the date is `today`, the
     day of entry. A price saved under the stored date would be shown as older
-    than it is (`docs/INTERFACE.md` § "A cost at the reader's price", `PL-8FSN`).
+    than it is (`docs/INTERFACE.md` § "A cost at the user's price", `PL-8FSN`).
     A figure that cannot be read as a number states something else. The form
     stops calling this once the reader has edited the date.
     """

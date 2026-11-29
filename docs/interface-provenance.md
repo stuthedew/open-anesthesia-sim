@@ -1065,7 +1065,7 @@ system, holding the invariant tier and the run that window shows (restated on
 2026-09-16, when the project settled what a broken-out window must display). The
 per-substance tier appears once, in the main window, and must be in view
 whenever any window of the application is open. `docs/INTERFACE.md` § "What this
-list requires once the layout is the reader's" gives the rule that nothing may
+list requires once the layout is the user's" gives the rule that nothing may
 cover the unconditional values, and its one limit. They are cited here rather than
 restated, so that the safety rule is stated in one place. The limit is that an
 application can observe its own windows, but not what another application has

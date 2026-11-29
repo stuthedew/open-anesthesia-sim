@@ -557,7 +557,7 @@ NO_TRACES_SHOWN_TEXT: Final = (
 #: above every Area of it, however the Areas are laid out. So both notices that
 #: name the readouts use this one phrase (`PL-4246`). A second window would
 #: carry no compartment readouts (`docs/INTERFACE.md` § "What this list
-#: requires once the layout is the reader's"), so a chart in one could not use
+#: requires once the layout is the user's"), so a chart in one could not use
 #: this phrase.
 READOUTS_PLACE_TEXT: Final = "the readouts above"
 

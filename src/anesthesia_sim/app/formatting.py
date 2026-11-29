@@ -287,7 +287,7 @@ AGENT_AMOUNT_UNIT_DISPLAY: Final[Mapping[AgentAmountUnit, DisplayUnit]] = Mappin
 # liquid entry, because converting the stored total to liquid gives a figure
 # too high by a fixed fraction (`docs/MODEL.md` § "Units and symbols"). That
 # error grows with the store, and `docs/INTERFACE.md` § "Agent amounts in
-# millilitres, and the cost" gives the size of store at which it passes 1 mL.
+# milliliters, and the cost" gives the size of store at which it passes 1 mL.
 # A compartment's amount has no entry, because `PL-2881` derived a precision of
 # two significant figures for it, not a count of decimals.
 # `format_compartment_amount` applies that precision instead. Money has no entry
@@ -841,8 +841,8 @@ def mac_awake_band_percent(
     The stored value is a fraction of the agent's own MAC. The chart plots
     percent of one atmosphere. This function makes that one multiplication,
     in one place, so the band's height on a labelled axis can be tested
-    without a chart around it. `docs/INTERFACE.md` § "MAC-awake as a chart
-    reference" states what the band asserts and which trace it is read
+    without a chart around it. `docs/INTERFACE.md` § "MAC-awake and 1 MAC as
+    chart references" states what the band asserts and which trace it is read
     against.
 
     The band multiplies the *fraction* by the run's `mac_percent`, rather
@@ -1865,7 +1865,7 @@ def format_compartment_share(share: float) -> str:
 
 
 # A price per millilitre of liquid is shown to four significant figures
-# (`docs/INTERFACE.md` § "Agent amounts in millilitres, and the cost",
+# (`docs/INTERFACE.md` § "Agent amounts in milliliters, and the cost",
 # `PL-1P15`). A cost's decimals come from its currency, through
 # `minor_unit_decimals`, so no constant here states them (`PL-7R8S`).
 PRICE_PER_LIQUID_ML_SIGNIFICANT_FIGURES: Final = 4
@@ -1935,7 +1935,7 @@ def format_agent_cost(cost: float, currency: str) -> str:
     regions and a comma reads as a decimal point in many of them. The
     currency is printed as its ISO 4217 code, never as a sign such as "$"
     that several currencies share (`docs/INTERFACE.md` § "A cost at the
-    reader's price").
+    user's price").
 
     Args:
         cost: The cost, in `currency`.
@@ -1980,7 +1980,7 @@ def format_price_per_liquid_ml(price_per_ml: float, currency: str) -> str:
     the decimals. So 0.2047 is shown as `USD 0.2047 per mL of liquid`, and
     0.961360 as `USD 0.9614 per mL of liquid`. The unit says liquid, because
     a price per millilitre of vapour would be about 180 to 210 times smaller
-    (`docs/INTERFACE.md` § "A cost at the reader's price").
+    (`docs/INTERFACE.md` § "A cost at the user's price").
 
     Args:
         price_per_ml: The price of one millilitre of liquid agent, in
