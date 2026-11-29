@@ -32,7 +32,7 @@ import html
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Context, Decimal
-from enum import StrEnum
+from enum import Enum, StrEnum
 from math import ceil, floor, isfinite
 from pathlib import Path
 from types import MappingProxyType
@@ -426,14 +426,30 @@ REFUSED_PREVIEW_TEMPLATE: Final = (
     "Preview not drawn — {error}. Releasing the dial, or pressing Return in its box, still "
     "applies the new setting."
 )
-# The line under a setting's box while the box holds text that is not one of the
-# slider's steps (`typed_setting_position`, `PL-LS34`). It names the range and the
-# step, because NUREG-0700 Rev. 3 guideline 2.7.3-1 asks that "an error message
-# should state the error and possible subsequent operations". It says "Enter"
-# rather than "Type", because Google's developer documentation style guide asks
-# for "enter" where text can also be pasted or spoken (word list, "type",
-# https://developers.google.com/style/word-list, read 2026-11-29).
-TYPED_SETTING_HINT_TEMPLATE: Final = "Enter {lowest} to {highest}, in steps of {step}."
+# The values a setting's box takes: its range and its step (`PL-LS34`). A screen
+# reader hears it as the box's hint, and it closes the note and the banner that
+# refuse a typed value (`typed_setting_note`, `typed_setting_refusal`). It names
+# the range and the step, because NUREG-0700 Rev. 3 guideline 2.7.3-1 asks that
+# "an error message should state the error and possible subsequent operations".
+# It says "Enter" rather than "Type", because Google's developer documentation
+# style guide asks for "enter" where text can also be pasted or spoken (word
+# list, "type", https://developers.google.com/style/word-list, read 2026-11-29).
+# It has no full stop, so that the banner can follow it with its own sentence.
+TYPED_SETTING_RANGE_TEMPLATE: Final = "Enter {lowest} to {highest}, in steps of {step}"
+TYPED_SETTING_HINT_TEMPLATE: Final = f"{TYPED_SETTING_RANGE_TEMPLATE}."
+# The note shown below a setting's box when Return is pressed on text that is not
+# one of the slider's steps (`PL-KCQX`). It states what is wrong with the text,
+# quoting it, and then the values the box takes. NUREG-0700 Rev. 3 guideline
+# 2.7.3-1 asks for "the error and possible subsequent operations".
+TYPED_SETTING_NOTE_TEMPLATE: Final = '"{typed}" {fault}. {hint}'
+TYPED_SETTING_EMPTY_NOTE_TEMPLATE: Final = "The box is empty. {hint}"
+# What the run's banner says after the user leaves a setting's box holding text
+# that is not one of the slider's steps, which the box then drops (`PL-KCQX`).
+# `REFUSED_SETTING_TEMPLATE` opens it and `REFUSED_SETTING_NOTICE_TEMPLATE` closes
+# it (`notice`), as for a refused drag, because NUREG-0700 Rev. 3 guideline 2.7.1-2 asks that
+# "System messages should use consistent grammatical construction".
+TYPED_SETTING_REFUSAL_TEMPLATE: Final = 'the {setting} box held "{typed}", which {fault}. {range}'
+TYPED_SETTING_EMPTY_REFUSAL_TEMPLATE: Final = "the {setting} box was left empty. {range}"
 # What a screen reader adds to a setting slider's name: the key that opens the box
 # in which the setting is typed (`ParameterSlider.open_entry`, `PL-LS34`). The box
 # is hidden until it is opened, so the key would otherwise be found only by
@@ -2309,6 +2325,29 @@ def slider_position(value: float, decimals: int) -> int:
     return round(value * DECIMAL_BASE**decimals)
 
 
+class TypedSettingFault(Enum):
+    """Why text typed in a setting's box is not one of the slider's steps (`PL-KCQX`)."""
+
+    EMPTY = "empty"
+    NOT_A_NUMBER = "not a number"
+    OUTSIDE_RANGE = "outside the range"
+    BETWEEN_STEPS = "between two steps"
+
+
+#: What the note and the banner say is wrong with typed text, after the text
+#: itself. The empty box has wording of its own (`TYPED_SETTING_EMPTY_NOTE_TEMPLATE`).
+#: Only digits and one decimal point are read (`entered_figure`), so a decimal
+#: comma or a unit typed after the number is refused, and the note says what the
+#: box reads.
+TYPED_SETTING_FAULT_TEXTS: Final[Mapping[TypedSettingFault, str]] = MappingProxyType(
+    {
+        TypedSettingFault.NOT_A_NUMBER: "is not a number. Use digits, with a point for decimals",
+        TypedSettingFault.OUTSIDE_RANGE: "is outside the range",
+        TypedSettingFault.BETWEEN_STEPS: "falls between two steps",
+    }
+)
+
+
 def typed_setting_position(text: str, setting: SettingReadout) -> int | None:
     """Return the slider position of a setting typed in its box, or None where it is not a step.
 
@@ -2332,27 +2371,59 @@ def typed_setting_position(text: str, setting: SettingReadout) -> int | None:
         the slider's range.
     """
 
+    reading = _typed_setting_reading(text, setting)
+
+    return None if isinstance(reading, TypedSettingFault) else reading
+
+
+def typed_setting_fault(text: str, setting: SettingReadout) -> TypedSettingFault | None:
+    """Return why a setting's typed text is not one of the slider's steps, or None where it is.
+
+    An empty box and text that is not a plain number come first, then a
+    number outside the slider's range, then one between two steps. So "16.05"
+    L/min is outside the range rather than between steps. None exactly where
+    `typed_setting_position` returns a position, because both read
+    `_typed_setting_reading`.
+
+    Args:
+        text: The box's text, as the user typed it.
+        setting: The control as drawn this tick.
+    """
+
+    reading = _typed_setting_reading(text, setting)
+
+    return reading if isinstance(reading, TypedSettingFault) else None
+
+
+def _typed_setting_reading(text: str, setting: SettingReadout) -> int | TypedSettingFault:
+    """Return the slider position of a typed setting, or why the text is not one of its steps."""
+
+    if not text.strip():
+        return TypedSettingFault.EMPTY
+
     figure = entered_figure(text)
 
     if figure is None:
-        return None
+        return TypedSettingFault.NOT_A_NUMBER
 
     # Decimal arithmetic rounds to 28 significant digits by default, which
     # would move a longer typed number, such as 6.4999999999999999999999999999,
     # onto a step. Scaling under a context as precise as the typed digits keeps
-    # every one. The comparison needs no such context, because rounding to an
-    # integer ignores the context's precision.
+    # every one. The comparisons need no such context: rounding to an integer
+    # ignores the context's precision, and comparing a Decimal with an integer
+    # is exact.
     exact = Context(prec=len(figure.as_tuple().digits))
     steps = figure.scaleb(setting.decimals, context=exact)
-
-    if steps != steps.to_integral_value():
-        return None
-
-    position = int(steps)
     lowest = slider_position(setting.minimum, setting.decimals)
     highest = slider_position(setting.maximum, setting.decimals)
 
-    return position if lowest <= position <= highest else None
+    if not lowest <= steps <= highest:
+        return TypedSettingFault.OUTSIDE_RANGE
+
+    if steps != steps.to_integral_value():
+        return TypedSettingFault.BETWEEN_STEPS
+
+    return int(steps)
 
 
 def typed_setting_text(position: int, decimals: int) -> str:
@@ -2384,11 +2455,92 @@ def typed_setting_hint(setting: SettingReadout) -> str:
             from 0 to 100 (`setting_value_text`).
     """
 
-    return TYPED_SETTING_HINT_TEMPLATE.format(
+    return f"{_typed_setting_range(setting)}."
+
+
+def _typed_setting_range(setting: SettingReadout) -> str:
+    """The values a setting's box takes, with no full stop (`TYPED_SETTING_RANGE_TEMPLATE`)."""
+
+    return TYPED_SETTING_RANGE_TEMPLATE.format(
         lowest=setting_value_text(setting.control, setting.minimum),
         highest=setting_value_text(setting.control, setting.maximum),
         step=setting_value_text(setting.control, slider_value(1, setting.decimals)),
     )
+
+
+def typed_setting_note(text: str, setting: SettingReadout) -> str | None:
+    """Return the note shown below a setting's box at Return on text that is not a step.
+
+    The note quotes what was typed, says what is wrong with it, and names the
+    values the box takes, such as '"6,5" is not a number. Use digits, with a
+    point for decimals. Enter 0.2 L/min to 15.0 L/min, in steps of 0.1 L/min.'
+    (`PL-KCQX`).
+
+    Args:
+        text: The box's text, as the user typed it.
+        setting: The control as drawn this tick.
+
+    Returns:
+        The note, or None where the text is one of the slider's steps.
+
+    Raises:
+        SimulationConfigurationError: If the dial's range is not a percent
+            from 0 to 100 (`setting_value_text`).
+    """
+
+    fault = typed_setting_fault(text, setting)
+
+    if fault is None:
+        return None
+
+    hint = typed_setting_hint(setting)
+
+    if fault is TypedSettingFault.EMPTY:
+        return TYPED_SETTING_EMPTY_NOTE_TEMPLATE.format(hint=hint)
+
+    return TYPED_SETTING_NOTE_TEMPLATE.format(
+        typed=text.strip(), fault=TYPED_SETTING_FAULT_TEXTS[fault], hint=hint
+    )
+
+
+def typed_setting_refusal(text: str, setting: SettingReadout) -> str | None:
+    """Return the banner's text for typed text that the user left in a setting's box unapplied.
+
+    The box drops such text when the user leaves it, and the run's banner
+    says so, as it reports a refused drag (`PL-KCQX`). The text returned is
+    the first half of the banner, as `refused_setting_notice` returns it for a
+    refused drag, and `notice` adds that the run continues unchanged. It names
+    the setting by its label on screen, quotes what was typed, says what is
+    wrong with it, and names the values the box takes.
+
+    Args:
+        text: The box's text, as the user left it.
+        setting: The control as drawn this tick.
+
+    Returns:
+        The refusal, or None where the text is one of the slider's steps.
+
+    Raises:
+        SimulationConfigurationError: If the dial's range is not a percent
+            from 0 to 100 (`setting_value_text`).
+    """
+
+    fault = typed_setting_fault(text, setting)
+
+    if fault is None:
+        return None
+
+    name = CONTROL_INPUT_LABELS[setting.control].lower()
+    values = _typed_setting_range(setting)
+
+    if fault is TypedSettingFault.EMPTY:
+        refused = TYPED_SETTING_EMPTY_REFUSAL_TEMPLATE.format(setting=name, range=values)
+    else:
+        refused = TYPED_SETTING_REFUSAL_TEMPLATE.format(
+            setting=name, typed=text.strip(), fault=TYPED_SETTING_FAULT_TEXTS[fault], range=values
+        )
+
+    return REFUSED_SETTING_TEMPLATE.format(error=refused)
 
 
 def slider_value(position: int, decimals: int) -> float:

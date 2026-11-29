@@ -6,7 +6,7 @@ These tests cover the page and its window.
 """
 
 import pytest
-from PySide6.QtCore import QEvent, QObject, QPoint, Qt
+from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QScrollArea, QSlider, QWidget
 
@@ -845,6 +845,53 @@ def test_each_shipped_workspace_shows_its_lesson_whole_while_a_setting_is_typed(
             assert _wholly_in_view(view, widget), (
                 f"the {name} is not wholly on screen in {workspace} "
                 f"with the {card.name_label.text()} box open"
+            )
+
+        QTest.keyClick(card.entry, Qt.Key.Key_Escape)
+        _settle(application)
+
+
+@pytest.mark.parametrize(("workspace", "width_px", "height_px"), _LESSON_WHOLE_SCREENS_PX)
+def test_each_shipped_workspace_shows_its_lesson_whole_and_uncovered_while_a_typed_value_is_refused(
+    application: QApplication, workspace: str, width_px: int, height_px: int
+) -> None:
+    """`PL-KCQX`: the note for a refused typed value pushes and covers none of the lesson.
+
+    A line under the box in the card's layout, naming the range and the step,
+    pushed Induction's wash-in plot 32 px out of its Area at 1440 by 900, and
+    Maintenance's containers 31 px out at 1366 by 768, while it showed. The
+    note shown at Return is drawn over the window instead, so the lesson keeps
+    its place, and the note stands clear of it. Each card's box is given
+    "6,5", whose note is the longest a card shows, in turn.
+    """
+
+    view = _shipped_view_at(application, workspace, width_px, height_px)
+    found = _lesson_widgets(view)
+    window = view.window()
+    cards = [card for card in view.findChildren(ParameterSlider) if card.isVisible()]
+
+    assert cards
+
+    for card in cards:
+        card.open_entry()
+        _settle(application)
+        card.entry.setText("6,5")
+        QTest.keyClick(card.entry, Qt.Key.Key_Return)
+        _settle(application)
+        view.present(False)
+        _settle(application)
+        note = card.entry_note.geometry()
+
+        assert card.entry_note.isVisible()
+
+        for name, widget in found.items():
+            assert _wholly_in_view(view, widget), (
+                f"the {name} is not wholly on screen in {workspace} "
+                f"with the {card.name_label.text()} note showing"
+            )
+            drawn = QRect(widget.mapTo(window, QPoint(0, 0)), widget.size())
+            assert not drawn.intersects(note), (
+                f"the {card.name_label.text()} note covers the {name} in {workspace}"
             )
 
         QTest.keyClick(card.entry, Qt.Key.Key_Escape)

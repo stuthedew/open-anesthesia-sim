@@ -158,7 +158,9 @@ from anesthesia_sim.app.dashboard_frame import (
     slider_value,
     spoken_reading,
     typed_setting_hint,
+    typed_setting_note,
     typed_setting_position,
+    typed_setting_refusal,
     typed_setting_text,
     widest_fork_point_label,
 )
@@ -172,6 +174,7 @@ from anesthesia_sim.app.pinned_heading import HeadingScroll
 from anesthesia_sim.app.run_series import COMPARTMENT_QUANTITIES
 from anesthesia_sim.app.stylesheets import (
     clear_scroll_area_stylesheet,
+    entry_note_stylesheet,
     filled_button_stylesheet,
     foreground_stylesheet,
     outlined_button_stylesheet,
@@ -184,6 +187,7 @@ from anesthesia_sim.app.theme import (
     BOOKMARK_SECTION_SPACING,
     CONTROL_BORDER_WIDTH,
     CONTROL_ROW_SPACING,
+    ENTRY_NOTE_WIDTH,
     FOCUS_RING_WIDTH,
     INK,
     MARK_ROW_BULLET,
@@ -2239,6 +2243,102 @@ class _PressWatch(QObject):
         return False
 
 
+class EntryNote(QFrame):
+    """A note shown below a box, drawn over what lies under it, so it takes no room in any layout.
+
+    A setting's box shows one when Return is pressed on text that is not one
+    of the slider's steps (`ParameterSlider`, `PL-KCQX`). Microsoft's Windows
+    guidelines show such a note as a balloon below the box: "Use balloons for
+    non-critical, single-point user input problems detected while in a text
+    box", because "Balloons don't require available screen space or the
+    dynamic layout that is required to display in-place messages", and
+    "Display balloons below their owner control" ("Error messages" and
+    "Balloons", learn.microsoft.com, read 2026-11-29). A line in the card's
+    layout pushed the plots below out of their Areas.
+
+    The note is a child of the box's window, placed by hand and raised above
+    the window's other children, so it is drawn whole even where the box's
+    Area is short. It lets every mouse event through to what lies under it.
+    A wheel turn, a mouse press or a resize anywhere in the window hides it,
+    because each can move the box away from it. Its owner hides it too, when
+    the text changes or the box closes.
+
+    Attributes:
+        label: The note's text.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setObjectName("entryNote")
+        self.setStyleSheet(entry_note_stylesheet(self.objectName()))
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.label = styled_label("", color=INK, wrap=True)
+        column = QVBoxLayout(self)
+        column.setContentsMargins(PANEL_PADDING, PANEL_PADDING, PANEL_PADDING, PANEL_PADDING)
+        column.addWidget(self.label)
+        self._watched: QObject | None = None
+        self.setHidden(True)
+
+    def show_below(self, anchor: QWidget, text: str) -> None:
+        """Show `text` below `anchor`, inside the window, over what lies there.
+
+        The note is `ENTRY_NOTE_WIDTH` wide, or wider where one word of
+        `text` is longer than that, such as a long run of typed digits, so
+        that the word is not cut off. It is never wider than the window, and a
+        word wider than the window is cut off at the window's edge. The note
+        keeps to the window: it is moved left where it would pass the window's
+        right edge, and it is shown above `anchor` where there is no room
+        below.
+        """
+
+        window = anchor.window()
+
+        if self.parentWidget() is not window:
+            self.setParent(window)
+
+        self.label.setText(text)
+        width = min(max(ENTRY_NOTE_WIDTH, self.minimumSizeHint().width()), window.width())
+        self.setFixedWidth(width)
+        self.setFixedHeight(self.heightForWidth(width))
+        top_left = anchor.mapTo(window, QPoint(0, 0))
+        below = top_left.y() + anchor.height()
+        room_below = below + self.height() <= window.height()
+        y = below if room_below else max(0, top_left.y() - self.height())
+        x = max(0, min(top_left.x(), window.width() - width))
+        self.move(x, y)
+        self.setHidden(False)
+        self.raise_()
+        self._watch(window.windowHandle())
+
+    def hide_note(self) -> None:
+        """Hide the note, where it shows, and stop watching its window."""
+
+        self.setHidden(True)
+        self._watch(None)
+
+    def _watch(self, window: QObject | None) -> None:
+        if window is self._watched:
+            return
+
+        if self._watched is not None and isValid(self._watched):
+            self._watched.removeEventFilter(self)
+
+        self._watched = window
+
+        if window is not None:
+            window.installEventFilter(self)
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # Qt spells this in camelCase.
+        if event.type() in (
+            QEvent.Type.Wheel,
+            QEvent.Type.MouseButtonPress,
+            QEvent.Type.Resize,
+        ):
+            self.hide_note()
+
+        return False
+
+
 class ParameterSlider(QWidget):
     """One setting: its name, its gloss, the value in force and an integer slider under it.
 
@@ -2306,9 +2406,12 @@ class ParameterSlider(QWidget):
     outside it. The applied value is marked `DialInput.RELEASE` where it was
     previewed, and the preview then ends. Escape drops the typed value: the
     preview ends and nothing is applied. While the box holds text that is not
-    a step, it draws no preview, and the line under it names the range and
-    the step. Return then applies nothing and leaves the box open, and a click
-    outside or a Tab drops the text. A typed value also ends when the program moves the
+    a step, it draws no preview and shows nothing more. Return then applies
+    nothing, keeps the text selected in the open box, and shows a note below
+    the box over what lies there, which names what is wrong with the text and
+    the range and step (`EntryNote`). A click outside or a Tab drops the text
+    and emits `entry_refused`, so the run's banner says the setting did not
+    change (`PL-KCQX`). A typed value also ends when the program moves the
     focus or hides the box, such as when the Area has no room for it, and
     when the run starts over (`cancel_hold`). The window losing the focus to
     another application ends nothing, because the focus comes back to the
@@ -2328,8 +2431,8 @@ class ParameterSlider(QWidget):
         entry_row: The row that holds the box and its unit. It is hidden
             until the box is opened, and the slider is hidden while it shows.
         entry_unit_label: The setting's unit, beside the box.
-        entry_hint: The line under the box that names the range and the
-            step, shown while the box holds text that is not a step.
+        entry_note: The note below the box, shown over what lies under it
+            after Return on text that is not a step (`EntryNote`).
         adjustment_started: Emitted at the start of each input on the
             slider, so the run can mark one adjustment before the values
             arrive: a press, a key press that is not a held key's repeat, or
@@ -2349,12 +2452,17 @@ class ParameterSlider(QWidget):
             released, after `value_changed` has applied the value. It is
             also emitted when the box's preview ends, after any value the
             box applies.
+        entry_refused: Emitted with the banner's refusal
+            (`typed_setting_refusal`) when the user leaves the box by a Tab
+            or a click outside it while it holds text that is not a step,
+            after the box has dropped the text.
     """
 
     adjustment_started = Signal()
     value_changed = Signal(float, object)
     preview_moved = Signal(float)
     preview_ended = Signal()
+    entry_refused = Signal(str)
 
     def __init__(self, setting: SettingReadout, parent: QWidget | None = None) -> None:
         """Build the control and write it from `setting`.
@@ -2409,8 +2517,7 @@ class ParameterSlider(QWidget):
         # interface's colours (`PL-R51H`).
         declare_interface_colours(self.entry)
         self.entry_unit_label = styled_label(setting.unit, color=INK)
-        self.entry_hint = styled_label("", color=MUTED, size_px=PARAMETER_QUALIFIER_SIZE, wrap=True)
-        self.entry_hint.setHidden(True)
+        self.entry_note = EntryNote()
         self._presses = _PressWatch(self.entry, self._on_press_outside_entry)
 
         column = QVBoxLayout(self)
@@ -2431,7 +2538,6 @@ class ParameterSlider(QWidget):
         entry_row.addStretch(1)
         self.entry_row.setHidden(True)
         column.addWidget(self.entry_row)
-        column.addWidget(self.entry_hint)
         self.value_label.installEventFilter(self)
 
         self.slider.input_started.connect(self._on_slider_input_started)
@@ -2472,17 +2578,23 @@ class ParameterSlider(QWidget):
         self._name_entry()
 
     def _name_entry(self) -> None:
-        """Name the box for its setting, with the steps it takes as its hint while they show.
+        """Name the box for its setting, with the values it takes, or the note, as its hint.
 
+        A screen reader hears the range and the step from the moment the box
+        opens, and the note below the box while it shows (`PL-KCQX`).
         `name_control` puts the hint where each platform's screen reader reads
         it after the name, so VoiceOver on macOS still hears the setting.
         """
 
         name, unit = self._setting_name
         subject = name if self._run_name is None else f"{name} for {self._run_name}"
-        # The label keeps each number on its unit's line with a no-break space,
+        # The note keeps each number on its unit's line with a no-break space,
         # and the screen reader is given the same words with plain spaces.
-        hint = "" if self.entry_hint.isHidden() else ordinary_spaces(self.entry_hint.text())
+        hint = (
+            typed_setting_hint(self._setting)
+            if self.entry_note.isHidden()
+            else ordinary_spaces(self.entry_note.label.text())
+        )
         name_control(self.entry, f"{subject}, enter a value in {unit}", hint)
 
     def set_setting(self, setting: SettingReadout) -> None:
@@ -2623,7 +2735,13 @@ class ParameterSlider(QWidget):
                 self.entry.setText(text)
 
     def _on_entry_edited(self, text: str) -> None:
-        """Preview a typed step that differs from the setting in force, or name the steps."""
+        """Preview a typed step that differs from the setting in force, and hide the note.
+
+        Text that is not a step draws no preview and shows nothing while it is
+        typed. It is judged at Return, or as the user leaves the box, because
+        text on its way to a step, such as "." on the way to ".5", would
+        otherwise be refused at every keystroke (`PL-KCQX`).
+        """
 
         if not self._entry_open:
             return
@@ -2631,10 +2749,10 @@ class ParameterSlider(QWidget):
         self._entry_edited = True
         self._presses.watch(True)
         position = typed_setting_position(text, self._setting)
-        hint = typed_setting_hint(self._setting) if position is None else ""
-        self.entry_hint.setText(hint)
-        self.entry_hint.setHidden(position is not None)
-        self._name_entry()
+
+        if not self.entry_note.isHidden():
+            self.entry_note.hide_note()
+            self._name_entry()
 
         if position is None or position == self._in_force_position():
             self._end_entry_preview()
@@ -2645,14 +2763,24 @@ class ParameterSlider(QWidget):
             self.preview_moved.emit(slider_value(position, self._setting.decimals))
 
     def _on_entry_return(self) -> None:
-        """Apply the typed step, or read out the line that names the steps."""
+        """Apply the typed step, or show a note below the box that says why the text is not one.
+
+        The text stays in the box, selected, so the user can correct it, as
+        Microsoft's Windows guidelines ask of a refused entry ("Error messages",
+        read 2026-11-29). The note is read out to a screen reader.
+        """
 
         if not self._entry_edited:
             self._drop_entry(emit=True)
             return
 
-        if typed_setting_position(self.entry.text(), self._setting) is None:
-            announce(self.entry_hint, self.entry_hint.text(), interrupt=True)
+        note = typed_setting_note(self.entry.text(), self._setting)
+
+        if note is not None:
+            self.entry_note.show_below(self.entry, note)
+            self.entry.selectAll()
+            self._name_entry()
+            announce(self.entry_note.label, ordinary_spaces(note), interrupt=True)
             return
 
         self._apply_entry()
@@ -2728,7 +2856,12 @@ class ParameterSlider(QWidget):
         self._leave_entry()
 
     def _leave_entry(self) -> None:
-        """Apply the typed step as the user leaves the box, or drop text that is not a step."""
+        """Apply the typed step as the user leaves the box, or drop text that is not a step and say so.
+
+        Dropped text is reported through `entry_refused`, so the run's banner
+        says that the setting did not change, as Blender reports a typed
+        number it cannot read in its report banner (`PL-KCQX`).
+        """
 
         if not self._entry_open:
             return
@@ -2737,10 +2870,14 @@ class ParameterSlider(QWidget):
             self._drop_entry(emit=True)
             return
 
-        if typed_setting_position(self.entry.text(), self._setting) is None:
-            self._drop_entry(emit=True)
-        else:
+        refusal = typed_setting_refusal(self.entry.text(), self._setting)
+
+        if refusal is None:
             self._apply_entry()
+            return
+
+        self._drop_entry(emit=True)
+        self.entry_refused.emit(refusal)
 
     def _apply_entry(self) -> None:
         """Apply the typed step once, unless it is the setting in force, then end its preview."""
@@ -2800,7 +2937,7 @@ class ParameterSlider(QWidget):
         if self.entry.hasFocus():
             self.slider.setFocus(Qt.FocusReason.OtherFocusReason)
 
-        self.entry_hint.setHidden(True)
+        self.entry_note.hide_note()
         self.entry_row.setHidden(True)
         self._name_entry()
 

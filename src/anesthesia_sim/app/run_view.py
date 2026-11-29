@@ -1427,6 +1427,24 @@ class RunView(QWidget):
         self.presentation_requested.emit(False)
 
     @halt_gate
+    def refuse_typed_setting(self, refusal: str) -> None:
+        """Show a typed setting that the user left unapplied as a refused setting, and redraw at once.
+
+        A setting's box drops text that is not one of the slider's steps when
+        the user leaves it (`ParameterSlider.entry_refused`). The banner then
+        says so, as it does for a dial value that the run refused, so the user
+        is not left believing the typed value is in force (`PL-KCQX`). The run
+        changed nothing. The refusal stays until a setting is applied, as a
+        refused drag's does (`_apply_setting`).
+
+        Args:
+            refusal: The banner's first half, from `typed_setting_refusal`.
+        """
+
+        self._rejected_setting_notice = refusal
+        self.presentation_requested.emit(False)
+
+    @halt_gate
     def request_setting(self, control: ControlInput, value: float, dial_input: DialInput) -> None:
         """Apply the value that one of this run's dials was moved to, in whichever View holds it.
 

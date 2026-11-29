@@ -663,6 +663,14 @@ PARAMETER_SLIDER_SPACING = 12
 # compartment schematic in a 1366 px window.
 PARAMETER_SLIDER_LEAST_LENGTH = 90
 
+# The width of the note shown below a setting's box when typed text is refused
+# (`qt_widgets.EntryNote`, `PL-KCQX`). The note is drawn over what lies below
+# the box rather than in a layout, so its width takes no room from any View.
+# At this width each setting's note for text that is not a number, the longest
+# of its notes, wraps to three lines in Inter and in DejaVu Sans (measured
+# 2026-11-29 in the shipped Workspaces, typing "6,5").
+ENTRY_NOTE_WIDTH = 280
+
 # This gap, in px, separates a run's readout heading from the row of readouts
 # under it. The heading names the substance, says the values are modelled, and
 # gives the delivered concentration and 1 MAC. The gap is small, so the heading
