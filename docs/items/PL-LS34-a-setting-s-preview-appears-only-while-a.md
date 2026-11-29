@@ -3,10 +3,10 @@ id: PL-LS34
 title: A setting's preview appears only while a pointer drags its slider, so a keyboard or screen-reader user cannot see what a change would do before making it
 priority: P3
 effort: M
-status: needs-decision
+status: ready
 classes: defect
 feature: presentation-safety
-touches: src/anesthesia_sim/app/qt_widgets.py, src/anesthesia_sim/app/dashboard_frame.py, src/anesthesia_sim/app/chart_frame.py
+touches: src/anesthesia_sim/app/qt_widgets.py, src/anesthesia_sim/app/run_surfaces.py, src/anesthesia_sim/app/dashboard_frame.py, src/anesthesia_sim/app/chart_frame.py, docs/INTERFACE.md, tests/integration/test_qt_widgets.py, tests/integration/simulation_view/test_simulation_view_controls.py
 deferred-from: v0.7.0 - found after the freeze, not safety or science, and no user sees a wrong value from it; a setting applies from the keyboard as it always has, and only its preview is missing there, so the release waits only on the owner test drive (filed 2026-11-28)
 added: 2026-11-28
 payoff: a keyboard user can see what a setting change would do before making it, as a pointer user can
@@ -18,7 +18,7 @@ payoff: a keyboard user can see what a setting change would do before making it,
 
 **Approach.** A design round decides how a keyboard user and a single click show a setting's preview before it applies, and what then applies it and what cancels it. It should start from how other simulators and the platform guides handle a provisional value, as `.claude/rules/expert-review.md` § "Search the closest analog first" says.
 
-**Decision needed.** How a keyboard user, and a pointer user who does not drag, show a setting's preview before it applies, and what then applies or cancels it. [superseded 2026-11-29: the recommendation extends `PL-5B1N`'s ratified design, which already says how a typed entry behaves, and goes to the owner because it adds a control a user sees.] The answer reopens `PL-5B1N`, a ratified decision, so the design round's recommendation goes to the project owner with its sources.
+**Decision needed.** How a keyboard user, and a pointer user who does not drag, show a setting's preview before it applies, and what then applies or cancels it. [superseded 2026-11-29: the recommendation extends `PL-5B1N`'s ratified design, which already says how a typed entry behaves, and the research settles it, so this round decides it, below.] The answer reopens `PL-5B1N`, a ratified decision, so the design round's recommendation goes to the project owner with its sources.
 
 [superseded 2026-11-29: the design round below reads the analogs and recommends.] **Recommendation.** None yet, because none is owed before the research. No simulator, Blender or platform guide has been read on how a keyboard shows a provisional value, and the design round reads them first, as `.claude/rules/expert-review.md` § "Search the closest analog first" says.
 
@@ -36,9 +36,14 @@ payoff: a keyboard user can see what a setting change would do before making it,
 
 **Recommendation:** give each setting a box to type its value in, in the setting's unit. While the box holds a number in the allowed range that differs from the value in force, the charts draw that number's preview, labelled as a drag's preview is. Return applies it, and so does a click elsewhere, as Blender's number field does. Escape cancels it: the preview goes, and the box shows the value in force again, so the box never shows a value the run is not using, as Gas Man's did. The value in force stays printed above the slider, as it does during a drag, so the card never shows an unapplied number as the setting. A number outside the allowed range draws no preview, and a line under the box names the range. The slider keeps its key steps, which apply at once. The box has no step buttons of its own, because the slider already steps; GNOME and Microsoft name a plain text field, and Apple adds a stepper.
 
-**Why the owner decides it.** Each setting card gains a control that a user sees, and the order in which this P3 work comes is the owner's. The recommendation extends `PL-5B1N`'s ratified design rather than reversing it.
+[superseded 2026-11-29: the research settles it, so the round decides it, below.] **Why the owner decides it.** Each setting card gains a control that a user sees, and the order in which this P3 work comes is the owner's. The recommendation extends `PL-5B1N`'s ratified design rather than reversing it.
 
-**Done when.** A keyboard user can show a setting's preview, apply it and cancel it without a pointer, and a test holds a preview from the keyboard.
+**Decided 2026-11-29, in this round, from the sources above.** The recommendation is taken as written, and the owner was not asked. Every program and guide read pairs a slider with a box to type the value in, and `PL-5B1N`'s ratified answer already says how a typed entry behaves, so rule 10 of `.claude/rules/instruction-writing.md` has the round take it (`PL-W7HW`). The coordinator directed this on 2026-11-29, under the owner's standing instruction of 2026-11-22 to research best practice for every item that would need him and to ask only what the research leaves open. Two details are settled with it:
+
+1. A typed value must be one of the slider's steps: a number inside the slider's range with no more decimal places than the setting shows. So the box offers exactly the values a drag offers, and nothing typed is rounded or moved to the nearest step. Any other text draws no preview, and the line under the box names the range and the step. A setting entered by a clinician is not silently changed into another value, as `CLAUDE.md`'s safety standard says.
+2. A preview from the box ends as a drag's preview does when the run starts over or a branch is opened or dropped (`PL-1WFW`, `PL-HPD0`). The box then shows the value in force again, and nothing is applied.
+
+**Done when.** Each of the four setting cards has a box to type its value in. Tests hold that a typed step different from the value in force draws the preview, that Return and a click elsewhere each apply it once, that Escape cancels it and the box shows the value in force again, that any other text draws no preview and names the range and the step, that the value above the slider stays the value in force throughout, and that a start-over ends the box's preview without applying it. `docs/INTERFACE.md` says so.
 
 **How it was found.** Closing `PL-MP1X`, 2026-11-28: before adding the preview to the charts' text alternatives, the check of whether a keyboard reaches a preview found that nothing but a pointer drag does.
 
