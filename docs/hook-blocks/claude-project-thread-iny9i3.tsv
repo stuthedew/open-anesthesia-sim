@@ -20,3 +20,7 @@ time	session	guard	rule
 2026-11-28T22:51:56.737650+00:00	f25faec4-78fc-5e75-9d67-07a9fce62740	floor-interpreter-guard	floor-interpreter
 2026-11-28T22:51:56.739966+00:00	f25faec4-78fc-5e75-9d67-07a9fce62740	gate-status-guard	status-swallowed:pytest
 2026-11-28T22:52:06.033413+00:00	f25faec4-78fc-5e75-9d67-07a9fce62740	floor-interpreter-guard	floor-interpreter
+2026-11-28T23:48:51.027289+00:00	f25faec4-78fc-5e75-9d67-07a9fce62740	gate-status-guard	status-swallowed:pytest
+2026-11-28T23:49:45.831227+00:00	f25faec4-78fc-5e75-9d67-07a9fce62740	gate-status-guard	status-swallowed:pytest
+2026-11-28T23:53:15.775846+00:00	f25faec4-78fc-5e75-9d67-07a9fce62740	gate-status-guard	arm-piped
+2026-11-29T19:57:49.925054+00:00	f25faec4-78fc-5e75-9d67-07a9fce62740	gate-status-guard	status-swallowed:make docket
