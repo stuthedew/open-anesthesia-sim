@@ -6913,7 +6913,10 @@ pattern, because those tell the six compartments apart.
    nothing to the new run (`PL-HPD0`). The drag began on a run that is gone,
    and each platform's own input system cancels a gesture whose target is
    taken away in the same way. A start-over drops a typed value in the same
-   way: it applies nothing, and the box shows the new run's setting.
+   way: it applies nothing, and the box shows the new run's setting. A press
+   on Reset, on the agent selector or on a branch button is a click outside
+   the box, though, so it applies a typed step before the run starts over, as
+   Return and then Reset would.
 
 **The preview comes from the same model and version as the run.** It starts from
 the run's state at its current time, as § "Each second has one stored state"
@@ -7106,8 +7109,9 @@ loop. The tests are in `tests/integration/test_qt_widgets.py`
 `test_the_window_losing_the_focus_to_another_application_keeps_the_typed_value`
 and `test_a_start_over_drops_a_typed_value_and_emits_nothing`), and in
 `tests/integration/simulation_view/test_simulation_view_controls.py`
-(`test_a_flow_typed_in_its_box_previews_in_both_plots_until_return_applies_it`
-and `test_a_flow_typed_when_the_run_starts_over_is_dropped_and_applies_nothing`).
+(`test_a_flow_typed_in_its_box_previews_in_both_plots_until_return_applies_it`,
+`test_a_flow_typed_when_the_run_starts_over_is_dropped_and_applies_nothing`
+and `test_a_click_on_reset_leaves_the_box_so_the_typed_flow_applies_before_the_run_starts_over`).
 `tests/unit/test_dashboard_frame.py` holds which text is a step
 (`test_typed_text_that_is_not_one_of_the_slider_s_steps_is_refused`).
 

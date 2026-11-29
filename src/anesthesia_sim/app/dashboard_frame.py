@@ -31,7 +31,7 @@ enforces each of them.
 import html
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from decimal import Decimal
+from decimal import Context, Decimal
 from enum import StrEnum
 from math import ceil, floor, isfinite
 from pathlib import Path
@@ -2337,9 +2337,13 @@ def typed_setting_position(text: str, setting: SettingReadout) -> int | None:
     if figure is None:
         return None
 
-    steps = figure.scaleb(setting.decimals)
+    # Decimal arithmetic rounds to 28 significant digits by default, which
+    # would move a longer typed number, such as 6.4999999999999999999999999999,
+    # onto a step. A context as precise as the typed digits keeps every one.
+    exact = Context(prec=len(figure.as_tuple().digits))
+    steps = figure.scaleb(setting.decimals, context=exact)
 
-    if steps != steps.to_integral_value():
+    if steps != steps.to_integral_value(context=exact):
         return None
 
     position = int(steps)

@@ -1568,6 +1568,36 @@ def test_assistive_technology_hears_the_box_as_its_setting_with_the_unit(
     assert card.entry.accessibleName() == "Fresh gas flow for Run 2, enter a value in L/min"
 
 
+def test_a_value_a_screen_reader_writes_in_the_box_previews_and_return_applies_it(
+    application: QApplication,
+) -> None:
+    """A screen reader's write to the box counts as typing it.
+
+    UI Automation and the macOS accessibility interface set an entry field's
+    text through Qt's accessible interface, which writes it with
+    `QLineEdit.setText`. Before the fix, the box ignored that write: no
+    preview was drawn and Return closed the box and applied nothing.
+    """
+
+    typing = _TypingCard(application)
+    typing.open()
+    node = QAccessible.queryAccessibleInterface(typing.card.entry)
+    assert node is not None
+
+    node.setText(QAccessible.Text.Value, "6.5")
+
+    assert typing.signals == [("preview", 6.5)]
+
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+
+    assert typing.signals == [
+        ("preview", 6.5),
+        ("started",),
+        ("applied", 6.5, DialInput.RELEASE),
+        ("ended",),
+    ]
+
+
 def test_on_macos_voiceover_hears_the_slider_and_the_box_by_their_names_and_the_hints_after(
     application: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:

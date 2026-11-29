@@ -1170,6 +1170,44 @@ def test_a_flow_typed_when_the_run_starts_over_is_dropped_and_applies_nothing(
     assert _concentration(view).chart.preview_label(0) is None
 
 
+def test_a_click_on_reset_leaves_the_box_so_the_typed_flow_applies_before_the_run_starts_over(
+    application: QApplication,
+) -> None:
+    """A press on Reset is a click outside the box, so it applies the typed step first.
+
+    Blender's number field applies a typed value on a click outside it, and
+    the Reset button is outside the box. So the old run records 6.5 L/min at
+    the press, before the Reset question, and the new run keeps it, because a
+    Reset keeps the settings (`SimulationController.reset`). That is what
+    Return and then Reset would give. The click goes through the window, as
+    the window system sends it, so the box's watch for a press outside it
+    sees the press.
+    """
+
+    controller, view, run, control, signals = _flow_slider_at_four(application, _Platform.FUSION)
+    button = run._reset_button
+
+    _enter_flow(control, "6.5")
+    view.render_tick()
+    QTest.mouseClick(
+        view.windowHandle(),
+        Qt.MouseButton.LeftButton,
+        Qt.KeyboardModifier.NoModifier,
+        button.mapTo(view, button.rect().center()),
+    )
+    at_the_click = (list(signals), control.entry.isVisible())
+
+    if run._reset_dialog is not None:
+        run._reset_dialog.discard_button.click()
+
+    _settle(application)
+    view.render_tick()
+
+    assert at_the_click == ([("preview", 6.5), ("applied", 6.5), "preview ended"], False)
+    assert controller.settings().fresh_gas_flow_l_min == 6.5
+    assert control.entry.isVisible() is False
+
+
 # ---------------------------------------------------------- the playback
 
 

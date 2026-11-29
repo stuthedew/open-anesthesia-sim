@@ -2689,6 +2689,10 @@ def test_a_typed_dial_setting_counts_hundredths_of_a_percent(text: str, position
         "1,5",
         "4.0.0",
         "4 .0",
+        # More digits than Decimal's default 28, which rounding would move
+        # onto the steps 6.5 and 4.0.
+        "6.4999999999999999999999999999",
+        "4.000000000000000000000000000001",
     ),
 )
 def test_typed_text_that_is_not_one_of_the_slider_s_steps_is_refused(text: str) -> None:
@@ -2703,6 +2707,7 @@ def test_a_typed_dial_setting_finer_than_its_step_or_above_its_maximum_is_refuse
     assert typed_setting_position("1.805", setting) is None
     assert typed_setting_position("8.01", setting) is None
     assert typed_setting_position("8.00", setting) == 800
+    assert typed_setting_position("8.00000000000000000000000000000", setting) == 800
 
 
 @pytest.mark.parametrize(

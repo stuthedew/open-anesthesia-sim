@@ -2437,7 +2437,11 @@ class ParameterSlider(QWidget):
 
         self.slider.input_started.connect(self._on_slider_input_started)
         self.slider.entry_requested.connect(self.open_entry)
-        self.entry.textEdited.connect(self._on_entry_edited)
+        # A screen reader that sets the box's text, through UI Automation or
+        # the macOS accessibility interface, writes it with setText, which
+        # emits textChanged and not textEdited. So every change counts as the
+        # user's except the box's own writes, which block the signal.
+        self.entry.textChanged.connect(self._on_entry_edited)
         self.entry.returnPressed.connect(self._on_entry_return)
         self.slider.sliderPressed.connect(self._on_thumb_pressed)
         self.slider.sliderMoved.connect(self._on_thumb_moved)
@@ -2610,10 +2614,14 @@ class ParameterSlider(QWidget):
         text = typed_setting_text(self._in_force_position(), self._setting.decimals)
 
         if self.entry.text() != text:
-            self.entry.setText(text)
+            with QSignalBlocker(self.entry):
+                self.entry.setText(text)
 
     def _on_entry_edited(self, text: str) -> None:
         """Preview a typed step that differs from the setting in force, or name the steps."""
+
+        if not self._entry_open:
+            return
 
         self._entry_edited = True
         self._presses.watch(True)
