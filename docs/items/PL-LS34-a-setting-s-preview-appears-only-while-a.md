@@ -6,7 +6,7 @@ effort: M
 status: ready
 classes: defect
 feature: presentation-safety
-touches: src/anesthesia_sim/app/qt_widgets.py, src/anesthesia_sim/app/run_surfaces.py, src/anesthesia_sim/app/dashboard_frame.py, src/anesthesia_sim/app/chart_frame.py, docs/INTERFACE.md, tests/integration/test_qt_widgets.py, tests/integration/simulation_view/test_simulation_view_controls.py
+touches: src/anesthesia_sim/app/qt_widgets.py, src/anesthesia_sim/app/dashboard_frame.py, src/anesthesia_sim/app/formatting.py, src/anesthesia_sim/app/agent_cost.py, docs/INTERFACE.md, docs/ARCHITECTURE.md, tests/integration/test_qt_widgets.py, tests/integration/simulation_view/test_simulation_view_controls.py, tests/unit/test_dashboard_frame.py, tests/unit/test_formatting.py, tests/integration/approved_interface_strings.json
 deferred-from: v0.7.0 - found after the freeze, not safety or science, and no user sees a wrong value from it; a setting applies from the keyboard as it always has, and only its preview is missing there, so the release waits only on the owner test drive (filed 2026-11-28)
 added: 2026-11-28
 payoff: a keyboard user can see what a setting change would do before making it, as a pointer user can
@@ -48,3 +48,14 @@ payoff: a keyboard user can see what a setting change would do before making it,
 **How it was found.** Closing `PL-MP1X`, 2026-11-28: before adding the preview to the charts' text alternatives, the check of whether a keyboard reaches a preview found that nothing but a pointer drag does.
 
 **Generator check.** No head states the fact misread here, which is that a preview is functionality every input must reach, not only a pointer. `PL-5B1N` gave the preview to the drag alone and the key press its immediate step, and this is the first item to name the keyboard gap.
+
+**Built 2026-11-29 (#2387).** Each of the four setting cards now has a box under its slider, in the setting's unit, and a line under the box that names the range and the step while the box holds text that is not a step.
+
+1. `dashboard_frame.typed_setting_position` reads the box's text as a slider position. It returns None for text that is not a plain number, a number with more decimal places than the setting shows, and a number outside the slider's range, so nothing typed is rounded. `formatting.entered_figure` now holds the grammar of a typed plain number, which the price form in `agent_cost` already used, so the two forms read a typed number the same way.
+2. Each new step previews once. Typing 6.5 previews 6 L/min at the first key and 6.5 L/min at the third, because 6 is a step too.
+3. A click on a control that takes no focus, such as a button on macOS, moves no focus out of the box, so `_PressWatch` watches the window for a press outside the box.
+4. The line under the box makes the Parameters View taller while it shows. Its Area can then hide the View for a moment while it lays itself out and move the focus to its View chooser (`PL-WV2L`). Dropping the typed value at once dropped what the user was typing, so a hide or a focus move of that kind drops it only if it still holds once control returns to the event loop. At 1366 by 768 each card grows from 121 to 150 px.
+5. A Workspace switch was checked by hand on 2026-11-29. Between two Workspaces that both show the Parameters View, the card is kept, so the typed value and its preview stay. A Workspace without that View hides the card, which drops the value.
+6. After a branch is opened or dropped, the run ends the preview and the box keeps its text, as a held handle does. An edit of the box to another step draws a new preview.
+
+**Before the fix.** The widget tests need the box, which the fix added. A variant that needs nothing new, `ParameterSlider(...).findChildren(QLineEdit)` on a flow card, fails on `origin/main` at b8a085f7 with "AssertionError: the setting card holds no box to type its value in", and passes on the branch.

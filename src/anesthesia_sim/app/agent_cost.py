@@ -46,7 +46,6 @@ unrounded figures, so the readout also says that the figures shown are rounded.
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from datetime import date
 from math import isfinite
@@ -63,6 +62,7 @@ from anesthesia_sim.app.formatting import (
     AGENT_AMOUNT_UNIT_DISPLAY,
     AgentAmountUnit,
     cost_is_exact_to_its_minor_unit,
+    entered_figure,
     format_agent_cost,
     format_delivered_agent,
     format_elapsed,
@@ -451,24 +451,17 @@ def cost_shown(delivered: DeliveredShown, preferences: Preferences) -> CostShown
     )
 
 
-# regex: a figure that the reader types into the price entry may hold only digits,
-# with at most one decimal point. A sign, an exponent, a thousands separator
-# or a decimal comma is refused rather than guessed at, because "1,250" could
-# mean 1250 or 1.25 (`PL-1P15`).
-_ENTERED_FIGURE_PATTERN: Final = re.compile(r"[0-9]+(\.[0-9]*)?|\.[0-9]+")
-
-
 def _entered_figure(text: str, what: str) -> float:
     """Return the number the reader typed for `what`.
 
     Raises:
         SimulationConfigurationError: If `text`, without surrounding spaces,
-            is not digits with at most one decimal point.
+            is not digits with at most one decimal point (`entered_figure`).
     """
 
-    figure = text.strip()
+    figure = entered_figure(text)
 
-    if _ENTERED_FIGURE_PATTERN.fullmatch(figure) is None:
+    if figure is None:
         raise SimulationConfigurationError(
             f"write the {what} as a number with digits and at most one decimal point, such as "
             f"20.47, not {text!r}"

@@ -72,8 +72,10 @@ from PySide6.QtGui import (
     QAccessibleEvent,
     QAccessibleValueInterface,
     QColor,
+    QFocusEvent,
     QFont,
     QFontMetrics,
+    QHideEvent,
     QKeyEvent,
     QMouseEvent,
     QPainter,
@@ -107,6 +109,7 @@ from PySide6.QtWidgets import (
     QSpinBox,
     QStyle,
     QStyleOptionComboBox,
+    QStyleOptionFrame,
     QStyleOptionSlider,
     QVBoxLayout,
     QWidget,
@@ -153,6 +156,9 @@ from anesthesia_sim.app.dashboard_frame import (
     slider_position,
     slider_value,
     spoken_reading,
+    typed_setting_hint,
+    typed_setting_position,
+    typed_setting_text,
     widest_fork_point_label,
 )
 from anesthesia_sim.app.formatting import (
@@ -2099,6 +2105,125 @@ def _install_setting_slider_accessibility() -> None:
     _accessibility_installed = True
 
 
+class _SettingEntry(QLineEdit):
+    """The box under a setting's slider, in which the setting can be typed (`PL-LS34`).
+
+    `ParameterSlider` says what the box's text does. This class reports the
+    three things that a `QLineEdit` has no signal for: Escape, the focus
+    leaving the box, and the box being hidden by the program rather than by
+    the window system.
+
+    Args:
+        escape: Called on Escape. It returns whether it used the key. A key it
+            did not use goes on to the box's parents, as Qt passes on any key
+            a widget does not take.
+        left: Called with the reason each time the focus leaves the box.
+        hidden: Called when the box, or a widget that holds it, is hidden.
+            A window that the window system minimises is not reported,
+            because the box is shown again as it was.
+    """
+
+    def __init__(
+        self,
+        *,
+        escape: Callable[[], bool],
+        left: Callable[[Qt.FocusReason], None],
+        hidden: Callable[[], None],
+    ) -> None:
+        super().__init__()
+        self._escape = escape
+        self._left = left
+        self._hidden = hidden
+
+    def fit_to(self, widest: str) -> None:
+        """Let the box grow no wider than it needs to show `widest` and one more digit.
+
+        The width is worked out as `QLineEdit.sizeHint` works out its own, for
+        this text rather than for 17 characters, so the platform's frame and
+        margins are counted.
+        """
+
+        margins = self.textMargins()
+        text_px = self.fontMetrics().horizontalAdvance(f"{widest}0")
+        # `QLineEditPrivate::horizontalMargin`, which Qt adds on each side of
+        # the text and does not expose.
+        inner_px = text_px + margins.left() + margins.right() + 2 * 2
+        option = QStyleOptionFrame()
+        self.initStyleOption(option)
+        size = self.style().sizeFromContents(
+            QStyle.ContentsType.CT_LineEdit, option, QSize(inner_px, self.sizeHint().height()), self
+        )
+        self.setMaximumWidth(size.width())
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # Qt spells this in camelCase.
+        if event.key() == Qt.Key.Key_Escape and self._escape():
+            event.accept()
+            return
+
+        super().keyPressEvent(event)
+
+    def focusOutEvent(self, event: QFocusEvent) -> None:  # Qt spells this in camelCase.
+        super().focusOutEvent(event)
+        self._left(event.reason())
+
+    def hideEvent(self, event: QHideEvent) -> None:  # Qt spells this in camelCase.
+        super().hideEvent(event)
+
+        if not event.spontaneous():
+            self._hidden()
+
+
+class _PressWatch(QObject):
+    """Reports each mouse press in a window while it watches, with the widget pressed.
+
+    A setting's box applies its typed value at a click anywhere outside it,
+    as Blender's number field does (`ParameterSlider`, `PL-LS34`). A click on
+    a control that takes no focus moves no focus, which is how a button and a
+    slider behave on macOS. So the box cannot learn of that click from its
+    focus, and this watch reports it instead. It watches the window rather
+    than the application, so that it reads the few events sent to the window
+    and not every event the application handles. A window receives a press
+    before the widget under the pointer does, and before Qt moves the focus,
+    so the box answers the press before any focus leaves it.
+
+    Args:
+        box: The widget whose own presses are not reported.
+        pressed: Called with the widget under the pointer, or None where the
+            press is on no widget of this application.
+    """
+
+    def __init__(self, box: QWidget, pressed: Callable[[QWidget | None], None]) -> None:
+        super().__init__(box)
+        self._box = box
+        self._pressed = pressed
+        self._window: QObject | None = None
+
+    def watch(self, watching: bool) -> None:
+        """Start or stop watching the window that holds the box."""
+
+        window = self._box.window().windowHandle() if watching else None
+
+        if window is self._window:
+            return
+
+        if self._window is not None and isValid(self._window):
+            self._window.removeEventFilter(self)
+
+        self._window = window
+
+        if window is not None:
+            window.installEventFilter(self)
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # Qt spells this in camelCase.
+        if event.type() == QEvent.Type.MouseButtonPress and isinstance(event, QMouseEvent):
+            target = QApplication.widgetAt(event.globalPosition().toPoint())
+
+            if target is None or not (target is self._box or self._box.isAncestorOf(target)):
+                self._pressed(target)
+
+        return False
+
+
 class ParameterSlider(QWidget):
     """One setting: its name, its gloss, the value in force and an integer slider under it.
 
@@ -2146,6 +2271,29 @@ class ParameterSlider(QWidget):
     still down is a drag, and it previews as one (`_SettingSlider`,
     `PL-57LD`).
 
+    **A value typed in the box under the slider previews until it is
+    applied** (`PL-LS34`). So a user who works from the keyboard, or who
+    cannot drag, can see what a change would do before making it, as WCAG 2.2
+    SC 2.1.1 and SC 2.5.7 ask. The box shows the setting in force until the
+    user types in it. While it holds one of the slider's steps
+    (`typed_setting_position`) that differs from the setting in force, the
+    box reports that value through `preview_moved`, as a held thumb does.
+    The value above the slider stays the setting in force. Return applies the
+    typed value once, and so does a click anywhere outside the box or a Tab
+    out of it, as Blender's number field applies its value at a click
+    outside it. The applied value is marked `DialInput.RELEASE` where it was
+    previewed, and the preview then ends. Escape drops the typed value: the
+    preview ends, nothing is applied, and the box shows the setting in force
+    again. While the box holds text that is not a step, it draws no preview,
+    and the line under it names the range and the step. Return then applies
+    nothing, and a click outside or a Tab drops the text. A press on this
+    setting's own slider drops the typed value too, because the slider then
+    sets the setting. A typed value also ends when the program moves the
+    focus or hides the box, such as when the Area has no room for it, and
+    when the run starts over (`cancel_hold`). The window losing the focus to
+    another application ends nothing, because the focus comes back to the
+    box.
+
     Attributes:
         slider: The integer slider.
         name_label: The setting's name.
@@ -2156,19 +2304,29 @@ class ParameterSlider(QWidget):
         secondary_label: The setting in its second unit, beside the value
             and shown only where the setting has one, which is the delivered
             dial's MAC multiple.
+        entry: The box under the slider, in which the setting can be typed.
+        entry_unit_label: The setting's unit, beside the box.
+        entry_hint: The line under the box that names the range and the
+            step, shown while the box holds text that is not a step.
         adjustment_started: Emitted at the start of each input on the
             slider, so the run can mark one adjustment before the values
             arrive: a press, a key press that is not a held key's repeat, or
-            a wheel notch.
+            a wheel notch. It is also emitted just before a typed value is
+            applied.
         value_changed: Emitted with the decoded value when the reader
             applies one, and whether a frame follows it (`DialInput`): on
-            releasing a dragged thumb, or at once for a key, a wheel step or
-            a click on the groove. `set_setting` never emits it.
+            releasing a dragged thumb, at once for a key, a wheel step or
+            a click on the groove, and when a typed value is applied.
+            `set_setting` never emits it.
         preview_moved: Emitted with the decoded value at the held thumb's
             position, when the thumb is pressed and each time it moves. A
-            press on the groove emits it only once the held thumb moves.
+            press on the groove emits it only once the held thumb moves. It
+            is also emitted each time the box comes to hold a step that
+            differs from the setting in force.
         preview_ended: Emitted when a held thumb that started a preview is
-            released, after `value_changed` has applied the value.
+            released, after `value_changed` has applied the value. It is
+            also emitted when the box's preview ends, after any value the
+            box applies.
     """
 
     adjustment_started = Signal()
@@ -2212,6 +2370,25 @@ class ParameterSlider(QWidget):
         self.secondary_label = styled_label(
             setting.secondary, color=MUTED, size_px=METRIC_SECONDARY_VALUE_SIZE
         )
+        # The setting as this tick wrote it, which the box reads its range and
+        # the setting in force from.
+        self._setting = setting
+        # Whether the box holds text the user typed since it last showed the
+        # setting in force, and the slider position whose preview that text
+        # draws, or None where it draws none.
+        self._entry_edited = False
+        self._entry_preview: int | None = None
+        self.entry = _SettingEntry(
+            escape=self._on_entry_escape, left=self._on_entry_left, hidden=self._on_entry_hidden
+        )
+        # An entry field paints its fill and its text from the palette, which
+        # follows the host's appearance unless the field declares this
+        # interface's colours (`PL-R51H`).
+        declare_interface_colours(self.entry)
+        self.entry_unit_label = styled_label(setting.unit, color=INK)
+        self.entry_hint = styled_label("", color=MUTED, size_px=PARAMETER_QUALIFIER_SIZE, wrap=True)
+        self.entry_hint.setHidden(True)
+        self._presses = _PressWatch(self.entry, self._on_press_outside_entry)
 
         column = QVBoxLayout(self)
         column.setContentsMargins(PANEL_PADDING, PANEL_PADDING, PANEL_PADDING, PANEL_PADDING)
@@ -2223,8 +2400,16 @@ class ParameterSlider(QWidget):
         row.addStretch(1)
         column.addLayout(row)
         column.addWidget(self.slider)
+        entry_row = QHBoxLayout()
+        entry_row.addWidget(self.entry)
+        entry_row.addWidget(self.entry_unit_label)
+        entry_row.addStretch(1)
+        column.addLayout(entry_row)
+        column.addWidget(self.entry_hint)
 
-        self.slider.input_started.connect(self.adjustment_started.emit)
+        self.slider.input_started.connect(self._on_slider_input_started)
+        self.entry.textEdited.connect(self._on_entry_edited)
+        self.entry.returnPressed.connect(self._on_entry_return)
         self.slider.sliderPressed.connect(self._on_thumb_pressed)
         self.slider.sliderMoved.connect(self._on_thumb_moved)
         self.slider.sliderReleased.connect(self._on_thumb_released)
@@ -2252,6 +2437,7 @@ class ParameterSlider(QWidget):
         name, unit = self._setting_name
         subject = name if self._run_name is None else f"{name} for {self._run_name}"
         self.slider.setAccessibleName(f"{subject}, {unit}")
+        self.entry.setAccessibleName(f"{subject}, enter a value in {unit}")
 
     def set_setting(self, setting: SettingReadout) -> None:
         """Write the range, position and text from this tick's setting.
@@ -2263,12 +2449,14 @@ class ParameterSlider(QWidget):
         The position is not written while the thumb is held. The run keeps its
         setting during a drag, so writing it would pull the thumb back from
         under the pointer on every frame. The value above the slider is still
-        written, and it shows the setting in force.
+        written, and it shows the setting in force. For the same reason, the
+        box is not written while it holds text the user typed.
 
         Args:
             setting: The control as drawn this tick.
         """
 
+        self._setting = setting
         self.slider.decimals = setting.decimals
         self.name_label.setText(setting.name)
         self._setting_name = (setting.name, setting.unit)
@@ -2287,6 +2475,19 @@ class ParameterSlider(QWidget):
         self.value_label.setText(setting.value_text)
         self.secondary_label.setText(setting.secondary)
         self.secondary_label.setHidden(not setting.secondary)
+        self.entry_unit_label.setText(setting.unit)
+        self.entry.fit_to(
+            max(
+                (
+                    typed_setting_text(self.slider.minimum(), setting.decimals),
+                    typed_setting_text(self.slider.maximum(), setting.decimals),
+                ),
+                key=len,
+            )
+        )
+
+        if not self._entry_edited:
+            self._show_setting_in_entry()
 
     def value(self) -> float:
         """The value the slider's position stands for, in the setting's unit."""
@@ -2300,15 +2501,225 @@ class ParameterSlider(QWidget):
         change, while the thumb is held (`PL-HPD0`). The run's view has already
         dropped the preview, so `preview_ended` is not emitted. Neither is
         `value_changed`, so the release applies nothing to the new run. A thumb
-        that is not held is left as it is.
+        that is not held is left as it is. A value typed in the box is dropped
+        in the same way: the box shows the setting in force, and nothing is
+        applied or emitted.
         """
 
         self._previewing = False
         self.slider.cancel_hold()
+        self._drop_entry(emit=False)
 
     def _on_slider_moved(self, position: int) -> None:
         dial_input = DialInput.RELEASE if self._releasing else DialInput.STEP
         self.value_changed.emit(slider_value(position, self.slider.decimals), dial_input)
+
+    def _on_slider_input_started(self) -> None:
+        """Drop a value typed in the box, then announce the slider's input.
+
+        The slider is about to set this setting itself, so a typed value that
+        it would replace is dropped rather than applied first.
+        """
+
+        self._drop_entry(emit=True)
+        self.adjustment_started.emit()
+
+    def _in_force_position(self) -> int:
+        """The slider position of the setting in force, as this tick wrote it."""
+
+        return slider_position(self._setting.value, self._setting.decimals)
+
+    def _show_setting_in_entry(self) -> None:
+        """Write the setting in force into the box, where it differs from the box's text."""
+
+        text = typed_setting_text(self._in_force_position(), self._setting.decimals)
+
+        if self.entry.text() != text:
+            self.entry.setText(text)
+
+    def _on_entry_edited(self, text: str) -> None:
+        """Preview a typed step that differs from the setting in force, or name the steps."""
+
+        self._entry_edited = True
+        self._presses.watch(True)
+        position = typed_setting_position(text, self._setting)
+        hint = typed_setting_hint(self._setting) if position is None else ""
+        self.entry_hint.setText(hint)
+        self.entry_hint.setHidden(position is not None)
+        self.entry.setAccessibleDescription(hint)
+
+        if position is None or position == self._in_force_position():
+            self._end_entry_preview()
+        elif position != self._entry_preview:
+            # Typing 6.5 passes through 6, which is a step too, so each new
+            # step previews and a keystroke that leaves the step alone does not.
+            self._entry_preview = position
+            self.preview_moved.emit(slider_value(position, self._setting.decimals))
+
+    def _on_entry_return(self) -> None:
+        """Apply the typed step, or read out the line that names the steps."""
+
+        if not self._entry_edited:
+            return
+
+        if typed_setting_position(self.entry.text(), self._setting) is None:
+            announce(self.entry_hint, self.entry_hint.text(), interrupt=True)
+            return
+
+        self._apply_entry()
+
+    def _on_entry_escape(self) -> bool:
+        """Drop the typed value, and say whether there was one to drop."""
+
+        if not self._entry_edited:
+            return False
+
+        self._drop_entry(emit=True)
+
+        return True
+
+    def _on_entry_left(self, reason: Qt.FocusReason) -> None:
+        """Apply or drop the typed value as the focus leaves the box.
+
+        A Tab, or a click that the press watch did not see, leaves the box as
+        a click outside it does. The window losing the focus to another
+        application, or to one of this application's pop-up menus, leaves the
+        typed value as it is, because the focus comes back to the box. Any
+        other move of the focus is the program's. It drops the typed value
+        unless the focus is back in the box once control returns to the event
+        loop. An Area that grows to hold the line under the box hides its View
+        for a moment while it lays itself out, and gives the focus back when
+        it shows the View again (`AreaFrame`, `PL-WV2L`). That must not drop
+        what the user is typing.
+        """
+
+        if not self._entry_edited or reason in (
+            Qt.FocusReason.ActiveWindowFocusReason,
+            Qt.FocusReason.PopupFocusReason,
+        ):
+            return
+
+        if not self.entry.isVisible():
+            QTimer.singleShot(0, self, self._drop_entry_unless_focused)
+        elif reason in (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusReason):
+            self._leave_entry(None)
+        elif reason is Qt.FocusReason.MouseFocusReason:
+            self._leave_entry(QApplication.focusWidget())
+        else:
+            QTimer.singleShot(0, self, self._drop_entry_unless_focused)
+
+    def _on_entry_hidden(self) -> None:
+        """Drop the typed value if the box is still hidden once control returns to the event loop.
+
+        Nothing could apply a typed value in a box that stays hidden. A box
+        hidden for a moment while its Area lays itself out keeps it
+        (`_on_entry_left`).
+        """
+
+        if self._entry_edited:
+            QTimer.singleShot(0, self, self._drop_entry_unless_shown)
+
+    def _drop_entry_unless_focused(self) -> None:
+        """Drop the typed value unless the box has the focus again."""
+
+        if not self.entry.hasFocus():
+            self._drop_entry(emit=True)
+
+    def _drop_entry_unless_shown(self) -> None:
+        """Drop the typed value unless the box is shown again."""
+
+        if not self.entry.isVisible():
+            self._drop_entry(emit=True)
+
+    def _on_press_outside_entry(self, target: QWidget | None) -> None:
+        """Apply or drop the typed value at a mouse press outside the box."""
+
+        self._leave_entry(target)
+
+    def _leave_entry(self, target: QWidget | None) -> None:
+        """Apply the typed step as the user leaves the box, or drop it.
+
+        The typed value is dropped where it is not a step, and where the user
+        pressed this setting's own slider, which then sets the setting itself.
+
+        Args:
+            target: The widget the user pressed, or None for a Tab or a press
+                on no widget of this application.
+        """
+
+        if not self._entry_edited:
+            return
+
+        on_own_slider = target is not None and (
+            target is self.slider or self.slider.isAncestorOf(target)
+        )
+
+        if on_own_slider or typed_setting_position(self.entry.text(), self._setting) is None:
+            self._drop_entry(emit=True)
+        else:
+            self._apply_entry()
+
+    def _apply_entry(self) -> None:
+        """Apply the typed step once, unless it is the setting in force, then end its preview."""
+
+        position = typed_setting_position(self.entry.text(), self._setting)
+
+        if position is None:
+            return
+
+        previewing = self._entry_preview is not None
+        self._end_entry(text=typed_setting_text(position, self._setting.decimals))
+
+        if position != self._in_force_position():
+            self.adjustment_started.emit()
+
+            with QSignalBlocker(self.slider):
+                self.slider.setValue(position)
+
+            dial_input = DialInput.RELEASE if previewing else DialInput.STEP
+            self.value_changed.emit(slider_value(position, self._setting.decimals), dial_input)
+
+        if previewing:
+            self.preview_ended.emit()
+
+    def _drop_entry(self, *, emit: bool) -> None:
+        """Drop the typed value: show the setting in force, and end its preview.
+
+        Args:
+            emit: Whether to emit `preview_ended` for a preview the box drew.
+                False where the run has already dropped the preview, as on a
+                start-over.
+        """
+
+        if not self._entry_edited:
+            return
+
+        previewing = self._entry_preview is not None
+        self._end_entry(text=None)
+
+        if previewing and emit:
+            self.preview_ended.emit()
+
+    def _end_entry(self, *, text: str | None) -> None:
+        """Leave the box holding no typed value: write `text`, or the setting in force, into it."""
+
+        self._entry_edited = False
+        self._entry_preview = None
+        self._presses.watch(False)
+        self.entry_hint.setHidden(True)
+        self.entry.setAccessibleDescription("")
+
+        if text is None:
+            self._show_setting_in_entry()
+        elif self.entry.text() != text:
+            self.entry.setText(text)
+
+    def _end_entry_preview(self) -> None:
+        """End the box's preview, where it drew one, and keep the typed text."""
+
+        if self._entry_preview is not None:
+            self._entry_preview = None
+            self.preview_ended.emit()
 
     def _on_thumb_pressed(self) -> None:
         """Start a preview where the handle stands, unless the press was on the groove.

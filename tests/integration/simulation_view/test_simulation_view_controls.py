@@ -1098,6 +1098,77 @@ def test_a_thumb_held_when_the_run_starts_over_is_let_go_and_its_release_applies
     assert _concentration(view).chart.preview_label(0) is None
 
 
+def _enter_flow(control: ParameterSlider, text: str) -> None:
+    """Replace what the flow box holds with `text` in one edit, as a paste does."""
+
+    control.entry.setFocus(Qt.FocusReason.TabFocusReason)
+    control.entry.selectAll()
+    control.entry.insert(text)
+
+
+def test_a_flow_typed_in_its_box_previews_in_both_plots_until_return_applies_it(
+    application: QApplication,
+) -> None:
+    """`PL-LS34`: a keyboard user sees what a flow would do before applying it.
+
+    While the box holds 6.5, both plots label the preview as a drag's preview
+    is labelled. The flow in force, the value above the slider and the run's
+    record of changes stay as they were. Return applies 6.5 L/min once, and
+    the frame after it draws no preview.
+    """
+
+    controller, view, _, control, signals = _flow_slider_at_four(application, _Platform.FUSION)
+    plots = (_concentration(view).chart, _wash_in(view).chart)
+
+    _enter_flow(control, "6.5")
+    view.render_tick()
+    held = (
+        [plot.preview_label(0) for plot in plots],
+        controller.settings().fresh_gas_flow_l_min,
+        control.value_label.text(),
+        controller.record().control_timeline,
+    )
+    QTest.keyClick(control.entry, Qt.Key.Key_Return)
+    view.render_tick()
+
+    assert held == (["Preview: Fresh gas flow 6.5 L/min, not applied"] * 2, 4.0, "4.0 L/min", ())
+    assert controller.settings().fresh_gas_flow_l_min == 6.5
+    assert [change.new_value for change in controller.record().control_timeline] == [6.5]
+    assert [plot.preview_label(0) for plot in plots] == [None, None]
+    assert signals == [("preview", 6.5), ("applied", 6.5), "preview ended"]
+
+
+@pytest.mark.parametrize("how", ["Reset", "agent change"])
+def test_a_flow_typed_when_the_run_starts_over_is_dropped_and_applies_nothing(
+    application: QApplication, how: str
+) -> None:
+    """A value typed before a Reset or an agent change does not set the new run.
+
+    The start-over ends the box's preview as it ends a drag's (`PL-HPD0`). The
+    box then shows the new run's flow, so a Return afterwards applies nothing,
+    and the new run's settings and its record of changes are what the
+    start-over left.
+    """
+
+    controller, view, run, control, signals = _flow_slider_at_four(application, _Platform.FUSION)
+
+    _enter_flow(control, "6.5")
+    view.render_tick()
+    _start_over(application, run, how)
+    view.render_tick()
+    started_over = (controller.settings(), controller.record().control_timeline)
+    box_after_start_over = control.entry.text()
+    QTest.keyClick(control.entry, Qt.Key.Key_Return)
+    _settle(application)
+    view.render_tick()
+
+    assert started_over[1] == ()
+    assert box_after_start_over == f"{started_over[0].fresh_gas_flow_l_min:.1f}"
+    assert (controller.settings(), controller.record().control_timeline) == started_over
+    assert signals == [("preview", 6.5)]
+    assert _concentration(view).chart.preview_label(0) is None
+
+
 # ---------------------------------------------------------- the playback
 
 
