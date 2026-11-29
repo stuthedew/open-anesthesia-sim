@@ -6,7 +6,7 @@ effort: M
 status: blocked
 classes: feature
 feature: interface-pass-design-round
-touches: src/anesthesia_sim/app/main.py, tests/benchmarks/style_trial.py, tests/benchmarks/style_trial_checks.py, tests/integration
+touches: src/anesthesia_sim/app/main.py, src/anesthesia_sim/app/qt_style.py, tests/integration/test_qt_style.py, tests/benchmarks/style_trial.py, tests/benchmarks/style_trial_checks.py, tests/integration
 blocked-by: PL-MF90
 added: 2026-11-11
 payoff: the interface pass can move its controls into the chosen style one at a time, each checked against the shipped dashboard
@@ -65,6 +65,25 @@ token set and one component set). The trial's five-state button is a
 placeholder.
 
 **Checked 2026-11-22.** `tests/benchmarks/style_trial.py` and `tests/benchmarks/style_trial_checks.py` still exist. A search of `src/` finds no `TrialStyle`, no proxy style and no `setStyle` call. `PL-MF90` (one token set and one component set) is `blocked` on `PL-2V6V`.
+
+**Changed 2026-11-29 by `PL-NVT4`** (four control edges below 3:1 under
+Fusion). The app now has a style of its own. `InterfaceStyle`, in
+`src/anesthesia_sim/app/qt_style.py`, is a `QProxyStyle` over Fusion, and
+`main()` installs it on the application before the first widget is built, but
+only where the platform's style is already Fusion. It lets Fusion draw each
+control and then draws over four edges in `MUTED`: a scroll bar's handle, a
+check box's box, and an entry's and a spin box's border. This item builds on
+it rather than adding a second style, and keeps three things.
+
+1. Extend `InterfaceStyle` with the first control, rather than installing a
+   style beside it.
+2. Point 4 above installs the style on a Mac too. Once it does, the four
+   edges are the project's there as well, so drop the Fusion-only condition
+   in `install_interface_style` at the same time, and keep
+   `tests/integration/test_qt_style.py` passing.
+3. Point 6 still holds for the indicator's states. The box's edge is now
+   `MUTED` over Fusion's indicator, so the indicator `PL-MF90` designs must
+   keep an edge of at least 3:1 against the panel.
 
 **Why it matters.** The interface pass builds its controls in a custom style because the trial chose it. Until the style is in the application, no control can move to it.
 
