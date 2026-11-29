@@ -6,12 +6,13 @@ from typing import Any
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPalette
-from PySide6.QtWidgets import QApplication, QMainWindow
+from PySide6.QtWidgets import QApplication, QMainWindow, QStyle, QStyleFactory
 
 import anesthesia_sim
 import anesthesia_sim.app.main as app_main
 from anesthesia_sim.app.controller import BranchedCase
 from anesthesia_sim.app.failures import FAILURE_LOG_NAME
+from anesthesia_sim.app.qt_style import FUSION_STYLE_NAME, InterfaceStyle
 from anesthesia_sim.app.qt_widgets import WINDOW_SCREEN_FRACTION, initial_window_geometry
 from anesthesia_sim.app.simulation_view import SimulationView
 from anesthesia_sim.app.theme import INK, PANEL
@@ -76,7 +77,10 @@ def test_application_launcher_opens_a_sized_window_and_runs_the_event_loop(
     assertions, because either assertion alone passes with the call in the
     wrong place. The light colour scheme is asked for before the palette is
     set, because Qt rereads the platform's palette when the scheme changes
-    (`PL-YZ9L`).
+    (`PL-YZ9L`). Before either, `main()` installs `InterfaceStyle` where the
+    platform's style is Fusion, so that the first widget is drawn in it
+    (`PL-NVT4`). The fake application reports Fusion whatever the host runs,
+    so the test is the same on a Mac.
 
     **And it opens maximized over a sized normal geometry** (`PL-Z4K6`,
     `PL-005`). The offscreen platform records the requested state at once, but
@@ -99,6 +103,7 @@ def test_application_launcher_opens_a_sized_window_and_runs_the_event_loop(
     declared: list[QPalette] = []
     timeline: list[str] = []
     names: list[tuple[str, str]] = []
+    platform_style = QStyleFactory.create(FUSION_STYLE_NAME)
 
     class _RecordingStyleHints:
         """Record the colour scheme asked for, so no test changes the shared application's."""
@@ -116,6 +121,12 @@ def test_application_launcher_opens_a_sized_window_and_runs_the_event_loop(
 
         def setApplicationName(self, name: str) -> None:  # Qt spells this in camelCase.
             names.append(("application", name))
+
+        def style(self) -> QStyle:
+            return platform_style
+
+        def setStyle(self, style: QStyle) -> None:  # Qt spells this in camelCase.
+            timeline.append(f"styled with {type(style).__name__}")
 
         def palette(self) -> QPalette:
             return QApplication.palette()
@@ -174,7 +185,13 @@ def test_application_launcher_opens_a_sized_window_and_runs_the_event_loop(
             available, window.minimumSizeHint(), WINDOW_SCREEN_FRACTION
         )
 
-        assert timeline == ["named", "asked for Light", "declared", "built the first widget"]
+        assert timeline == [
+            "named",
+            f"styled with {InterfaceStyle.__name__}",
+            "asked for Light",
+            "declared",
+            "built the first widget",
+        ]
         assert names == [("organization", APP_ORGANIZATION_NAME), ("application", APP_DISPLAY_NAME)]
         entry = view.tab_strip.save_entry()
         assert entry.question is not None
@@ -209,6 +226,7 @@ def test_application_launcher_refuses_to_open_with_no_primary_screen(
     application = QApplication.instance() or QApplication([])
     exec_calls: list[int] = []
     windows: list[QMainWindow] = []
+    platform_style = QStyleFactory.create(FUSION_STYLE_NAME)
 
     class _ScreenlessStyleHints:
         def setColorScheme(self, scheme: Qt.ColorScheme) -> None:  # Qt spells this in camelCase.
@@ -223,6 +241,12 @@ def test_application_launcher_refuses_to_open_with_no_primary_screen(
 
         def setApplicationName(self, name: str) -> None:  # Qt spells this in camelCase.
             del name
+
+        def style(self) -> QStyle:
+            return platform_style
+
+        def setStyle(self, style: QStyle) -> None:  # Qt spells this in camelCase.
+            del style
 
         def palette(self) -> QPalette:
             return QApplication.palette()

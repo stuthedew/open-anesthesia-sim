@@ -113,6 +113,7 @@ from anesthesia_sim.app.dashboard_frame import (
     RENDER_INTERVAL_S,
     SIMULATION_TICK_INTERVAL_MS,
 )
+from anesthesia_sim.app.main import style_application
 from anesthesia_sim.app.playback import OwedSimulatedTime, playback_rate_for
 from anesthesia_sim.app.qt_chart import ConcentrationChart
 from anesthesia_sim.app.simulation_view import SimulationView
@@ -289,7 +290,15 @@ def _application() -> QApplication:
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     existing = QApplication.instance()
 
-    return existing if isinstance(existing, QApplication) else QApplication(sys.argv[:1])
+    if isinstance(existing, QApplication):
+        return existing
+
+    application = QApplication(sys.argv[:1])
+    # The dashboard is measured in the style and colours it ships with, so
+    # that a frame the style makes dearer is counted (`PL-NVT4`).
+    style_application(application)
+
+    return application
 
 
 def _bring_chart_into_view(view: SimulationView) -> None:

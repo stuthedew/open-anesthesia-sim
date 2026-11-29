@@ -59,13 +59,13 @@ def main() -> None:
     from PySide6.QtWidgets import QApplication, QPushButton
 
     from anesthesia_sim.app.controller import BranchedCase, SimulationController
-    from anesthesia_sim.app.qt_widgets import declare_application_colours
+    from anesthesia_sim.app.main import style_application
     from anesthesia_sim.app.simulation_view import SimulationView
     from anesthesia_sim.app_metadata import APP_BUILD_VERSION
     from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
 
     app = QApplication([])
-    declare_application_colours(app)
+    style_application(app)
     case = BranchedCase(SimulationController())
     view = SimulationView((case.trunk,), case=case)
     view.resize(WIDTH_PX, HEIGHT_PX)

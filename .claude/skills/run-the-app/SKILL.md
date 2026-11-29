@@ -10,7 +10,8 @@ platform the real widgets are built, laid out and painted into memory,
 `QWidget.grab()` writes the result to a PNG, and the `Read` tool opens the PNG
 as an image. Everything below is that one route, and every command in it was
 run as written on 2026-10-01 (`PL-CQRL`). The first was run again on
-2026-11-21 with its one-second steps, through `.venv/bin/python`.
+2026-11-21 with its one-second steps, through `.venv/bin/python`, and on
+2026-11-29 with `style_application` (`PL-NVT4`).
 
 ## See the dashboard in a given state
 
@@ -18,7 +19,7 @@ run as written on 2026-10-01 (`PL-CQRL`). The first was run again on
 mkdir -p out && QT_QPA_PLATFORM=offscreen uv run python - <<'EOF'
 from PySide6.QtWidgets import QApplication, QPushButton
 from anesthesia_sim.app.controller import BranchedCase, SimulationController
-from anesthesia_sim.app.qt_widgets import declare_application_colours
+from anesthesia_sim.app.main import style_application
 from anesthesia_sim.app.simulation_view import SimulationView
 from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
 
@@ -26,7 +27,7 @@ SIMULATED_S = 120
 WIDTH_PX, HEIGHT_PX = 1600, 2400
 
 app = QApplication([])
-declare_application_colours(app)
+style_application(app)
 case = BranchedCase(SimulationController())
 view = SimulationView((case.trunk,), case=case)
 view.resize(WIDTH_PX, HEIGHT_PX)
@@ -52,7 +53,7 @@ grab is the top of the scroll area only.
 
 What each step is for, so the command can be changed without breaking it:
 
-- **`declare_application_colours` and `BranchedCase` are what `main()` does**,
+- **`style_application` and `BranchedCase` are what `main()` does**,
   in `src/anesthesia_sim/app/main.py`. Leave them out and the picture is not
   what ships: built without `case=`, the view hides its Branch section.
 - **The first `processEvents()` lets the layout settle**, because the first

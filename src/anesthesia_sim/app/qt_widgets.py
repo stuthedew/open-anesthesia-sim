@@ -4598,19 +4598,37 @@ class FocusRing(QWidget):
             return
 
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing, self._radius > 0)
-        pen = QPen(self.colour())
-        pen.setWidth(FOCUS_RING_WIDTH)
-        pen.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
-        painter.setPen(pen)
-        painter.setBrush(Qt.BrushStyle.NoBrush)
-        # A pen is centred on its path, so the path runs half the pen's width
-        # inside the control's edge, and the whole ring lies inside that edge.
-        inset = self._inset + FOCUS_RING_WIDTH / 2
-        radius = max(self._radius - self._inset, 0)
-        ring = QRectF(self.rect()).adjusted(inset, inset, -inset, -inset)
-        painter.drawRoundedRect(ring, radius, radius)
+        paint_focus_ring(painter, QRectF(self.rect()), self.colour(), self._radius, self._inset)
         painter.end()
+
+
+def paint_focus_ring(
+    painter: QPainter, outline: QRectF, colour: QColor, radius: float, inset: float
+) -> None:
+    """Paint the interface's focus ring inside a control's edge.
+
+    `outline` is the control's outer edge in the painter's coordinates,
+    `radius` is the corner radius of that edge and `inset` is its width, all
+    in px. The ring is `FOCUS_RING_WIDTH` px wide and lies wholly inside the
+    edge. `FocusRing` paints it over a control. `qt_style.InterfaceStyle`
+    paints it in an entry, a spin box and a date field, and round a check
+    box's label (`PL-NVT4`).
+    """
+
+    painter.save()
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, radius > 0)
+    pen = QPen(colour)
+    pen.setWidth(FOCUS_RING_WIDTH)
+    pen.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
+    painter.setPen(pen)
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    # A pen is centred on its path, so the path runs half the pen's width
+    # inside the control's edge, and the whole ring lies inside that edge.
+    ring_inset = inset + FOCUS_RING_WIDTH / 2
+    ring_radius = max(radius - inset, 0)
+    ring = outline.adjusted(ring_inset, ring_inset, -ring_inset, -ring_inset)
+    painter.drawRoundedRect(ring, ring_radius, ring_radius)
+    painter.restore()
 
 
 class SelectorComboBox(QComboBox):

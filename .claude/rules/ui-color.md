@@ -107,6 +107,17 @@ rendered tree under a dark host palette and fails on any content widget that
 resolves to it, so a new control that declares nothing fails `make check`
 rather than reaching a screen.
 
+**An edge that Fusion works out from the palette is drawn over, not left to
+Fusion.** Under Qt's Fusion style, which Linux and CI use, a scroll bar's
+handle, a check box's box and an entry's or a spin box's border took colours
+that Fusion darkens from the declared roles, and measured 1.1 to 2.0:1.
+`app/qt_style.py`'s `InterfaceStyle` draws each of them over in `MUTED`
+(`PL-NVT4`). Where Fusion marks the focus in a shade of the highlight colour,
+the style draws the interface's focus ring instead, because that shade
+measures only 1.6:1 against `MUTED`. A new kind of control whose edge Fusion works out the same way
+gets its edge drawn there too, with a test in
+`tests/integration/test_qt_style.py` that measures the drawn pixels.
+
 ## The four judgments the tool leaves to you
 
 1. **A new color is added to `REQUIREMENTS` in the same change that introduces
