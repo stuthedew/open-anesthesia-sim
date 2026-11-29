@@ -7,7 +7,7 @@ fraction of the screen described below missed by a few pixels. Behind the
 maximized state, the window also has a normal geometry. That geometry is a
 fraction of the screen's available area, centred on it (`PL-005`), and never a
 fixed pixel size. `qt_widgets.initial_window_geometry` derives it from the
-screen that the application is given, and the reader gets it back when they
+screen that the application is given, and the user gets it back when they
 un-maximize the window. Maximized is not full screen. The title bar and window
 controls stay, and on macOS a maximized window is the zoomed window. So
 `PL-005`'s refusal of a full-screen start does not apply to it. Maximized is
@@ -18,7 +18,7 @@ The first frame is drawn before the window is sized. A readout stays empty
 until a frame fills it, and an empty label claims less width than its value
 needs, so a window sized from the empty dashboard could open narrower than its
 own minimum. The timers start after the window is shown, so the first thing a
-reader sees is a drawn, paused run. The charts' first frame is sampled before
+user sees is a drawn, paused run. The charts' first frame is sampled before
 their plots are laid out, and the platform applies the maximized size later
 still. Each chart then needs a new frame at its new width on the next render
 tick (`ConcentrationChart.owes_a_frame`).
@@ -39,7 +39,7 @@ its docstring explains why it is a palette rather than a colour-scheme hint.
 This module owns only the ordering: a widget built before the call would be
 laid out under the host's palette.
 
-**The reader's saved Workspaces are loaded here, once** (`PL-DWHG`). `main()`
+**The user's saved Workspaces are loaded here, once** (`PL-DWHG`). `main()`
 gives Qt the organization and application names. It then asks Qt for the
 `QStandardPaths.AppDataLocation` directory, which the module docstring of
 `layout/store.py` lists for each platform. `open_workspaces` applies the one
@@ -49,9 +49,9 @@ there is no file. The dashboard receives the loaded set and two more things.
 One is the store itself, so that the Layout menu's "Save as default" can
 write to it. The other is the store's notice, which the tab strip shows.
 Where the platform reports no directory, the session has no store, so
-nothing is saved, and a notice tells the reader why.
+nothing is saved, and a notice tells the user why.
 
-**The reader's preferences are loaded here too, from the same directory**
+**The user's preferences are loaded here too, from the same directory**
 (`PL-B396`). `open_preferences` loads `preferences.json` beside
 `workspaces.json`, through `app/preferences.py`, which owns the file. The
 dashboard receives what was loaded and the store, so that a change of
@@ -102,7 +102,7 @@ class LaunchWorkspaces:
         workspaces: The set the dashboard opens on.
         store: The store the set was loaded from, which "Save as default"
             writes to, or `None` where there is no directory to save in.
-        notice: What the reader is told about the load, or `None` where
+        notice: What the user is told about the load, or `None` where
             nothing happened that they should know.
     """
 
@@ -116,7 +116,7 @@ def open_workspaces(
     environment: Mapping[str, str],
     shipped: Callable[[], WorkspaceSet] = shipped_workspaces,
 ) -> LaunchWorkspaces:
-    """Load the reader's Workspaces from their data directory, using `layout/store.py`'s policy.
+    """Load the user's Workspaces from their data directory, using `layout/store.py`'s policy.
 
     Args:
         standard_location: The directory Qt reports for
@@ -134,7 +134,7 @@ def open_workspaces(
 
     Raises:
         ShippedWorkspaceError: The shipped set cannot be read. That is a
-            defect of the build rather than anything the reader did.
+            defect of the build rather than anything the user did.
     """
 
     try:
@@ -168,7 +168,7 @@ class LaunchPreferences:
 
 
 def open_preferences(standard_location: str, environment: Mapping[str, str]) -> LaunchPreferences:
-    """Load the reader's preferences from their data directory, the one Workspaces use.
+    """Load the user's preferences from their data directory, the one Workspaces use.
 
     Args:
         standard_location: As `open_workspaces` takes it.
@@ -201,10 +201,10 @@ def open_preferences(standard_location: str, environment: Mapping[str, str]) -> 
 def open_dashboard(
     case: BranchedCase, standard_location: str, environment: Mapping[str, str]
 ) -> SimulationView:
-    """Build the dashboard over `case`'s trunk, with the reader's Workspaces and preferences.
+    """Build the dashboard over `case`'s trunk, with the user's Workspaces and preferences.
 
     `main()` calls this, and so do the tests of what survives a restart. So
-    the wiring that saves the reader's choices is the one under test.
+    the wiring that saves the user's choices is the one under test.
 
     Args:
         case: The case the dashboard opens on.

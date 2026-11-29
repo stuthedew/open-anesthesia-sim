@@ -225,7 +225,7 @@ def test_a_step_that_breaks_down_raises_a_numerical_error() -> None:
 
 
 def test_a_failed_step_names_the_step_and_keeps_the_failing_guard() -> None:
-    """The message must still let a reader trace the failure back to the invariant that broke."""
+    """The message must still let a user trace the failure back to the invariant that broke."""
 
     system = _a_run_whose_next_step_a_compartment_refuses(steps_first=0)
 
@@ -341,7 +341,7 @@ def test_writing_an_impossible_fraction_says_which_compartment_refused() -> None
     any compartment's setter. So the name in the message is the one under which that
     constructor call builds each fraction, and the test checks it at all six positions.
 
-    This is not a readability point. The message reaches its reader as a banner rather than
+    This is not a readability point. The message reaches its user as a banner rather than
     a traceback. `advance()` wraps a refused step into the notice that the run has halted,
     so the stack frame that would have told the compartments apart is not available where
     the message is read.
@@ -672,7 +672,7 @@ def test_a_capacity_written_under_a_held_amount_is_rolled_back_past_the_guard() 
 def test_a_failed_step_says_it_was_rolled_back_and_names_the_invariant() -> None:
     """PL-026 moved this diagnosis out of the display and into the message.
 
-    A reader of the halted-run banner needs both halves: which invariant the step broke, and
+    A user of the halted-run banner needs both halves: which invariant the step broke, and
     that the numbers beside the banner come from the last completed step rather than the
     failed one.
     """
@@ -946,7 +946,7 @@ def test_reset_anchors_accounting_to_what_the_compartments_actually_hold() -> No
     staying quiet, and a run halts that should not have. Such an anchor cannot hide a real
     drift, except within the accounting tolerance itself. That is what makes this a defect in
     the check rather than a hole in it. It was still worth closing, because a safety net that
-    halts a healthy run and blames the numerics teaches a reader to distrust it.
+    halts a healthy run and blames the numerics teaches a user to distrust it.
     """
 
     system = _sevoflurane_at_one_mac()

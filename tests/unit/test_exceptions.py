@@ -84,7 +84,7 @@ def test_reaching_the_supported_domain_stops_the_run_but_is_not_a_failure() -> N
     `PL-Y5WR` exists to prevent a run from continuing past the supported
     domain. Second, the error must be distinguishable from the other
     execution errors. The interface decides from the type whether to tell a
-    reader that the simulator broke. Saying so about a model that stopped
+    user that the simulator broke. Saying so about a model that stopped
     exactly where it must would misreport a correct result (`docs/INTERFACE.md`
     § "What happens when a run reaches the limit").
     """

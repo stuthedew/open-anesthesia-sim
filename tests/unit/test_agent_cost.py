@@ -10,7 +10,7 @@ molar mass, as `docs/PARAMETERS.md` § "Agent amount" tabulates them (Laster, Fa
 and Eger's densities, and formula masses). The third is the ideal-gas molar
 volume at 20 °C and 1 atm, written out from R.
 
-The cost at the reader's price (`PL-1P15`) is checked the same way. The
+The cost at the user's price (`PL-1P15`) is checked the same way. The
 expected cost is the liquid volume worked out here times the bottle price
 divided by the bottle volume. This file does that division itself, and prints
 the result in its own format.
@@ -343,7 +343,7 @@ def test_the_cost_is_the_delivered_liquid_times_the_bottle_price_over_the_bottle
     The cost worked out here is 2080 / 195.8 x 20.47 / 100 = USD 2.17, which
     is the book's printed $2.17 (printed p. 133). The readout shows the
     figures that were multiplied, the price they came from, words that say the
-    price is the reader's, and a statement that the figures are rounded.
+    price is the user's, and a statement that the figures are rounded.
     """
 
     snapshot = _run("isoflurane", 2.0, 8.0, 13.0)
@@ -415,7 +415,7 @@ def test_a_run_that_has_delivered_nothing_costs_zero_at_a_set_price() -> None:
 
 
 def test_no_cost_is_shown_until_the_reader_sets_a_price() -> None:
-    """The project ships no price, so a reader with no preferences sees why, and no number."""
+    """The project ships no price, so a user with no preferences sees why, and no number."""
 
     cost = cost_shown(delivered_shown(_run("isoflurane", 2.0, 8.0, 13.0)), Preferences())
 
@@ -472,7 +472,7 @@ def test_no_cost_is_shown_where_one_cannot_be_trusted(
 
 
 def test_a_cost_too_large_and_a_cost_too_small_each_say_which() -> None:
-    """`PL-VT87`: the reader is told which way the cost failed, and what to check.
+    """`PL-VT87`: the user is told which way the cost failed, and what to check.
 
     The project owner asked on 2026-11-27 that the two cases be told apart.
     The expected sentences are written out here rather than read from the
@@ -600,7 +600,7 @@ def test_a_cost_is_drawn_as_a_value_and_a_missing_cost_as_a_reason_under_one_lab
 
     The panel draws a reason as a sentence rather than as a value, so that the
     reason is never the largest text on screen (`PL-PZD9`). The label over
-    both says in words that the price is the reader's (`docs/INTERFACE.md`
+    both says in words that the price is the user's (`docs/INTERFACE.md`
     § "A cost at the user's price", item 6). So a readout with no cost
     still names the run's agent, as one with a cost does.
     """

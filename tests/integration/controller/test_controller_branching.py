@@ -405,7 +405,7 @@ def test_a_settings_mismatch_names_the_setting_that_differs(
     edited between the trunk and the branch fails the settings check, even
     though the control timeline is not at fault. Whatever had differed, the
     refusal used to say that the timeline did not reproduce its own segments.
-    That sent its reader to the one part that was working.
+    That sent its user to the one part that was working.
     """
 
     trunk = _trunk_with_two_changes()
@@ -489,7 +489,7 @@ def test_a_vaporizer_maximum_edited_before_a_branch_is_named_once(
     The equation settings carry the circuit's vaporizer maximum (`PL-BBMG`).
     The controller used to keep a second copy, read from the same file, and
     compared that copy as a displayed reference. So the one edit appeared twice
-    in the message that refused the branch, and sent its reader looking for a
+    in the message that refused the branch, and sent its user looking for a
     second edit (`PL-1MGB`).
     """
 
@@ -984,7 +984,7 @@ def test_every_recorded_control_event_is_an_instant_the_run_can_be_forked_at() -
     nothing and every control they touch carries the same instant.
 
     The test asserts the property rather than the repair. Every time stamp the
-    reader is shown is an instant at which the run has a keyframe, and
+    user is shown is an instant at which the run has a keyframe, and
     `resumed_at` accepts each one.
     """
 
@@ -1008,7 +1008,7 @@ def test_every_recorded_control_event_is_an_instant_the_run_can_be_forked_at() -
     assert openings == [0.0]
 
     # Now the general property, on a run that does change. Every time stamp a
-    # reader is shown is a fork point, which is what the clause promises.
+    # user is shown is a fork point, which is what the clause promises.
     trunk.start()
     _advance_for(trunk, duration_s=30)
     trunk.set_alveolar_ventilation(AlveolarVentilation(6.0))

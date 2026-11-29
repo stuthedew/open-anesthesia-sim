@@ -1,6 +1,6 @@
 """`tools/diff_mutation.py` must run the mutants of what a branch changed, and report them truly.
 
-Three of its rules decide what a reader is told. Which functions changed
+Three of its rules decide what a user is told. Which functions changed
 decides which mutants run, and a function missed there drops out of the report
 with nothing to say so. Which test files run decides whether a mutant can be
 killed at all. And a mutant whose pytest run raised inside mutmut is run again,

@@ -6,7 +6,7 @@ It shows the default Workspace after ten simulated minutes of the shipped
 default case: sevoflurane delivered at 1.80% (1.00 ×MAC), a fresh gas flow of
 4.0 L/min, an alveolar ventilation of 4.0 L/min and a cardiac output of
 5.0 L/min, played at 1× real time. Those are the settings a new case opens
-with, so the image shows what a reader sees when they press Start and wait.
+with, so the image shows what a user sees when they press Start and wait.
 
 The README shows a frozen copy of displayed clinical values, so the image must
 keep three things in one frame: the agent's name, the 1 MAC value that each

@@ -5,7 +5,7 @@
 the drawn amount through the model. The expected text is the dial times the
 fresh gas flow times the time, divided by a vapour-to-liquid factor worked out
 here from transcribed constants, not by the conversion under test. Second, the
-reader's choice of unit reaches every agent cost View, is saved in the
+user's choice of unit reaches every agent cost View, is saved in the
 preferences file, and survives a restart. Third, a failed save keeps the
 choice for the session and says why it will not be kept. Fourth, the panel
 follows its run through a Reset that no frame draws, an agent change and a
@@ -190,7 +190,7 @@ def _liquid_ml(agent_id: str, vapour_l: float) -> float:
 
 
 def _pick(cost_view: AgentCostView, unit: AgentAmountUnit) -> None:
-    """Pick `unit` in the selector, as a reader does."""
+    """Pick `unit` in the selector, as a user does."""
 
     index = cost_view.unit_selector.findData(unit)
     cost_view.unit_selector.setCurrentIndex(index)
@@ -256,7 +256,7 @@ def test_the_cost_view_says_its_amount_and_cost_are_modelled(
     real vaporizer used, and the cost beside it as a real cost. The statement is
     on the heading row, which stays on screen whatever unit or price is set, so
     it covers the amount and the cost alike. The expected text is typed here
-    from what a reader sees.
+    from what a user sees.
     """
 
     controller = SimulationController()
@@ -319,7 +319,7 @@ def test_a_choice_that_cannot_be_saved_lasts_the_session_and_says_so(
     """A preferences file from a newer version turns saving off, and the View says so.
 
     The notice is written out by hand. It says why, what that means and what
-    the reader can do, with the file's path last (`PL-W312`).
+    the user can do, with the file's path last (`PL-W312`).
     """
 
     path = tmp_path / PREFERENCES_FILE_NAME
@@ -350,7 +350,7 @@ def test_a_choice_that_cannot_be_saved_lasts_the_session_and_says_so(
 def test_a_saved_unit_the_build_refuses_falls_back_to_liquid_with_a_notice(
     application: QApplication, shown: list[SimulationView], tmp_path: Path
 ) -> None:
-    """The refused unit's notice goes once the reader picks a unit and it is saved."""
+    """The refused unit's notice goes once the user picks a unit and it is saved."""
 
     path = tmp_path / PREFERENCES_FILE_NAME
     path.write_text(
@@ -620,7 +620,7 @@ def test_a_price_form_opened_after_an_agent_change_that_no_frame_draws_names_the
 def test_an_open_price_form_follows_the_run_s_agent_until_the_reader_picks_one(
     application: QApplication, shown: list[SimulationView]
 ) -> None:
-    """An open form that the reader has not touched names the agent the run holds now.
+    """An open form that the user has not touched names the agent the run holds now.
 
     The form is open on sevoflurane, the agent the run opens on. The user
     changes the run's agent to desflurane. A form that stayed on sevoflurane
@@ -650,9 +650,9 @@ def test_an_open_price_form_follows_the_run_s_agent_until_the_reader_picks_one(
 def test_an_agent_the_reader_picked_in_the_price_form_stays_through_an_agent_change(
     application: QApplication, shown: list[SimulationView]
 ) -> None:
-    """A hand pick in the form is the reader's own choice, so the run's agent does not move it.
+    """A hand pick in the form is the user's own choice, so the run's agent does not move it.
 
-    The reader picks isoflurane in the form while the run holds sevoflurane,
+    The user picks isoflurane in the form while the run holds sevoflurane,
     and then changes the run's agent to desflurane (`PL-FBKK`).
     """
 
@@ -681,7 +681,7 @@ def test_a_price_the_reader_is_typing_stays_with_its_agent_through_an_agent_chan
 ) -> None:
     """Typing in the form keeps its agent, so a change of the run's agent discards nothing typed.
 
-    The reader types a bottle price for sevoflurane, the agent the run holds,
+    The user types a bottle price for sevoflurane, the agent the run holds,
     and has not pressed Set price when the run's agent changes to desflurane.
     A form that still followed the run would refill its fields with
     desflurane's price, which is none, and the typed figure would be lost
@@ -713,10 +713,10 @@ def test_a_refused_price_stays_beside_the_agent_it_was_refused_for_through_an_ag
 ) -> None:
     """A refusal is shown only beside the agent whose entry was refused.
 
-    The reader presses Set price for sevoflurane with a bottle price typed
+    The user presses Set price for sevoflurane with a bottle price typed
     with a decimal comma, which is refused. The run's agent then changes to
     desflurane. A form that moved to desflurane and kept the refusal under it
-    would tell the reader that desflurane's price was refused (`PL-FBKK`).
+    would tell the user that desflurane's price was refused (`PL-FBKK`).
     """
 
     view = _dashboard(
@@ -818,7 +818,7 @@ def _enter_price(
     currency: str,
     applies_on: date,
 ) -> None:
-    """Fill the price form for `agent_id` and press Set price, as a reader does."""
+    """Fill the price form for `agent_id` and press Set price, as a user does."""
 
     entry = cost_view.price_entry
     index = entry.agent_selector.findData(agent_id)
@@ -953,7 +953,7 @@ def test_the_displayed_cost_reproduces_gas_man_s_printed_costs(
     """The project owner's sanity check on a calculated price, end to end (`PL-1P15`).
 
     The project owner asked on 2026-10-26 for "a sanity check for calculated
-    agent price". The reader enters Gas Man's isoflurane price, US$20.47 for a
+    agent price". The user enters Gas Man's isoflurane price, US$20.47 for a
     100 mL bottle (Philip JH, *Workbook for Gas Man*, Appendix C, printed
     p. 171), in the View's form. The run uses the exercise's flow and dial
     settings, and the test follows it from the patient inputs through the
@@ -1164,7 +1164,7 @@ def _form_on_a_stored_price() -> tuple[PriceEntry, list[AgentPrice | None]]:
 
 
 def _type_over(field: QLineEdit, text: str) -> None:
-    """Replace what `field` holds by typing `text`, as a reader does."""
+    """Replace what `field` holds by typing `text`, as a user does."""
 
     field.selectAll()
     QTest.keyClicks(field, text)
@@ -1173,7 +1173,7 @@ def _type_over(field: QLineEdit, text: str) -> None:
 def test_a_price_typed_over_a_stored_one_is_dated_at_the_day_of_entry(
     application: QApplication,
 ) -> None:
-    """The date moves when the reader types, where they can see it, and is what Set price saves."""
+    """The date moves when the user types, where they can see it, and is what Set price saves."""
 
     entry, asked = _form_on_a_stored_price()
 
@@ -1221,8 +1221,8 @@ def test_a_date_the_reader_edits_is_kept_for_a_price_typed_over_a_stored_one(
 ) -> None:
     """A date edited before or after the price is typed is the date that Set price saves.
 
-    The second form is the reader who enters another price quoted on the stored
-    price's own day. The form has moved the date by then, and the reader moves
+    The second form is the user who enters another price quoted on the stored
+    price's own day. The form has moved the date by then, and the user moves
     it back.
     """
 
@@ -1382,7 +1382,7 @@ def test_no_discard_is_offered_while_no_entry_is_refused(
 def test_a_mouse_wheel_over_the_price_date_changes_nothing_until_it_has_focus(
     application: QApplication,
 ) -> None:
-    """A wheel turned to scroll the View does not date a price, or count as the reader's edit.
+    """A wheel turned to scroll the View does not date a price, or count as the user's edit.
 
     Blind review pass 2 of `PL-8FSN` found that the date field stepped on a
     wheel without focus, and that the form then kept the stepped date.
@@ -1420,7 +1420,7 @@ def test_discarding_a_refused_entry_keeps_what_the_reader_has_typed(
     """Only a change of the stored price fills the fields again.
 
     Both blind review passes of `PL-7KXN` found that discarding the refused
-    entries emptied a price the reader had typed and not yet set.
+    entries emptied a price the user had typed and not yet set.
     """
 
     refused = RefusedEntry({"agent": "isoflurane"}, "refused for the test", "isoflurane")

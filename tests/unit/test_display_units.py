@@ -1,6 +1,6 @@
 """Each unit the interface states comes from one `DisplayUnit` member (`PL-G84G`, `PL-Q3G9`).
 
-The expected spellings below are typed from what a reader sees and from what the
+The expected spellings below are typed from what a user sees and from what the
 run record has always written. They are not read from the code under test. So a
 change to a member's spelling fails here, and the change has to be a deliberate
 decision rather than unnoticed drift.
@@ -47,7 +47,7 @@ from anesthesia_sim.app.preferences import AgentPrice
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.liquid_agent import REFERENCE_PRESSURE_PA, REFERENCE_TEMPERATURE_CELSIUS
 
-#: Each member with the spellings a reader meets: recorded, label and axis
+#: Each member with the spellings a user meets: recorded, label and axis
 #: title. mutmut never changes a member's spellings, because they are class
 #: attributes rather than code in a function, so these typed values are what
 #: hold the table (`PL-7YMX`).

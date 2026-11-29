@@ -57,7 +57,7 @@ class SimulationConfigurationError(AnesthesiaSimulationError):
 
 
 class SettingLimit(Enum):
-    """Which limit refused a setting, so that a reader of the refusal can be told in its own words.
+    """Which limit refused a setting, so that a refusal can tell the user in its own words.
 
     Members:
         SUPPORTED_INPUT_RANGE: The range of a flow over which the model is

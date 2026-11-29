@@ -30,7 +30,7 @@ so the model writes it as the wider row. That leaves one tree for each
 arrangement, except where four Areas meet at a point, as in a 2x2 grid. There,
 either of the two cuts through the point can be the outer one. So the
 arrangement has two trees, and which two Areas are siblings depends on which
-cut came first. Nothing offered to the reader depends on that choice. A join
+cut came first. Nothing offered to the user depends on that choice. A join
 works from the rectangles, not the tree, and re-slices a junction where it
 needs to (`PL-G60V`, in `layout/model.py`). A window's tree also nests no
 deeper than `TREE_DEPTH_MAXIMUM`.

@@ -3,7 +3,7 @@
 An Area scrolls a View that is taller than it (`ViewScroll` in
 `app/area_layout.py`). A heading that says whose values the rows under it
 show, such as the run that a schematic's tensions belong to, could then scroll
-out of view while those rows stay in view. A reader would see values with
+out of view while those rows stay in view. A user would see values with
 nothing to say whose they are (`PL-3NGZ`). A `PinnedHeadingSection` keeps its
 heading at the top of the part of the section that is in view. This is how a
 list's section headers stay pinned while the list scrolls (Apple, SwiftUI
@@ -70,7 +70,7 @@ def in_view(widget: QWidget) -> QRect:
     a box that scrolls is in view only where it lies within the box's
     viewport. A `PinnedHeadingSection` around the widget also covers the
     widget's part above its heading's lower edge, unless the widget is in
-    that heading. The result leaves that part out, so it is the part a reader
+    that heading. The result leaves that part out, so it is the part a user
     can see. The result is empty for a widget that is not visible. Only the
     ancestors' geometry is read, which is what Qt reads to clip a widget's
     painting. Each heading's place is worked out from that geometry too, so

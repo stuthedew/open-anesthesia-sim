@@ -80,7 +80,7 @@ def test_the_entered_instant_is_restated_in_the_form_the_clock_uses(
     application: QApplication,
 ) -> None:
     # The spin box states one unit and the clock states three, so the editor
-    # carries the conversion rather than leaving it to the reader.
+    # carries the conversion rather than leaving it to the user.
     view = _shown_view(application, SimulationController())
     editor = _mark_editor(view)
     editor.instant_spin.setValue(600)
@@ -364,7 +364,7 @@ def test_a_refused_target_says_why_under_the_target_s_own_add_button(
     The refusal comes from the runs, not from the form, so it reaches the
     editor through the code that writes a mark to every run. That code shows
     it under the button that asked (`PL-CHX0`). Shown under the time form, it
-    would be out of sight of the button the reader pressed.
+    would be out of sight of the button the user pressed.
     """
 
     controller = SimulationController()
@@ -386,7 +386,7 @@ def test_an_accepted_mark_clears_the_refusal_before_it(application: QApplication
     """Once an edit is accepted, the refusal of the edit before it is no longer shown.
 
     A refusal left on screen after the next mark was added would tell the
-    reader that the mark they just added was refused.
+    user that the mark they just added was refused.
     """
 
     controller = SimulationController()
@@ -761,9 +761,9 @@ def test_each_copy_of_the_view_removes_the_mark_on_the_row_pressed(
 
     Three instants are marked. The middle row is removed in the first copy,
     and then the last row in the second. The mark below a removed one moves
-    up into its row, and no press removes a mark that the reader did not
+    up into its row, and no press removes a mark that the user did not
     press. Before `PL-G1JM`, a selected row stayed selected after a removal,
-    so a second press could take a mark that the reader never chose
+    so a second press could take a mark that the user never chose
     (`PL-CHX0`).
     """
 
@@ -790,7 +790,7 @@ def test_each_copy_of_the_view_removes_the_mark_on_the_row_pressed(
 def test_every_copy_of_the_marks_editor_shows_one_entry_and_acts_on_it(
     application: QApplication,
 ) -> None:
-    """Two Areas show the marks editor, and what the reader enters in one shows in both.
+    """Two Areas show the marks editor, and what the user enters in one shows in both.
 
     The marks are edited in the Bookmarks View since `PL-CHX0`, and each Area
     that shows that View holds its own copy of the editor. The dashboard keeps
@@ -864,11 +864,11 @@ def test_a_refusal_shows_in_every_copy_under_the_button_that_was_pressed(
 def test_a_rebuilt_bookmarks_view_shows_the_entry_and_the_refusal_the_reader_left(
     application: QApplication,
 ) -> None:
-    """A copy of the editor built after its Area showed another View shows what the reader left.
+    """A copy of the editor built after its Area showed another View shows what the user left.
 
     A switch of Workspace, or of an Area's View, deletes the View's copy and
     builds a new one. The editor was a window that lasted for the life of the
-    dashboard, so a reader who closed it found their entry where they had left
+    dashboard, so a user who closed it found their entry where they had left
     it. The dashboard keeps the entry and the refusal for the same reason
     (`PL-CHX0`).
 
@@ -918,8 +918,8 @@ def test_a_refused_mark_is_read_out_once_however_many_copies_show_it(
     """A screen reader is interrupted once for each refused press, by the dashboard (`PL-J7Z5`).
 
     Two Areas show the editor, and both show the refusal under the button
-    that was pressed. When each copy read out its own refusal, a reader heard
-    it twice. A copy built again later shows the refusal the reader left, which
+    that was pressed. When each copy read out its own refusal, a user heard
+    it twice. A copy built again later shows the refusal the user left, which
     is not news, so it is not read out again.
     """
 
@@ -1044,7 +1044,7 @@ def test_a_frame_that_lists_the_same_marks_keeps_where_the_reader_scrolled_the_v
     """A Bookmarks View longer than its Area keeps its scroll position from one frame to the next.
 
     Every frame redraws the lists while a run plays. The rows are rewritten in
-    place, so a reader who scrolled down to a mark's Remove button can still
+    place, so a user who scrolled down to a mark's Remove button can still
     reach it while a run plays (`PL-CHX0`). The test marks more instants and
     heights than the Area shows, scrolls the Area to the bottom, and draws
     another frame with the same marks.

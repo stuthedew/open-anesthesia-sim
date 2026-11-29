@@ -156,7 +156,7 @@ def test_an_agent_chosen_in_the_selector_runs_as_a_fresh_run_of_that_agent(
 
     `tests/integration/controller/test_controller_setup.py` compares `set_agent` with a fresh
     run of the new agent for every pair of agents. This test takes the path a
-    reader takes: the selector, the new-case dialog and a presented frame. So
+    user takes: the selector, the new-case dialog and a presented frame. So
     a view that changed agent by some route other than `set_agent`, or wrote
     a control's old value into the new run, fails here.
 
@@ -353,7 +353,7 @@ def test_the_dialog_names_both_agents_and_what_survives_the_switch(
 def test_the_open_confirmations_buttons_carry_both_outcomes_and_default_to_keeping(
     application: QApplication,
 ) -> None:
-    """The press a reader makes without reading keeps their case."""
+    """The press a user makes without reading keeps their case."""
 
     controller = _paused_run_with_history()
     run = _shown_view(application, controller).runs[0]

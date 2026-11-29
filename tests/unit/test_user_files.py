@@ -1,4 +1,4 @@
-"""Unit tests for `user_files.py`: the steps that write a reader's file to disk.
+"""Unit tests for `user_files.py`: the steps that write a user's file to disk.
 
 The Workspaces store and the preferences store both write their file through
 these steps, and their own tests check what each store does with them. The

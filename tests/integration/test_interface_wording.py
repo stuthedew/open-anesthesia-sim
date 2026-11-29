@@ -24,7 +24,7 @@ how many decimals a value shows still fails here.
 
 Most strings appear in a default run, which the points in `RECORDED_POINTS`
 record. Others appear only after an event: a setting change, a mark or a
-price set by the reader, a refused setting, or a halt or failure notice.
+price set by the user, a refused setting, or a halt or failure notice.
 `EVENT_POINTS` brings each of those states about and records it too
 (`PL-4G79`). The halt and failure states are the run-state tests' own
 scenarios, `_ONE_STATE_SCENARIOS` in
@@ -431,7 +431,7 @@ def _marks_on_compared_runs(application: QApplication, _patch: pytest.MonkeyPatc
 
 
 def _with_a_price_set(application: QApplication, _patch: pytest.MonkeyPatch) -> list[str]:
-    """Sevoflurane at 2 min, with the reader's price for sevoflurane, so a cost is shown."""
+    """Sevoflurane at 2 min, with the user's price for sevoflurane, so a cost is shown."""
 
     price = AgentPrice("sevoflurane", 150.0, 250.0, "USD", date(2026, 1, 1))
     preferences = LoadedPreferences(Preferences().with_price(price), writable=True, notice=None)
@@ -563,7 +563,7 @@ def _with_a_window_held(application: QApplication, _patch: pytest.MonkeyPatch) -
     """Sevoflurane at 30 min, with the concentration chart at 15 minutes and moved one step back.
 
     The held window's axis title and the line naming what it shows appear only
-    while a reader holds a chart's window back from the run (`PL-Z7LY`).
+    while a user holds a chart's window back from the run (`PL-Z7LY`).
     """
 
     def hold(view: SimulationView) -> None:

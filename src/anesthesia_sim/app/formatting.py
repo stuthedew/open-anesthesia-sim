@@ -1,7 +1,7 @@
 """Render modeled values as the strings the interface displays.
 
 This module is pure formatting and imports no interface toolkit. Every function
-here takes a number that the model produced and returns the text that a reader
+here takes a number that the model produced and returns the text that a user
 sees. Nothing in this module builds a control, reads simulation state, or
 performs a physiological calculation.
 
@@ -171,14 +171,14 @@ CONCENTRATION_DISPLAY_RESOLUTION_PERCENT: Final = DECIMAL_BASE**-CONCENTRATION_D
 # Decimals shown on a flow readout and on the flow sliders' drag labels.
 #
 # **A choice, and revisable** (`PL-88GQ`). No model bound sets it. A flow is a
-# setting that the reader dialled, not a modelled output being rounded. One
+# setting that the user dialled, not a modelled output being rounded. One
 # decimal is used because flowmeters are read at that resolution, so the number
 # on screen matches what the same setting looks like on a machine. Changing it
 # re-derives nothing in `core/`.
 #
 # **It is not display-only.** `ParameterControl.decimals` in
 # `app/dashboard_frame.py` reads it to set each flow slider's step, so it also
-# sets which flows a reader can apply to the model (`PL-25KS`). A second decimal
+# sets which flows a user can apply to the model (`PL-25KS`). A second decimal
 # would make 0.05 L/min steps reachable inputs. `CONCENTRATION_DISPLAY_DECIMALS`
 # sets the delivered dial's step the same way.
 FLOW_DISPLAY_DECIMALS: Final = 1
@@ -332,7 +332,7 @@ class AgentAmountPrecision:
     conversion factors do not support. So a finer count is refused when the
     precision is built, rather than clamped to the bound. The bound is read
     from the derivation for the amount and unit, never passed in by the
-    caller. So if a reader is ever allowed to set a precision, building it
+    caller. So if a user is ever allowed to set a precision, building it
     through this type will still stop it from being finer than the derivation.
 
     Attributes:
@@ -464,7 +464,7 @@ _PERCENT: Final = DisplayUnit.CONCENTRATION.label
 # Since PL-CC23 that range is the chart's top in MAC, the same for every agent
 # at a given top (`ChartCeiling`). So the ladder selects one spacing for every
 # agent at that top, by construction: 0.25 MAC at the 1.5 MAC top and 0.5 MAC
-# at the 3 and 4.5 MAC tops. That lets a reader carry one mental scale from
+# at the 3 and 4.5 MAC tops. That lets a user carry one mental scale from
 # one agent to the next. It is
 # still a ladder rather than a constant, because the range is the input: a
 # chart drawn over a different span picks its own spacing.
@@ -473,7 +473,7 @@ MAC_AXIS_STEP_LADDER_MAC: Final = (0.25, 0.5, 1.0, 2.0, 5.0)
 MAX_MAC_AXIS_INTERVALS: Final = 10
 
 # The compartment chart's standard top, as a multiple of the running agent's
-# 1 MAC. A reader can choose another top from `ChartCeiling`, and this one is
+# 1 MAC. A user can choose another top from `ChartCeiling`, and this one is
 # where a chart starts.
 #
 # The axis is denominated in MAC, so it is the *same ruler for every agent*,
@@ -495,13 +495,13 @@ MAX_MAC_AXIS_INTERVALS: Final = 10
 # ceiling, it also keeps on the plot the 2-3x MAC range in which overpressure
 # induction works.
 #
-# **Fixed until the reader chooses another top.** An axis that grew to fit an
+# **Fixed until the user chooses another top.** An axis that grew to fit an
 # excursion would redraw a rising curve at a smaller height partway through a
-# lesson. A reader would then attribute that change of shape to the model
+# lesson. A user would then attribute that change of shape to the model
 # rather than to the axis. The paragraph "The axis is fixed rather than
 # fitted" in `docs/INTERFACE.md` § "F_A/F_I as a displayed ratio" settled the
 # same question for the wash-in plot, and its reasoning applies here too.
-# Because the axis stays where the reader put it across runs, two consecutive
+# Because the axis stays where the user put it across runs, two consecutive
 # runs can be compared as well.
 #
 # Sevoflurane and isoflurane can be dialled above this ceiling. For example,
@@ -514,7 +514,7 @@ CHART_AXIS_TOP_MAC: Final = 3.0
 
 
 class ChartCeiling(Enum):
-    """A top that a reader can choose for the compartment chart, as a multiple of 1 MAC.
+    """A top that a user can choose for the compartment chart, as a multiple of 1 MAC.
 
     `docs/INTERFACE.md` § "The chart's fixed MAC axis" says why these three
     tops were chosen and why the chart never chooses one for itself (`PL-K1VH`).
@@ -729,7 +729,7 @@ def render_mac_multiple(multiple: MacMultiple) -> str:
     The only such value is the height of a `bookmarks.MacTarget`. It is one
     function rather than two copies of the same three rules, because a
     target listed at `0.8 ×MAC` beside a readout showing `0.80 ×MAC` would
-    look like two quantities where there is one, and the reader would have
+    look like two quantities where there is one, and the user would have
     to work out whether the target had been met.
 
     Args:
@@ -790,7 +790,7 @@ def format_mac_reference(
     traceable to the exact transformation that produced it. A MAC multiple
     has exactly one free parameter, the MAC it divides by. Naming that MAC
     on the display, beside the axis it scales, makes the readouts traceable
-    without opening a data file. A reader who disagrees with the divisor can
+    without opening a data file. A user who disagrees with the divisor can
     see that they disagree, and can convert back. MAC falls with age, so the
     line also names the age that the MAC is for:
     `1 MAC sevoflurane (age 40) = 1.8%`.
@@ -919,7 +919,7 @@ def format_mac_awake_reference(
     applied to. This line gives the fraction, the percent it lands at and the
     band's two edges in percent. The divisor, the agent's 1 MAC in percent,
     is in the text that `format_mac_reference` writes, which the 1 MAC
-    line's legend entry shows beside it. So a reader
+    line's legend entry shows beside it. So a user
     who disagrees with either can see which one they disagree with.
 
     The fraction is shown at the resolution of the MAC readouts. The
@@ -971,7 +971,7 @@ def chart_axis_top_percent(mac_percent: MacPercent, ceiling: ChartCeiling) -> fl
     Args:
         mac_percent: The running agent's 1 MAC as a percent of one
             atmosphere.
-        ceiling: The top the reader chose.
+        ceiling: The top the user chose.
 
     Returns:
         Top of the chart's percent axis.
@@ -983,7 +983,7 @@ def chart_axis_top_percent(mac_percent: MacPercent, ceiling: ChartCeiling) -> fl
             chart drawn against one would place every trace somewhere
             meaningless rather than failing. Also raised when `ceiling` is
             not a `ChartCeiling`, because a top off the ladder is one that no
-            reader chose.
+            user chose.
     """
 
     require_mac_percent("mac_percent", mac_percent)
@@ -1004,7 +1004,7 @@ def mac_axis_ticks(max_percent: float, mac_percent: MacPercent) -> tuple[tuple[f
     it sits at and the MAC number written beside it.
 
     Ticks land on round MAC values rather than on round percentages, which
-    is the point of the axis. A reader looks for 1 MAC, not for whatever
+    is the point of the axis. A user looks for 1 MAC, not for whatever
     multiple 2% happens to be. The spacing is the finest step in
     `MAC_AXIS_STEP_LADDER_MAC` that keeps the axis within
     `MAX_MAC_AXIS_INTERVALS` intervals. So a wider plotted range gets
@@ -1060,7 +1060,7 @@ def format_wash_in_ratio(wash_in_ratio: float) -> str:
 
     The result has no unit suffix and no percent sign, because the quantity
     has neither. It is one fraction of an atmosphere divided by another.
-    Writing it as a percentage would invite a reader to compare it with the
+    Writing it as a percentage would invite a user to compare it with the
     concentration axis beside it. `app/wash_in.py` states what the quotient
     asserts and where it is defined at all. This function only writes it
     down.
@@ -1108,12 +1108,12 @@ def format_elapsed(elapsed_s: float) -> str:
     requirement, so the only argument left for two forms was that one of
     them had been written first.
 
-    Two forms left a reader converting between them. `PL-SSBP` gave the
+    Two forms left a user converting between them. `PL-SSBP` gave the
     chart a time base that spans a case. Finding a control mark stamped
     `5400.0 s` on an axis reading `1h30m` then meant dividing by 3600 by
     hand, on a screen that showed both at once. `PL-Y5WR` declared a
     24-hour envelope, so the clock's top reading became `86400.0 s`. That
-    is seven characters, down to tenths, for a quantity a reader thinks
+    is seven characters, down to tenths, for a quantity a user thinks
     about in hours. `format_supported_run_length` below had already refused
     to reuse the old form for exactly that reason.
 
@@ -1141,7 +1141,7 @@ def format_elapsed(elapsed_s: float) -> str:
 
 
 def format_supported_run_length() -> str:
-    """State the supported run length the way a reader thinks about a case.
+    """State the supported run length the way a user thinks about a case.
 
     The length is given in hours and computed from
     `core.supported_ranges.MAXIMUM_ELAPSED_SIMULATION_TIME_S` rather than
@@ -1154,7 +1154,7 @@ def format_supported_run_length() -> str:
     "24 hours" instead. The reason stopped applying when `PL-CZFY` moved
     the clock onto the compound form, where the same instant reads "24h".
     The remaining reason is register. This string goes into a sentence that
-    a reader reads ("runs are supported to 24 hours"), where the spelled-out
+    a user reads ("runs are supported to 24 hours"), where the spelled-out
     unit belongs. `format_time_base` does the same when it spells out
     "15 minutes" for a selector entry whose axis tick reads "15m". The two
     forms now agree about the quantity and differ only in how they are read.
@@ -1176,7 +1176,7 @@ def format_playback_rate(multiplier: int) -> str:
     a live case is easy to misread at a glance. So this function renders a label
     at every rate, including real time, where it gives "1x real time" rather than
     nothing. With no label at 1x, the label's *presence* would become the signal.
-    A reader who has not learned that convention would take a missing label to
+    A user who has not learned that convention would take a missing label to
     mean a missing mode, not the default one.
 
     One function serves both places where the rate appears: the control
@@ -1186,7 +1186,7 @@ def format_playback_rate(multiplier: int) -> str:
     shown. The interface meets that requirement by rendering this string,
     never by writing its own.
 
-    The label says "Real time" rather than "wall clock" because a reader
+    The label says "Real time" rather than "wall clock" because a user
     compares the rate with the pace of a case they have stood through. The
     rate is a multiple of that pace. Simulated time itself is rendered by
     `format_elapsed`, in simulated seconds, and remains the only clock on
@@ -1224,7 +1224,7 @@ def format_delivered_playback_rate(multiplier: int, delivered_fraction: float) -
 
     The line names the rate the run is delivering and the rate that was set,
     as `about 280× of 300×`. The set rate stays on screen, so the label still
-    states the mode the reader chose, and the word "about" marks the first
+    states the mode the user chose, and the word "about" marks the first
     number as a measurement of the computer, not a setting.
     `docs/INTERFACE.md` § "Interface boundary" says when the line takes this
     form. The delivered rate is rounded to
@@ -1351,7 +1351,7 @@ def format_chart_time_label(elapsed_s: float) -> str:
     purpose of the form. The axis under a time base can span anything from
     a minute to half a day. A bare number would then mean seconds on one
     scale and hours on another, while looking identical on both. That is
-    the worst failure available, because a reader who misses the caption
+    the worst failure available, because a user who misses the caption
     has nothing in the label to correct them. The unit letters make the
     tick readable without the caption, and without knowing which time base
     is selected.
@@ -1360,7 +1360,7 @@ def format_chart_time_label(elapsed_s: float) -> str:
     reading the whole axis as seconds, and the origin needs no unit to be
     understood.
 
-    The form is the same as `format_elapsed`'s, on purpose. A reader looking
+    The form is the same as `format_elapsed`'s, on purpose. A user looking
     for a control mark stamped `1h30m` on this axis reads the stamp and the
     tick in one register, rather than converting between two (`PL-Q4M4`).
     Neither shows a fraction of a second. The ladder in
@@ -1391,7 +1391,7 @@ def format_time_base(span_s: float) -> str:
     This text is what the selector's entries show, and what the axis caption
     says the chart is showing. It is spelled out, as in `15 minutes`,
     `1 hour` or `12 hours`, rather than in `format_chart_time_label`'s
-    compact form. A reader chooses from this text and reads it back, so it
+    compact form. A user chooses from this text and reads it back, so it
     is not a tick competing for width. The two forms agree about the
     quantity and differ only in register. For example, the caption naming
     `15 minutes` sits above an axis whose last tick reads `15m`.
@@ -1442,17 +1442,17 @@ def format_case_discard_warning(
 ) -> str:
     """State what starting a new case is about to throw away.
 
-    The warning names the two recorded things that a reader can see on
+    The warning names the two recorded things that a user can see on
     screen and that a new case destroys beyond recovery: the simulated time
     the run reached, and the control changes it recorded. Both are stated in
     the terms of the display they will disappear from. The time uses
     `format_elapsed`, as the clock does. The count is of the grouped
     adjustments that the "Control changes" panel lists, not of the raw
-    `ControlChange` entries behind them. So a reader comparing the warning
+    `ControlChange` entries behind them. So a user comparing the warning
     with the panel finds the same number.
 
     This function lives here rather than in the view for the same reason as
-    every other display string in this module. What a reader is told is a
+    every other display string in this module. What a user is told is a
     question of presentation correctness, and this string can be read and
     tested without loading the Qt toolkit.
 
@@ -1484,7 +1484,7 @@ def format_branch_discard_warning(
     nothing restores either (`PL-W5WX`). A branch uses the case's clock, so
     its simulated time is stated as two instants that the clock shows, not as
     a duration: the instant at which it branched, and the instant it has run
-    to. A reader can check both against the branch's own clock and the label
+    to. A user can check both against the branch's own clock and the label
     of the branch control.
 
     The second instant is left out when it would say nothing: when the
@@ -1544,7 +1544,7 @@ def format_subtitle(agent_display_name: str) -> str:
     was wrong was where the visible failure appeared. Substituted into the
     sentence below, the fallback produced "Version unknown". This subtitle
     is the interface's only link between a displayed number and the model
-    that produced it. So a reader saw a provenance field that seemed to give
+    that produced it. So a user saw a provenance field that seemed to give
     a version when there was none (`PL-KCWD`). `CLAUDE.md` requires a
     displayed value to be traceable to the exact model and version behind
     it. A build that cannot offer that has to say so. An unidentified build
@@ -1552,7 +1552,7 @@ def format_subtitle(agent_display_name: str) -> str:
     came from a known version.
 
     Args:
-        agent_display_name: The running agent, as it is named to a reader.
+        agent_display_name: The running agent, as it is named to a user.
 
     Returns:
         The header subtitle.
@@ -1922,7 +1922,7 @@ def cost_is_exact_to_its_minor_unit(cost: float, currency: str) -> bool:
 
 
 def format_agent_cost(cost: float, currency: str) -> str:
-    """Render the cost of the delivered agent at the reader's price, as money with its code first.
+    """Render the cost of the delivered agent at the user's price, as money with its code first.
 
     The cost is rounded to its currency's minor unit, which
     `minor_unit_decimals` reads from CLDR's currency data. So 8.0703 is shown
@@ -2038,12 +2038,12 @@ def entered_figure(text: str) -> Decimal | None:
 
 
 def format_entered_figure(figure: float) -> str:
-    """Render a figure the reader entered, such as a bottle price, as the reader typed it.
+    """Render a figure the user entered, such as a bottle price, as the user typed it.
 
     The figure is not a model output, so no displayed precision applies to
     it. It is shown as the shortest decimal that converts back to the same
     float, in plain digits with trailing zeros dropped. That gives back the
-    digits the reader typed: 20.47 as `20.47`, 100.0 as `100` and 0.00005 as
+    digits the user typed: 20.47 as `20.47`, 100.0 as `100` and 0.00005 as
     `0.00005`. It is never written with an exponent, because the price form
     refuses one, and the form is filled again from this text (`PL-1P15`).
 

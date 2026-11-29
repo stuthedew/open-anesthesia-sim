@@ -36,7 +36,7 @@ data. `fit_to_run` continues past its widest rung by doubling rather than by
 refusing, so a case that has run past every declared width still shows whole.
 That matters for the mode's honesty as much as for its reach. If "Fit run"
 silently showed the most recent twelve hours of a fourteen-hour case, the
-display would be asserting something false about what the reader is looking at.
+display would be asserting something false about what the user is looking at.
 """
 
 from __future__ import annotations
@@ -81,7 +81,7 @@ __all__ = [
 # of seconds, so the newest point sits the same distance in from the frame's edge
 # at every width. Ten seconds of clearance would be a fifth of a one-minute axis
 # and invisible on a twelve-hour one. The fraction is small enough that the width
-# a reader selected is still very nearly the width they are reading.
+# a user selected is still very nearly the width they are reading.
 CHART_LIVE_HEADROOM_FRACTION: Final = 0.02
 
 # The key of the selector's "Fit run" entry. It is a sentinel rather than a
@@ -130,7 +130,7 @@ class ChartTimeBase:
 
 # Every width the chart can take, narrowest first. The widths and their
 # intervals are declared rather than computed, because both are judgments
-# about readability. One is how much of a case a reader wants in one view. The
+# about readability. One is how much of a case a user wants in one view. The
 # other is how many lines rule that view legibly. Neither follows from
 # arithmetic. The three rungs below `SELECTABLE_TIME_BASE_FLOOR_S` can be
 # reached only by fitting.
@@ -311,12 +311,12 @@ def following_window(
     axis rescale continuously, which is the encoding `PL-012` rejected.
 
     Once the run outgrows the width, the window slides and keeps the newest
-    instant `time_base.live_headroom_s` in from the right edge. A reader who
+    instant `time_base.live_headroom_s` in from the right edge. A user who
     moves the window back holds it instead (`held_window`), and the window
     follows the run again once it is moved back up to this one.
 
     Args:
-        time_base: The rung the reader selected.
+        time_base: The rung the user selected.
         newest_instant_s: The instant at which the furthest-advanced run
             stands. It is a `CaseInstant`, checked where
             `assemble_chart_frame` reads it.
@@ -332,17 +332,17 @@ def following_window(
 
 @dataclass(frozen=True, slots=True)
 class ChartWindow:
-    """Which part of the case a chart asks to see: its width, and whether the reader holds it.
+    """Which part of the case a chart asks to see: its width, and whether the user holds it.
 
-    A chart follows the run unless the reader has moved its window back
-    (`PL-Z7LY`). A held window keeps its left edge where the reader put it,
+    A chart follows the run unless the user has moved its window back
+    (`PL-Z7LY`). A held window keeps its left edge where the user put it,
     so new samples do not move it, and a user looking back at induction
     is not carried away from it by the run. Two charts that ask for the same
     window are drawn from one frame, so this record is the key the
     dashboard assembles frames by.
 
     Attributes:
-        time_base: The width the reader chose, or None for "Fit run".
+        time_base: The width the user chose, or None for "Fit run".
         held_start_s: The held window's left edge, in seconds on the case's
             axis, or None while the window follows the run. "Fit run" shows
             the whole run, so it has nothing to hold.
@@ -372,17 +372,17 @@ def held_window(
 ) -> tuple[float, float] | None:
     """Return the axis bounds of a held window, or None where it has reached the run's own window.
 
-    A held window keeps the chosen width and the left edge the reader moved
+    A held window keeps the chosen width and the left edge the user moved
     it to, so the run's new samples fall to the right of it unseen. It holds
     only while it starts before the window that follows the run. A window
     moved up to that one, or past it, follows the run again: moving later
-    is how a reader returns to the present, as scrolling to the bottom of a
+    is how a user returns to the present, as scrolling to the bottom of a
     live log does. A Reset or an agent change takes the run back to zero, so
     the following window starts at zero and a held window gives way to it.
 
     Args:
-        time_base: The width the reader chose.
-        held_start_s: The left edge the reader moved the window to.
+        time_base: The width the user chose.
+        held_start_s: The left edge the user moved the window to.
         newest_instant_s: The instant at which the furthest-advanced run
             stands.
 
@@ -432,7 +432,7 @@ def earlier_start_s(time_base: ChartTimeBase, start_s: float) -> CaseInstant:
 def gridline_at_or_before(time_base: ChartTimeBase, start_s: CaseInstant) -> CaseInstant:
     """Return the last gridline of `time_base` at or before `start_s`.
 
-    A held window keeps its place when the reader chooses another width, and
+    A held window keeps its place when the user chooses another width, and
     this moves its left edge onto the new width's gridlines, so both edges
     still fall on labelled times.
 

@@ -9,7 +9,7 @@ the other two stating the old unit. No check reads strings, so nothing would
 have noticed.
 
 So each unit is one `DisplayUnit` member, and every place the interface writes
-the unit reads it from that member. A member holds each spelling a reader
+the unit reads it from that member. A member holds each spelling a user
 meets. The run record writes `recorded` beside a recorded control change. The
 panel and the formatters write `label` beside a value. The chart writes
 `axis_title` on an axis drawn in the unit.
@@ -75,7 +75,7 @@ BODY_STORES_CONDITION_LINES: Final = (
 
 
 class DisplayUnit(Enum):
-    """One unit the interface states, with the three spellings a reader meets.
+    """One unit the interface states, with the three spellings a user meets.
 
     Attributes:
         recorded: The unit as the run record writes it beside a recorded
@@ -86,7 +86,7 @@ class DisplayUnit(Enum):
 
     FLOW = ("L/min", "L/min", "L/min")
     CONCENTRATION = ("percent of 1 atm", "%", "% of 1 atm")
-    # The multiplication sign is there for safety, not for typography. A reader
+    # The multiplication sign is there for safety, not for typography. A user
     # takes "0.80 MAC" as a depth of anesthesia. "0.80 ×MAC" says what the number
     # actually is: a partial pressure expressed as a multiple of the concentration
     # that would be 1 MAC. `docs/INTERFACE.md` § "MAC multiples as a display unit"
@@ -108,9 +108,9 @@ class DisplayUnit(Enum):
     # allowed there only because the caption stands over every amount it is
     # written beside (`docs/INTERFACE.md` § "The agent-accounting panel").
     ACCOUNTED_AGENT_LITRES = ("liters of equivalent pure agent gas", "L", "L")
-    # A bottle of agent holds real liquid. So the reader's bottle volume, and
+    # A bottle of agent holds real liquid. So the user's bottle volume, and
     # the price per millilitre worked out from it, are in this unit too
-    # (`PL-1P15`). The field for the bottle volume names this unit, so the reader
+    # (`PL-1P15`). The field for the bottle volume names this unit, so the user
     # is less likely to type a volume in litres or as a count of bottles
     # (`docs/INTERFACE.md` § "A cost at the user's price").
     AGENT_LIQUID_MILLILITRES = ("milliliters of liquid", "mL of liquid", "mL of liquid")

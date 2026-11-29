@@ -20,7 +20,7 @@ hands it on every frame (`PL-TH35`).
   six containers filled to their tensions, each labelled with its name,
   tension and amount (`PL-RNYV`).
 - `AgentCostView` is every displayed run's delivered agent, in millilitres of
-  liquid equivalent or litres of vapour, as the reader's preferences say
+  liquid equivalent or litres of vapour, as the user's preferences say
   (`PL-B396`).
 
 A View that shows a run's values builds its own widget for each displayed run.
@@ -45,7 +45,7 @@ plot, the clinical references, the axis labels and the lines, and says why
 no frame and is handed none, and a kept frame too coarse for its plot
 (`_withholds`).
 
-These classes compute nothing that a reader interprets. Every caption comes
+These classes compute nothing that a user interprets. Every caption comes
 from `app/dashboard_frame.py`, or for the schematic from
 `app/compartment_schematic.py`, or for the agent cost View from
 `app/agent_cost.py`. Every drawn value comes from the tick's frame or from
@@ -203,7 +203,7 @@ __all__ = [
 #: own, which are the accounting View, the setting controls View, the
 #: compartment schematic, the agent cost View, the bookmarks View and the branch
 #: View. The agent cost View's unit
-#: is the reader's preference, not the View's own setting (`PL-B396`). Each of
+#: is the user's preference, not the View's own setting (`PL-B396`). Each of
 #: them saves only this version and nothing else.
 _STATE_VERSION: Final = 1
 
@@ -213,7 +213,7 @@ _STATE_VERSION: Final = 1
 #:
 #: A concentration chart saved by v0.6.22 to v0.6.24 also holds its own axis
 #: top in its version 2 state, under "ceiling_mac" (`PL-K1VH`). The top is now
-#: the reader's preference, which every chart and schematic shares
+#: the user's preference, which every chart and schematic shares
 #: (`PL-7LZ7`), so a chart reads its window from such a state and passes over
 #: the old top. The state is still readable, and the chart shows no notice.
 _CHART_STATE_VERSION: Final = 2
@@ -499,7 +499,7 @@ class _TimeWindow:
 
     Each chart holds its window (project owner, 2026-10-19, `PL-L59K`). The
     window starts from the saved state, or from "Fit run" where none was
-    saved. A reader's pick sets it and asks for a frame at once. The control
+    saved. A user's pick sets it and asks for a frame at once. The control
     shows the window that the plot last drew, so where a frame fails, the
     control goes on naming what is on the plot (`PL-G3K7`).
 
@@ -557,7 +557,7 @@ class _TimeWindow:
         steps.addWidget(self.earlier_button)
         steps.addWidget(self.selector)
         steps.addWidget(self.later_button)
-        # The line is conditional text: it shows only while the reader holds
+        # The line is conditional text: it shows only while the user holds
         # the window, when the plot shows the past and every readout shows
         # the present. It is the stale-state misreading that `CLAUDE.md`'s
         # safety standard names, so it is drawn in the warning colour, as the
@@ -902,7 +902,7 @@ def _shown_run_names(runs: tuple[RunPresentation, ...]) -> tuple[str, ...]:
 
 
 class ConcentrationView(QWidget):
-    """The concentration chart, with everything a reader needs to read it.
+    """The concentration chart, with everything a user needs to read it.
 
     The View holds the heading, the time-base and axis-top controls, and the
     legend.
@@ -919,11 +919,11 @@ class ConcentrationView(QWidget):
     In an Area too short for all of that, the plot shrinks to
     `theme.CHART_LEAST_HEIGHT`. The legend then scrolls in a box of its own
     above the plot
-    (`FittedScroll`). The advisories stay outside the box, so a reader sees one
+    (`FittedScroll`). The advisories stay outside the box, so a user sees one
     as soon as it applies (`PL-CBYS`).
 
     The time window is the View's own, set from its control and saved in its
-    state (`PL-L59K`). The top of the axis is not. It is the reader's
+    state (`PL-L59K`). The top of the axis is not. It is the user's
     preference, chosen from `ChartCeiling` (`PL-K1VH`), and every
     concentration chart and every compartment schematic draws against it
     (`PL-7LZ7`). The dashboard assembles each frame at that top. The
@@ -953,7 +953,7 @@ class ConcentrationView(QWidget):
         # it is not this frame.
         self._source: ChartFrame | None = None
         # The top that the axis-top control names: the top of the frame on
-        # the plot, or the reader's top while the plot is withheld. None
+        # the plot, or the user's top while the plot is withheld. None
         # before the first tick.
         self._shown_ceiling: ChartCeiling | None = None
         self._request_ceiling = context.requests.chart_ceiling
@@ -969,7 +969,7 @@ class ConcentrationView(QWidget):
         self.hidden_traces_text.setHidden(True)
         # This text appears only when it applies. It passes the test in
         # `.claude/rules/ui-reader.md` for when text may be a sentence. It says
-        # why boxes that the reader checked have become unchecked, and no
+        # why boxes that the user checked have become unchecked, and no
         # label, unit or axis title can say that.
         self.capped_traces_text = styled_label(
             "", color=MUTED, size_px=METRIC_QUALIFIER_SIZE, italic=True, wrap=True
@@ -1661,12 +1661,12 @@ class BookmarksView(_CasePanelView[BookmarksPanel, MarksPresentation]):
 
         The editor's signals are blocked while the tick is written, so that
         a bound that holds the height control down is not mistaken for the
-        reader editing it. The dashboard works out the same held entry itself
+        user editing it. The dashboard works out the same held entry itself
         (`MarkEntry.held_within`).
 
         The forms are rewritten only when the dashboard's entry differs both
         from the entry last handed here and from what the forms hold. Writing a
-        field moves its cursor, so the copy the reader is typing in is never
+        field moves its cursor, so the copy the user is typing in is never
         rewritten with its own entry.
         """
 
@@ -1735,7 +1735,7 @@ class CompartmentSchematicView(QWidget):
     Each schematic draws the circuit, the alveoli, venous blood and the three
     tissue groups as containers. Each container is filled to its tension on
     the concentration chart's scale, and labelled with its name, its tension
-    and its amount of agent vapour. The top of that scale is the reader's
+    and its amount of agent vapour. The top of that scale is the user's
     preference, which every concentration chart draws against too
     (`PL-7LZ7`). The View's axis-top control shows the top that the
     containers are filled against, and asks for another through the
@@ -1833,7 +1833,7 @@ class CompartmentSchematicView(QWidget):
         A tick with no frame is drawn as a tick with one is, and the View
         counts as drawn after either. The axis-top control names the top that
         the first drawn schematic is filled against. While every schematic is
-        withheld, it names the reader's top, which the next drawn frame uses.
+        withheld, it names the user's top, which the next drawn frame uses.
         While the saved axis top was refused, could not be saved or could not
         be read, a line under the control says so
         (`dashboard_frame.chart_ceiling_line`).
@@ -1897,11 +1897,11 @@ class CompartmentSchematicView(QWidget):
 
 
 class AgentCostView(QWidget):
-    """Every displayed run's delivered agent, in the unit the reader chose, and its cost.
+    """Every displayed run's delivered agent, in the unit the user chose, and its cost.
 
     By default the amount is in millilitres of liquid equivalent, and the
-    reader can choose litres of vapour instead. The unit is printed on every
-    amount, so the choice is never a hidden mode. The unit is the reader's
+    user can choose litres of vapour instead. The unit is printed on every
+    amount, so the choice is never a hidden mode. The unit is the user's
     preference, not this View's own setting. So the selector shows the unit
     that each tick's preferences hold, and asks the dashboard for a change
     through `ViewRequests.agent_cost_unit`. Every agent cost View shows the
@@ -1913,20 +1913,20 @@ class AgentCostView(QWidget):
     presentation also holds the run's readouts. So the panel shows the same
     step as the readouts, and it is withheld whenever they are. The View
     asks for no chart frame. The heading says that the values are model
-    outputs, not measurements. Under it, a notice tells the reader when a
+    outputs, not measurements. Under it, a notice tells the user when a
     preference was refused or will not be kept (`PL-B396`).
 
-    Each panel also shows the delivered agent's cost at the reader's price for
+    Each panel also shows the delivered agent's cost at the user's price for
     the run's agent. Beside the cost, it shows the figures that were
     multiplied to give it, and where the price came from (`PL-1P15`). Under
-    the panels, a form lets the reader set or remove that price. The form
+    the panels, a form lets the user set or remove that price. The form
     sends the request to the dashboard through `ViewRequests.agent_price`.
     Under the notice that names the refused entries of the preferences file,
     the View offers to discard them (`RefusedEntriesDiscard`, `PL-7KXN`).
     The form starts on the first displayed run's agent, which it reads from
     that run's presentation. So a form opened while no frame can be drawn
     names the agent that the run holds. The project ships no price, so until
-    the reader sets one, each panel says that no cost is shown and why.
+    the user sets one, each panel says that no cost is shown and why.
 
     Args:
         context: What the View is built from.
@@ -1950,7 +1950,7 @@ class AgentCostView(QWidget):
         for unit, name in UNIT_CHOICES:
             self.unit_selector.addItem(name, userData=unit)
 
-        # `activated` is emitted only for a reader's pick, so showing the unit
+        # `activated` is emitted only for a user's pick, so showing the unit
         # in force on each tick never reads as a request.
         self.unit_selector.activated.connect(self._handle_pick)
         self.unit_label = styled_label(UNIT_CHOICE_LABEL, color=INK)
@@ -2049,14 +2049,14 @@ class AgentCostView(QWidget):
 
         Each copy of the form keeps the agent picked and the price typed in it,
         so its controls are named apart (`PriceEntry.name_for`). The unit
-        selector and the offer to discard refused entries act on the reader's
+        selector and the offer to discard refused entries act on the user's
         one set of preferences, so each copy of them keeps its name.
         """
 
         self.price_entry.name_for(area.among_copies)
 
     def _handle_pick(self, index: int) -> None:
-        """Ask for the unit the reader picked. The next tick shows it on every agent cost View.
+        """Ask for the unit the user picked. The next tick shows it on every agent cost View.
 
         The selector is first put back to the unit the panels were drawn in.
         Only a tick that draws the panels moves it. So where no tick follows

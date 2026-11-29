@@ -656,12 +656,12 @@ def test_a_frame_is_assembled_and_checked_with_no_chart_shown(
 def test_a_chart_s_window_returns_with_the_chart_after_its_area_shows_another_view(
     application: QApplication,
 ) -> None:
-    """A chart's window is the View's own state, saved when the reader replaces it (`PL-L59K`).
+    """A chart's window is the View's own state, saved when the user replaces it (`PL-L59K`).
 
-    The time-base control sits in the chart View. So a reader closes the
+    The time-base control sits in the chart View. So a user closes the
     control only by choosing another View for the chart's Area. Meanwhile the
     F_A/F_I plot keeps its own window. A concentration chart brought back to
-    that Area shows the window that the reader chose.
+    that Area shows the window that the user chose.
     """
 
     controller = _paused_run_with_history(1800)

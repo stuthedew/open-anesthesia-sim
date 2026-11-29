@@ -1,4 +1,4 @@
-"""The failure log that a launch keeps in the reader's data directory (`PL-TWZY`).
+"""The failure log that a launch keeps in the user's data directory (`PL-TWZY`).
 
 The halt banner words a failure for the user and can leave out the
 exception's own message. That message is written for a developer, so the

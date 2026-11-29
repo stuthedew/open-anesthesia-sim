@@ -95,7 +95,7 @@ def _yasuda_table() -> dict[tuple[str, str], tuple[float, float, float]]:
     """Each cell of the Yasuda table, as (stored, mean, SD).
 
     `test_known_limitations_figures.py` reads the same table in the same way.
-    The reader is repeated here because one test module importing another
+    The user is repeated here because one test module importing another
     makes the type checker see that module under two names.
     """
 

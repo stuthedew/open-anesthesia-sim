@@ -1,7 +1,7 @@
 """Unit tests for `app/formatting.py`, the interface's displayed values.
 
 The functions in that module are the last step between a modeled number and
-what a reader sees. They are therefore tested here directly, not only through
+what a user sees. They are therefore tested here directly, not only through
 the dashboard. `docs/INTERFACE.md` § "Displayed precision" reasons about that
 module. Each claim that section makes should be checkable against the function
 it describes, without constructing the Qt interface.
@@ -314,7 +314,7 @@ def test_format_percent_states_the_below_resolution_form_from_the_constant() -> 
     `<0.01%` is not a literal anywhere. It is rendered from
     `CONCENTRATION_DISPLAY_RESOLUTION_PERCENT` at
     `CONCENTRATION_DISPLAY_DECIMALS` decimals. A hardcoded marker would keep
-    saying `<0.01%` after a resolution change. It would then tell a reader
+    saying `<0.01%` after a resolution change. It would then tell a user
     that the display resolves a digit finer or coarser than it does.
     """
 
@@ -567,7 +567,7 @@ def test_a_mac_not_built_as_one_refuses_to_produce_a_number(bad_mac: float) -> N
 
 
 def test_mac_axis_ticks_land_on_round_mac_values_inside_the_plotted_range() -> None:
-    """The axis exists so a reader can find 1 MAC, not so it can find 2%.
+    """The axis exists so a user can find 1 MAC, not so it can find 2%.
 
     Each tick is returned as the percent position it occupies, because the
     chart plots percent and the MAC axis is a relabelling of that same
@@ -603,7 +603,7 @@ def test_every_shipped_agent_gets_the_same_mac_axis_spacing() -> None:
     The three vaporizer maxima span 5% to 18%, which is 3.0 to 4.2 MAC. That
     range is narrow enough that the ladder gives all three agents a half-MAC
     step. The second unit exists for comparison across agents, and the shared
-    step is what makes that comparison readable. A gridline that a reader
+    step is what makes that comparison readable. A gridline that a user
     learns under sevoflurane means the same thing under desflurane.
     """
 
@@ -679,7 +679,7 @@ def test_format_mac_reference_states_the_divisor_the_readouts_used() -> None:
     `CLAUDE.md` requires a clinically meaningful displayed value to be
     traceable to the transformation that produced it. A MAC multiple has
     exactly one transformation, the division by MAC. Naming the divisor beside
-    the axis lets a reader who disagrees with it see that they disagree. They
+    the axis lets a user who disagrees with it see that they disagree. They
     can then convert back. MAC falls with age, so the line names the age the
     MAC is for.
 
@@ -1102,7 +1102,7 @@ def test_a_concentration_fraction_reaching_the_mac_awake_band_is_refused_by_mypy
     or not at all, and nothing on the screen says so.
 
     The directive below is therefore the whole of the safeguard. The two
-    assertions are what a reader needs in order to believe that (`PL-BQ46`).
+    assertions are what a user needs in order to believe that (`PL-BQ46`).
     """
 
     correct = mac_awake_band_percent(
@@ -1186,7 +1186,7 @@ def test_format_mac_awake_reference_names_both_free_parameters() -> None:
     """The band has two free parameters, so both are on the display.
 
     A MAC multiple has one divisor, and `format_mac_reference` names it. The
-    band is a published fraction *applied to* that divisor. A reader therefore
+    band is a published fraction *applied to* that divisor. A user therefore
     has two values to be able to disagree with. The line states the fraction,
     the percent it lands at, and the edges of the band.
     """
@@ -1325,7 +1325,7 @@ def test_the_high_ceiling_holds_every_shipped_agent_s_vaporizer_maximum(agent_id
 
 
 def test_the_chart_axis_refuses_a_top_off_the_ladder() -> None:
-    """A top that is not one of `ChartCeiling`'s is one no reader chose, so it is refused."""
+    """A top that is not one of `ChartCeiling`'s is one no user chose, so it is refused."""
 
     with pytest.raises(TypeError, match="ceiling must be a ChartCeiling, got 3.0"):
         chart_axis_top_percent(MacPercent(1.8), 3.0)  # type: ignore[arg-type]
@@ -1336,7 +1336,7 @@ def test_the_chart_axis_refuses_a_non_positive_mac(bad_mac_percent: float) -> No
     """An axis of zero or negative height would place every trace somewhere meaningless.
 
     Failing is the required behavior. A chart drawn against such an axis
-    would still render, and a reader could still read a number off every
+    would still render, and a user could still read a number off every
     value on it. The axis takes a `MacPercent`, so such a MAC is rejected when
     the `MacPercent` is built, before an axis can be computed from it
     (`PL-F9TC`). The axis itself rejects a bare `float`, as
@@ -1351,7 +1351,7 @@ def test_the_discard_warning_states_the_time_at_the_clock_s_own_resolution() -> 
     """The warning uses the clock's one rendering of simulated time, not a second one.
 
     A warning quoting "1 min" beside a clock showing "1m" would leave a
-    reader converting between two displayed forms of the same quantity. They
+    user converting between two displayed forms of the same quantity. They
     would be doing that at the moment they decide whether to destroy the case.
     `format_elapsed` exists to prevent that failure.
 
@@ -1371,7 +1371,7 @@ def test_the_discard_warning_names_the_agent_being_left() -> None:
     """The agent is named in sentence case, because the warning is prose and not a label.
 
     The agent's name makes the warning about *this* case rather than about
-    cases in general. It is also the cue that a reader compares with the
+    cases in general. It is also the cue that a user compares with the
     header badge before answering.
     """
 
@@ -1395,7 +1395,7 @@ def test_the_discard_warning_counts_control_changes_in_agreeing_grammar(
 
     This is not decoration. The sentence is read once, under time pressure, by
     someone about to lose the run it describes. "1 recorded control changes"
-    is the kind of flaw that makes a reader read the one clause that matters
+    is the kind of flaw that makes a user read the one clause that matters
     a second time.
     """
 
@@ -1474,10 +1474,10 @@ def test_the_case_discard_warning_is_pinned_whole(
 
 
 def test_the_discard_warning_says_the_loss_is_final() -> None:
-    """Finality is the one thing a reader cannot recover from misunderstanding.
+    """Finality is the one thing a user cannot recover from misunderstanding.
 
     There is no undo and no saved state behind this dialog. The sentence has
-    to say so, rather than leaving a reader to take "discarded" as reversible.
+    to say so, rather than leaving a user to take "discarded" as reversible.
     """
 
     warning = format_case_discard_warning("Sevoflurane", 60.0, 1)
@@ -1489,7 +1489,7 @@ def test_the_discard_warning_says_the_loss_is_final() -> None:
 def test_the_playback_rate_is_stated_at_every_rate_including_real_time() -> None:
     """A rate is a mode, and the label's absence must never be the signal.
 
-    Rendering nothing at 1x would make "no label" mean real time. A reader
+    Rendering nothing at 1x would make "no label" mean real time. A user
     would have to be taught that convention. `PL-SN2C` requires the
     multiplier beside the clock at all times for exactly that reason.
     """
@@ -1513,7 +1513,7 @@ def test_the_playback_rate_uses_the_multiplication_sign_the_readouts_use() -> No
 def test_the_playback_rate_is_not_a_second_reading_of_the_clock() -> None:
     """The playback rate names a pace, so it must not carry a unit of simulated time.
 
-    A second string ending in "s" beside `format_elapsed` invites a reader
+    A second string ending in "s" beside `format_elapsed` invites a user
     to take it as another elapsed time. That would be the confusion between
     modeled state and context, arriving through a label rather than through
     a number.
@@ -1546,7 +1546,7 @@ def test_a_time_axis_tick_carries_its_own_unit(elapsed_s: float, expected: str) 
 
     The chart's horizontal axis spans anything from a minute to half a day.
     A bare number would mean seconds on one time base and hours on another,
-    while looking identical on both. A reader who missed the caption would
+    while looking identical on both. A user who missed the caption would
     have nothing in the label to correct them. Reading a twelve-hour axis as
     twelve minutes inverts every rate on the plot.
     """
@@ -1600,7 +1600,7 @@ def test_a_time_base_is_named_in_words_the_reader_chooses_from(
     """The selector's entries and the axis caption use the same words.
 
     The name is spelled out rather than written in `format_chart_time_label`'s
-    compact form. A reader picks it from a list and reads it back, and it does
+    compact form. A user picks it from a list and reads it back, and it does
     not compete for width as a tick label does. The two forms stay consistent
     about the quantity: `15 minutes` in the caption sits over an axis whose
     last tick shows `15m`.
@@ -1610,7 +1610,7 @@ def test_a_time_base_is_named_in_words_the_reader_chooses_from(
 
 
 def test_a_time_base_name_agrees_with_its_own_count() -> None:
-    """ "1 hours" is the kind of flaw that makes a reader read a line twice."""
+    """ "1 hours" is the kind of flaw that makes a user read a line twice."""
 
     assert format_time_base(3_600.0) == "1 hour"
     assert format_time_base(60.0) == "1 minute"
@@ -1621,7 +1621,7 @@ def test_the_supported_run_length_is_stated_from_the_model_s_own_constant() -> N
 
     The stated limit is derived rather than written out, so the two cannot
     drift apart. Suppose a change to `MAXIMUM_ELAPSED_SIMULATION_TIME_S` left a
-    hardcoded "24 hours" in the banner. The banner would then tell a reader
+    hardcoded "24 hours" in the banner. The banner would then tell a user
     that the run stopped somewhere it did not. That is the
     correct-number-wrong-label failure, which `CLAUDE.md` treats as a safety
     defect rather than a typo.
@@ -1640,7 +1640,7 @@ def test_the_subtitle_declares_an_unidentified_build_instead_of_naming_one(
     better than crashing on launch. The objection was to where the visible
     failure appeared. Substituted into this sentence, it read "Version
     unknown". This subtitle is the interface's only link between a displayed
-    number and the model that produced it, so a reader was given an answer
+    number and the model that produced it, so a user was given an answer
     where there was none. `CLAUDE.md` requires a displayed value to be
     traceable to the exact version behind it. A build that cannot offer that
     has to say so. An unidentified build is precisely the one whose numbers
@@ -1667,7 +1667,7 @@ def test_an_identified_build_still_names_its_version() -> None:
     [0.1, 20.0, 59.9, 60.0, 90.0, 3600.0, 5400.0, 86_399.9, MAXIMUM_ELAPSED_SIMULATION_TIME_S],
 )
 def test_the_clock_and_the_axis_state_one_quantity_one_way(elapsed_s: float) -> None:
-    """`PL-Q4M4`: the display, not the reader, must do the unit conversion.
+    """`PL-Q4M4`: the display, not the user, must do the unit conversion.
 
     `PL-SSBP` gave the chart a time base that spans a case, so its axis shows
     `1h30m`. The clock above it used to show `5400.0 s`. That was one quantity
@@ -1698,7 +1698,7 @@ def test_the_clock_reads_the_supported_limit_the_way_the_limit_is_stated() -> No
     """`PL-CZFY`: `86400.0 s` was false precision on a boundary declared in hours.
 
     `PL-Y5WR` declared the 24-hour envelope, so `86400.0 s` was the clock's
-    top reading. A reader had to divide by 3600 to know where they were in the
+    top reading. A user had to divide by 3600 to know where they were in the
     case. `format_supported_run_length` had already declined to reuse the old
     form for exactly this reason. Now the two agree about the quantity and
     differ only in register.
@@ -2148,7 +2148,7 @@ def test_the_model_keeps_precision_the_display_throws_away() -> None:
     """The 0.01% resolution is a property of the display alone.
 
     `docs/INTERFACE.md` § "Displayed precision" argues at length for two decimal
-    places. A reader could reasonably take that as a statement about the
+    places. A user could reasonably take that as a statement about the
     model, but it is not one. Every compartment state and every integration
     step keeps full binary64 precision throughout, and the rounding happens
     once, in the formatter. Two runs whose only difference is four orders of
@@ -2369,7 +2369,7 @@ def test_a_figure_the_reader_entered_is_shown_as_typed(figure: float, expected: 
     """A figure is shown in plain digits, so the price form can read back the text it holds.
 
     Blind review pass 1 of `PL-1P15` found 0.00005 shown as `5e-05`, which
-    the form then refused when the reader pressed Set price again.
+    the form then refused when the user pressed Set price again.
     """
 
     assert format_entered_figure(figure) == expected

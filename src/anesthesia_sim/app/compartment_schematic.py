@@ -4,12 +4,12 @@
 share bar assert" specifies the schematic (`PL-2881`). This module turns one
 snapshot into one reading per container. A reading says how full the container
 is and what its label prints. The schematic's View draws the readings
-(`PL-RNYV`). Nothing here imports Qt, so every number a reader interprets is
+(`PL-RNYV`). Nothing here imports Qt, so every number a user interprets is
 computed and tested apart from the drawing.
 
 A container's fill is the compartment's tension, on the concentration chart's
-scale, from zero to `chart_axis_top_percent` at the top that the reader chose
-(`ChartCeiling`). The reader chooses one top for every concentration chart and
+scale, from zero to `chart_axis_top_percent` at the top that the user chose
+(`ChartCeiling`). The user chooses one top for every concentration chart and
 every schematic (`PL-7LZ7`), and the dashboard passes it here. So a tension
 is above the top on the schematic exactly when it is above the top of every
 chart's plot. The chart's off-scale notice covers more time than the
@@ -165,7 +165,7 @@ AMOUNT_UNIT_TEXT: Final = (
 
 #: The lines that name the containers whose tension is above the top of the
 #: scale. Each such container is drawn full and marked, and its label still
-#: prints its tension. The lines say this in words, so that a reader never has
+#: prints its tension. The lines say this in words, so that a user never has
 #: to tell an off-scale container by colour or shape alone. The text is two
 #: lines for the same reason as the scale caption. The wording is a placeholder.
 OFF_SCALE_LINE_TEMPLATE: Final = (
@@ -268,7 +268,7 @@ class ContainerReading:
         name: The compartment's name, as its readout panel names it.
         fill: The share of the container's height that is filled, from 0 to
             1. It is the tension divided by the top of the chart's scale at
-            the top the reader chose, and it is 1 for a tension above that
+            the top the user chose, and it is 1 for a tension above that
             top.
         off_scale: Whether the tension is above the top of the scale
             by more than the smallest step that the readouts show. The test is
@@ -335,8 +335,8 @@ def container_readings(
 
     Args:
         snapshot: The run's state at the instant drawn.
-        ceiling: The top the reader chose for every concentration chart and
-            schematic, as the dashboard holds it in the reader's preferences.
+        ceiling: The top the user chose for every concentration chart and
+            schematic, as the dashboard holds it in the user's preferences.
 
     Returns:
         Six readings: the circuit, the alveoli, venous blood, the vessel-rich
@@ -642,7 +642,7 @@ def schematic_description(shown: SchematicShown) -> str:
     among them (https://www.w3.org/WAI/tutorials/images/complex/, `PL-R1M6`).
     So the description names the kind of picture and how its containers are
     joined, says that the values are modelled and gives the two units, then
-    takes the schematic's lines in the order a reader meets them on screen:
+    takes the schematic's lines in the order a user meets them on screen:
     what the shares are of, one line for each container with its name and
     the lines under it (`ContainerReading.label_lines`), the containers above
     the scale, and the caption that names the scale. A line the schematic

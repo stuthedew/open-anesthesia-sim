@@ -8,7 +8,7 @@ settings record holds each control's value (`control_value`). It also defines
 reads simulation state, holds a setting, or formats a value.
 
 `app/control_timeline.py` is the display half. It turns a recorded timeline into
-the acts a reader sees, and it names each control in the interface's own words.
+the acts a user sees, and it names each control in the interface's own words.
 That module imports these definitions from this one, and never the other way
 round. So what a run records does not depend on the words chosen to show it.
 
@@ -95,7 +95,7 @@ class ControlInput(StrEnum):
 # concentration is stored as the percent the core is set with, which is the percent
 # that was dialled (`PL-NJPB`). So re-applying a recorded timeline is a sequence of
 # setter calls with the numbers already in them. That reconstruction property is what
-# the record exists for. The percent a reader sees is rendered by the same formatter
+# the record exists for. The percent a user sees is rendered by the same formatter
 # that every other concentration goes through.
 #
 # Each control's unit is one `DisplayUnit` member, and the panel's slider label reads
@@ -185,7 +185,7 @@ class ControlChange:
     A drag applies once, on release, so it records one change (`PL-5B1N`).
 
     `adjustment` makes that faithful record readable. It groups the changes
-    that the interface reports as one act, so a reader can see one adjustment
+    that the interface reports as one act, so a user can see one adjustment
     where the model saw several settings. It is assigned from the input
     boundary that the interface reports, not guessed from the timing of the
     entries. So two separate drags of the same dial are two adjustments,

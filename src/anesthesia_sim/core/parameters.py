@@ -305,7 +305,7 @@ def mac_awake_band_fractions(
     The band is the mean one standard deviation either side, so its edges are
     `fraction_of_mac - standard_deviation_fraction_of_mac` and
     `fraction_of_mac + standard_deviation_fraction_of_mac`. Both edges are
-    drawn, so both are values a reader acts on. This function is the one
+    drawn, so both are values a user acts on. This function is the one
     statement of which bands can be drawn. The loader's `_MacAwakePayload`
     calls it when it reads a data file, and `mac_awake_band_percent` in
     `app/formatting.py` calls it before it places the band on the chart. So a

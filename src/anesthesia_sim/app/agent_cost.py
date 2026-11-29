@@ -2,10 +2,10 @@
 
 `ROADMAP.md` § "v0.7.0 - the schematic", entry 8, specifies the View
 (`PL-B396`). It shows the delivered agent in millilitres of liquid equivalent
-by default, or in litres of vapour if the reader chooses. The unit is printed
-with the value, so a reader never has to remember which unit they picked. This
+by default, or in litres of vapour if the user chooses. The unit is printed
+with the value, so a user never has to remember which unit they picked. This
 module turns one snapshot into the texts for both units. The View shows the one
-the reader chose. Nothing here imports Qt.
+the user chose. Nothing here imports Qt.
 
 **Why the delivered agent.** It is what left the vaporizer, and so it is what
 left the bottle (`ROADMAP.md`, planned-milestone item 28, and `PL-H4N8`). The
@@ -29,9 +29,9 @@ ratio from that one record. The snapshot carries the ratio beside the agent it
 belongs to (`SimulationSnapshot.agent_vapour_per_liquid`). No other module in
 `src/` calls `liquid_volume_ml`, and a test checks that.
 
-**The cost at the reader's price** (`PL-1P15`). `docs/INTERFACE.md` § "A cost at
+**The cost at the user's price** (`PL-1P15`). `docs/INTERFACE.md` § "A cost at
 the user's price" specifies it. The cost is the delivered liquid volume
-times the price per millilitre of liquid. That price is the reader's bottle
+times the price per millilitre of liquid. That price is the user's bottle
 price divided by the bottle volume (`AgentPrice.price_per_liquid_ml`). The
 project ships no price, so for a run whose agent has no price, the readout
 shows why there is no cost instead. `cost_shown` builds every line of the cost
@@ -40,7 +40,7 @@ figures shown beside it cannot come from two different instants, agents or
 prices. Beside the cost, the readout shows the two figures that were multiplied
 to give it, the liquid volume and the price per millilitre. It also shows the
 bottle price, bottle volume, currency and date that the price came from, and
-words that say the price is the reader's. The cost is computed from the
+words that say the price is the user's. The cost is computed from the
 unrounded figures, so the readout also says that the figures shown are rounded.
 """
 
@@ -127,7 +127,7 @@ NOT_CONVERTED_TEXT: Final = "Cannot show this as liquid: the conversion did not 
 
 #: The offer to discard the entries of the preferences file that were refused,
 #: which the View shows under the notice that names them, and the question it
-#: asks before it discards them. The discard cannot be undone, so the reader
+#: asks before it discards them. The discard cannot be undone, so the user
 #: confirms it, and the button that keeps the entries is the one that takes the
 #: keyboard focus. The wording is a placeholder (`PL-7KXN`).
 DISCARD_REFUSED_LABEL: Final = "Discard the refused entries"
@@ -149,7 +149,7 @@ UNIT_CHOICES: Final[tuple[tuple[AgentAmountUnit, str], ...]] = tuple(
 
 @dataclass(frozen=True, slots=True)
 class DeliveredShown:
-    """What one run's agent cost panel shows, in each unit the reader can choose.
+    """What one run's agent cost panel shows, in each unit the user can choose.
 
     Attributes:
         instant: The simulated instant the values are for, as the clock
@@ -159,7 +159,7 @@ class DeliveredShown:
             with the unit named on it, in that order.
         captions: What each amount is, in the same order.
         agent_id: The agent the run delivered, or None while the values are
-            withheld. The cost readout uses it to look up the reader's price.
+            withheld. The cost readout uses it to look up the user's price.
         agent_name: The agent's display name in lower case, as the cost
             readout prints it.
         liquid_ml: The delivered agent in millilitres of liquid, unrounded,
@@ -272,7 +272,7 @@ def delivered_shown(snapshot: SimulationSnapshot) -> DeliveredShown:
 #: What the panel shows while the run's values are withheld. They are withheld
 #: after a Reset or an agent change, until a frame has drawn the new state. The
 #: panel names no agent and no amount, because either could belong to the run
-#: that was discarded. Each unit is still named, so the reader's choice of unit
+#: that was discarded. Each unit is still named, so the user's choice of unit
 #: stays visible.
 WITHHELD_DELIVERED: Final = DeliveredShown(
     WITHHELD_ELAPSED_TIME_TEXT,
@@ -285,15 +285,15 @@ WITHHELD_DELIVERED: Final = DeliveredShown(
 )
 
 
-#: The line over the cost. It says in words that the price is the reader's,
-#: not only through a colour or a style, so that no reader misses the statement
+#: The line over the cost. It says in words that the price is the user's,
+#: not only through a colour or a style, so that no user misses the statement
 #: (`docs/INTERFACE.md` § "A cost at the user's price", item 6). The wording is a
 #: placeholder, but what it must say is not.
 COST_LABEL_TEMPLATE: Final = "Cost of the {agent}, at your price"
 
 #: The calculation shown beside the cost, which is the liquid volume times the
 #: price per millilitre. The volume is always shown in liquid equivalent, even
-#: when the reader has chosen litres of vapour for the View's amounts, because
+#: when the user has chosen litres of vapour for the View's amounts, because
 #: the cost is computed from that figure (item 1). The wording is a placeholder.
 COST_WORKING_TEMPLATE: Final = "{volume} x {price_per_ml}"
 
@@ -309,7 +309,7 @@ COST_PRICE_TEMPLATE: Final = (
 COST_ROUNDED_TEXT: Final = "Rounded, so the figures may not multiply exactly."
 
 #: Why no cost is shown, in each case that `docs/INTERFACE.md` § "A cost at the
-#: user's price" lists. Each but the last ends with what the reader can do,
+#: user's price" lists. Each but the last ends with what the user can do,
 #: because a refusal a user reads says what to do next (NUREG-0700 Rev. 3,
 #: guideline 2.7.3-1, `PL-VT87`). A delivered amount that cannot be converted to
 #: liquid has no remedy in this View, so its text names none. The wording is a
@@ -322,7 +322,7 @@ PRICE_PER_ML_NOT_SHOWN_TEXT: Final = (
 )
 #: A cost too large is one that overflows, or one too large to hold to its
 #: currency's minor unit. A cost too small is one that underflows to zero. Each
-#: says which, so the reader knows which way the price is wrong (project owner,
+#: says which, so the user knows which way the price is wrong (project owner,
 #: 2026-11-27, `PL-VT87`). A price that far out is most likely mistyped, so the
 #: text says so, in the user's terms rather than the computer's (Microsoft,
 #: Windows error-message guidelines).
@@ -342,7 +342,7 @@ class CostShown:
     """What one run's cost readout shows, which is a cost and its calculation or why there is none.
 
     Attributes:
-        label: The line over the cost, which says the price is the reader's.
+        label: The line over the cost, which says the price is the user's.
         cost: The cost with its currency code, or the reason no cost is
             shown.
         working: The liquid volume times the price per millilitre, or ""
@@ -384,7 +384,7 @@ def _no_cost(delivered: DeliveredShown, reason: str) -> CostShown:
 
 
 def cost_shown(delivered: DeliveredShown, preferences: Preferences) -> CostShown:
-    """Return what the cost readout shows for one run, at the reader's price for its agent.
+    """Return what the cost readout shows for one run, at the user's price for its agent.
 
     The price is the one stored for the agent that `delivered` is for, so a
     run after an agent change is priced at the new agent's price. Every line
@@ -396,7 +396,7 @@ def cost_shown(delivered: DeliveredShown, preferences: Preferences) -> CostShown
 
     Args:
         delivered: What the run's panel shows, from one snapshot.
-        preferences: The reader's preferences, which hold the prices.
+        preferences: The user's preferences, which hold the prices.
 
     Returns:
         The lines of the cost readout.
@@ -452,7 +452,7 @@ def cost_shown(delivered: DeliveredShown, preferences: Preferences) -> CostShown
 
 
 def _entered_figure(text: str, what: str) -> float:
-    """Return the number the reader typed for `what`.
+    """Return the number the user typed for `what`.
 
     Raises:
         SimulationConfigurationError: If `text`, without surrounding spaces,
@@ -473,9 +473,9 @@ def _entered_figure(text: str, what: str) -> float:
 def price_from_entry(
     agent_id: str, bottle_price: str, bottle_volume_ml: str, currency: str, applies_on: date
 ) -> AgentPrice:
-    """Return the price the reader entered, or refuse it with the reason.
+    """Return the price the user entered, or refuse it with the reason.
 
-    The texts are as the reader typed them. `AgentPrice` then applies every
+    The texts are as the user typed them. `AgentPrice` then applies every
     check that `docs/INTERFACE.md` § "A cost at the user's price" lists, the
     same checks it applies when the preferences file is read. A refused entry
     changes nothing, so the stored price, if any, stays in force.
@@ -498,15 +498,15 @@ def price_from_entry(
 def entry_date(
     stored: AgentPrice, bottle_price: str, bottle_volume_ml: str, currency: str, today: date
 ) -> date:
-    """Return the date the form shows for an agent with a stored price, until the reader edits it.
+    """Return the date the form shows for an agent with a stored price, until the user edits it.
 
     The date is the stored price's date while the texts still state the stored
     bottle price, bottle volume and currency. Once one of them states something
-    else, the reader is entering another price, so the date is `today`, the
+    else, the user is entering another price, so the date is `today`, the
     day of entry. A price saved under the stored date would be shown as older
     than it is (`docs/INTERFACE.md` § "A cost at the user's price", `PL-8FSN`).
     A figure that cannot be read as a number states something else. The form
-    stops calling this once the reader has edited the date.
+    stops calling this once the user has edited the date.
     """
 
     try:

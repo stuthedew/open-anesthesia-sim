@@ -1,4 +1,4 @@
-"""Turn the recorded control-input timeline into what a reader sees.
+"""Turn the recorded control-input timeline into what a user sees.
 
 This module shapes the `ControlChange` records of `control_record.py` for
 the two places they are displayed: the marks on the chart and the list
@@ -266,7 +266,7 @@ class AdjustmentGrouping:
 
 
 def format_control_value(control: ControlInput, value: float) -> str:
-    """Render one recorded value in the unit a reader expects to see it in.
+    """Render one recorded value in the unit a user expects to see it in.
 
     Every control is stored in the unit the core is set with, so that
     re-applying a timeline is a sequence of setter calls. For the delivered
@@ -334,7 +334,7 @@ def format_adjustment(adjustment: ControlAdjustment) -> str:
     # Flutter client that drew the interface before the port to Qt had no such
     # glyph, and drew a replacement box in its place. The arrow shows the
     # direction of the change, which is the one thing this line exists to
-    # state, so without the glyph the reader would see that direction as a
+    # state, so without the glyph the user would see that direction as a
     # missing character. The replacement box was found by rendering the
     # running app. No test in this repository would have caught it, because
     # every assertion here compares strings produced by the same process,
@@ -366,7 +366,7 @@ def wrapping_between_parts(lines: str) -> str:
         lines: Lines as `format_adjustment` renders them, joined by newlines.
 
     Returns:
-        The same text, with the same characters a reader sees.
+        The same text, with the same characters a user sees.
     """
 
     return "\n".join(_wrapping_between_parts(line) for line in lines.split("\n"))

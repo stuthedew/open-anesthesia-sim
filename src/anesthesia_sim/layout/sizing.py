@@ -17,10 +17,10 @@ whose share of its split would be smaller than its need is *held* at its need.
 The other children of that split give up the room in proportion to their
 fractions. So an Area is never drawn smaller than its need, and the View in it
 is scrolled, never clipped. The stored fractions are not changed. They are the
-reader's proportions, and they apply again once the extent is large enough.
+user's proportions, and they apply again once the extent is large enough.
 
 **An Area that cannot be given its need says so** (`PL-K285` Q2 and Q3,
-`PL-30L5` Q2). This happens when something the reader does asks for more room
+`PL-30L5` Q2). This happens when something the user does asks for more room
 than the extent has. Examples are a split whose halves are smaller than their
 Views need, a View chosen for an Area too small for it, or a layout opened at a
 smaller size than it was arranged at. Such an Area is *too small*, and it is
@@ -42,7 +42,7 @@ fewest Areas that must give way drop to their floors. So a small shortfall
 blanks only those Areas (`PL-QZ7Z`). The Areas that the latest change did not
 leave in place drop first. The Areas that the change left in place drop only
 where the others are not enough. So a split's new halves report themselves
-too small, rather than taking the room from an Area the reader did not touch.
+too small, rather than taking the room from an Area the user did not touch.
 Then every Area that still has its need is drawn, and the rest are too small.
 A too-small Area is drawn again as soon as a later change, such as a border
 drag or a larger window, can give it its need.
@@ -646,7 +646,7 @@ def settle(
     2. Drop the fewest Areas in `kept`, so a change's new Areas give way before
        the Areas it did not touch.
     3. Drop the fewest Areas in all.
-    4. Drop the smallest share of the window, so the Views that the reader gave
+    4. Drop the smallest share of the window, so the Views that the user gave
        the least room give way first.
     5. Drop the later Areas in reading order.
 

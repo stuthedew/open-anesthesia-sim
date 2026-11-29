@@ -40,7 +40,7 @@ from tests.integration.controller.controller_support import (
 # --------------------------------------------------------------- bookmarks
 #
 # `tests/unit/test_bookmarks.py` covers what a mark rejects. This section
-# covers the controller's half. It checks that the collections reach a reader
+# covers the controller's half. It checks that the collections reach a user
 # through the snapshot. It also checks what happens to them at the three
 # points where a run starts over: `reset`, `set_agent` and a fork. Each of
 # those three is a decision rather than a consequence, so each has a test
@@ -479,7 +479,7 @@ def test_a_bookmark_branch_and_its_parent_agree_at_every_column_they_share() -> 
     - **The drawn compartment values agree bit for bit at every column they share.**
       Each run draws the states it stored. The branch's first stored state is the
       one its parent stored for the fork, and with no setting changed each later
-      step repeats its parent's (`PL-MH9J`). So a reader who subtracts one drawn
+      step repeats its parent's (`PL-MH9J`). So a user who subtracts one drawn
       trace from the other sees zero. Before `PL-MH9J` the chart computed each
       column by formula, and 183 of the 279 drawn elements at these columns
       differed in their last bits (measured 2026-11-21).

@@ -3,7 +3,7 @@
 `app/view_contract.py` states the contract and its pruning rule: every member
 of `View` has a call site in the adapter, and every registered kind builds a
 View that satisfies the contract. These tests enforce that rule. They also
-check what each shipped View owes a reader: saved state it can read, and a
+check what each shipped View owes a user: saved state it can read, and a
 notice where it cannot. In a real dashboard, they check that charts at one
 window share a frame and that each chart's window is its own (`PL-L59K`).
 They render under the `offscreen` platform that `tests/conftest.py` selects.
@@ -394,7 +394,7 @@ def test_a_chart_whose_saved_window_cannot_be_read_fits_the_run_and_says_so(
 def _pick_ceiling(
     view: ConcentrationView | CompartmentSchematicView, ceiling: ChartCeiling
 ) -> None:
-    """Pick `ceiling` on `view`'s axis-top control, sending the signals a reader's choice sends.
+    """Pick `ceiling` on `view`'s axis-top control, sending the signals a user's choice sends.
 
     Qt sets the index and then sends `activated`, which `setCurrentIndex` alone
     never sends.
@@ -410,7 +410,7 @@ def _pick_ceiling(
 def test_a_top_picked_on_a_chart_or_schematic_is_asked_for_and_saved_with_neither(
     application: QApplication, kind: str
 ) -> None:
-    """`PL-7LZ7`: the axis top is the reader's preference, so a View only asks for it."""
+    """`PL-7LZ7`: the axis top is the user's preference, so a View only asks for it."""
 
     picks: list[ChartCeiling] = []
     view = REGISTERED[kind].factory(ViewContext(replace(_REQUESTS, chart_ceiling=picks.append)))
@@ -432,7 +432,7 @@ def test_a_concentration_chart_saved_with_a_top_of_its_own_opens_without_a_notic
     """`PL-7LZ7`: a chart saved by v0.6.22 to v0.6.24 keeps its window and drops its old top.
 
     Those builds saved each chart's own top under "ceiling_mac". The top is now
-    the reader's preference, so the chart passes over whatever the key holds,
+    the user's preference, so the chart passes over whatever the key holds,
     and its state is not unreadable for it.
     """
 
@@ -523,7 +523,7 @@ def test_a_top_picked_on_any_chart_or_schematic_redraws_every_one_at_it(
 def test_a_top_picked_before_a_restart_is_the_top_after_it(
     application: QApplication, tmp_path: Path
 ) -> None:
-    """`PL-7LZ7`: the top is saved once, in the reader's preferences, and read at launch.
+    """`PL-7LZ7`: the top is saved once, in the user's preferences, and read at launch.
 
     Both dashboards are opened as `main()` opens one, over one data directory.
     The second loads the preferences file that the first saved.
@@ -584,10 +584,10 @@ def test_a_refused_saved_top_is_named_on_every_chart_and_schematic_until_a_top_i
 ) -> None:
     """`PL-7LZ7`: a saved top off the choices is drawn at 3 xMAC, and every View says so.
 
-    The file is one that a reader edited by hand. The notice is written out by
+    The file is one that a user edited by hand. The notice is written out by
     hand. Picking 3 xMAC on the schematic, the top already shown, keeps it and
     clears the notice on every View at once. A control that asked only when
-    the shown top changed left the notice in place for a reader who wanted
+    the shown top changed left the notice in place for a user who wanted
     3 xMAC.
     """
 
@@ -828,7 +828,7 @@ def test_a_chart_keeps_its_plot_when_handed_the_kept_frame_it_already_shows(
     tick that kept the frame after the plot had widened, the chart emptied its
     plot and said nothing could be drawn, while a chart at 3 ×MAC kept its
     traces (blind review of `PL-K1VH`, both passes). Every chart now draws the
-    frame it is handed, at the top in the reader's preferences.
+    frame it is handed, at the top in the user's preferences.
     """
 
     chart = next(
@@ -911,7 +911,7 @@ def test_a_window_picked_in_one_chart_changes_only_that_chart(
 
 
 def _pen_reading(pen: QPen | None) -> tuple[object, ...] | None:
-    """A pen as a reader sees it: its colour, width, line style and dash pattern."""
+    """A pen as a user sees it: its colour, width, line style and dash pattern."""
 
     if pen is None:
         return None
@@ -925,7 +925,7 @@ def _pen_reading(pen: QPen | None) -> tuple[object, ...] | None:
 
 
 def _brush_reading(brush: QBrush | None) -> tuple[object, ...] | None:
-    """A fill as a reader sees it: its colour and its pattern."""
+    """A fill as a user sees it: its colour and its pattern."""
 
     if brush is None:
         return None
@@ -1026,7 +1026,7 @@ def _plotted(view: QGraphicsView) -> list[tuple[object, ...]]:
 
     The range on one axis is read only while some drawn item is placed along
     that axis (`_axes_placing`). A withheld plot keeps the range of its last
-    frame, and that range then places nothing a reader can see.
+    frame, and that range then places nothing a user can see.
     """
 
     items = [item for item in view.scene().items() if item.isVisible()]
@@ -1042,7 +1042,7 @@ def _plotted(view: QGraphicsView) -> list[tuple[object, ...]]:
 
 
 class _Seen(NamedTuple):
-    """What a reader sees of one widget itself."""
+    """What a user sees of one widget itself."""
 
     kind: str
     hidden: bool
@@ -1063,14 +1063,14 @@ class _Seen(NamedTuple):
 
 
 def _seen(widget: QWidget) -> _Seen:
-    """What a reader sees of one widget itself, with a painted string's View named by its type.
+    """What a user sees of one widget itself, with a painted string's View named by its type.
 
     `AreaLayout.painted_strings` pairs each string with the View that paints
     it, so the View is named by its type here. Its address differs between
     two dashboards that show the same thing. A legend swatch draws a line
     and no text, so its pen and whether it is drawn are read from it
     (`qt_chart._LineSwatch`). The pen's dash is the second cue beside the
-    colour for a reader who cannot tell the colours apart (`PL-88MK`).
+    colour for a user who cannot tell the colours apart (`PL-88MK`).
     """
 
     kind, hidden, enabled, style_sheet, *rest = (
@@ -1109,7 +1109,7 @@ def _chain(widget: QWidget, root: QWidget) -> str:
 
 
 def _screen(root: QWidget) -> list[tuple[str, str]]:
-    """Everything a reader can see under `root`, found by a walk rather than a list.
+    """Everything a user can see under `root`, found by a walk rather than a list.
 
     Each widget that `root` would show is read with `_seen`: its text,
     value, enabled state, style sheet and painted strings, and a legend
@@ -1172,7 +1172,7 @@ class _State:
     """One state of the dashboard in the walk, and the two ways of reaching it.
 
     Attributes:
-        name: What the state is, in a reader's words.
+        name: What the state is, in a user's words.
         enter: What a dashboard that has shown the states before this one
             does to reach it. It may change the runs.
         again: What a new dashboard, built over the runs as `enter` left them,
@@ -1182,7 +1182,7 @@ class _State:
             over, so a halt after a start-over is reached by a Reset here.
         shown: The compartments the charts show. The selection belongs to
             the dashboard, so both dashboards are given it.
-        unit: The agent cost View's unit, one of the reader's preferences,
+        unit: The agent cost View's unit, one of the user's preferences,
             given to both dashboards for the same reason.
     """
 
@@ -1398,7 +1398,7 @@ _STATES: Final = (
 
 
 def _choose(view: SimulationView, state: _State) -> None:
-    """Give the dashboard the state's compartments and unit, as a reader's clicks would ask."""
+    """Give the dashboard the state's compartments and unit, as a user's clicks would ask."""
 
     for quantity in COMPARTMENT_QUANTITIES:
         if quantity not in state.shown:

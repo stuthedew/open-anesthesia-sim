@@ -79,7 +79,7 @@ measurement or the chart has changed.
 **What this does not measure.** It is not a wall-clock frame rate. Nothing
 here sleeps, so the stages run back to back rather than at the cadence that
 the timers impose. An invocation of this harness is not a claim about what a
-reader sees. It does not measure the first frame either, which reads the
+user sees. It does not measure the first frame either, which reads the
 plot's laid-out width and is deliberately warmed away. Nor does it measure an
 unwarmed run. Cost grows with recorded history, so the warm-up is part of the
 configuration and is printed with the result.
@@ -301,7 +301,7 @@ def _bring_chart_into_view(view: SimulationView) -> None:
     chart below the fold. In a measurement on 2026-10-01, the one-run chart
     spans y 520-880 of the 1000 px page viewport, and the two-run chart spans
     848-1208. The two-run paint read 5.5 ms against one run's 14.9 ms until the
-    chart was scrolled into view. A reader comparing two runs scrolls to the
+    chart was scrolled into view. A user comparing two runs scrolls to the
     chart, so that is the frame measured. Where the chart is already in view, as
     the one-run dashboard's chart is at this size, nothing moves.
 

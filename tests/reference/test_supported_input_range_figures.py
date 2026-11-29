@@ -1,7 +1,7 @@
 """The figures in `docs/INTERFACE.md` § "Supported input ranges" follow from the model and its data.
 
 The section argues for each supported range and for the 24-hour run length
-with figures that a reader takes on trust. Three of its paragraphs state
+with figures that a user takes on trust. Three of its paragraphs state
 figures that no other test computed:
 
 1. how $F_A/F_I$ at five minutes rises as cardiac output falls toward zero,

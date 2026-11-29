@@ -23,7 +23,7 @@ across the foot of the page. A run is rejected when the band does not hold
 every value that the run declares (`_place_run`). Under the band is the
 Workspace tab strip, and under the strip are the Areas of the current
 Workspace (`PL-2KXB`). The layout adapter draws the Areas from that
-Workspace's layout model, so a reader can drag the borders between them
+Workspace's layout model, so a user can drag the borders between them
 (`PL-W9P6`). The Areas are the layout container. No widget in the band sits
 inside an Area, so no split, join or close of an Area and no Workspace switch
 can affect the band.
@@ -47,7 +47,7 @@ then has each run show its own presentation. So the readouts, the traces, the
 panels in the Areas and the sentences beside them all show one instant of one
 run (decision D2). Every claim in a caption comes from
 `app/dashboard_frame.py`. This class formats nothing, and it decides nothing
-that a reader interprets.
+that a user interprets.
 
 **Every View is handed the runs when no frame is drawn, too** (`PL-RF2S`).
 On a halt, and at once after a dial is dragged, the dashboard hands every View
@@ -56,7 +56,7 @@ halt shows its restated marks and branch offer through the same call. Each
 run's presentation in that tick is built from the run's controller's record,
 and builds no compartment value (`RunView.presentation`). So a View shows a
 halted run as the run's own panel shows it, drops a run that was removed while
-frames fail, and shows the runs when a reader chooses it while frames fail.
+frames fail, and shows the runs when a user chooses it while frames fail.
 
 **Stepping and drawing run on separate timers** (decision D7). Each run's own
 timer steps that run. This view's render timer draws, but only while a run is
@@ -242,11 +242,11 @@ def _within(widget: QWidget, ancestor: QWidget) -> bool:
 
 @dataclass(frozen=True, slots=True)
 class InterfaceText:
-    """One string the dashboard holds, and whether a reader can see it now (`PL-904Y`).
+    """One string the dashboard holds, and whether a user can see it now (`PL-904Y`).
 
     Attributes:
         text: The string.
-        visible: Whether a reader can see it now. A string only a screen
+        visible: Whether a user can see it now. A string only a screen
             reader is told is never visible.
         spoken_as: For a string only a screen reader is told, which of the
             widget's texts it is and what kind of widget says it, such as
@@ -260,11 +260,11 @@ class InterfaceText:
 
 
 def _seen_by_reader(widget: QWidget) -> bool:
-    """Whether a reader can see `widget` now, setting scrolling aside.
+    """Whether a user can see `widget` now, setting scrolling aside.
 
     The widget and every widget it sits inside are shown, its window is shown
     and not minimized, and it has an area to draw in. A widget scrolled out
-    of view still counts as seen, because the reader reaches it by scrolling
+    of view still counts as seen, because the user reaches it by scrolling
     without opening, choosing or switching anything. A View that no Area
     draws has no shown window, so it is not seen.
     """
@@ -489,7 +489,7 @@ def _chart_ceiling_kept_by(preferences: Preferences) -> tuple[ChartCeiling, bool
 
     A launch opens at that top when these preferences are the ones in the
     file. A refused top in the file is named again at the next launch, so the
-    pair differs from the one a reader's pick leaves (`PL-GWSY`).
+    pair differs from the one a user's pick leaves (`PL-GWSY`).
     """
 
     return preferences.chart_ceiling, preferences.refused_chart_ceiling is None
@@ -508,7 +508,7 @@ class SimulationView(QWidget):
     compartment_selection_changed = Signal(object)
     """Emitted with the selection a frame was assembled from, once every View has drawn it.
 
-    It is not emitted when the selection is set, whether by a reader's request
+    It is not emitted when the selection is set, whether by a user's request
     or by a change to the run set. When it was emitted at that point, a frame
     that then failed left the legend naming curves that the plot was not
     drawing (`PL-G3K7`). Every View is handed the same selection in its
@@ -556,9 +556,9 @@ class SimulationView(QWidget):
             store: The store `workspaces` was loaded from, which the Layout
                 menu's "Save as default" writes to. Without one, that entry
                 is shown unavailable, so a test never writes a file.
-            notice: What the reader is told about how `workspaces` was
+            notice: What the user is told about how `workspaces` was
                 loaded, shown under the tab strip, or `None`.
-            preferences: What `preferences_store` loaded: the reader's
+            preferences: What `preferences_store` loaded: the user's
                 preferences, whether they may be saved, and the notice about
                 them. By default, the default preferences, with no notice.
             preferences_store: The store `preferences` was loaded from, which
@@ -600,18 +600,18 @@ class SimulationView(QWidget):
         # identity. So no number is given out twice in the session, and a
         # dropped branch's number is never reused for a later branch (`PL-7Z84`).
         self._run_identities = RunIdentities() if run_identities is None else run_identities
-        # The reader's Workspaces, including the current one that the Areas
+        # The user's Workspaces, including the current one that the Areas
         # draw. Here the current Workspace's layout and View states are the
         # ones it had when it was last drawn. The `workspaces` property reads
         # the live ones from the Areas (`PL-2KXB`).
         self._workspaces = shipped_workspaces() if workspaces is None else workspaces
-        # The store that "Save as default" writes to, and what the reader is
+        # The store that "Save as default" writes to, and what the user is
         # told about the load. Both are handed to the tab strip when it is
         # built (`PL-DWHG`).
         self._store = store
         self._notice = notice
-        # These hold the reader's preferences, which every View is shown on each
-        # tick, the store that a change is saved to, and the notice the reader is
+        # These hold the user's preferences, which every View is shown on each
+        # tick, the store that a change is saved to, and the notice the user is
         # shown about them. The dashboard owns them, as it owns the compartment
         # selection, so two agent cost Views can never show two units (`PL-B396`).
         loaded = (
@@ -637,7 +637,7 @@ class SimulationView(QWidget):
         # Why the branch last asked for was not taken, or None. It is kept
         # across ticks for the same reason as `RunView._rejected_setting_notice`.
         # A refusal written into the panel and then overwritten by the next
-        # render tick would be gone before a reader could read it.
+        # render tick would be gone before a user could read it.
         self._fork_refusal: str | None = None
         # The compartments that both runs are drawn with. This view owns the
         # selection and hands it to the legend and to every frame. So neither
@@ -660,7 +660,7 @@ class SimulationView(QWidget):
         self._kept_frames: KeptFrames | None = None
         self.presented_frames = 0
         # Whether the page is keeping the concentration chart in view. It does
-        # so from the moment a branch is taken until the reader scrolls the
+        # so from the moment a branch is taken until the user scrolls the
         # page themselves (`_keep_chart_in_view`, `PL-562Z`).
         self._chart_view_owed = False
         # Whether `_halt_every_run` is running. A slot that the halt's own frame
@@ -764,7 +764,7 @@ class SimulationView(QWidget):
         For each run, the region holds the transport row, the notice banner and
         the readouts. Every run's record of control changes sits in a column to
         their right (`PL-J8K2` Q1 and Q3). The notice banners sit under the
-        transport rows and above every displayed value. So a reader sees a halted
+        transport rows and above every displayed value. So a user sees a halted
         run's notice before the values that the notice explains.
 
         Under the region comes the Workspace tab strip, directly above the Areas
@@ -772,7 +772,7 @@ class SimulationView(QWidget):
         height. `app/area_layout.py` draws the Areas from the current Workspace's
         layout. It builds each Area's View through the View registry, from the
         state that the Workspace keeps for that Area (`PL-TH35`). This is how a
-        reader can drag the borders between the Areas and choose any View for any
+        user can drag the borders between the Areas and choose any View for any
         Area. The case's controls, the marks and the branch control are Views in
         those Areas (`PL-9YPR`). The use disclaimer follows the Areas, outside the
         scrolling part.
@@ -845,7 +845,7 @@ class SimulationView(QWidget):
         scroll.setWidget(middle)
         scroll.setAccessibleName(WORKSPACE_PAGE_NAME)
         FocusRing(scroll)
-        # `actionTriggered` fires when the reader scrolls with the wheel, the
+        # `actionTriggered` fires when the user scrolls with the wheel, the
         # keys or the bar. It does not fire for a scroll that this view makes.
         # So this signal tells the view to stop keeping the chart in view.
         scroll.verticalScrollBar().actionTriggered.connect(self._release_chart_view)
@@ -939,9 +939,9 @@ class SimulationView(QWidget):
     def layout_container(self) -> AreaLayout:
         """The Areas, which are the widget tree that the adapter draws from the layout model.
 
-        No unconditional value may sit inside this widget. A reader can resize,
+        No unconditional value may sit inside this widget. A user can resize,
         replace and close what is in it (`PL-W9P6`, `PL-2KXB`). Its `model` is
-        the layout drawn now, after every drag the reader has made.
+        the layout drawn now, after every drag the user has made.
         """
 
         return self._areas
@@ -954,11 +954,11 @@ class SimulationView(QWidget):
 
     @property
     def workspaces(self) -> WorkspaceSet:
-        """The reader's Workspaces, with the current one as the Areas draw it now.
+        """The user's Workspaces, with the current one as the Areas draw it now.
 
         The current Workspace carries the layout after every drag and the
-        state of every View drawn. So when the reader duplicates, leaves or
-        saves a Workspace, the result matches what the reader sees
+        state of every View drawn. So when the user duplicates, leaves or
+        saves a Workspace, the result matches what the user sees
         (`PL-2KXB`).
         """
 
@@ -1283,7 +1283,7 @@ class SimulationView(QWidget):
         accepts them, and the two-trunk tests build them. So the first run
         starting over says nothing about the second. Dropping the second run
         would destroy a recorded run because of an input to another one. Reset
-        is the gesture a reader reaches for to start one run again, which is
+        is the gesture a user reaches for to start one run again, which is
         precisely the wrong place to put a surprise (`PL-LQ19`).
 
         **The case and a standing fork refusal belong to the run that ended,
@@ -1321,7 +1321,7 @@ class SimulationView(QWidget):
         """Return what the trunk's Reset must ask, or None if it discards no branch's work.
 
         The trunk's Reset drops every branch drawn beside it
-        (`_handle_case_restarted`), and a branch is not the run the reader
+        (`_handle_case_restarted`), and a branch is not the run the user
         pressed Reset on. So Reset asks first whenever a drawn branch has run
         past its fork or holds a control change made since it opened
         (`PL-W5WX`, `SimulationSnapshot.has_recorded_run`). A dashboard with no
@@ -1623,7 +1623,7 @@ class SimulationView(QWidget):
         self._keep_chart_in_view()
 
     def _keep_chart_in_view(self) -> None:
-        """Scroll the page to the concentration chart, and keep it there until the reader scrolls.
+        """Scroll the page to the concentration chart, and keep it there until the user scrolls.
 
         The chart is the plot of the first Area that shows a concentration
         chart View, or the Areas themselves where no Area does
@@ -1631,7 +1631,7 @@ class SimulationView(QWidget):
         reach their final size over several layout passes, and each pass
         moves the chart. So the page scrolls once now, and once more each time
         the page's height changes (`_follow_chart`). This continues until the
-        reader scrolls the page themselves or the trunk's Reset ends the
+        user scrolls the page themselves or the trunk's Reset ends the
         comparison. Each scroll goes only as far as Qt's `ensureWidgetVisible`
         needs, so nothing moves when the chart is already in view. This
         scrolling will be removed when v0.6.0's tiled layout replaces the
@@ -1674,7 +1674,7 @@ class SimulationView(QWidget):
 
     @halt_gate
     def _release_chart_view(self) -> None:
-        """Stop holding the chart in view, because the reader has scrolled the page."""
+        """Stop holding the chart in view, because the user has scrolled the page."""
 
         self._chart_view_owed = False
 
@@ -1725,7 +1725,7 @@ class SimulationView(QWidget):
         The points offered are the trunk's own: its keyframes and the marks
         that its clock has passed. So a running case adds a point every time
         a setting changes or the clock reaches a mark, and the panel has to
-        follow. The panel keeps the reader's selection while the selected
+        follow. The panel keeps the user's selection while the selected
         point is still offered. The fork at the paused point follows the same tick. It
         appears on the frame that the trunk stops on, and it is gone on the
         first frame drawn after the trunk starts again.
@@ -1787,7 +1787,7 @@ class SimulationView(QWidget):
     def _refuse_branch(self, refusal: str) -> None:
         """Keep the branch control's refusal for every branch View, and tell a screen reader once.
 
-        Each press that is refused is announced, so a reader who presses again
+        Each press that is refused is announced, so a user who presses again
         hears the refusal again. A branch View built later shows the refusal
         without announcing it (`qt_widgets.NoticeLabel`, `PL-J7Z5`).
         """
@@ -1989,10 +1989,10 @@ class SimulationView(QWidget):
         - A run that stops itself inside its own step tick is redrawn within
           one tick (`PL-T995`).
         - A run added without a frame is drawn on the next tick (`PL-0LG6`).
-        - A View that a reader chooses for an Area is drawn at once, through
+        - A View that a user chooses for an Area is drawn at once, through
           `AreaLayout.views_changed`, and on the next tick if nothing has drawn
           it yet (`PL-TH35`).
-        - A chart whose Area a reader widens is redrawn, although the window
+        - A chart whose Area a user widens is redrawn, although the window
           kept its size (`PL-9LNF`).
         - A path added later is covered without being named (`PL-X7D5`).
 
@@ -2221,9 +2221,9 @@ class SimulationView(QWidget):
         return not kept_frames_match(self._kept_frames, cases)
 
     def _chart_ceiling(self) -> ChartCeiling:
-        """Return the top that the reader chose for every concentration chart and schematic.
+        """Return the top that the user chose for every concentration chart and schematic.
 
-        It is held once, in the reader's preferences (`PL-7LZ7`). Each frame
+        It is held once, in the user's preferences (`PL-7LZ7`). Each frame
         is assembled at it, and each run reads it when it builds a
         presentation, so every chart and every schematic on a frame draws
         against the same top.
@@ -2279,7 +2279,7 @@ class SimulationView(QWidget):
         Args:
             only: The scope of the Views to hand the tick to, or None for
                 every View. A change to the case's panels alone, such as the
-                reader typing in the marks editor, is handed only to the
+                user typing in the marks editor, is handed only to the
                 Views of the case.
 
         Raises:
@@ -2404,7 +2404,7 @@ class SimulationView(QWidget):
     def _show_marks(self, marks: CaseMarks) -> None:
         """Keep `marks` as the lists every bookmarks View shows, and the entry as they hold it.
 
-        The bound can lower the height without the reader editing anything.
+        The bound can lower the height without the user editing anything.
         The entry is kept as the editor then holds it (`MarkEntry.held_within`),
         so a copy built later shows what the copies on screen show.
         """
@@ -2417,14 +2417,14 @@ class SimulationView(QWidget):
 
     @halt_gate
     def _handle_mark_entry_request(self, entry: MarkEntry) -> None:
-        """Keep what the reader entered in one copy of the marks editor, and show it in every other.
+        """Keep what the user entered in one copy of the marks editor, and show it in every other.
 
-        Each copy of the editor is built for one Area, and the reader edits
+        Each copy of the editor is built for one Area, and the user edits
         one copy at a time. The dashboard keeps the entry, as it keeps the
         branch control's selected point (`_handle_branch_point_request`). So
         two Areas that show the Bookmarks View never show two different
         entries, and the Add buttons of every copy act on the same values.
-        The copy that the reader edits already holds the entry, so the tick
+        The copy that the user edits already holds the entry, so the tick
         leaves its fields as they are and the cursor does not move.
         """
 
@@ -2598,7 +2598,7 @@ class SimulationView(QWidget):
         Raises:
             IndexError: `row` is outside `marks`, so the list on screen no
                 longer matches the case's marks. The halt gate halts every run
-                and says so, rather than removing a mark the reader did not
+                and says so, rather than removing a mark the user did not
                 press.
         """
 
@@ -2709,7 +2709,7 @@ class SimulationView(QWidget):
 
     @halt_gate
     def _handle_agent_cost_unit_request(self, unit: AgentAmountUnit) -> None:
-        """Put the reader's choice of unit into the preferences, save them, and draw at once.
+        """Put the user's choice of unit into the preferences, save them, and draw at once.
 
         The unit is a preference rather than a View's own setting, so every
         agent cost View shows the new unit on the frame drawn here (`PL-B396`).
@@ -2726,7 +2726,7 @@ class SimulationView(QWidget):
 
     @halt_gate
     def _handle_chart_ceiling_request(self, ceiling: ChartCeiling) -> None:
-        """Put the reader's choice of axis top into the preferences, save them, and draw at once.
+        """Put the user's choice of axis top into the preferences, save them, and draw at once.
 
         The top is a preference rather than a View's own setting, so every
         concentration chart and every schematic shows the new top on the
@@ -2743,7 +2743,7 @@ class SimulationView(QWidget):
 
     @halt_gate
     def _handle_agent_price_request(self, agent_id: str, price: AgentPrice | None) -> None:
-        """Set or remove the reader's price for one agent, save it, and draw at once.
+        """Set or remove the user's price for one agent, save it, and draw at once.
 
         Every cost at that agent's price is redrawn on the frame drawn here,
         whether or not the run is advancing (`docs/INTERFACE.md` § "A cost at the
@@ -2831,7 +2831,7 @@ class SimulationView(QWidget):
 
     @halt_gate
     def _handle_compartment_request(self, quantity: RecordedQuantity, shown: bool) -> None:
-        """Handle a reader's click in the legend by changing the selection and drawing at once.
+        """Handle a user's click in the legend by changing the selection and drawing at once.
 
         The legend only asks for the change (`PL-VN6M`). The next frame is
         assembled from the selection that this method leaves. That includes a
@@ -2865,7 +2865,7 @@ class SimulationView(QWidget):
 
     @halt_gate
     def _handle_adjustment_start_request(self, run_id: RunId) -> None:
-        """Tell the run named by a View that the reader began an input on one of its dials.
+        """Tell the run named by a View that the user began an input on one of its dials.
 
         The run's own method passes the run's halt gate, so an exception
         raised there halts that run alone.
@@ -2938,7 +2938,7 @@ class SimulationView(QWidget):
         (`_show_views_the_runs`). So the panels in the Areas show each halted run as its
         own panel shows it, and every control outside a run is written from the
         restated case, because each is inside a View. A run that was removed while
-        frames fail is dropped from every View, and a View that a reader chose while
+        frames fail is dropped from every View, and a View that a user chose while
         frames fail shows the runs (`PL-RF2S`). This comes after each run's halt and the
         restatements, so a View that raises cannot hide either (`PL-25KS`). A View that
         raises on this tick does not keep the tick from the Views after it
@@ -3029,7 +3029,7 @@ class SimulationView(QWidget):
     # ------------------------------------------------------------- reading
 
     def interface_text(self) -> tuple[InterfaceText, ...]:
-        """Every string the dashboard holds, each marked with whether a reader can see it now.
+        """Every string the dashboard holds, each marked with whether a user can see it now.
 
         This is the one definition of "on screen" that the whole-interface
         tests assert through (`PL-904Y`). It covers every label and every
@@ -3058,12 +3058,12 @@ class SimulationView(QWidget):
         return tuple(self._interface_text())
 
     def interface_strings(self) -> tuple[str, ...]:
-        """Every string the dashboard holds, whether or not a reader can see it now.
+        """Every string the dashboard holds, whether or not a user can see it now.
 
         The strings include what a screen reader is told and the screen does
         not show, such as a chart's description (`_spoken_text`). Use it to
         show that something is never said anywhere, since a hidden string can
-        be shown at any moment. To show that a reader is told something, use
+        be shown at any moment. To show that a user is told something, use
         `visible_strings`.
         """
 
@@ -3079,9 +3079,9 @@ class SimulationView(QWidget):
         return tuple(self._interface_text())
 
     def visible_strings(self) -> tuple[str, ...]:
-        """The strings a reader can see now, in every window the dashboard owns.
+        """The strings a user can see now, in every window the dashboard owns.
 
-        Use it to show that a reader is told something. A string in a hidden
+        Use it to show that a user is told something. A string in a hidden
         widget is not among them, and nor is one only a screen reader is told.
         """
 

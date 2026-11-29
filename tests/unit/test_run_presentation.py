@@ -3,7 +3,7 @@
 No test here builds a widget. Each builds a real `SimulationController`,
 advances it by the one-second step, and checks the `RunPresentation` that
 `drawn_run` or `halted_run` returns. `RunView.show_presentation` writes that
-value and decides nothing, so what a reader sees on a frame and on a halt is
+value and decides nothing, so what a user sees on a frame and on a halt is
 decided here.
 
 The tests of a halt check the compartment values as one value. A halt either

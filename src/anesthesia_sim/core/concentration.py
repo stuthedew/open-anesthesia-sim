@@ -116,7 +116,7 @@ more than they do:
 was written out twelve times across six modules. Six of the twelve were on the
 path to a displayed clinical value: the readouts, the MAC multiples, the
 plotted points, and the delivered-concentration slider in both directions. Two
-more quoted a refused dial setting back to the reader. `CLAUDE.md` treats the
+more quoted a refused dial setting back to the user. `CLAUDE.md` treats the
 correct number with the wrong units as a safety failure in its own right, so
 twelve hand-written conversions were twelve chances of such a failure.
 """
@@ -157,7 +157,7 @@ class Fraction(float, CheckedQuantity):
     it returns a plain `float`, as the module docstring says.
 
     `name` is the label that an error message gives the value. It is all that a
-    reader of the halted-run notice learns about which value was rejected. Five
+    user who reads the halted-run notice learns about which value was rejected. Five
     compartments and the circuit each store a fraction. So where more than one
     of them could be the rejected value, the caller supplies the name, such as
     `"alveolar partial_pressure_fraction"`.

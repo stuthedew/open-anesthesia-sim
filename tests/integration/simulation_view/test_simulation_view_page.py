@@ -429,7 +429,7 @@ class _NarrowPaints(QObject):
             ):
                 self.paints += 1
                 least = content.minimumSizeHint().width()
-                # The reader sees the narrower of the View and the Area's window
+                # The user sees the narrower of the View and the Area's window
                 # onto it: a View wider than its window is cut off at the edge.
                 seen = content.width()
 
@@ -791,13 +791,13 @@ def test_each_shipped_workspace_shows_its_lesson_whole_with_one_run(
     line was the schematic's last row, below the scale caption, and off screen
     at 1366 by 768, until the review of `PL-8PL4` moved it up. Each widget
     must be shown, and wholly inside every
-    scroll box around it, without the reader scrolling. The set of widgets
+    scroll box around it, without the user scrolling. The set of widgets
     each Workspace must show is written out, so a Workspace cannot pass by
     leaving its lesson out.
 
     Both fitted at 1366 by 768 until the parameter controls moved to the top
     of the right-hand column in every shipped Workspace, so that they stay in
-    one place when the reader switches tabs (project owner, 2026-11-26, over
+    one place when the user switches tabs (project owner, 2026-11-26, over
     keeping them under the chart, `PL-YS8M`). The owner chose that placement
     knowing that at 1366 by 768 the wash-in plot then scrolls inside its Area,
     because the controls and the bookmarks and branch Views each hold their
@@ -1004,7 +1004,7 @@ def test_the_parameter_controls_stand_where_they_did_after_a_tab_switch(
 ) -> None:
     """`PL-YS8M`: the controls' Area keeps its top and right edges in every shipped Workspace.
 
-    A reader who switches tabs and then changes a setting should find the
+    A user who switches tabs and then changes a setting should find the
     controls where they were (project owner, 2026-11-26). Every shipped
     Workspace puts them at the top of the column right of the chart, at the
     same shares of the window. On a 1920 by 1080 screen the Area is then the
@@ -1072,7 +1072,7 @@ def test_the_parameters_area_shows_both_runs_dials_once_a_branch_is_taken(
 
     The View shows one row of dials for each run. Before the fix, the Area
     kept the height of one row, so the second run's dials were hidden below
-    its edge. A reader could then move the first run's dials while believing
+    its edge. A user could then move the first run's dials while believing
     they were looking at the branch's. The Area now grows to hold every row,
     and the whole of the View is inside it.
     """
@@ -1092,7 +1092,7 @@ def test_the_parameters_area_shows_both_runs_dials_once_a_branch_is_taken(
 def test_every_parameter_slider_is_long_enough_to_drag_at_1366_by_768(
     application: QApplication, workspace: str
 ) -> None:
-    """`PL-V4Q8`: no setting slider is too short for a reader to drag to a chosen value.
+    """`PL-V4Q8`: no setting slider is too short for a user to drag to a chosen value.
 
     Before the fix, in Default and Induction at every window size, the four
     sliders were 52, 85, 54 and 43 px long, so a drag moved several steps for
@@ -1239,7 +1239,7 @@ def test_the_wash_in_curve_is_never_on_screen_without_modelled(
     measurement on screen, and the F_A/F_I curve is a prediction
     (`PL-F9TQ`). In the Induction Workspace at 1366 by 768 the wash-in View is
     taller than its Area and scrolls inside it. Before the fix, the line sat
-    under the heading, so a reader who scrolled down to the curve scrolled
+    under the heading, so a user who scrolled down to the curve scrolled
     the line out of the Area. The test scrolls the View through its whole
     range, a few pixels at a time, and at each position checks the line
     wherever any part of the plot is in view.
@@ -1314,7 +1314,7 @@ def test_a_view_kept_across_a_rebuild_keeps_its_scroll_position(application: QAp
 
     Each rebuild of the layout gives every View a new frame and a new scroll
     box. In the Maintenance Workspace at 1920 by 1080, with a branch open, the
-    compartment schematic scrolls inside its Area. Before the fix, a reader who
+    compartment schematic scrolls inside its Area. Before the fix, a user who
     had scrolled such a View partway down found it back at the top after
     splitting a different Area, though the same View was kept. Before
     `PL-CBYS` the scroll sat inside the View and moved with it. The split can
@@ -1364,7 +1364,7 @@ def test_the_page_scrolls_only_where_the_window_is_too_small_for_every_view(
 ) -> None:
     """`PL-CBYS`: in a window too small for every View, the page grows and no Area loses its View.
 
-    `docs/INTERFACE.md` § "Minimum displayed outputs" says that a reader who
+    `docs/INTERFACE.md` § "Minimum displayed outputs" says that a user who
     chooses a View sees the View itself, never only a notice that the Area is
     too small. So where the Areas' least heights add up to more than the
     window has, the page grows past the window and scrolls by the difference,

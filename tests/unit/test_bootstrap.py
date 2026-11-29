@@ -81,11 +81,11 @@ def test_application_launcher_opens_a_sized_window_and_runs_the_event_loop(
     **And it opens maximized over a sized normal geometry** (`PL-Z4K6`,
     `PL-005`). The offscreen platform records the requested state at once, but
     applies the maximized size only when events are processed. So the test
-    asserts the flag that Qt records and the normal geometry that a reader gets
+    asserts the flag that Qt records and the normal geometry that a user gets
     back on un-maximizing. It never asserts the geometry that the platform
     happens to have produced by the time the assertion runs.
 
-    **And it names the application before it asks where the reader's data
+    **And it names the application before it asks where the user's data
     lives, then loads the saved Workspaces from there** (`PL-DWHG`). Qt files
     the data directory under those two names. The test sets the override to
     an empty temporary directory. So the shipped set opens, "Save as default"

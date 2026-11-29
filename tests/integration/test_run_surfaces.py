@@ -207,7 +207,7 @@ def test_a_dial_moved_in_one_view_sets_the_run_and_moves_the_dial_in_the_other(
 
 
 def test_replacing_one_of_two_views_leaves_the_other_drawing(application: QApplication) -> None:
-    """A View that a reader replaces takes its panels with it, and the other goes on drawing."""
+    """A View that a user replaces takes its panels with it, and the other goes on drawing."""
 
     controller = SimulationController()
     controller.start()

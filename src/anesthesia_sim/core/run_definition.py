@@ -1,6 +1,6 @@
 """The settings that each stretch of a run was stepped under, and when each stretch opened.
 
-A setting changes only when a reader moves a control. Between two changes,
+A setting changes only when a user moves a control. Between two changes,
 every setting that the equations read is constant, and this module calls that
 span a *stretch*. A `RunDefinition` records each stretch of one run: its
 settings, and the second of the case at which it opened.
@@ -291,7 +291,7 @@ class RunDefinition:
 
         The third case is what keeps the record one of the run rather than of
         the mouse. The interface's own control timeline applies the same rule
-        to the entries a reader sees.
+        to the entries a user sees.
         """
 
         open_segment = self._segments[-1]
