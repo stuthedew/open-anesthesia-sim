@@ -1099,10 +1099,10 @@ def test_a_thumb_held_when_the_run_starts_over_is_let_go_and_its_release_applies
 
 
 def _enter_flow(control: ParameterSlider, text: str) -> None:
-    """Replace what the flow box holds with `text` in one edit, as a paste does."""
+    """Open the flow box with Return on its slider, and enter `text` in one edit, as a paste does."""
 
-    control.entry.setFocus(Qt.FocusReason.TabFocusReason)
-    control.entry.selectAll()
+    control.slider.setFocus(Qt.FocusReason.TabFocusReason)
+    QTest.keyClick(control.slider, Qt.Key.Key_Return)
     control.entry.insert(text)
 
 
@@ -1144,10 +1144,9 @@ def test_a_flow_typed_when_the_run_starts_over_is_dropped_and_applies_nothing(
 ) -> None:
     """A value typed before a Reset or an agent change does not set the new run.
 
-    The start-over ends the box's preview as it ends a drag's (`PL-HPD0`). The
-    box then shows the new run's flow, so a Return afterwards applies nothing,
-    and the new run's settings and its record of changes are what the
-    start-over left.
+    The start-over ends the box's preview as it ends a drag's (`PL-HPD0`) and
+    closes the box. The new run's settings and its record of changes are what
+    the start-over left, and the box opens again on the new run's flow.
     """
 
     controller, view, run, control, signals = _flow_slider_at_four(application, _Platform.FUSION)
@@ -1157,13 +1156,15 @@ def test_a_flow_typed_when_the_run_starts_over_is_dropped_and_applies_nothing(
     _start_over(application, run, how)
     view.render_tick()
     started_over = (controller.settings(), controller.record().control_timeline)
-    box_after_start_over = control.entry.text()
-    QTest.keyClick(control.entry, Qt.Key.Key_Return)
+    open_after_start_over = control.entry.isVisible()
     _settle(application)
     view.render_tick()
+    control.slider.setFocus(Qt.FocusReason.TabFocusReason)
+    QTest.keyClick(control.slider, Qt.Key.Key_Return)
 
     assert started_over[1] == ()
-    assert box_after_start_over == f"{started_over[0].fresh_gas_flow_l_min:.1f}"
+    assert open_after_start_over is False
+    assert control.entry.text() == f"{started_over[0].fresh_gas_flow_l_min:.1f}"
     assert (controller.settings(), controller.record().control_timeline) == started_over
     assert signals == [("preview", 6.5)]
     assert _concentration(view).chart.preview_label(0) is None

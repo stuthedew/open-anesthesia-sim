@@ -4594,8 +4594,9 @@ name names the run, such as "Fresh gas flow for Run 2, L/min", so that a
 screen reader can tell the rows apart. A value that a screen reader sets
 arrives in the setting's unit and counts as one input, like a key press. It is
 ignored while the handle is held, a value beyond the range applies as the
-nearest end, and a value that is not a finite number is ignored. The box under
-each slider is named for its setting and unit too, such as "Fresh gas flow,
+nearest end, and a value that is not a finite number is ignored. Each slider's
+accessible description says that Return opens the box in which the setting is
+typed. The box is named for its setting and unit too, such as "Fresh gas flow,
 enter a value in L/min", and while it holds text that is not a step, the line
 under it that names the range and the step is its accessible description
 (`test_assistive_technology_hears_each_slider_as_its_setting_with_the_unit` and
@@ -6961,9 +6962,14 @@ every platform, even where the press is off the handle's centre. The drag then
 moves the handle only as far as the pointer moves.
 
 **A value typed in the box under a slider previews until it is applied**
-(`PL-LS34`). Each of the four setting cards has a box under its slider, which
-shows the setting in force in the setting's unit. A user who works from the
-keyboard, or who cannot drag, types a value there. While the box holds one of
+(`PL-LS34`). Each of the four setting cards has a box in which the setting is
+typed, in the setting's unit. A user who works from the keyboard, or who
+cannot drag, types a value there. The box is hidden until it is asked for, so
+it takes no room in any Workspace. Return on the slider, or a click on the
+value above the slider, opens it under the slider, as a click or Return opens
+a Blender number field for typing. It opens with the setting in force
+selected, and has the focus. A screen reader hears the key as the slider's
+description: "Press Return to enter a value." While the box holds one of
 the slider's steps that differs from the setting in force, both plots draw its
 preview, labelled as a drag's preview is. The value above the slider stays the
 setting in force. A step is a number inside the slider's range with no more
@@ -6979,12 +6985,14 @@ step, such as "Enter 0.2 L/min to 15.0 L/min, in steps of 0.1 L/min.".
    nothing.
 2. **Dropping it.** Escape drops the typed value. So does a press on the
    setting's own slider, which then sets the setting itself. A dropped value
-   applies nothing, and the box shows the setting in force again. So once the
-   user has left the box, it never shows a value that the run is not using.
-3. **Text that is not a step.** It stays in the box after Return, so that the
+   applies nothing.
+3. **Closing the box.** The box closes once its value is applied or dropped,
+   so it never shows a value that the run is not using once the user has left
+   it. If the box had the focus, the focus goes back to the slider.
+4. **Text that is not a step.** It stays in the box after Return, so that the
    user can correct it, and the line under the box is read out to a screen
    reader. It is dropped when the user leaves the box.
-4. **The focus going elsewhere.** The window losing the focus to another
+5. **The focus going elsewhere.** The window losing the focus to another
    application, or to one of this application's menus, keeps the typed value.
    A box that stays hidden drops it, because nothing could then apply it.
 
@@ -7068,20 +7076,25 @@ puts the handle back with its signals blocked and ignores the rest of the
 gesture (`test_a_thumb_held_when_the_run_starts_over_is_let_go_and_its_release_applies_nothing`
 in the same file).
 
-The box is `ParameterSlider.entry` in `app/qt_widgets.py`.
+The box is `ParameterSlider.entry` in `app/qt_widgets.py`, and
+`ParameterSlider.open_entry` opens it. A box always in view under each slider
+made the setting cards 29 px taller, which no shipped Workspace had room for
+at 1366 by 768 (`PL-LS34`).
 `dashboard_frame.typed_setting_position` reads its text as a slider position,
 or as None for text that is not a step, and `dashboard_frame.typed_setting_hint`
 words the line under it. A click on a control that takes no focus, such as a
 button on macOS, moves no focus out of the box. So `_PressWatch` watches the
 window for a press outside the box instead of waiting for the focus to leave.
-An Area that grows to hold the line under the box hides its View for a moment
-while it lays itself out, and moves the focus to its View chooser until the
+An Area that grows to hold the box, or the line under it, hides its View for
+a moment while it lays itself out, and moves the focus to its View chooser until the
 View shows again (`AreaFrame._move_focus_out_of`). The box therefore drops a
 typed value on a hide or a focus move of that kind only if the box is still
 hidden, or the focus is still elsewhere, once control returns to the event
 loop. The tests are in `tests/integration/test_qt_widgets.py`
-(`test_a_typed_step_previews_until_return_and_then_applies_once`,
-`test_escape_drops_a_typed_value_and_the_box_shows_the_setting_in_force`,
+(`test_return_on_the_slider_opens_the_box_with_the_setting_in_force_selected`,
+`test_a_click_on_the_value_above_the_slider_opens_the_box`,
+`test_a_typed_step_previews_until_return_and_then_applies_once`,
+`test_escape_drops_a_typed_value_and_closes_the_box`,
 `test_text_that_is_not_one_of_the_slider_s_steps_draws_no_preview_and_names_the_steps`,
 `test_a_click_outside_the_box_applies_the_typed_value_even_where_it_moves_no_focus`,
 `test_a_tab_out_of_the_box_applies_the_typed_value_whichever_way_it_goes`,

@@ -434,6 +434,11 @@ REFUSED_PREVIEW_TEMPLATE: Final = (
 # for "enter" where text can also be pasted or spoken (word list, "type",
 # https://developers.google.com/style/word-list, read 2026-11-29).
 TYPED_SETTING_HINT_TEMPLATE: Final = "Enter {lowest} to {highest}, in steps of {step}."
+# What a screen reader adds to a setting slider's name: the key that opens the box
+# in which the setting is typed (`ParameterSlider.open_entry`, `PL-LS34`). The box
+# is hidden until it is opened, so the key would otherwise be found only by
+# chance. The key's name is the one the refused-preview banner uses.
+OPEN_SETTING_ENTRY_HINT: Final = "Press Return to enter a value."
 # A setting refused for lying outside a limit is named to the user by its control's
 # label, with the value asked for and the limit, as the stopped run's refusal names
 # its control (`SimulationController._refuse_a_setting_on_a_stopped_run`). The core's

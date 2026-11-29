@@ -131,6 +131,7 @@ from anesthesia_sim.app.dashboard_frame import (
     INSTANT_FIELD_LABEL,
     MARK_NAME_FIELD_LABEL,
     MARK_NAME_PLACEHOLDER,
+    OPEN_SETTING_ENTRY_HINT,
     REMOVE_MARK_LABEL,
     REMOVED_MARK_TEMPLATE,
     SHOW_FAILURE_DETAILS_LABEL,
@@ -1733,9 +1734,14 @@ class _SettingSlider(QSlider):
             `SettingReadout.decimals`.
         input_started: Emitted at the start of each input, before the value
             it applies arrives.
+        entry_requested: Emitted when Return or Enter is pressed on the
+            slider while its handle is not held. It asks for the box in which
+            the setting is typed (`ParameterSlider.open_entry`, `PL-LS34`),
+            and applies nothing.
     """
 
     input_started = Signal()
+    entry_requested = Signal()
 
     def __init__(self, control: ControlInput, decimals: int) -> None:
         """Build the slider for one setting.
@@ -1821,6 +1827,15 @@ class _SettingSlider(QSlider):
             return
 
         self._ignored_keys.discard(event.key())
+
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            # Qt's slider takes no action on Return, so the key is free to
+            # open the box, as Return opens a Blender number field for typing.
+            if not event.isAutoRepeat():
+                self.entry_requested.emit()
+
+            event.accept()
+            return
 
         if not event.isAutoRepeat():
             self.input_started.emit()
@@ -2274,7 +2289,13 @@ class ParameterSlider(QWidget):
     **A value typed in the box under the slider previews until it is
     applied** (`PL-LS34`). So a user who works from the keyboard, or who
     cannot drag, can see what a change would do before making it, as WCAG 2.2
-    SC 2.1.1 and SC 2.5.7 ask. The box shows the setting in force until the
+    SC 2.1.1 and SC 2.5.7 ask. The box is hidden until it is asked for, so it
+    takes no room on the card. Return on the slider, or a click on the value
+    above it, opens it, as a click or Return opens a Blender number field for
+    typing (Blender manual, "Input Fields", read 2026-11-28). It opens with
+    the setting in force selected and has the focus. It closes once its
+    value is applied or dropped, and the focus then goes back to the slider
+    if the box had it. The box shows the setting in force until the
     user types in it. While it holds one of the slider's steps
     (`typed_setting_position`) that differs from the setting in force, the
     box reports that value through `preview_moved`, as a held thumb does.
@@ -2283,10 +2304,10 @@ class ParameterSlider(QWidget):
     out of it, as Blender's number field applies its value at a click
     outside it. The applied value is marked `DialInput.RELEASE` where it was
     previewed, and the preview then ends. Escape drops the typed value: the
-    preview ends, nothing is applied, and the box shows the setting in force
-    again. While the box holds text that is not a step, it draws no preview,
-    and the line under it names the range and the step. Return then applies
-    nothing, and a click outside or a Tab drops the text. A press on this
+    preview ends and nothing is applied. While the box holds text that is not
+    a step, it draws no preview, and the line under it names the range and
+    the step. Return then applies nothing and leaves the box open, and a click
+    outside or a Tab drops the text. A press on this
     setting's own slider drops the typed value too, because the slider then
     sets the setting. A typed value also ends when the program moves the
     focus or hides the box, such as when the Area has no room for it, and
@@ -2305,6 +2326,8 @@ class ParameterSlider(QWidget):
             and shown only where the setting has one, which is the delivered
             dial's MAC multiple.
         entry: The box under the slider, in which the setting can be typed.
+        entry_row: The row that holds the box and its unit, hidden until the
+            box is opened.
         entry_unit_label: The setting's unit, beside the box.
         entry_hint: The line under the box that names the range and the
             step, shown while the box holds text that is not a step.
@@ -2373,9 +2396,10 @@ class ParameterSlider(QWidget):
         # The setting as this tick wrote it, which the box reads its range and
         # the setting in force from.
         self._setting = setting
-        # Whether the box holds text the user typed since it last showed the
-        # setting in force, and the slider position whose preview that text
-        # draws, or None where it draws none.
+        # Whether the box is open, whether it holds text the user typed since
+        # it last showed the setting in force, and the slider position whose
+        # preview that text draws, or None where it draws none.
+        self._entry_open = False
         self._entry_edited = False
         self._entry_preview: int | None = None
         self.entry = _SettingEntry(
@@ -2400,14 +2424,19 @@ class ParameterSlider(QWidget):
         row.addStretch(1)
         column.addLayout(row)
         column.addWidget(self.slider)
-        entry_row = QHBoxLayout()
+        self.entry_row = QWidget()
+        entry_row = QHBoxLayout(self.entry_row)
+        entry_row.setContentsMargins(0, 0, 0, 0)
         entry_row.addWidget(self.entry)
         entry_row.addWidget(self.entry_unit_label)
         entry_row.addStretch(1)
-        column.addLayout(entry_row)
+        self.entry_row.setHidden(True)
+        column.addWidget(self.entry_row)
         column.addWidget(self.entry_hint)
+        self.value_label.installEventFilter(self)
 
         self.slider.input_started.connect(self._on_slider_input_started)
+        self.slider.entry_requested.connect(self.open_entry)
         self.entry.textEdited.connect(self._on_entry_edited)
         self.entry.returnPressed.connect(self._on_entry_return)
         self.slider.sliderPressed.connect(self._on_thumb_pressed)
@@ -2437,6 +2466,7 @@ class ParameterSlider(QWidget):
         name, unit = self._setting_name
         subject = name if self._run_name is None else f"{name} for {self._run_name}"
         self.slider.setAccessibleName(f"{subject}, {unit}")
+        self.slider.setAccessibleDescription(OPEN_SETTING_ENTRY_HINT)
         self.entry.setAccessibleName(f"{subject}, enter a value in {unit}")
 
     def set_setting(self, setting: SettingReadout) -> None:
@@ -2510,6 +2540,38 @@ class ParameterSlider(QWidget):
         self.slider.cancel_hold()
         self._drop_entry(emit=False)
 
+    def open_entry(self) -> None:
+        """Open the box under the slider with the setting in force selected, and give it the focus.
+
+        A box already open keeps what it holds. Nothing opens while the handle
+        is held, because the drag is then the one input (`PL-M3H5`).
+        """
+
+        if self.slider.isSliderDown():
+            return
+
+        if not self._entry_open:
+            self._entry_open = True
+            self._show_setting_in_entry()
+            self.entry_row.setHidden(False)
+            self._presses.watch(True)
+
+        self.entry.setFocus(Qt.FocusReason.OtherFocusReason)
+        self.entry.selectAll()
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # Qt spells this in camelCase.
+        """Open the box at a click on the value above the slider."""
+
+        if (
+            watched is self.value_label
+            and event.type() == QEvent.Type.MouseButtonRelease
+            and isinstance(event, QMouseEvent)
+            and event.button() == Qt.MouseButton.LeftButton
+        ):
+            self.open_entry()
+
+        return False
+
     def _on_slider_moved(self, position: int) -> None:
         dial_input = DialInput.RELEASE if self._releasing else DialInput.STEP
         self.value_changed.emit(slider_value(position, self.slider.decimals), dial_input)
@@ -2560,6 +2622,7 @@ class ParameterSlider(QWidget):
         """Apply the typed step, or read out the line that names the steps."""
 
         if not self._entry_edited:
+            self._drop_entry(emit=True)
             return
 
         if typed_setting_position(self.entry.text(), self._setting) is None:
@@ -2569,9 +2632,9 @@ class ParameterSlider(QWidget):
         self._apply_entry()
 
     def _on_entry_escape(self) -> bool:
-        """Drop the typed value, and say whether there was one to drop."""
+        """Close the box and drop any typed value, and say whether the box was open."""
 
-        if not self._entry_edited:
+        if not self._entry_open:
             return False
 
         self._drop_entry(emit=True)
@@ -2593,7 +2656,7 @@ class ParameterSlider(QWidget):
         what the user is typing.
         """
 
-        if not self._entry_edited or reason in (
+        if not self._entry_open or reason in (
             Qt.FocusReason.ActiveWindowFocusReason,
             Qt.FocusReason.PopupFocusReason,
         ):
@@ -2616,19 +2679,19 @@ class ParameterSlider(QWidget):
         (`_on_entry_left`).
         """
 
-        if self._entry_edited:
+        if self._entry_open:
             QTimer.singleShot(0, self, self._drop_entry_unless_shown)
 
     def _drop_entry_unless_focused(self) -> None:
         """Drop the typed value unless the box has the focus again."""
 
-        if not self.entry.hasFocus():
+        if self._entry_open and not self.entry.hasFocus():
             self._drop_entry(emit=True)
 
     def _drop_entry_unless_shown(self) -> None:
         """Drop the typed value unless the box is shown again."""
 
-        if not self.entry.isVisible():
+        if self._entry_open and not self.entry.isVisible():
             self._drop_entry(emit=True)
 
     def _on_press_outside_entry(self, target: QWidget | None) -> None:
@@ -2647,7 +2710,11 @@ class ParameterSlider(QWidget):
                 on no widget of this application.
         """
 
+        if not self._entry_open:
+            return
+
         if not self._entry_edited:
+            self._drop_entry(emit=True)
             return
 
         on_own_slider = target is not None and (
@@ -2668,7 +2735,7 @@ class ParameterSlider(QWidget):
             return
 
         previewing = self._entry_preview is not None
-        self._end_entry(text=typed_setting_text(position, self._setting.decimals))
+        self._end_entry()
 
         if position != self._in_force_position():
             self.adjustment_started.emit()
@@ -2691,28 +2758,34 @@ class ParameterSlider(QWidget):
                 start-over.
         """
 
-        if not self._entry_edited:
+        if not self._entry_open:
             return
 
         previewing = self._entry_preview is not None
-        self._end_entry(text=None)
+        self._end_entry()
 
         if previewing and emit:
             self.preview_ended.emit()
 
-    def _end_entry(self, *, text: str | None) -> None:
-        """Leave the box holding no typed value: write `text`, or the setting in force, into it."""
+    def _end_entry(self) -> None:
+        """Close the box, holding no typed value, and give the slider the focus if the box had it.
 
+        The state is cleared before the focus moves and the box hides, so the
+        box does not read its own closing as the user leaving it.
+        """
+
+        self._entry_open = False
         self._entry_edited = False
         self._entry_preview = None
         self._presses.watch(False)
-        self.entry_hint.setHidden(True)
         self.entry.setAccessibleDescription("")
+        self._show_setting_in_entry()
 
-        if text is None:
-            self._show_setting_in_entry()
-        elif self.entry.text() != text:
-            self.entry.setText(text)
+        if self.entry.hasFocus():
+            self.slider.setFocus(Qt.FocusReason.OtherFocusReason)
+
+        self.entry_hint.setHidden(True)
+        self.entry_row.setHidden(True)
 
     def _end_entry_preview(self) -> None:
         """End the box's preview, where it drew one, and keep the typed text."""

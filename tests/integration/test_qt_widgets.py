@@ -1199,28 +1199,35 @@ class _TypingCard:
         QTest.qWaitForWindowActive(self.window)
         self._application = application
 
-    def type(self, text: str) -> None:
-        """Give the box the focus, select what it holds, and type `text` over it key by key."""
+    def open(self) -> None:
+        """Give the slider the focus and press Return on it, which opens the box."""
 
-        self.card.entry.setFocus(Qt.FocusReason.TabFocusReason)
-        self.card.entry.selectAll()
+        self.card.slider.setFocus(Qt.FocusReason.TabFocusReason)
+        QTest.keyClick(self.card.slider, Qt.Key.Key_Return)
+
+    def type(self, text: str) -> None:
+        """Open the box, which selects what it holds, and type `text` over it key by key."""
+
+        self.open()
         QTest.keyClicks(self.card.entry, text)
 
     def enter(self, text: str) -> None:
-        """Give the box the focus, and replace its text with `text` in one edit, as a paste does."""
+        """Replace what the box holds with `text` in one edit, as a paste does, opening it first."""
 
-        self.card.entry.setFocus(Qt.FocusReason.TabFocusReason)
+        if not self.card.entry.isVisible():
+            self.open()
+
         self.card.entry.selectAll()
         self.card.entry.insert(text)
 
-    def click_elsewhere(self) -> None:
-        """Click the button that takes no focus, through the window as the window system does.
+    def click(self, widget: QWidget) -> None:
+        """Click the middle of `widget`, through the window as the window system does.
 
-        A click sent to the button itself would bypass the window, where the
+        A click sent to the widget itself would bypass the window, where the
         box watches for a press outside it.
         """
 
-        centre = self.elsewhere.mapTo(self.window, self.elsewhere.rect().center())
+        centre = widget.mapTo(self.window, widget.rect().center())
         QTest.mouseClick(
             self.window.windowHandle(),
             Qt.MouseButton.LeftButton,
@@ -1228,11 +1235,55 @@ class _TypingCard:
             centre,
         )
 
+    def click_elsewhere(self) -> None:
+        """Click the button that takes no focus."""
+
+        self.click(self.elsewhere)
+
     def settle(self) -> None:
         """Let control return to the event loop, where a dropped value is decided."""
 
         for _ in range(2):
             self._application.processEvents()
+
+
+def test_return_on_the_slider_opens_the_box_with_the_setting_in_force_selected(
+    application: QApplication,
+) -> None:
+    """The box is hidden until it is asked for, so it takes no room on the card (`PL-LS34`).
+
+    Return on the slider opens it, as Return opens a Blender number field for
+    typing, and applies nothing. The box opens holding the setting in force,
+    selected, so the first key typed replaces it. Return on the box, before
+    anything is typed, closes it and gives the focus back to the slider.
+    """
+
+    typing = _TypingCard(application)
+
+    assert not typing.card.entry.isVisible()
+
+    typing.open()
+
+    assert typing.card.entry.isVisible()
+    assert QApplication.focusWidget() is typing.card.entry
+    assert typing.card.entry.selectedText() == "4.0"
+
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+
+    assert not typing.card.entry.isVisible()
+    assert QApplication.focusWidget() is typing.card.slider
+    assert typing.signals == []
+
+
+def test_a_click_on_the_value_above_the_slider_opens_the_box(application: QApplication) -> None:
+    """A user who cannot drag opens the box with one click, as on a Blender number field."""
+
+    typing = _TypingCard(application)
+    typing.click(typing.card.value_label)
+
+    assert typing.card.entry.isVisible()
+    assert QApplication.focusWidget() is typing.card.entry
+    assert typing.signals == []
 
 
 def test_a_typed_step_previews_until_return_and_then_applies_once(
@@ -1242,9 +1293,9 @@ def test_a_typed_step_previews_until_return_and_then_applies_once(
 
     Typing 6.5 previews 6 L/min at the first key and 6.5 L/min at the third,
     and applies nothing. The value above the slider still shows the setting in
-    force. Return applies 6.5 L/min once,
-    marked as the end of a preview, so the frame that ends the preview shows
-    the run under the new setting, as a drag's release does.
+    force. Return applies 6.5 L/min once, marked as the end of a preview, so
+    the frame that ends the preview shows the run under the new setting, as a
+    drag's release does. The box then closes and the slider has the focus.
     """
 
     typing = _TypingCard(application)
@@ -1262,19 +1313,22 @@ def test_a_typed_step_previews_until_return_and_then_applies_once(
         ("applied", 6.5, DialInput.RELEASE),
         ("ended",),
     ]
-    assert typing.card.entry.text() == "6.5"
+    assert not typing.card.entry.isVisible()
+    assert QApplication.focusWidget() is typing.card.slider
 
 
-def test_escape_drops_a_typed_value_and_the_box_shows_the_setting_in_force(
-    application: QApplication,
-) -> None:
+def test_escape_drops_a_typed_value_and_closes_the_box(application: QApplication) -> None:
     typing = _TypingCard(application)
     typing.enter("6.5")
     QTest.keyClick(typing.card.entry, Qt.Key.Key_Escape)
 
     assert typing.signals == [("preview", 6.5), ("ended",)]
+    assert not typing.card.entry.isVisible()
+    assert QApplication.focusWidget() is typing.card.slider
+
+    typing.open()
+
     assert typing.card.entry.text() == "4.0"
-    assert typing.card.entry_hint.isHidden()
 
 
 @pytest.mark.parametrize("text", ["6.55", "15.1", "0.1", "abc", ""])
@@ -1285,7 +1339,7 @@ def test_text_that_is_not_one_of_the_slider_s_steps_draws_no_preview_and_names_t
 
     The box first previews 6.5 L/min, so the test also shows that a step
     followed by text that is not one ends the preview. Return then applies
-    nothing and keeps the text, so the user can correct it.
+    nothing and keeps the box open with the text, so the user can correct it.
     """
 
     typing = _TypingCard(application)
@@ -1294,7 +1348,7 @@ def test_text_that_is_not_one_of_the_slider_s_steps_draws_no_preview_and_names_t
     hint = "Enter 0.2 L/min to 15.0 L/min, in steps of 0.1 L/min."
 
     assert typing.signals == [("preview", 6.5), ("ended",)]
-    assert not typing.card.entry_hint.isHidden()
+    assert typing.card.entry_hint.isVisible()
     # The label keeps each number on the line of its unit with a no-break
     # space (`NumberKeptWithUnitLabel`), so its text is read with plain spaces.
     assert typing.card.entry_hint.text().replace("\N{NO-BREAK SPACE}", " ") == hint
@@ -1303,6 +1357,7 @@ def test_text_that_is_not_one_of_the_slider_s_steps_draws_no_preview_and_names_t
     QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
 
     assert typing.signals == [("preview", 6.5), ("ended",)]
+    assert typing.card.entry.isVisible()
     assert typing.card.entry.text() == text
 
 
@@ -1313,7 +1368,7 @@ def test_a_click_outside_the_box_applies_the_typed_value_even_where_it_moves_no_
 
     The button takes no focus, so only the window's own record of the press
     tells the box about the click. The third value is not a step, so the
-    click drops it and the box shows the setting in force again.
+    click drops it. Each click closes the box.
     """
 
     typing = _TypingCard(application)
@@ -1334,14 +1389,14 @@ def test_a_click_outside_the_box_applies_the_typed_value_even_where_it_moves_no_
         ("applied", 7.0, DialInput.RELEASE),
         ("ended",),
     ]
-    assert typing.card.entry.text() == "4.0"
-    assert typing.card.entry_hint.isHidden()
+    assert not typing.card.entry.isVisible()
+    assert not typing.card.entry_hint.isVisible()
 
 
 def test_a_tab_out_of_the_box_applies_the_typed_value_whichever_way_it_goes(
     application: QApplication,
 ) -> None:
-    """A Tab forward and a Tab back each apply the typed step.
+    """A Tab forward and a Tab back each apply the typed step and close the box.
 
     A Tab back from the box lands on the setting's own slider, which the box
     must not take for a press that drops the typed value.
@@ -1350,6 +1405,7 @@ def test_a_tab_out_of_the_box_applies_the_typed_value_whichever_way_it_goes(
     typing = _TypingCard(application)
     typing.enter("6.5")
     QTest.keyClick(typing.card.entry, Qt.Key.Key_Tab)
+    tabbed_to = QApplication.focusWidget()
     typing.enter("7")
     QTest.keyClick(typing.card.entry, Qt.Key.Key_Backtab)
 
@@ -1363,7 +1419,9 @@ def test_a_tab_out_of_the_box_applies_the_typed_value_whichever_way_it_goes(
         ("applied", 7.0, DialInput.RELEASE),
         ("ended",),
     ]
+    assert tabbed_to is typing.focusable
     assert QApplication.focusWidget() is typing.card.slider
+    assert not typing.card.entry.isVisible()
 
 
 def test_a_press_on_the_setting_s_own_slider_drops_the_typed_value(
@@ -1392,13 +1450,26 @@ def test_a_press_on_the_setting_s_own_slider_drops_the_typed_value(
 
     assert ("applied", 6.5, DialInput.RELEASE) not in typing.signals
     assert typing.signals[:2] == [("preview", 6.5), ("ended",)]
-    assert typing.card.entry.text() == "4.0"
+    assert not typing.card.entry.isVisible()
+
+
+def test_return_while_the_handle_is_held_opens_no_box(application: QApplication) -> None:
+    """While a pointer holds the handle, the drag is the one input (`PL-M3H5`)."""
+
+    typing = _TypingCard(application)
+    slider = typing.card.slider
+    slider.setFocus(Qt.FocusReason.TabFocusReason)
+    slider.setSliderDown(True)
+    QTest.keyClick(slider, Qt.Key.Key_Return)
+    slider.setSliderDown(False)
+
+    assert not typing.card.entry.isVisible()
 
 
 def test_a_box_hidden_for_a_moment_keeps_the_typed_value_and_one_left_hidden_drops_it(
     application: QApplication,
 ) -> None:
-    """An Area that grows to hold the line under the box hides its View for a moment.
+    """An Area that grows to hold the box hides its View for a moment.
 
     The Area gives the focus back when it shows the View again (`PL-WV2L`),
     and that must not drop what the user is typing. A box that stays hidden
@@ -1419,9 +1490,10 @@ def test_a_box_hidden_for_a_moment_keeps_the_typed_value_and_one_left_hidden_dro
 
     typing.card.hide()
     typing.settle()
+    typing.card.show()
 
     assert typing.signals == [("preview", 6.5), ("ended",)]
-    assert typing.card.entry.text() == "4.0"
+    assert not typing.card.entry.isVisible()
 
 
 def test_the_window_losing_the_focus_to_another_application_keeps_the_typed_value(
@@ -1435,6 +1507,7 @@ def test_the_window_losing_the_focus_to_another_application_keeps_the_typed_valu
     typing.settle()
 
     assert typing.signals == [("preview", 6.5)]
+    assert typing.card.entry.isVisible()
     assert typing.card.entry.text() == "6.5"
 
 
@@ -1444,10 +1517,9 @@ def test_a_start_over_drops_a_typed_value_and_emits_nothing(application: QApplic
     typing = _TypingCard(application)
     typing.enter("6.5")
     typing.card.cancel_hold()
-    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
 
     assert typing.signals == [("preview", 6.5)]
-    assert typing.card.entry.text() == "4.0"
+    assert not typing.card.entry.isVisible()
 
 
 def test_a_frame_drawn_while_the_box_holds_typed_text_leaves_the_text(
@@ -1464,6 +1536,7 @@ def test_a_frame_drawn_while_the_box_holds_typed_text_leaves_the_text(
     assert typing.card.value_label.text() == "5.0 L/min"
 
     QTest.keyClick(typing.card.entry, Qt.Key.Key_Escape)
+    typing.open()
 
     assert typing.card.entry.text() == "5.0"
 
@@ -1476,15 +1549,18 @@ def test_a_typed_value_equal_to_the_setting_in_force_draws_no_preview_and_applie
     QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
 
     assert typing.signals == []
-    assert typing.card.entry.text() == "4.0"
+    assert not typing.card.entry.isVisible()
 
 
 def test_assistive_technology_hears_the_box_as_its_setting_with_the_unit(
     application: QApplication,
 ) -> None:
+    """The box is named for its setting, and the slider says which key opens the box."""
+
     card = ParameterSlider(_TYPED_FLOW)
 
     assert card.entry.accessibleName() == "Fresh gas flow, enter a value in L/min"
+    assert card.slider.accessibleDescription() == "Press Return to enter a value."
 
     card.name_run("Run 2")
 
