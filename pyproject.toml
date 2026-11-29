@@ -292,6 +292,7 @@ do_not_mutate = [
     "src/anesthesia_sim/app/qt_agent_price.py",
     "src/anesthesia_sim/app/qt_chart.py",
     "src/anesthesia_sim/app/qt_schematic.py",
+    "src/anesthesia_sim/app/qt_style.py",
     "src/anesthesia_sim/app/qt_widgets.py",
     "src/anesthesia_sim/app/run_surfaces.py",
     "src/anesthesia_sim/app/run_view.py",

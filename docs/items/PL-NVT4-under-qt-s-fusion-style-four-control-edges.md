@@ -6,13 +6,13 @@ effort: M
 status: done
 classes: defect, ux, docs
 feature: chrome-colour-audit
-touches: src/anesthesia_sim/app/qt_style.py, src/anesthesia_sim/app/main.py, tests/integration/test_qt_style.py, tests/unit/test_bootstrap.py, tests/benchmarks/readme_screenshot.py, tests/benchmarks/frame_cost.py, assets/screenshots/dashboard.png, .claude/skills/run-the-app/SKILL.md, tools/contrast_check.py, docs/INTERFACE.md, docs/ARCHITECTURE.md, .claude/rules/ui-color.md, docs/items/PL-8G4V-move-the-trial-s-custom-qt-style-into-the-app.md
+touches: src/anesthesia_sim/app/qt_style.py, src/anesthesia_sim/app/qt_widgets.py, pyproject.toml, src/anesthesia_sim/app/main.py, tests/integration/test_qt_style.py, tests/unit/test_bootstrap.py, tests/benchmarks/readme_screenshot.py, tests/benchmarks/frame_cost.py, assets/screenshots/dashboard.png, .claude/skills/run-the-app/SKILL.md, tools/contrast_check.py, docs/INTERFACE.md, docs/ARCHITECTURE.md, .claude/rules/ui-color.md, docs/items/PL-8G4V-move-the-trial-s-custom-qt-style-into-the-app.md
 deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-09-22
 closed: 2026-11-29
 pr: 2388
 payoff: docs/INTERFACE.md's claim to meet SC 1.4.11 is true of the scroll bar, the check box, the entry and the spin box on every platform
-tests: tests/integration/test_qt_style.py::test_a_field_edge_meets_3_to_1_against_the_panel, tests/integration/test_qt_style.py::test_a_check_box_edge_meets_3_to_1_against_the_panel, tests/integration/test_qt_style.py::test_a_check_box_clicked_into_focus_keeps_an_edge_at_3_to_1, tests/integration/test_qt_style.py::test_a_focused_or_disabled_field_is_drawn_as_fusion_draws_it, tests/integration/test_qt_style.py::test_the_style_changes_only_the_edge_of_an_entry, tests/integration/test_qt_style.py::test_a_scroll_bar_handle_meets_3_to_1_against_its_groove, tests/integration/test_qt_style.py::test_a_handle_under_the_pointer_or_dragged_turns_ink, tests/integration/test_qt_style.py::test_the_style_is_installed_only_over_fusion, tests/unit/test_bootstrap.py::test_application_launcher_opens_a_sized_window_and_runs_the_event_loop
+tests: tests/integration/test_qt_style.py::test_a_field_edge_meets_3_to_1_against_the_panel, tests/integration/test_qt_style.py::test_a_check_box_edge_meets_3_to_1_against_the_panel, tests/integration/test_qt_style.py::test_a_focused_check_box_keeps_its_resting_edge, tests/integration/test_qt_style.py::test_a_date_field_s_border_meets_3_to_1_beside_its_arrow, tests/integration/test_qt_style.py::test_a_focused_date_field_s_ring_runs_over_its_arrow, tests/integration/test_qt_style.py::test_a_date_field_tabbed_into_shows_no_line_of_fusion_s_beside_its_arrow, tests/integration/test_qt_style.py::test_a_spin_box_s_top_and_bottom_edges_lie_on_fusion_s_frame, tests/integration/test_qt_style.py::test_a_focused_field_changes_by_3_to_1_where_its_ring_is, tests/integration/test_qt_style.py::test_a_check_box_shows_a_ring_round_its_label_only_when_tabbed_into, tests/integration/test_qt_style.py::test_a_check_box_with_no_label_keeps_fusion_s_frame_inside_its_box, tests/integration/test_qt_style.py::test_the_style_changes_only_the_edge_of_an_entry, tests/integration/test_qt_style.py::test_a_scroll_bar_handle_meets_3_to_1_against_its_groove, tests/integration/test_qt_style.py::test_the_handle_drawn_covers_the_whole_of_fusion_s_handle, tests/integration/test_qt_style.py::test_a_handle_under_the_pointer_or_dragged_turns_ink, tests/integration/test_qt_style.py::test_a_handle_stays_as_at_rest_while_the_pointer_is_over_the_groove, tests/integration/test_qt_style.py::test_the_pixels_past_a_handle_s_ends_keep_their_resting_colour_under_the_pointer, tests/integration/test_qt_style.py::test_a_disabled_control_is_drawn_as_fusion_draws_it, tests/integration/test_qt_style.py::test_the_style_is_installed_only_over_fusion, tests/unit/test_bootstrap.py::test_application_launcher_opens_a_sized_window_and_runs_the_event_loop
 not-delegable: the done state forks on what WCAG's Understanding text for SC 1.4.11 says, read at source, and one branch is a route choice the brief reserves for the project owner, so no command can state it in advance
 ---
 
@@ -159,16 +159,34 @@ draws every state, so that reason does not apply to it.
 application only when the platform style is Fusion, draws over each of the
 four edges in `MUTED`, which is the edge colour of the interface's own
 selectors (`selector_stylesheet`). The scroll bar's handle turns `INK` under
-the pointer and while dragged, as an outlined button turns `INK` when
-pressed (`outlined_button_stylesheet`). A disabled control keeps Fusion's
-own drawing, because SC 1.4.11 exempts it. So does a control that Fusion
-marks as having the focus, because Fusion then draws its edge in the focus
-colour. Fusion marks an entry or a spin box with the focus however the focus
-arrived, and a check box only when the focus arrived from the keyboard. So a
-check box clicked into focus still gets the `MUTED` edge. On macOS and
-Windows the platform still draws these controls, so nothing changes there.
-The setting box under each slider, added on 2026-11-29 by `PL-LS34`, is an
-entry too and gets the same edge.
+the pointer and while dragged, as Start, Pause and Reset turn `INK` when
+pressed (`transport_button_stylesheet`). A disabled control keeps Fusion's
+own drawing, because SC 1.4.11 exempts it. On macOS and Windows the platform
+still draws these controls, so nothing changes there. The setting box under
+each slider, added on 2026-11-29 by `PL-LS34`, is an entry too and gets the
+same edge. A date field with a calendar, which the agent cost View's price
+form uses, is drawn by Fusion as an entry with a button-like arrow over the
+right of its border, so the style draws the whole border again over it.
+Fusion's handle reaches one pixel past each end of the handle's own
+rectangle. Those two pixels stay `MUTED` under the pointer, because the bar
+repaints only the handle's own rectangle when the pointer moves on or off
+it, and an `INK` pixel there would be left behind.
+
+Fusion marks the focus by drawing a control's edge in a dark shade of the
+highlight colour, `#12566C`, which measures 1.6:1 against `MUTED`. Left to
+Fusion, a focused control would barely change from a resting one. So the
+style draws the focus ring that the rest of the interface shows, through
+`paint_focus_ring` in `app/qt_widgets.py`, which `FocusRing` also calls:
+`FOCUS_RING_WIDTH` px wide, in `INK`. It follows Fusion on when to show the
+focus. An entry, a spin box and a date field show it whenever they have the
+focus, and the ring covers the edge and the pixel inside it, because a spin
+box's text box covers everything further in. Fusion also draws a line in the
+highlight colour beside a date field's arrow when the keyboard focused it,
+so Fusion draws a focused date field as at rest and the ring goes on top. A
+check box shows the ring when the keyboard gave it the focus, round its
+label where Fusion draws its focus frame, because a ring inside the box
+would cross the tick. A check box with no label keeps Fusion's own frame,
+which Fusion draws inside the box. The interface builds none.
 
 **Why it went to the coordinator.** Route B installs an application-wide
 style ahead of an order the owner ratified in `PL-BVC5`, and route A leaves a
@@ -210,7 +228,7 @@ exists. They are on the dashboard, as the table's note now says.
    run-the-app skill call the same function, so their pictures and timings
    are of the dashboard as it ships. The README image was retaken: the legend
    check boxes and the bookmark entries now have the darker edge.
-2. `tests/integration/test_qt_style.py` holds 15 tests. With the style's
+2. `tests/integration/test_qt_style.py` held 15 tests when first built. With the style's
    three drawing functions made to return at once, which leaves plain
    Fusion, `uv run pytest -q -p no:randomly tests/integration/test_qt_style.py`
    gave 12 failed and 3 passed. The failures were
@@ -224,6 +242,30 @@ exists. They are on the dashboard, as the table's note now says.
    `tests/unit/test_bootstrap.py` now holds `main()` to installing the style
    before the palette. With the two calls swapped it failed with
    "At index 1 diff: 'asked for Light' != 'styled with InterfaceStyle'".
+   After the blind review below, it holds 22, and the test of a focused
+   field held to Fusion's drawing was replaced by the focus tests. With
+   `_has_focus` made to return `False` and the date field's border left to
+   Fusion, `uv run pytest -q -p no:randomly tests/integration/test_qt_style.py`
+   gave 6 failed and 16 passed: `assert 2.0278734249392305 >= 3.0` above the
+   date field's arrow, `assert 1.2928100731001633 >= 3.0` and
+   `assert 1.2525435070898046 >= 3.0` for the change inside a focused field's
+   edge, and `assert 1.8925492726584237 >= 3.0` for the change round a
+   check box's label.
+   After the second review below, it holds 36. Each fix that review led
+   to was undone in turn in a copy of `qt_style.py`, and the same command
+   gave one or more failures each time: a date field drawn by Fusion with
+   the focus failed
+   `test_a_date_field_tabbed_into_shows_no_line_of_fusion_s_beside_its_arrow`,
+   a ring on a check box with no label failed
+   `test_a_check_box_with_no_label_keeps_fusion_s_frame_inside_its_box`,
+   and `INK` past the handle's ends failed
+   `test_the_pixels_past_a_handle_s_ends_keep_their_resting_colour_under_the_pointer`.
+   The mutations that the review found no test for were run again: the
+   handle always in `INK`, `INK` whenever the pointer is on the bar, the
+   handle moved 3 px or drawn short, the spin box's frame drawn one row too
+   far out, each control drawn over while disabled, the date field's ring
+   left off, and the check box ring shown after a click. Each now fails at
+   least one test.
 3. `tests/benchmarks/frame_cost.py`, run twice each way: the median frame
    was 40.8 and 35.0 ms without the style, and 38.3 and 35.6 ms with it. The
    paint stage was 10.2 and 9.4 ms without, and 10.3 and 9.8 ms with. The
@@ -238,7 +280,59 @@ exists. They are on the dashboard, as the table's note now says.
    window's width" on the window opening maximized; `docs/ARCHITECTURE.md`'s module map, its
    paragraphs on `app/main.py` and § "Where new code belongs";
    `.claude/rules/ui-color.md`; `.claude/skills/run-the-app/SKILL.md`;
+   `docs/INTERFACE.md` § "Color contrast, and the standard this interface is
+   held to" on the focus ring, and the paragraph on `FocusRing` after the
+   alert colour; `app/qt_widgets.py`'s `FocusRing`;
    `docs/worker.md`'s paragraph on rendering the dashboard; `README.md`'s
    image, alt text and caption; and `PL-8G4V`'s brief. `docs/MODEL.md`,
    `docs/VERIFICATION.md` and `docs/PARAMETERS.md` describe no control's
    look, and no model value changed.
+
+**Blind review 2026-11-29.** Two passes ran on the branch at `f36e5a2b`.
+
+1. Pass 1 found, as should-fix, that a focused entry or spin box kept
+   Fusion's focus edge, which is 1.6:1 against the new `MUTED` edges, so the
+   focus barely showed. Measured: the pixel inside a focused entry's edge
+   changed by 1.25 to 1.29:1 when the focus arrived. Fixed by drawing the
+   interface's focus ring, as § "How it is drawn" says. Extending the fix
+   found the same fault on a check box focused from the keyboard, fixed by
+   the ring round its label.
+2. Pass 2 found, as should-fix, that a date field with a calendar kept
+   Fusion's faint edge over its arrow, measured at 2.03:1. Fixed by drawing
+   the whole border over the arrow. It also found, as optional, that the
+   tests' fixture restored Fusion rather than the style the application had
+   before. Fixed: it now restores the style by name.
+
+**Second review 2026-11-29.** The change touches more than 200 lines under
+`src/`, so three more passes reviewed the finished branch, one each for the
+style's states, what a user sees in the real interface, and whether the
+tests and documents hold. Each finding was checked against the code.
+
+1. The tests and documents pass found, as should-fix, that four groups of
+   the style's behaviour had no test that failed when broken: the edge of a
+   check box focused from the keyboard, the date field's ring over its
+   arrow, the handle's colour at rest and away from the pointer, and a
+   disabled spin box, date field, check box or scroll bar. It also found the
+   spin box's top and bottom rows and the handle's extent untested. Fixed
+   with the tests listed above. It found, as optional, a second copy of the
+   ring's width in the module docstring, and a comparison with
+   `outlined_button_stylesheet` that should name
+   `transport_button_stylesheet`. Both fixed. A field's corner radius set to
+   0 passes the tests, which was left: it moves one pixel at each corner and
+   changes no measured contrast.
+2. The pass on what a user sees found, as optional, Fusion's line in the
+   highlight colour beside a date field's arrow on keyboard focus. Fixed, as
+   § "How it is drawn" says. It found that a scroll box's `FocusRing` now
+   changes by only 2.3:1 where it crosses the darker handle, filed as
+   `PL-W5J2`. It also found two faults that plain Fusion shows too, filed as
+   `PL-2DMD` (a readout card's value overlapping the line under it in a
+   1136 by 760 px window) and `PL-VBFS` (a focus ring touching a letter).
+3. The pass on states found, as should-fix, that a check box with no label
+   got the ring inside its box. Fixed. It found, as optional, a stale row on
+   the handle after the pointer moved onto it, fixed, and that the tests'
+   fixture could not restore `InterfaceStyle` by name, fixed. A read-only
+   date field keeps Fusion's faint edge, because Qt marks its drawing as
+   disabled, and a 2 px ring can cover two pixels of a tall capital such as
+   "Å". Both were left, because the interface builds no read-only date field
+   and no check box label reaches the ring.
+

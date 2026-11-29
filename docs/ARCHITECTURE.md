@@ -158,7 +158,7 @@ src/anesthesia_sim/
 │   ├── wash_in.py                  # F_A/F_I and the domain it holds on; toolkit-independent
 │   ├── theme.py                    # every display token: palette, cited ISO 5360 agent colors, type sizes, spacing, dash patterns; toolkit-independent
 │   ├── stylesheets.py              # every stylesheet a widget is given, composed from theme.py's tokens, so each visual decision is written once; toolkit-independent
-│   ├── qt_style.py                 # InterfaceStyle: Qt's Fusion style with four control edges drawn over in MUTED at 3:1 (a scroll bar's handle, a check box's box, an entry's and a spin box's border), which main() installs only where the platform's style is Fusion (PL-NVT4)
+│   ├── qt_style.py                 # InterfaceStyle: Qt's Fusion style with four control edges drawn over in MUTED at 3:1 (a scroll bar's handle, a check box's box, an entry's and a spin box's border), and the focus ring where Fusion marks the focus, which main() installs only where the platform's style is Fusion (PL-NVT4)
 │   └── main.py                     # PySide6 entry point (§ "What a branch is, and what it shares with its parent" and the two User state chapters); the window opens maximized (PL-Z4K6) over a sized, centered normal geometry (PL-005)
 ├── layout/               # the area layout as a value: which View occupies which part of each window - no toolkit dependency (PL-C842, PL-1FT6)
 │   ├── tree.py                     # the values a layout is built from - AreaId, ViewKind, Area, Split, Window - each refusing what could not be one, and the one form a tree takes

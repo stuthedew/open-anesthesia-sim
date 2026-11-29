@@ -4577,8 +4577,13 @@ slider, a selector, a scroll area or a list. Each of those draws a 2 px ring
 inside its edge, in INK, or in the agent's foreground on the agent selector.
 Start, Pause and Reset carry the same ring, and they also look different while
 held down. The ring shows only when the keyboard moved the focus, as the
-platform's own focus marks do. A plot takes no key, so Tab does not stop on it
-(`test_every_tab_stop_on_the_dashboard_shows_the_focus` in
+platform's own focus marks do. Under Qt's Fusion style, the style used on
+Linux, an entry, a spin box, a date field and a check box carry the ring too,
+because Fusion's own mark changes them by less than 3:1 (`PL-NVT4`). An
+entry, a spin box and a date field show it whenever they have the focus, as
+Fusion marks them, because after a click the keys typed go into that field. A
+check box shows it round its label. A plot takes no key, so Tab does not stop
+on it (`test_every_tab_stop_on_the_dashboard_shows_the_focus` in
 `tests/integration/test_keyboard_focus.py`).
 <!-- provenance: app/theme.py FOCUS_RING_WIDTH = 2 -->
 
@@ -5303,15 +5308,20 @@ scroll bar's handle, a check box's box, and an entry's or a spin box's border
 measured 1.1 to 2.0:1 against what is beside them. A proxy style
 (`InterfaceStyle`, in `app/qt_style.py`) lets Fusion draw each of these
 controls and then draws over that edge in `MUTED`, the edge color of the
-interface's own selectors. It fills a scroll bar's handle in `MUTED`, and in
-`INK` under the pointer and while it is dragged. A disabled control keeps
-Fusion's edge, and so does a control that Fusion draws in its focus color.
+interface's own selectors. A date field with a calendar, such as the date of a
+price on the agent cost View, gets an entry's border, drawn over its arrow too.
+The style fills a scroll bar's handle in `MUTED`, and in `INK` under the
+pointer and while it is dragged. A disabled control keeps Fusion's edge.
+Fusion marks the focus by drawing the edge in a shade of the highlight color,
+which measures only 1.6:1 against `MUTED`. So the style draws the interface's
+focus ring there instead.
 `main()` installs the style before the first widget is built, and only where
 the platform's style is Fusion. On macOS and Windows the platform draws these
 controls in its own colors, and SC 1.4.11 does not apply to a control whose
 look the platform decides. Each test in `tests/integration/test_qt_style.py`
-draws one of these controls under Fusion and measures the drawn pixels, and
-fails when Fusion's own edge is drawn instead.
+that draws an enabled control measures the drawn pixels, and fails when
+Fusion's own edge or focus mark is drawn instead. The tests of a disabled
+control fail when the style draws over Fusion's drawing.
 <!-- not-restated: 1.1 -->
 
 Disabled controls follow the platform because both palette mechanisms leave
@@ -5382,7 +5392,11 @@ carry no urgency.
 `FocusRing` in `app/qt_widgets.py` draws the keyboard
 focus ring. `tests/integration/test_keyboard_focus.py` grabs every control
 that Tab reaches, in every kind of View and in the new-case question, with
-and without the focus, and fails where the two images match.
+and without the focus, and fails where the two images match. Under Fusion,
+`InterfaceStyle` draws the same ring, with the same function
+(`paint_focus_ring`), on an entry, a spin box, a date field and a check box,
+and `tests/integration/test_qt_style.py` fails where the pixels under the ring
+change by less than 3:1 when the focus arrives.
 
 ### The six compartment traces: what separates them
 

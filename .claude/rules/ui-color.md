@@ -112,7 +112,9 @@ Fusion.** Under Qt's Fusion style, which Linux and CI use, a scroll bar's
 handle, a check box's box and an entry's or a spin box's border took colours
 that Fusion darkens from the declared roles, and measured 1.1 to 2.0:1.
 `app/qt_style.py`'s `InterfaceStyle` draws each of them over in `MUTED`
-(`PL-NVT4`). A new kind of control whose edge Fusion works out the same way
+(`PL-NVT4`). Where Fusion marks the focus in a shade of the highlight colour,
+the style draws the interface's focus ring instead, because that shade
+measures only 1.6:1 against `MUTED`. A new kind of control whose edge Fusion works out the same way
 gets its edge drawn there too, with a test in
 `tests/integration/test_qt_style.py` that measures the drawn pixels.
 
