@@ -151,6 +151,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from shiboken6 import isValid
 
 from anesthesia_sim.app.chart_time_base import ChartWindow
 from anesthesia_sim.app.compartment_selection import CompartmentSelection
@@ -690,10 +691,10 @@ class AreaLayout(QWidget):
         it then reads the size that each View needs, it reads what those passes
         would read.
 
-        If the size that a View needs changed, the height in which it shows its
-        smallest part whole (`_legible_need`), or the height of the Area's
-        header (`_header_height`), this method settles the Areas again and
-        tells the host that this widget's size hint changed. As a result, the
+        If the size that a View needs, the height in which it shows its
+        smallest part whole (`_legible_need`) or the height of an Area's
+        header (`_header_height`) changed, this method settles the Areas again
+        and tells the host that this widget's size hint changed. As a result, the
         splitters have the sizes that the next pass would give them
         as soon as the frame is drawn (`PL-4L8B`). A host that sized this widget
         from its earlier hint also lays it out again (`PL-PHPZ`). This method
@@ -2658,6 +2659,9 @@ class AreaFrame(QFrame):
             self.chrome, _AREA_CHROME_NAME, slides_left=True, surface_at_home=False
         )
         self._column = self.body.column
+        # A sideways scroll changes how much of the Area is in view, so the
+        # notices are placed in that part again (`_restate`, `PL-WV2L`).
+        self.body.slid.connect(self._restate)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
@@ -2682,6 +2686,10 @@ class AreaFrame(QFrame):
         self._border_can_enlarge = True
         self.absent_notice: AreaNotice | None = None
         self._absent = False
+        # The widget that had the keyboard focus when the View or its pinned
+        # row was hidden, given the focus back when it shows again
+        # (`_move_focus_out_of`).
+        self._focus_before_hiding: QWidget | None = None
 
         self.corners: tuple[_CornerZone, ...] = ()
 
@@ -2803,7 +2811,11 @@ class AreaFrame(QFrame):
         (qtbase 6.12, `QWidgetPrivate::hide_helper` in
         `src/widgets/kernel/qwidget.cpp`, read 2026-11-28). A user working the
         row's control would then find their next key going to another control.
+        A View that has the focus keeps it in the Area (`_move_focus_out_of`).
         """
+
+        if hidden:
+            self._move_focus_out_of((self.content, self.view_scroll))
 
         self.content.setHidden(hidden)
 
@@ -2812,6 +2824,51 @@ class AreaFrame(QFrame):
 
         if self.pinned_row is not None and (self._needed is None or self._absent):
             self.pinned_row.setHidden(hidden)
+
+        if not hidden:
+            self._give_focus_back()
+
+    def _move_focus_out_of(self, widgets: tuple[QWidget | None, ...]) -> None:
+        """Give the View chooser the keyboard focus if it is in `widgets`, about to be hidden.
+
+        Qt moves the focus out of a widget it hides to the next widget in the
+        focus order (qtbase 6.12, `QWidgetPrivate::hide_helper` in
+        `src/widgets/kernel/qwidget.cpp`), and the page then scrolls to show
+        that widget. A sideways scroll can show the too-small notice in place
+        of the View, so without this the scroll itself would move the focus,
+        and could move the page away from where the user scrolled it
+        (`PL-WV2L`). The chooser is in the Area's header, which stays in view.
+        The widget that had the focus is given it back once it shows again
+        (`_give_focus_back`).
+        """
+
+        focus = QApplication.focusWidget()
+
+        if focus is None:
+            return
+
+        for widget in widgets:
+            if widget is not None and (widget is focus or widget.isAncestorOf(focus)):
+                self._focus_before_hiding = focus
+                self.chooser.setFocus(Qt.FocusReason.OtherFocusReason)
+                return
+
+    def _give_focus_back(self) -> None:
+        """Give the keyboard focus back to the widget that `_move_focus_out_of` took it from.
+
+        The focus stays where it is if the user has moved it off the View
+        chooser since, or if that widget is gone or still hidden.
+        """
+
+        kept = self._focus_before_hiding
+
+        if kept is None or not isValid(kept) or not kept.isVisible():
+            return
+
+        self._focus_before_hiding = None
+
+        if self.chooser.hasFocus():
+            kept.setFocus(Qt.FocusReason.OtherFocusReason)
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
@@ -2843,8 +2900,18 @@ class AreaFrame(QFrame):
 
         The header and the row are measured at the width they are drawn, which
         is narrower than the Area while the page is scrolled sideways
-        (`_heading_width`, `PL-WV2L`).
+        (`_heading_width`, `PL-WV2L`). Each notice's words are kept to the
+        part of the Area in view, as the header's are, so the notice can be
+        read from its start to its end there (`AreaNotice.span_part_in_view`).
+        So this method runs again after each sideways scroll that slides the
+        heading.
         """
+
+        left, right = self.body.widths_out_of_view()
+
+        for shown in (self.too_small_notice, self.absent_notice):
+            if shown is not None:
+                shown.span_part_in_view(left, right)
 
         notice, needed = self.too_small_notice, self._needed
 
@@ -2863,10 +2930,15 @@ class AreaFrame(QFrame):
         if row is not None and not self._absent:
             row_height = _row_height(row, drawn)
             fits = row_height + notice.heightForWidth(has.width_px) <= has.height_px
+
+            if not fits:
+                self._move_focus_out_of((row,))
+
             row.setVisible(fits)
 
             if fits:
                 room -= row_height
+                self._give_focus_back()
 
         # Below the room the whole notice needs, the advice sentence gives way
         # to the short statement of the two sizes (`PL-Y65Q` route B).
@@ -3086,6 +3158,22 @@ class AreaNotice(QFrame):
             column.addWidget(self.offer_button, 0, Qt.AlignmentFlag.AlignLeft)
 
         column.addStretch(1)
+        self._column = column
+
+    def span_part_in_view(self, left_px: int, right_px: int) -> None:
+        """Keep the notice's words to the part of its Area in view.
+
+        `left_px` and `right_px` are how wide the Area's parts out of view on
+        each side are while the page is scrolled sideways
+        (`PinnedHeadingSection.widths_out_of_view`). The notice's margin on
+        each side grows by that width, so its words start at the left edge of
+        the part in view and wrap at its right edge, as the Area's header does
+        (`PL-WV2L`).
+        """
+
+        self._column.setContentsMargins(
+            PANEL_PADDING + left_px, PANEL_PADDING, PANEL_PADDING + right_px, PANEL_PADDING
+        )
 
 
 # How many times a stopped border drag halves the interval where it stops.
@@ -3795,14 +3883,22 @@ def _row_height(row: QWidget, width_px: int) -> int:
 
     A row that holds a line that wraps, such as the line under the
     compartment schematic's axis top control, takes more rows of text in a
-    narrower width (`PL-B3M6`). Any other row's height is its size hint's. The
-    row is never drawn narrower than its least width.
+    narrower width (`PL-B3M6`). Any other row's height is its size hint's. A
+    layout draws a row no narrower than its least width, but a row whose size
+    policy ignores its width has no least width, as an Area's header has not
+    (`measured_at_drawn_width` in `app/pinned_heading.py`). So while the page
+    scrolls sideways, the header is drawn, and measured here, at the width of
+    the Area's part in view, even where that is narrower than its one line
+    (`PL-WV2L`).
     """
 
     if not row.hasHeightForWidth():
         return row.sizeHint().height()
 
-    return row.heightForWidth(max(width_px, row.minimumSizeHint().width()))
+    ignores_width = row.sizePolicy().horizontalPolicy() == QSizePolicy.Policy.Ignored
+    least = 0 if ignores_width else row.minimumSizeHint().width()
+
+    return row.heightForWidth(max(width_px, least))
 
 
 def _least_height_at(widget: QWidget, width_px: int) -> int:

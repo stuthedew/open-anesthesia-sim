@@ -14,7 +14,7 @@ closed: 2026-11-29
 pr: 2385
 filed-pr: 2369
 payoff: a user who scrolls the page sideways is shown the too-small notice, which says how to make room, rather than a schematic with no containers at any scroll position
-tests: tests/integration/test_compartment_schematic_view.py::test_a_sideways_scroll_that_wraps_the_pinned_row_shows_the_too_small_notice, tests/integration/test_pinned_heading.py::test_a_heading_that_slides_says_so_once_a_sideways_scroll_changes_its_width
+tests: tests/integration/test_compartment_schematic_view.py::test_a_sideways_scroll_that_wraps_the_pinned_row_shows_the_too_small_notice, tests/integration/test_compartment_schematic_view.py::test_a_sideways_scroll_that_shows_the_too_small_notice_keeps_the_focus_in_the_area, tests/integration/test_pinned_heading.py::test_a_heading_that_slides_says_so_once_a_sideways_scroll_changes_its_width
 ---
 
 **Problem.** While the page scrolls sideways, the compartment schematic's pinned row can grow by a wrapped line under its axis top control, and the Area does not check again that its box still shows a whole row of containers
@@ -146,13 +146,58 @@ in `tests/integration/test_pinned_heading.py` checks the new signal: a
 sideways scroll emits `slid` once, with the widths out of view, and a scroll
 down emits nothing.
 
+**Blind review, 2026-11-29.** Two passes named four faults, and all four are
+fixed on this branch. Measurements are on the offscreen platform in the
+container's font, in the layout of the sideways test.
+
+1. Pass 1, should-fix: while the page was scrolled far enough right, the
+   header was counted shorter than it was drawn. `_row_height` raised the
+   width to the header's least width, the View chooser's one line (230 px),
+   but the header's size policy ignores its width, so a layout draws it at
+   the part in view, and its words wrap there. At 520 px across, the header
+   and its rule were drawn 44 px tall and counted 27, so the stated need and
+   the stated room below the header were both 17 px out. `_row_height` now
+   measures a row whose policy ignores its width at the width it is given,
+   which is the rule `measured_at_drawn_width` cites from Qt. With only that
+   change undone, the sideways test fails with "at 510 px across, the box is
+   179 px and the schematic needs 363", `assert 390 == (363 + 44)`.
+2. Pass 1, optional: `_restate` did not run after a sideways scroll, so an
+   Area already showing the notice kept the row and the notice's text it had
+   at the earlier position. `AreaFrame` now connects
+   `PinnedHeadingSection.slid` to `_restate`. The case the pass named, a View
+   with no legible height held below its need, was not built here. The same
+   connection keeps the notice in the part in view (3), and with only it
+   undone the sideways test fails at 40 px across, `assert 40 <= 34`.
+3. Pass 2, should-fix: the notice stood at the Area's full width, so its
+   first words were out of view on the left whenever this check showed it.
+   At 20 px across, the notice's title started 14 px into the Area with 20 px
+   of the Area out of view. `AreaNotice.span_part_in_view` now grows the
+   notice's margins by the parts out of view, as the header's line does.
+4. Pass 2, should-fix: hiding the View moved the keyboard focus. With the
+   schematic's scroll box focused, at 20 px across the focus moved to the
+   axis top control, the next widget in the focus order (Qt's `hide_helper`),
+   and the page scrolls to show whichever widget that is.
+   `AreaFrame._move_focus_out_of` now gives the focus to the View chooser,
+   which stays in view, before the View or the pinned row is hidden, and
+   `_give_focus_back` returns it when the widget shows again.
+
+Run against this branch's `f17fcd09`, before these fixes
+(`QT_QPA_PLATFORM=offscreen uv run pytest
+tests/integration/test_compartment_schematic_view.py -k sideways_scroll`), the
+sideways test fails with "at 20 px across, the box is 196 px and the schematic
+needs 210", `assert 20 <= 14`, and the focus test fails at `assert
+frame.chooser.hasFocus()`.
+
 **Documents checked 2026-11-29**, for statements this change makes untrue:
 `docs/INTERFACE.md` § "The compartment schematic: what its heights, amounts
 and share bar assert" (changed: the box is checked again after a sideways
 scroll, and the developer note names `_heading_width`,
-`PinnedHeadingSection.slid` and the eleventh test), the developer note on
-each Area's header and pinned row (still true: an Area's need counts its
-header at the Area's width), and the passages on sideways scrolling;
+`PinnedHeadingSection.slid`, `AreaNotice.span_part_in_view`,
+`AreaFrame._move_focus_out_of` and the eleventh and twelfth tests), § on an
+Area's header and pinned row staying in view (changed: a notice spans the part
+in view, and a hidden View's focus moves to the View chooser), the developer
+note on each Area's header and pinned row (still true: an Area's need counts
+its header at the Area's width), and the passages on sideways scrolling;
 `docs/ARCHITECTURE.md`'s package map for `area_layout.py` and
 `pinned_heading.py` (changed: `slid` named); the lines that
 `tools/doc_check.py candidates` listed in `docs/interface-provenance.md`,
