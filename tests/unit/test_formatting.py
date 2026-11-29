@@ -2500,7 +2500,7 @@ def test_a_cost_too_large_to_show_to_its_minor_unit_is_refused(cost: float, curr
 def test_four_figures_keep_the_price_per_millilitre_within_a_twentieth_of_a_percent() -> None:
     """At four significant figures, rounding moves a price by at most 0.05 % of it.
 
-    `docs/INTERFACE.md` § "Agent amounts in millilitres, and the cost" states
+    `docs/INTERFACE.md` § "Agent amounts in milliliters, and the cost" states
     that bound. The largest relative rounding at n figures is half a step in
     the last figure of a value such as 1000, or 0.5 in 10^(n - 1).
     """

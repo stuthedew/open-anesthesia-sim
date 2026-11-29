@@ -112,7 +112,7 @@ class DisplayUnit(Enum):
     # the price per millilitre worked out from it, are in this unit too
     # (`PL-1P15`). The field for the bottle volume names this unit, so the reader
     # is less likely to type a volume in litres or as a count of bottles
-    # (`docs/INTERFACE.md` § "A cost at the reader's price").
+    # (`docs/INTERFACE.md` § "A cost at the user's price").
     AGENT_LIQUID_MILLILITRES = ("milliliters of liquid", "mL of liquid", "mL of liquid")
 
     recorded: str

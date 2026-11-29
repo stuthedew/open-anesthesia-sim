@@ -334,8 +334,8 @@ kept the invariant. The controller calls the setter once, from `_build_state()`,
 to apply the volume the session was built with, and no live setter exists
 above it. The circuit volume is a fixed model parameter rather than a control
 (`PL-GYH2`). So the per-parameter setters named above are the four that the
-interface offers, and no fifth one exists. `docs/INTERFACE.md` § "What is not
-bounded this way" gives the argument.
+interface offers, and no fifth one exists. `docs/INTERFACE.md` § "The circuit
+and alveolar gas volumes have no supported range" gives the argument.
 
 The snapshot is the run's state at one instant. It holds a fixed number of
 values, however long the run has been going. Values across the run are
@@ -1172,7 +1172,7 @@ The file holds at most one price for each shipped agent (`AgentPrice`), the
 unit in which the agent cost View shows the delivered agent, milliliters of
 liquid or liters of vapor, and the top of the MAC axis that every
 concentration chart and compartment schematic is drawn to, 1.5, 3 or 4.5 ×MAC
-(`ChartCeiling`, `PL-7LZ7`). `docs/INTERFACE.md` § "A cost at the reader's price"
+(`ChartCeiling`, `PL-7LZ7`). `docs/INTERFACE.md` § "A cost at the user's price"
 specifies what a price carries and what is refused. The project ships no price.
 
 - **What a launch does with the file.** Startup code in `app/main.py` opens the

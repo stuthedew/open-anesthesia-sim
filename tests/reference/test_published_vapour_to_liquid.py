@@ -292,7 +292,7 @@ def test_the_agent_amount_section_prints_what_its_inputs_give() -> None:
 
     fewer, sevoflurane_20, sevoflurane_37 = _printed(
         r"print consumption figures (\d\.\d) % below the published ones\. .*? For sevoflurane, "
-        r"1 L of vapour comes from (\d\.\d+) mL of liquid at 20 °C, and would come from "
+        r"1 L of vapor comes from (\d\.\d+) mL of liquid at 20 °C, and would come from "
         r"(\d\.\d+) mL at 37 °C"
     )
     sevoflurane = load_agent_parameters("sevoflurane")
@@ -335,7 +335,7 @@ def test_the_agent_amount_section_prints_what_its_inputs_give() -> None:
         gas_man_gaps.append(abs(signed_20))
         gas_man_gaps_37.append(signed_37)
     within, low, high = _printed(
-        r"printed vapour-to-liquid constants within (\d\.\d+) %, and the 37 °C derivation runs "
+        r"printed vapor-to-liquid constants within (\d\.\d+) %, and the 37 °C derivation runs "
         r"(\d\.\d)–(\d\.\d) % high"
     )
     assert max(gas_man_gaps) <= float(within), f"the 20 °C gaps from Gas Man are {gas_man_gaps}"

@@ -1089,12 +1089,12 @@ def test_the_chart_s_text_alternative_gives_each_shown_trace_s_latest_value() ->
 def test_the_chart_s_text_alternative_says_which_trace_the_mac_awake_band_is_read_against() -> None:
     """A screen reader hears the band's legend words, after the run's values (`PL-596J`).
 
-    `docs/INTERFACE.md` § "MAC-awake as a chart reference" names reading the
-    band against the alveolar trace as the first misreading to prevent. The
-    legend prevents it with the words "population, read against vessel-rich
-    group trace", so the text alternative must say them too. 0.34 ×MAC is the
-    MAC-awake fraction stored in `data/agents/sevoflurane.json`, and 0.34 of
-    1.8% is 0.61%.
+    `docs/INTERFACE.md` § "MAC-awake and 1 MAC as chart references" names
+    reading the band against the alveolar trace as the first misreading to
+    prevent. The legend prevents it with the words "population, read against
+    vessel-rich group trace", so the text alternative must say them too.
+    0.34 ×MAC is the MAC-awake fraction stored in
+    `data/agents/sevoflurane.json`, and 0.34 of 1.8% is 0.61%.
     """
 
     run = _run_frame((0.0, 600.0), alveolar=(0.0, 0.0112))

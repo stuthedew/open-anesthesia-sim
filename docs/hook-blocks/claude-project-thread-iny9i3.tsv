@@ -10,3 +10,13 @@ time	session	guard	rule
 2026-11-28T21:16:55.108144+00:00	f25faec4-78fc-5e75-9d67-07a9fce62740	gate-status-guard	arm-piped
 2026-11-28T21:35:29.956865+00:00	f25faec4-78fc-5e75-9d67-07a9fce62740	gate-status-guard	status-swallowed:pytest
 2026-11-28T21:36:47.108016+00:00	f25faec4-78fc-5e75-9d67-07a9fce62740	gate-status-guard	status-swallowed:pytest
+2026-11-28T22:28:42.119201+00:00	f25faec4-78fc-5e75-9d67-07a9fce62740	floor-interpreter-guard	floor-interpreter
+2026-11-28T22:28:42.120764+00:00	f25faec4-78fc-5e75-9d67-07a9fce62740	gate-status-guard	status-swallowed:pytest
+2026-11-28T22:29:01.469254+00:00	f25faec4-78fc-5e75-9d67-07a9fce62740	floor-interpreter-guard	floor-interpreter
+2026-11-28T22:29:01.471038+00:00	f25faec4-78fc-5e75-9d67-07a9fce62740	gate-status-guard	status-swallowed:pytest
+2026-11-28T22:29:07.747039+00:00	f25faec4-78fc-5e75-9d67-07a9fce62740	floor-interpreter-guard	floor-interpreter
+2026-11-28T22:50:50.270181+00:00	f25faec4-78fc-5e75-9d67-07a9fce62740	floor-interpreter-guard	floor-interpreter
+2026-11-28T22:50:50.271932+00:00	f25faec4-78fc-5e75-9d67-07a9fce62740	gate-status-guard	status-swallowed:pytest
+2026-11-28T22:51:56.737650+00:00	f25faec4-78fc-5e75-9d67-07a9fce62740	floor-interpreter-guard	floor-interpreter
+2026-11-28T22:51:56.739966+00:00	f25faec4-78fc-5e75-9d67-07a9fce62740	gate-status-guard	status-swallowed:pytest
+2026-11-28T22:52:06.033413+00:00	f25faec4-78fc-5e75-9d67-07a9fce62740	floor-interpreter-guard	floor-interpreter

@@ -1,6 +1,6 @@
 """Let the reader set, change or remove their price for each agent, on the agent cost View.
 
-`docs/INTERFACE.md` § "A cost at the reader's price" specifies what a price holds
+`docs/INTERFACE.md` § "A cost at the user's price" specifies what a price holds
 and what is refused (`PL-1P15`). The reader enters the price of one bottle
 and the bottle's volume in millilitres of liquid, the price's currency as an
 ISO 4217 code, and the date on which the price applied. The date starts at the
@@ -79,7 +79,7 @@ __all__ = ["PRICE_ENTRY_HEADING", "PriceEntry", "RefusedEntriesDiscard"]
 #: The form's heading, and the labels of its fields and buttons. Every one is
 #: a placeholder. The bottle volume's label names its unit, so the reader is less
 #: likely to type a volume in litres or as a count of bottles (`docs/INTERFACE.md`
-#: § "A cost at the reader's price").
+#: § "A cost at the user's price").
 PRICE_ENTRY_HEADING: Final = "Your price per agent"
 AGENT_FIELD_LABEL: Final = "Agent"
 #: What a screen reader adds to the agent field's label, because each run's
@@ -101,7 +101,7 @@ DATE_MOVED_TEXT: Final = (
 
 #: The date field shows a date as ISO 8601 writes it, as the readout does, so
 #: 2008-03-05 is never mistaken for May 3 (`docs/INTERFACE.md` § "A cost at the
-#: reader's price").
+#: user's price").
 _DATE_FORMAT: Final = "yyyy-MM-dd"
 
 #: The most letters the currency field takes, the length of an ISO 4217 code.

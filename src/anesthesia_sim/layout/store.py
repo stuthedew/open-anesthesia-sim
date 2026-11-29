@@ -229,7 +229,7 @@ def user_data_directory(
 
     if not os.fspath(standard_location):
         raise LayoutRefused(
-            "there is no directory to keep the reader's Workspaces in: the platform reported no "
+            "there is no directory to keep the user's Workspaces in: the platform reported no "
             f"application data location and {USER_DIRECTORY_VARIABLE} is unset or empty"
         )
 

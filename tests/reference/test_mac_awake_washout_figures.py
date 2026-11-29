@@ -1,10 +1,10 @@
 """The washout figures that `docs/INTERFACE.md` prints for the MAC-awake band match the model.
 
-`docs/INTERFACE.md` § "MAC-awake as a chart reference" gives one emergence
-measured on the model. Sevoflurane runs for 3 hours at the opening vaporizer
-dial setting of 1.80% and the default fresh gas flow of 4 L/min. Then the
-vaporizer is turned off and the fresh gas flow is raised to 10 L/min. The
-section prints figures from that run, and a user takes them as what the
+`docs/INTERFACE.md` § "MAC-awake and 1 MAC as chart references" gives one
+emergence measured on the model. Sevoflurane runs for 3 hours at the opening
+vaporizer dial setting of 1.80% and the default fresh gas flow of 4 L/min.
+Then the vaporizer is turned off and the fresh gas flow is raised to 10 L/min.
+The section prints figures from that run, and a user takes them as what the
 model does. They depend on the partition coefficients, the volumes, the
 ventilation, the cardiac output and the protocol. Before `PL-PTDZ`, no test
 checked them. A parameter change would have left the specification teaching a
@@ -45,7 +45,7 @@ from anesthesia_sim.core.supported_ranges import FreshGasFlow
 from anesthesia_sim.core.uptake_system import AgentUptakeSystem
 
 INTERFACE_PATH = Path(__file__).resolve().parents[2] / "docs" / "INTERFACE.md"
-SECTION_HEADING = "### MAC-awake as a chart reference"
+SECTION_HEADING = "### MAC-awake and 1 MAC as chart references"
 
 AGENT_ID = "sevoflurane"
 SECONDS_PER_HOUR = 3600
@@ -102,9 +102,9 @@ def _one(pattern: str, text: str) -> tuple[str, ...]:
     # and only a pattern can fix the words around a number and capture it.
     matches = re.findall(pattern, text)
     assert len(matches) == 1, (
-        f"docs/INTERFACE.md § 'MAC-awake as a chart reference' should state this once, as "
-        f"{pattern!r}, and it states it {len(matches)} times. If the sentence was reworded, "
-        f"update the pattern here so the figure stays checked."
+        f"docs/INTERFACE.md § 'MAC-awake and 1 MAC as chart references' should state this "
+        f"once, as {pattern!r}, and it states it {len(matches)} times. If the sentence was "
+        f"reworded, update the pattern here so the figure stays checked."
     )
     found = matches[0]
 
@@ -126,12 +126,12 @@ def _printed() -> PrintedFigures:
     )
     percent, mac = _one(rf"alveolar fraction only to {number}%, or {number} MAC", text)
     (vessel_rich_mac,) = _one(rf"the vessel-rich trace reached only {number} MAC", text)
-    (alveolar,) = _one(rf"alveolar trace crosses the band's centre at {number} min", text)
+    (alveolar,) = _one(rf"alveolar trace crosses the band's center at {number} min", text)
     vessel_rich, ratio = _one(
         rf"vessel-rich trace crosses it at {number} min, {number} times later", text
     )
     centre, again = _one(
-        rf"vessel-rich trace crosses sevoflurane's drawn band centre of {number}% at "
+        rf"vessel-rich trace crosses sevoflurane's drawn band center of {number}% at "
         rf"{number} min",
         text,
     )
@@ -281,7 +281,7 @@ def test_the_mac_awake_washout_figures_match_the_model(washout: Washout, figure:
     value, printed = FIGURES[figure](washout, _printed())
 
     assert _as_printed(value, printed) == printed, (
-        f"docs/INTERFACE.md § 'MAC-awake as a chart reference' prints the {figure} as {printed}, "
-        f"and the model now gives {value!r}. Update the section's figure, and check that "
-        f"the sentence around it is still true."
+        f"docs/INTERFACE.md § 'MAC-awake and 1 MAC as chart references' prints the {figure} "
+        f"as {printed}, and the model now gives {value!r}. Update the section's figure, and "
+        f"check that the sentence around it is still true."
     )

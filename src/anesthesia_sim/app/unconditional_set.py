@@ -1,7 +1,7 @@
 """The values no Workspace may remove: the unconditional set, as data.
 
 `docs/INTERFACE.md` § "Minimum displayed outputs" -> "What this list requires
-once the layout is the reader's" divides the required display in three.
+once the layout is the user's" divides the required display in three.
 `docs/INTERFACE.md` § "The unconditional values" defines the unconditional
 part as the set of values without which a reader could misread the run's
 other displayed numbers. It sits outside the area system, so no split, join,

@@ -227,7 +227,7 @@ def layout_from_json(text: str) -> LayoutModel:
         raise LayoutFormatError(
             f"schema_version: a document holding one layout on its own is read at version "
             f"{LAYOUT_SCHEMA_VERSION} only, and this one was written at {version}; the file a "
-            "reader saves is a Workspace set document, which is migrated"
+            "user saves is a Workspace set document, which is migrated"
         )
 
     _refuse_kept(document)
