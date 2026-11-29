@@ -1138,6 +1138,95 @@ def test_a_flow_typed_in_its_box_previews_in_both_plots_until_return_applies_it(
     assert signals == [("preview", 6.5), ("applied", 6.5), "preview ended"]
 
 
+# The range is the model's supported fresh gas flow, 0.0 to 10.0 L/min, in
+# core/supported_ranges.py. The reference machine declares no narrower
+# deliverable range, so the slider offers that whole interval.
+_REFUSED_6_5 = (
+    'Setting refused — the fresh gas flow box held "6,5", which is not a number. '
+    "Use digits, with a point for decimals. "
+    "Enter 0.0 L/min to 10.0 L/min, in steps of 0.1 L/min. "
+    "The simulation is unchanged and keeps its previous setting."
+)
+
+
+def test_a_flow_left_in_its_box_as_text_that_is_not_a_step_is_reported_in_the_banner(
+    application: QApplication,
+) -> None:
+    """`PL-KCQX`: a flow typed with a decimal comma is not dropped without a word.
+
+    Return on "6,5" applies nothing and shows the note below the box. A Tab
+    out of the box then drops the text, and the run's banner says that the
+    fresh gas flow was refused, quotes the text, says why, and says that the
+    run is unchanged. The flow in force, the value above the slider and the
+    run's record of changes stay as they were, and no plot draws a preview.
+    The next applied setting clears the banner, as it clears a refused drag's.
+    Before the fix the banner said nothing.
+    """
+
+    controller, view, run, control, signals = _flow_slider_at_four(application, _Platform.FUSION)
+    plots = (_concentration(view).chart, _wash_in(view).chart)
+
+    _enter_flow(control, "6,5")
+    QTest.keyClick(control.entry, Qt.Key.Key_Return)
+    view.render_tick()
+    noted = (control.entry_note.isVisible(), run._notice_text.notice())
+    QTest.keyClick(control.entry, Qt.Key.Key_Tab)
+    view.render_tick()
+
+    assert noted == (True, None)
+    assert run._notice_text.notice() == _REFUSED_6_5
+    assert not control.entry.isVisible()
+    assert not control.entry_note.isVisible()
+    assert controller.settings().fresh_gas_flow_l_min == 4.0
+    assert control.value_label.text() == "4.0 L/min"
+    assert controller.record().control_timeline == ()
+    assert [plot.preview_label(0) for plot in plots] == [None, None]
+    assert signals == []
+
+    _enter_flow(control, "6.5")
+    QTest.keyClick(control.entry, Qt.Key.Key_Return)
+    view.render_tick()
+
+    assert controller.settings().fresh_gas_flow_l_min == 6.5
+    assert run._notice_text.notice() is None
+
+
+def test_a_flow_refused_by_the_click_that_presses_start_is_still_reported_after_the_click(
+    application: QApplication,
+) -> None:
+    """`PL-KCQX`: the banner opens after the click on Start, so the run starts and the banner stays.
+
+    The press on Start drops "6,5" from the flow box, and the release starts
+    the run. Before the fix the banner opened at the press, which moved the
+    page under the pointer during the click, and the start then cleared it,
+    so the user never saw it. Now nothing moves between the press and the
+    release, and the banner opens once the click has ended. It says the run
+    keeps its previous setting, which is true of a running run and a paused
+    one alike. The flow stays 4.0 L/min.
+    """
+
+    controller, view, run, control, _ = _flow_slider_at_four(application, _Platform.FUSION)
+    button = run._start_button
+    centre = button.mapTo(view, button.rect().center())
+
+    _enter_flow(control, "6,5")
+    QTest.mousePress(
+        view.windowHandle(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, centre
+    )
+    at_the_press = (run._notice_text.notice(), button.mapTo(view, button.rect().center()))
+    QTest.mouseRelease(
+        view.windowHandle(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, centre
+    )
+    _settle(application)
+    view.render_tick()
+
+    assert at_the_press == (None, centre)
+    assert controller.is_running
+    assert run._notice_text.notice() == _REFUSED_6_5
+    assert controller.settings().fresh_gas_flow_l_min == 4.0
+    assert not control.entry.isVisible()
+
+
 @pytest.mark.parametrize("how", ["Reset", "agent change"])
 def test_a_flow_typed_when_the_run_starts_over_is_dropped_and_applies_nothing(
     application: QApplication, how: str

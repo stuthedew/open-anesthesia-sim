@@ -132,6 +132,7 @@ from anesthesia_sim.app.dashboard_frame import (
     Readout,
     RunMarks,
     SettingReadout,
+    TypedSettingFault,
     above_the_axis_top,
     accounting,
     bookmark_panel,
@@ -183,8 +184,11 @@ from anesthesia_sim.app.dashboard_frame import (
     timeline_panel,
     transport,
     trunk_reset_question,
+    typed_setting_fault,
     typed_setting_hint,
+    typed_setting_note,
     typed_setting_position,
+    typed_setting_refusal,
     typed_setting_text,
     unmarked_changes_lines,
     wash_in_state,
@@ -1266,7 +1270,7 @@ def test_a_setting_refused_on_a_stopped_run_is_stated_with_that_run_s_way_out() 
         "inside the supported span. Reset to start a new run."
     )
     assert notice(running, refused) == (
-        f"{refused}. The simulation is unchanged and still running its previous setting."
+        f"{refused}. The simulation is unchanged and keeps its previous setting."
     )
 
 
@@ -1378,7 +1382,7 @@ def test_a_refusal_made_before_the_warning_does_not_hide_the_countdown() -> None
     banner = run_notice(approaching, "Setting refused — too high", elapsed_s=approaching.elapsed_s)
 
     assert banner == Notice(
-        "Setting refused — too high. The simulation is unchanged and still running its "
+        "Setting refused — too high. The simulation is unchanged and keeps its "
         "previous setting. This run stops in 1h40m of simulated time, at the supported "
         "run length of 24 hours.",
         Emphasis.WARNING,
@@ -1586,7 +1590,7 @@ def test_a_refused_setting_is_still_a_notice_and_not_a_halt() -> None:
     assert refused == "Setting refused — a value the core refused"
     assert notice(_snapshot(is_running=True), refused) == (
         "Setting refused — a value the core refused. "
-        "The simulation is unchanged and still running its previous setting."
+        "The simulation is unchanged and keeps its previous setting."
     )
 
 
@@ -1618,7 +1622,7 @@ def test_a_stopped_run_outranks_a_refused_setting_in_the_notice() -> None:
     )
     for banner in (failure_banner, limit_banner):
         assert "Setting refused — a value the core refused. " in banner
-        assert "still running its previous setting" not in banner
+        assert "keeps its previous setting" not in banner
 
 
 def test_a_refused_preview_outranks_a_refused_setting_and_says_the_release_still_applies() -> None:
@@ -1646,7 +1650,7 @@ def test_a_refused_preview_outranks_a_refused_setting_and_says_the_release_still
     )
     assert notice(running, setting) == (
         "Setting refused — a value the core refused. "
-        "The simulation is unchanged and still running its previous setting."
+        "The simulation is unchanged and keeps its previous setting."
     )
     limit_banner = notice(at_limit, None, refused_preview=preview)
     assert limit_banner is not None
@@ -2746,8 +2750,8 @@ def test_each_position_the_box_shows_is_read_back_as_the_same_position() -> None
             assert typed_setting_position(text, setting) == position, text
 
 
-def test_the_line_under_the_box_names_the_range_and_the_step_with_their_units() -> None:
-    """`PL-LS34`: the line says what to enter, in the readout's words, with a unit on each value."""
+def test_the_box_s_hint_names_the_range_and_the_step_with_their_units() -> None:
+    """`PL-LS34`: the hint says what to enter, in the readout's words, with a unit on each value."""
 
     assert (
         typed_setting_hint(_typed(ControlInput.FRESH_GAS_FLOW, 0.2, 15.0))
@@ -2761,6 +2765,116 @@ def test_the_line_under_the_box_names_the_range_and_the_step_with_their_units() 
         typed_setting_hint(_typed(ControlInput.CARDIAC_OUTPUT, 1.0, 10.0))
         == "Enter 1.0 L/min to 10.0 L/min, in steps of 0.1 L/min."
     )
+
+
+@pytest.mark.parametrize(
+    ("text", "fault"),
+    (
+        ("", TypedSettingFault.EMPTY),
+        ("  ", TypedSettingFault.EMPTY),
+        ("6,5", TypedSettingFault.NOT_A_NUMBER),
+        ("6 L/min", TypedSettingFault.NOT_A_NUMBER),
+        ("-1", TypedSettingFault.NOT_A_NUMBER),
+        (".", TypedSettingFault.NOT_A_NUMBER),
+        ("15.1", TypedSettingFault.OUTSIDE_RANGE),
+        ("0.1", TypedSettingFault.OUTSIDE_RANGE),
+        ("0.15", TypedSettingFault.OUTSIDE_RANGE),
+        # Outside the range and between two steps: the range is named, because
+        # no step near it is offered.
+        ("16.05", TypedSettingFault.OUTSIDE_RANGE),
+        ("4.05", TypedSettingFault.BETWEEN_STEPS),
+        ("6.4999999999999999999999999999", TypedSettingFault.BETWEEN_STEPS),
+        ("6.5", None),
+        ("15.0", None),
+        ("0.2", None),
+    ),
+)
+def test_typed_text_that_is_not_a_step_is_refused_for_one_named_reason(
+    text: str, fault: TypedSettingFault | None
+) -> None:
+    """`PL-KCQX`: the note and the banner say what is wrong with the text, not only the range."""
+
+    setting = _typed(ControlInput.FRESH_GAS_FLOW, 0.2, 15.0)
+
+    assert typed_setting_fault(text, setting) is fault
+    assert (typed_setting_position(text, setting) is None) is (fault is not None)
+
+
+@pytest.mark.parametrize(
+    ("control", "lowest", "highest", "text", "note", "refusal"),
+    (
+        (
+            ControlInput.FRESH_GAS_FLOW,
+            0.2,
+            15.0,
+            "6,5",
+            '"6,5" is not a number. Use digits, with a point for decimals. '
+            "Enter 0.2 L/min to 15.0 L/min, in steps of 0.1 L/min.",
+            'Setting refused — the fresh gas flow box held "6,5", which is not a number. '
+            "Use digits, with a point for decimals. "
+            "Enter 0.2 L/min to 15.0 L/min, in steps of 0.1 L/min",
+        ),
+        (
+            ControlInput.DELIVERED,
+            0.0,
+            8.0,
+            " 1.805 ",
+            '"1.805" falls between two steps. Enter 0.00% to 8.00%, in steps of 0.01%.',
+            'Setting refused — the vaporizer box held "1.805", which falls between two steps. '
+            "Enter 0.00% to 8.00%, in steps of 0.01%",
+        ),
+        (
+            ControlInput.CARDIAC_OUTPUT,
+            1.0,
+            10.0,
+            "12",
+            '"12" is outside the range. Enter 1.0 L/min to 10.0 L/min, in steps of 0.1 L/min.',
+            'Setting refused — the cardiac output box held "12", which is outside the range. '
+            "Enter 1.0 L/min to 10.0 L/min, in steps of 0.1 L/min",
+        ),
+        (
+            ControlInput.ALVEOLAR_VENTILATION,
+            0.5,
+            20.0,
+            "",
+            "The box is empty. Enter 0.5 L/min to 20.0 L/min, in steps of 0.1 L/min.",
+            "Setting refused — the alveolar ventilation box was left empty. "
+            "Enter 0.5 L/min to 20.0 L/min, in steps of 0.1 L/min",
+        ),
+    ),
+)
+def test_a_refused_typed_value_s_note_and_banner_quote_it_say_why_and_name_the_range(
+    control: ControlInput, lowest: float, highest: float, text: str, note: str, refusal: str
+) -> None:
+    """`PL-KCQX`: the note below the box and the run's banner, each in full.
+
+    The note is shown at Return. The banner's first half is shown when the
+    user leaves the box, and `notice` adds that the run is unchanged, as for
+    a refused drag. The typed text is quoted without the spaces around it.
+    """
+
+    setting = _typed(control, lowest, highest)
+
+    assert typed_setting_note(text, setting) == note
+    assert typed_setting_refusal(text, setting) == refusal
+    running = RunStatus(
+        is_running=True,
+        supported_limit_reason=None,
+        failure_reason=None,
+        failure_kind=None,
+        rejected_accounting=None,
+    )
+
+    assert notice(running, refusal) == (
+        f"{refusal}. The simulation is unchanged and keeps its previous setting."
+    )
+
+
+def test_a_typed_step_has_no_note_and_no_refusal() -> None:
+    setting = _typed(ControlInput.FRESH_GAS_FLOW, 0.2, 15.0)
+
+    assert typed_setting_note("6.5", setting) is None
+    assert typed_setting_refusal("6.5", setting) is None
 
 
 def test_a_control_whose_label_another_shows_is_named_with_which_one_it_is() -> None:
@@ -3955,11 +4069,11 @@ def test_a_compared_run_s_banner_opens_with_the_run_s_own_name() -> None:
     )
     assert compared_run_notice(
         "Setting refused — above the vaporizer maximum. The simulation is unchanged "
-        "and still running its previous setting.",
+        "and keeps its previous setting.",
         "Run 1",
     ) == (
         "Run 1: Setting refused — above the vaporizer maximum. The simulation is "
-        "unchanged and still running its previous setting."
+        "unchanged and keeps its previous setting."
     )
 
 
