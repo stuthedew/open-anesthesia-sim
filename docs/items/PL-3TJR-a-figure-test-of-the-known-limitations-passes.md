@@ -42,20 +42,43 @@ the other reference tests that read a figure from more than one document.
 
 
 **Done 2026-11-29.** `_one` in `tests/reference/test_known_limitations_figures.py`
-now takes the documents that print each figure, and `_statements` requires
-each named document to state it as many times as the call says and every
-other document to state it not at all. The three documents read are
-`docs/MODEL.md`, the evidence section of `docs/PARAMETERS.md`, and
-`docs/VERIFICATION.md`, which replaces the lung store test's separate search
-of it. Counted on 2026-11-28 over the 30 patterns: 19 are printed in
-`docs/MODEL.md` alone, 8 in the evidence section alone and 3 in both. Only the
-lung store's shares, one of the 19, also appear in `docs/VERIFICATION.md`. The two row reads,
-Yasuda's muscle spreads and the fourth-compartment table, now require their 3
-and 4 rows in `docs/MODEL.md`.
+now takes the documents that print each figure, and names a document twice
+where it prints the figure twice. `_statements` requires each named document
+to state the figure as many times as the call says, and every other document
+to state it not at all. The three documents are read whole: `docs/MODEL.md`,
+`docs/PARAMETERS.md` and `docs/VERIFICATION.md`. Reading
+`docs/VERIFICATION.md` replaces the lung store test's separate search of it.
+Counted on 2026-11-29 over the 37 patterns: 19 are printed in `docs/MODEL.md`
+alone, 13 in `docs/PARAMETERS.md` alone, 4 in both, and 1, the lung store's
+shares, in `docs/MODEL.md` and `docs/VERIFICATION.md`. `docs/PARAMETERS.md`
+prints two figures twice in the same words: Lowe and Ernst's "4.84 L/min at
+70 kg", and the "own blood:gas values, 0.6 for sevoflurane and 1.4 for
+isoflurane" of Baker's other set. The two row reads, Yasuda's muscle spreads
+and the fourth-compartment table, now require their 3 and 4 rows in
+`docs/MODEL.md`.
+
+A pattern cannot find a copy that gives the figure in other words. Every place
+the three documents print a number that the test reads was listed, and seven
+such copies were found. Each now has a pattern of its own, and the test
+requires it to give the same figure as the copy whose arithmetic it checks:
+
+1. the notes for developers in `docs/PARAMETERS.md`: "the 5.8 % and 5.5 % from
+   their ratio", "reads a store 5.8 % high", "the 713 mmHg, the 6.2 % and the
+   6.6 % from 47 mmHg", and "the muscle group's 85 to 135 minutes";
+2. `docs/PARAMETERS.md`'s humidification factor, "by exactly 713/760";
+3. `docs/MODEL.md`'s "(47/713)" beside the 6.6 %;
+4. `docs/MODEL.md` § "Time constants": sevoflurane's "isolated time constants
+   of 135 minutes for muscle", which the test computes for sevoflurane.
+
+Changing any one of these in the text the tests read fails its test. The other
+copies of the same numbers either mean something else, such as the −4.84 SD
+in a wash-in table, or are read by the test named beside them, such as the
+24.055 L/mol in `docs/PARAMETERS.md` § "Agent amount". The rest of § "Time
+constants" is read by no test, which `PL-KHZM` records.
 
 Two regression tests use the real documents with one change.
 `test_a_copy_reworded_out_of_its_pattern_fails_the_read` puts "vapour" back
-in the evidence section's copy of isoflurane's vapor pressure, the drop that
+in the copy of isoflurane's vapor pressure in `docs/PARAMETERS.md`, the drop that
 pull request 2383 found. `test_a_copy_in_a_text_not_named_fails_the_read` adds
 an undeclared copy to `docs/VERIFICATION.md`. Replayed against the code before
 the fix, with `_section_text` patched in the same way and
@@ -70,6 +93,12 @@ from one section and requires exactly one match there:
 `test_supported_input_range_figures.py` reads `docs/INTERFACE.md` and
 `docs/MODEL.md` separately, with exactly one match in each. None of them can
 lose a copy this way.
+
+An independent review of the first version found that it read only the
+evidence section of `docs/PARAMETERS.md`, so the two same-word copies above
+went unread, and that the docstrings claimed every printed copy was compared.
+Both are fixed: the documents are read whole, and the docstrings say which
+copies are compared.
 
 Files checked: `docs/VERIFICATION.md`, `docs/PARAMETERS.md`, `docs/MODEL.md`
 and `README.md`, none of which describes how this test searches;
