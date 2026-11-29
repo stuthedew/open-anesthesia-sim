@@ -193,7 +193,7 @@ def test_the_solver_error_in_the_first_ten_seconds_is_below_the_printed_bound(
 
     The bound must also stay within 100 times the measurement, and the printed
     1e-13 is about 66 times it. A bound that is true but far too loose, such
-    as the 2e-4 this section printed before 2026-11-14, would tell a user
+    as the 2e-4 this section printed before 2026-11-14, would tell a reader
     the solver is ten orders of magnitude less accurate than it is.
     """
 

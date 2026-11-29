@@ -410,7 +410,7 @@ DELIVERED_PERCENT = 1.0
 # cohort, not that it reproduces the cohort's mean. The distinction matters in
 # practice. Desflurane's wash-in sits at +0.79 SD, which is +2.2 SEM. So the
 # run that passes the claim this module makes would fail the claim it does not
-# make. A user who restates a passing run as "reproduces the published mean"
+# make. A reader who restates a passing run as "reproduces the published mean"
 # has claimed something that this gate never tested.
 AGREEMENT_TOLERANCE_SD = 1.0
 
@@ -433,7 +433,7 @@ ELIMINATION_RATIO_PIN_TOLERANCE = 1e-4
 # point, measured on 2026-09-06 and pinned to the tolerance above. These are
 # model outputs, so they are deliberately not fields of `PublishedMeasurement`.
 # Nothing here was published. A model value stored in a row of published ones
-# could lead a later user to cite a model output as a human measurement.
+# could lead a later reader to cite a model output as a human measurement.
 MODELLED_ELIMINATION_RATIOS = {"sevoflurane": 0.2328, "isoflurane": 0.3227, "desflurane": 0.1626}
 
 # The same ratios with the rebreathing circuit taken away. They are model
@@ -444,7 +444,7 @@ MODELLED_ELIMINATION_RATIOS = {"sevoflurane": 0.2328, "isoflurane": 0.3227, "des
 # 0.0935. The ratios are kept in a second dictionary rather than as a third
 # column of one. These values
 # come from a condition that the shipped simulator has no setting for, while
-# the values above come from the condition it ships in. A user who took a
+# the values above come from the condition it ships in. A reader who took a
 # value from the wrong dictionary would be describing a breathing system that
 # does not exist. For the same reason as above, they are model outputs and not
 # fields of `PublishedMeasurement`.
@@ -631,7 +631,7 @@ class PublishedMeasurement:
 
     Each field name says which ratio it describes. A field named `mean` alone
     was unambiguous while this module compared one quantity, but it is not
-    now. A user who has to infer which quantity a mean describes can
+    now. A reader who has to infer which quantity a mean describes can
     misread it, and `CLAUDE.md`'s safety-critical standard treats that kind of
     error as part of the value.
     """
@@ -1865,7 +1865,7 @@ def test_every_named_early_disagreement_is_a_published_point() -> None:
     """A label in `EARLY_WASH_IN_DISAGREEMENTS` must name a point that exists.
 
     A label that matched no point would name a regression band that applies
-    to nothing. A user of the set would then believe that a disagreement is
+    to nothing. A reader of the set would then believe that a disagreement is
     being tracked when it is not.
     """
 
@@ -2049,7 +2049,7 @@ def test_agreement_survives_every_fresh_gas_flow(
 
     Alveolar ventilation and cardiac output come from the data file, but
     `FRESH_GAS_FLOW_L_MIN` was picked to match the protocols' held inspired
-    concentration. A user may fairly ask how much of the agreement that
+    concentration. A reader may fairly ask how much of the agreement that
     choice bought. The answer is none of it. At each of the six flows in
     `SWEPT_FRESH_GAS_FLOWS_L_MIN`, from 1 to 10 L/min, every agent stays
     inside its published spread. The
@@ -2071,7 +2071,7 @@ def test_agreement_is_sensitive_to_ventilation_and_cardiac_output(agent_id: str)
     """Show how much of the tolerance the operating point uses up.
 
     A validation that agrees at one operating point and nowhere else is worth
-    less than one that agrees over a range. A user cannot tell which kind
+    less than one that agrees over a range. A reader cannot tell which kind
     this is from a passing test alone. So the sensitivity is measured rather
     than described. The table was measured on 2026-09-02, in each cohort's
     own standard deviations, against the first published value for each
@@ -2097,9 +2097,9 @@ def test_agreement_is_sensitive_to_ventilation_and_cardiac_output(agent_id: str)
       So the claim asserted here is the movement, not the exit, because the
       movement is what is true.
 
-    That is exactly why cardiac output belongs beside ventilation. A user
+    That is exactly why cardiac output belongs beside ventilation. A reader
     given only the ventilation axis would underestimate how specific this
-    operating point is. A user told that both axes leave the band would
+    operating point is. A reader told that both axes leave the band would
     overestimate it.
 
     The window is narrow, and saying so is the point. This is a comparison at
@@ -2252,7 +2252,7 @@ def test_the_published_data_gate_passes_at_a_stated_perturbation(case: Resolving
     """The gate must still be unable to detect these changes, as the docs say.
 
     `docs/MODEL.md` § "What these comparisons can and cannot detect" tells a
-    user that a passing gate says nothing about
+    reader that a passing gate says nothing about
     these stored values. This test keeps that statement true. If a model
     change made the gate sensitive to one of them, the statement would
     understate what the gate shows. This test then fails, so that the table
@@ -2341,7 +2341,7 @@ def test_the_model_eliminates_more_slowly_than_every_published_cohort(
     """State the direction of the disagreement, so it cannot drift unnoticed.
 
     The regression pin above fixes the magnitude and would fail on a move in
-    either direction. This test pins the sign, which is the part a user of
+    either direction. This test pins the sign, which is the part a reader of
     the model needs. The modelled alveolar fraction at five minutes of
     elimination is higher than every published cohort's. So a user
     watching this simulator's washout sees a slower recovery than these
@@ -2752,7 +2752,7 @@ def test_removing_the_rebreathing_circuit_is_what_moves_the_elimination_comparis
     a downward movement rather than merely a large one. That is the claim the
     surrounding prose makes, and the one that would have to be withdrawn if it
     stopped being true. The threshold is `MINIMUM_APPARATUS_MOVEMENT_SD`, with
-    a wide margin below the smallest measured value. What a user needs from
+    a wide margin below the smallest measured value. What a reader needs from
     this test is that the apparatus term is several times the published
     spread. The regression pins on both conditions already fix its fourth
     digit.
@@ -2840,7 +2840,7 @@ def test_no_measured_tissue_solubility_reaches_desflurane_s_published_eliminatio
     2.01, and it says the published ratio is nowhere near reachable. At
     sevoflurane's coefficient, the residual is asserted only to exceed 0.75
     SD, because the measured 1.17 is genuinely close to the edge of the
-    published spread. A user should conclude that no admissible value
+    published spread. A reader should conclude that no admissible value
     reaches the published *mean*, not that the gap survives every
     conceivable value. Asserting 1.0 at both would have hidden that
     difference behind a margin of 0.17 SD.

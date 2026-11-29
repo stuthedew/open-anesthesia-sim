@@ -47,7 +47,7 @@ each file it checked.
 **Done 2026-11-29.** A scan read every comment and every bare string, docstrings
 included, in each `.py` file under `src/` and `tests/`, and found 1,380 uses
 of "reader" or "readers" outside "screen reader" and outside paths such as
-`.claude/rules/ui-reader.md`. Each use was read in its sentence. 1,110 lines
+`.claude/rules/ui-reader.md`. Each use was read in its sentence. 1,094 lines
 now say "user" where the word meant the person using the simulator, three of
 them reworded by hand because "a user of the refusal" reads badly
 (`core/exceptions.py`'s `SettingLimit`, `app/run_series.py` and
@@ -55,7 +55,7 @@ them reworded by hand because "a user of the refusal" reads badly
 words inside comments and docstrings, so no string the interface shows or a
 test compares changed.
 
-Kept as "reader", 264 uses:
+Kept as "reader", 280 uses:
 
 1. Every use in the 30 test files that do not import the simulator, such as
    `tests/unit/test_doc_check.py`. There the word means a person reading a
@@ -80,9 +80,18 @@ Kept as "reader", 264 uses:
    `unit/test_parameters.py`, `unit/test_simulation.py`,
    `unit/test_supported_ranges.py`, `unit/test_uptake_system_failure.py`,
    `unit/test_user_files.py` and `unit/test_wash_in.py`.
-4. A reader of a specification document in `tests/reference/`, such as
-   "the numbers a reader is told" about a published table, and the same
-   sense in `tests/unit/test_playback.py`.
+4. A reader of a specification document or of a validation test, such as
+   "the numbers a reader is told" about a published table, in
+   `tests/reference/test_control_resolution.py`,
+   `test_displayed_precision_figures.py`, `test_interface_figures.py`,
+   `test_known_limitations_figures.py`,
+   `test_late_washout_against_published_fits.py`,
+   `test_parameter_source_figures.py`,
+   `test_published_wash_in_and_elimination.py`,
+   `test_solver_error_figures.py` and `test_supported_input_range_figures.py`,
+   and the same sense in `tests/unit/test_playback.py`. The first blind
+   review pass found two of the last four, which the first change had wrongly
+   altered, and a check of the rest of `tests/reference/` found the other two.
 5. The four quotations of `ROADMAP.md`'s heading "Completed: v0.6.0 - the
    layout is the reader's", in `app/area_layout.py`, `app/view_contract.py`
    and `app/view_registry.py`, because the cited heading still says it.
@@ -144,10 +153,7 @@ The files changed are these, under `src/anesthesia_sim/` or `tests/`:
 `integration/test_view_chooser.py`, `integration/test_view_contract.py`,
 `integration/test_workspace_saving.py`, `integration/test_workspace_tabs.py`,
 `reference/test_control_resolution.py`, `reference/test_coupled_dynamics.py`,
-`reference/test_parameter_source_figures.py`,
-`reference/test_published_wash_in_and_elimination.py`,
-`reference/test_sevo_patient.py`, `reference/test_solver_error_figures.py`,
-`reference/test_supported_input_range_figures.py`, `unit/test_agent_cost.py`,
+`reference/test_sevo_patient.py`, `unit/test_agent_cost.py`,
 `unit/test_agent_simulation_validation.py`, `unit/test_app_metadata.py`,
 `unit/test_bootstrap.py`, `unit/test_chart_frame.py`,
 `unit/test_chart_time_base.py`, `unit/test_checked_number.py`,
