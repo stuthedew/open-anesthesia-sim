@@ -32,6 +32,7 @@ from anesthesia_sim.app.dashboard_frame import (
     run_label,
 )
 from anesthesia_sim.app.formatting import format_elapsed
+from anesthesia_sim.app.qt_widgets import ordinary_spaces
 from anesthesia_sim.app.run_series import RecordedQuantity
 from anesthesia_sim.app.run_view import RunView
 from anesthesia_sim.app.simulation_view import SimulationView
@@ -748,7 +749,7 @@ def test_every_unconditional_value_lies_inside_its_scroll_viewport(
         (note,) = (
             label
             for label in panel.findChildren(QLabel)
-            if "2 earlier change(s) not listed" in label.text()
+            if "2 earlier change(s) not listed" in ordinary_spaces(label.text())
         )
         shown = {
             **{value.value: widgets[value] for value in required},

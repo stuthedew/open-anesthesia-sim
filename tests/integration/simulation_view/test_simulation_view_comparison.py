@@ -32,6 +32,7 @@ from anesthesia_sim.app.dashboard_frame import (
 from anesthesia_sim.app.playback import DEFAULT_PLAYBACK_RATE
 from anesthesia_sim.app.qt_agent_cost import RunAgentCost
 from anesthesia_sim.app.qt_schematic import RunSchematic
+from anesthesia_sim.app.qt_widgets import ordinary_spaces
 from anesthesia_sim.app.run_series import RecordedQuantity
 from anesthesia_sim.app.run_surfaces import AccountingPanel
 from anesthesia_sim.app.run_view import RunView
@@ -295,8 +296,8 @@ def test_resetting_the_trunk_asks_before_dropping_a_branch_that_holds_work(
     dialog = view.runs[TRUNK_RUN_INDEX]._reset_dialog
     assert dialog is not None
     assert dialog.isVisible() is True
-    assert dialog.title_label.text() == "Reset Run 1 and discard Run 2?"
-    assert dialog.body_labels[1].text() == warning
+    assert ordinary_spaces(dialog.title_label.text()) == "Reset Run 1 and discard Run 2?"
+    assert ordinary_spaces(dialog.body_labels[1].text()) == warning
     assert len(branch._control_timeline_text.text().splitlines()) == listed
     assert len(view.runs) == 2
     assert view.case is case
@@ -335,7 +336,7 @@ def test_resetting_the_trunk_asks_before_dropping_a_branch_set_back_to_the_earli
     dialog = view.runs[TRUNK_RUN_INDEX]._reset_dialog
     assert dialog is not None
     assert dialog.isVisible() is True
-    assert dialog.body_labels[1].text() == (
+    assert ordinary_spaces(dialog.body_labels[1].text()) == (
         "Run 2 — branched at 1m, 2 recorded control changes — will be discarded along with "
         "its chart history. This cannot be undone."
     )
@@ -372,11 +373,11 @@ def test_an_open_trunk_reset_question_follows_a_running_branch(application: QApp
 
     view.present(False)
 
-    assert dialog.body_labels[1].text() == (
+    assert ordinary_spaces(dialog.body_labels[1].text()) == (
         "Run 2 — branched at 1m and run to 1m8s, 1 recorded control change — will be "
         "discarded along with its chart history. This cannot be undone."
     )
-    assert dialog.title_label.text() == "Reset Run 1 and discard Run 2?"
+    assert ordinary_spaces(dialog.title_label.text()) == "Reset Run 1 and discard Run 2?"
 
 
 def _ten_tick_advance_s(run: RunView) -> int:
@@ -672,7 +673,7 @@ def test_the_comparison_lock_names_the_run_whose_reset_ends_it(application: QApp
     view = _case_view(application, _branched_case())
     _take_fork(view, 60.0)
 
-    lock = _fork_panel(view).lock_text.text()
+    lock = ordinary_spaces(_fork_panel(view).lock_text.text())
 
     assert lock == comparing_fork_lock_text(COMPARED)
 

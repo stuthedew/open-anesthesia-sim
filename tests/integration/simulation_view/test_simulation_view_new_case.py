@@ -18,6 +18,7 @@ from anesthesia_sim.app.dashboard_frame import (
     new_case_question,
 )
 from anesthesia_sim.app.formatting import format_case_discard_warning, format_elapsed
+from anesthesia_sim.app.qt_widgets import ordinary_spaces
 from anesthesia_sim.core.numerical_envelope import CompartmentVolume
 from anesthesia_sim.core.supported_ranges import AlveolarVentilation, CardiacOutput, FreshGasFlow
 from tests.integration.simulation_view.simulation_view_support import (
@@ -94,9 +95,9 @@ def test_an_open_new_case_question_follows_a_running_run(application: QApplicati
     snapshot = controller.snapshot()
     question = new_case_question(snapshot, "Desflurane", len(run.adjustments(snapshot)))
 
-    assert dialog.body_labels[1].text() == question.body[1] != opened_warning
+    assert ordinary_spaces(dialog.body_labels[1].text()) == question.body[1] != opened_warning
     assert format_elapsed(snapshot.elapsed_s) in dialog.body_labels[1].text()
-    assert [label.text() for label in dialog.body_labels] == list(question.body)
+    assert [ordinary_spaces(label.text()) for label in dialog.body_labels] == list(question.body)
 
 
 def test_a_declined_agent_change_leaves_the_run_and_the_selector_untouched(
@@ -323,7 +324,7 @@ def test_the_dialog_quotes_the_time_and_the_changes_the_panel_shows(
     _select_agent(run, "desflurane")
     dialog = run._new_case_dialog
     assert dialog is not None
-    warning = dialog.body_labels[1].text()
+    warning = ordinary_spaces(dialog.body_labels[1].text())
 
     assert warning == format_case_discard_warning(
         "Sevoflurane", snapshot.elapsed_s, len(group_adjustments(snapshot.control_timeline))
@@ -340,7 +341,7 @@ def test_the_dialog_names_both_agents_and_what_survives_the_switch(
     _select_agent(run, "desflurane")
     dialog = run._new_case_dialog
     assert dialog is not None
-    body = [label.text() for label in dialog.body_labels]
+    body = [ordinary_spaces(label.text()) for label in dialog.body_labels]
 
     assert dialog.title_label.text() == "Start a new desflurane case?"
     assert body[0] == NEW_CASE_IS_NOT_A_VIEW_TEXT

@@ -3164,7 +3164,9 @@ view. A heading inside the view, such as a run's name in the compartment
 schematic, then stands under them. While the page is scrolled sideways, the
 header and the pinned row span only the area's part in view, and so does the
 line that names a run in the compartment schematic. Each line starts at the
-left edge of that part. NUREG-0700 Rev. 3, guideline 1.5-15, p. 1-59, asks that
+left edge of that part. A notice that the area shows in place of its view,
+such as the notice that the area is too small, spans the same part, so it is
+read from its first word (`PL-WV2L`). NUREG-0700 Rev. 3, guideline 1.5-15, p. 1-59, asks that
 general labels "remain along the top (or bottom) and left (or right) edges of
 the display" while it scrolls, and a Blender area keeps its header at the
 area's edge ("A header is a small horizontal strip, which sits either at the
@@ -3173,7 +3175,10 @@ Shift+Tab moves the focus to is scrolled into view below the header and the
 pinned row, never under them. WCAG 2.2, success criterion 2.4.11, "Focus Not
 Obscured (Minimum)", asks that a control taking the focus is "not entirely
 hidden due to author-created content", and names sticky headers as the usual
-cause.
+cause. A sideways scroll can show a notice in place of a view that has the
+keyboard focus. The focus then moves to the area's View chooser, which stays
+in view, so the scroll neither takes the focus out of the area nor moves the
+page. The focus returns to the view when the view shows again (`PL-WV2L`).
 
 **No line of the header or the pinned row is cut at an edge** (`PL-BQB6`).
 Where the area, or its part in view, is narrower than a line, the line's words
@@ -3190,6 +3195,9 @@ the "1 atm" of "Tensions are in % of 1 atm.", is never read apart from its
 number. Google's developer documentation style guide, "Units of measurement",
 read 2026-11-28: "For most units of measurement, when you specify a number
 with the unit, use a nonbreaking space between the number and the unit." The
+same is true of every other line in the interface whose words wrap, such as the
+concentration chart's notice about a refused saved axis top, which must not
+end a line with "3" and start the next with "×MAC" (`PL-9RXB`). The
 View chooser gives the room of its menu arrow, and then the room before its
 title, to its title. So it draws no part of its title only where the part in
 view is narrower than the row's margins, the chooser's own edges and an
@@ -3225,7 +3233,14 @@ Each line of the header and the pinned row is a `FlowLayout` row
 which wraps where its row is narrower than its one line and ends a word wider
 than the row in an ellipsis (`wrapped_lines`). The label joins each whole
 number to the word after it with a no-break space, unless that word is a dash
-(`number_kept_with_its_unit`). The View chooser wraps its own title the same
+(`number_kept_with_its_unit`). Every label whose words wrap does the same,
+because it is a `NumberKeptWithUnitLabel` (`app/qt_widgets.py`), and
+`style_label` refuses to wrap any other label. In rich text it also
+joins a number to the next word across a tag drawn inside a line, such as
+the `</b>` of `<b>3</b> ×MAC` (`rich_text_number_kept_with_its_unit`). A test walks every View and
+every dialog and fails on a wrapping label of any other class
+(`test_every_label_whose_words_wrap_keeps_each_number_on_the_line_of_its_unit`
+in `tests/integration/simulation_view/test_simulation_view_foreground.py`). The View chooser wraps its own title the same
 way (`ViewChooser.title_lines`). Each heading is placed
 again after each resize of a scroll box's viewport (`pin_on_scroll`), after
 each resize and move of the splitter that holds its area (`_AreaSplitter`),
@@ -7336,14 +7351,29 @@ not be kept (§ "The chart's fixed MAC axis") stands in the same row, under the
 control, so it stays beside the control wherever the schematic is scrolled.
 While the line shows, the Area counts it in the height the schematic needs, so
 an Area too short for the line and a whole row of containers shows the
-too-small notice instead. That notice takes the place of the whole View, the
-row with the control and the line included, until the Area is made taller or
-a top clears the line (`PL-B3M6`,
+too-small notice instead. The notice takes the place of the part of the View
+that scrolls, until the Area is made taller or a top clears the line. The row
+with the control and the line stays over the notice wherever the Area has room
+for the row and the whole notice, so the user can still read why the top will
+not be kept and pick another top in that Area (`PL-4XNT`). This follows
+Blender, which lays out an editor's header regions before its main region,
+gives the main region what is left, and hides a header region only where the
+area cannot hold it (`region_rect_recursive` in Blender's
+`source/blender/editors/screen/area.cc`). An Area with room for the whole
+notice alone shows only the notice, with its sentence on how to make room. An
+error message should state the error and what the user can do next
+(NUREG-0700 Rev. 3, guideline 2.7.3-1, p. 2-86), and only some Views' rows
+hold a way to make the View fit. Six tests in
+`tests/integration/test_compartment_schematic_view.py` check this row
+(`PL-B3M6`):
 `test_the_line_under_the_axis_top_control_is_in_view_at_any_scroll_position`,
-`test_an_area_too_short_for_the_line_under_the_axis_top_control_shows_the_too_small_notice`
+`test_an_area_too_short_for_the_line_under_the_axis_top_control_shows_the_too_small_notice`,
+`test_an_area_with_room_for_the_notice_alone_hides_the_pinned_row_and_shows_the_notice_whole`,
+`test_an_area_with_room_for_the_whole_notice_but_not_the_pinned_row_too_keeps_the_advice`,
+`test_a_settle_leaves_the_keyboard_focus_on_the_axis_top_control_over_the_too_small_notice`
 and
-`test_a_narrower_window_counts_the_rows_the_line_under_the_axis_top_control_takes_there`
-in `tests/integration/test_compartment_schematic_view.py`). No amount is a prediction about a
+`test_a_narrower_window_counts_the_rows_the_line_under_the_axis_top_control_takes_there`.
+No amount is a prediction about a
 patient to its last digit, for the reason § "Displayed precision" gives for
 the readouts.
 <!-- not-restated: 1.1 -->
@@ -7518,7 +7548,11 @@ the window taller in place of its usual advice to drag a border. The Area is
 not held taller, because the page would then grow and push the concentration
 chart's title and key above the window's top after a branch (`PL-DKQ5`). With
 one run, or with two on a 1680 by 1050 or a 1920 by 1080 screen, the schematic
-is shown.
+is shown. The box is checked again after each sideways scroll of the page.
+While the page is scrolled sideways, the Area's header, its pinned row and each
+run's heading are drawn only as wide as the part of the Area in view, so their
+lines can wrap onto more rows and leave the box shorter. The Area measures each
+of them at the width it is drawn (`PL-WV2L`).
 
 Two compared runs can be at
 different times, as when one is a branch taken at an earlier point. A
@@ -7599,8 +7633,14 @@ canvas's pixels without painting them again. The View declares its
 `legible_height`: the heading, and the canvas down to the containers' lower
 edge. `AreaLayout` shows the too-small notice wherever the box is shorter, and
 asks `largest_height` in `layout/sizing.py` whether a border could give the
-Area that height. Ten tests in
-`tests/integration/test_compartment_schematic_view.py` hold the rest.
+Area that height. It measures the Area's header and pinned row at the width
+they are drawn (`_heading_width`, `_row_height`), and checks the box again once
+a sideways scroll has moved an Area's heading (`PinnedHeadingSection.slid`).
+The Area then places its notices in the part in view again
+(`AreaNotice.span_part_in_view`), and a View that is hidden while it has the
+keyboard focus gives it to the View chooser (`AreaFrame._move_focus_out_of`).
+Twelve tests in `tests/integration/test_compartment_schematic_view.py` hold
+the rest.
 
 1. `test_no_value_is_in_view_without_its_run_and_compartment_at_any_scroll_position`
    scrolls the Maintenance Workspace through every position, with two runs at
@@ -7636,6 +7676,21 @@ Area that height. Ten tests in
    painted strings, which the interface's wording test reads.
 10. `test_each_move_of_a_run_heading_asks_its_canvas_to_repaint` checks that
     a scroll of the box asks every run's canvas to paint again.
+11. `test_a_sideways_scroll_that_wraps_the_pinned_row_shows_the_too_small_notice`
+    scrolls the page sideways 10 px at a time, until less of the Area is in
+    view than the pinned row's least width. The line under the axis top
+    control shows, and at the page's left end the box is 1 px taller than the
+    schematic needs. The test checks that the notice shows exactly where the
+    box is shorter than the height worked out from the header, the row and
+    the run's heading as they are drawn, and that it states that need and the
+    room below the header. It checks that each line of the notice starts and
+    ends in the part of the Area in view, and that the notice goes once the
+    page is back at its left end.
+12. `test_a_sideways_scroll_that_shows_the_too_small_notice_keeps_the_focus_in_the_area`
+    gives the schematic's scroll box the focus and scrolls the page right
+    until the notice shows. It checks that the page stays where the scroll
+    put it, that the View chooser has the focus, and that the scroll box has
+    it again once the page is back at its left end.
 
 `test_a_row_s_clear_part_is_its_part_in_view_below_the_heading` in
 `tests/integration/test_pinned_heading.py` checks `clear_of_heading`. Three
