@@ -1756,7 +1756,10 @@ def test_a_sideways_scroll_that_wraps_the_pinned_row_shows_the_too_small_notice(
         assert notice.isVisible()
         legible = PixelSize(too_small.needed.width_px, needed)
         has = PixelSize(frame.width(), frame.height() - chrome)
-        assert notice.body_label.text() in {
+        # The label keeps each number on the line of its unit with a no-break
+        # space, which this test of the sizes does not check.
+        stated = notice.body_label.text().replace("\N{NO-BREAK SPACE}", " ")
+        assert stated in {
             too_small_text(legible, has, border_can_enlarge=True),
             too_small_text(legible, has, border_can_enlarge=False),
             too_small_short_text(legible, has),
