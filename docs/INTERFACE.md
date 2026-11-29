@@ -4594,9 +4594,17 @@ name names the run, such as "Fresh gas flow for Run 2, L/min", so that a
 screen reader can tell the rows apart. A value that a screen reader sets
 arrives in the setting's unit and counts as one input, like a key press. It is
 ignored while the handle is held, a value beyond the range applies as the
-nearest end, and a value that is not a finite number is ignored
+nearest end, and a value that is not a finite number is ignored. Each slider's
+hint for a screen reader says that Return opens the box in which the setting is
+typed. The box is named for its setting and unit too, such as "Fresh gas flow,
+enter a value in L/min". While it holds text that is not a step, its hint is
+the line under it that names the range and the step. A hint is the description
+on Windows and Linux and the help text on macOS, as the paragraph on macOS
+below says
 (`test_assistive_technology_hears_each_slider_as_its_setting_with_the_unit` and
 `test_a_value_set_by_assistive_technology_applies_once_in_the_setting_s_unit`
+and `test_assistive_technology_hears_the_box_as_its_setting_with_the_unit`
+and `test_on_macos_voiceover_hears_the_slider_and_the_box_by_their_names_and_the_hints_after`
 in `tests/integration/test_qt_widgets.py`, and
 `test_the_accessible_tree_names_each_setting_slider_and_gives_its_value_with_the_unit`
 and `test_each_compared_run_s_dials_name_the_run_to_a_screen_reader` in
@@ -4859,14 +4867,15 @@ and `test_a_held_wash_in_plot_tells_a_screen_reader_the_ratio_at_its_right_edge`
 in `tests/integration/simulation_view/test_simulation_view_charts.py`).
 <!-- not-restated: 15 minutes -->
 
-**While a drag draws a preview, both descriptions name it** (`PL-MP1X`). After
+**While a drag or a typed value draws a preview, both descriptions name it**
+(`PL-MP1X`). After
 the run's values, each gives the preview's label as the plot draws it, with a
 full stop, such as "Preview: Fresh gas flow 6.0 L/min, not applied.". The
 concentration chart draws the label even with every compartment unchecked, so
 its description gives it then too. Neither
 gives a predicted value, because no value on a preview curve is printed as a
-reading (§ "A preview of an unapplied setting"). Only a pointer drag draws a
-preview, so a keyboard user never meets one
+reading (§ "A preview of an unapplied setting"). A value typed in a
+setting's box draws a preview too, so a keyboard user meets one
 (`PL-LS34`) (`test_each_chart_s_text_alternative_names_a_preview_while_a_drag_draws_one`
 in `tests/unit/test_chart_frame.py`).
 
@@ -6855,7 +6864,9 @@ both in `tests/integration/test_qt_chart.py`.
 
 While a user holds a slider's handle, the chart draws the trajectory that the
 run would take if the value under the handle were applied at the run's current
-time (`PL-5B1N`). Both plots draw it, so they never show two different futures.
+time (`PL-5B1N`). A value typed in a setting's box draws the same
+preview until it is applied (`PL-LS34`). Both plots draw it, so they never
+show two different futures.
 On the F_A/F_I plot the preview is the predicted ratio. A dot marks where a
 stretch of it stops, as on the run's curve. Where alveolar ventilation would be
 zero, that plot draws no predicted ratio, and a line under its caption says why
@@ -6880,7 +6891,8 @@ pattern, because those tell the six compartments apart.
    slider's own words, such as "Preview: Fresh gas flow 6.0 L/min, not applied".
    It is drawn inside the region, so a screenshot taken during a drag includes
    it. Each compared run has its own controls, so only the run whose slider
-   handle is held shows a preview. The label names that run.
+   handle is held, or whose box holds a typed value, shows a preview. The label
+   names that run.
 3. **Width.** Each preview curve is one pixel thinner than the same compartment's
    curve in a run shown alone, but never thinner than 2 px. The two compartments
    drawn at 3 px therefore have 2 px preview curves, and so do the four drawn at
@@ -6888,16 +6900,23 @@ pattern, because those tell the six compartments apart.
    compared, the first run's curves are drawn one step wider, but its preview
    curves keep the width they have when the run is shown alone. The preview is
    then no wider than the other run's curve of the same compartment.
-4. **Timing.** The preview exists only while the handle is held. It appears at
-   the press and is gone from the frame drawn at release. It also ends while the
-   handle is still held when the run starts over, on a Reset or an agent change,
-   and when a branch is opened or dropped, because its label would otherwise
-   name an agent or a run that is no longer shown (`PL-1WFW`). After a branch
-   is opened or dropped, a move of the held handle draws a new preview from the
-   run on screen. A start-over also lets go of the handle, so the rest of the
-   drag moves nothing and its release applies nothing to the new run
-   (`PL-HPD0`). The drag began on a run that is gone, and each platform's own
-   input system cancels a gesture whose target is taken away in the same way.
+4. **Timing.** A drag's preview exists only while the handle is held. It
+   appears at the press and is gone from the frame drawn at release. A typed
+   value's preview exists only while the box holds it, and is gone from the
+   frame drawn after the value is applied or dropped. Either preview also ends
+   when the run starts over, on a Reset or an agent change, and when a branch
+   is opened or dropped, because its label would otherwise name an agent or a
+   run that is no longer shown (`PL-1WFW`). After a branch is opened or
+   dropped, a move of the held handle, or an edit of the box to another step,
+   draws a new preview from the run on screen. A start-over also lets go of
+   the handle, so the rest of the drag moves nothing and its release applies
+   nothing to the new run (`PL-HPD0`). The drag began on a run that is gone,
+   and each platform's own input system cancels a gesture whose target is
+   taken away in the same way. A start-over drops a typed value in the same
+   way: it applies nothing, and the box shows the new run's setting. A press
+   on Reset, on the agent selector or on a branch button is a click outside
+   the box, though, so it applies a typed step before the run starts over, as
+   Return and then Reset would.
 
 **The preview comes from the same model and version as the run.** It starts from
 the run's state at its current time, as § "Each second has one stored state"
@@ -6947,6 +6966,41 @@ pointer with the button still down is a drag, which previews until the release.
 A press on the handle itself applies nothing until the handle is dragged, on
 every platform, even where the press is off the handle's centre. The drag then
 moves the handle only as far as the pointer moves.
+
+**A value typed in a setting's box previews until it is applied**
+(`PL-LS34`). Each of the four setting cards has a box in which the setting is
+typed, in the setting's unit. A user who works from the keyboard, or who
+cannot drag, types a value there. The box is hidden until it is asked for, so
+it takes no room in any Workspace. Return on the slider, or a click on the
+value above the slider, opens it in the slider's place, as a click or Return
+turns a Blender number field into a text field where it stands. So opening it
+pushes no Workspace's lesson out of view. It opens with the setting in force
+selected, and has the focus. The slider shows again once the box closes. A screen reader hears the key as the slider's
+hint: "Press Return to enter a value." While the box holds one of
+the slider's steps that differs from the setting in force, both plots draw its
+preview, labelled as a drag's preview is. The value above the slider stays the
+setting in force. A step is a number inside the slider's range with no more
+decimal places than the setting shows, so the box offers exactly the values a
+drag offers, and nothing typed is rounded or moved to the nearest step. Any
+other text draws no preview, and a line under the box names the range and the
+step, such as "Enter 0.2 L/min to 15.0 L/min, in steps of 0.1 L/min.".
+
+1. **Applying it.** Return applies the typed step once. So do a Tab out of the
+   box and a click anywhere outside it, as Blender's number fields do. The
+   frame that ends the preview already shows the run under the new setting, as
+   at a drag's release. A typed value equal to the setting in force applies
+   nothing.
+2. **Dropping it.** Escape drops the typed value. A dropped value applies
+   nothing.
+3. **Closing the box.** The box closes once its value is applied or dropped,
+   so it never shows a value that the run is not using once the user has left
+   it. If the box had the focus, the focus goes back to the slider.
+4. **Text that is not a step.** It stays in the box after Return, so that the
+   user can correct it, and the line under the box is read out to a screen
+   reader. It is dropped when the user leaves the box.
+5. **The focus going elsewhere.** The window losing the focus to another
+   application, or to one of this application's menus, keeps the typed value.
+   A box that stays hidden drops it, because nothing could then apply it.
 
 **A stopped run accepts no new setting and draws no preview.** A run stops when
 it fails or reaches the end of the longest run the simulator supports.
@@ -7027,6 +7081,46 @@ start-over count, `RunPresentation.case`, changes. `_SettingSlider.cancel_hold`
 puts the handle back with its signals blocked and ignores the rest of the
 gesture (`test_a_thumb_held_when_the_run_starts_over_is_let_go_and_its_release_applies_nothing`
 in the same file).
+
+The box is `ParameterSlider.entry` in `app/qt_widgets.py`, and
+`ParameterSlider.open_entry` opens it and hides the slider. A box always in
+view under each slider made the setting cards 29 px taller, which no shipped
+Workspace had room for at 1366 by 768. Opened under the slider, it pushed
+Induction's wash-in plot and Maintenance's containers out of their Areas at
+the smallest screens. In the slider's place it costs at most 4 px
+(`PL-LS34`,
+`test_each_shipped_workspace_shows_its_lesson_whole_while_a_setting_is_typed`
+and the flow-box case of
+`test_the_maintenance_schematic_leaves_room_for_macos_text_at_1366_by_768` in
+`tests/integration/simulation_view/test_simulation_view_page.py`).
+`dashboard_frame.typed_setting_position` reads its text as a slider position,
+or as None for text that is not a step, and `dashboard_frame.typed_setting_hint`
+words the line under it. A click on a control that takes no focus, such as a
+button on macOS, moves no focus out of the box. So `_PressWatch` watches the
+window for a press outside the box instead of waiting for the focus to leave.
+An Area that grows to hold the box, or the line under it, hides its View for
+a moment while it lays itself out, and moves the focus to its View chooser until the
+View shows again (`AreaFrame._move_focus_out_of`). The box therefore drops a
+typed value on a hide or a focus move of that kind only if the box is still
+hidden, or the focus is still elsewhere, once control returns to the event
+loop. The tests are in `tests/integration/test_qt_widgets.py`
+(`test_return_on_the_slider_opens_the_box_with_the_setting_in_force_selected`,
+`test_a_click_on_the_value_above_the_slider_opens_the_box`,
+`test_a_typed_step_previews_until_return_and_then_applies_once`,
+`test_escape_drops_a_typed_value_and_closes_the_box`,
+`test_text_that_is_not_one_of_the_slider_s_steps_draws_no_preview_and_names_the_steps`,
+`test_a_click_outside_the_box_applies_the_typed_value_even_where_it_moves_no_focus`,
+`test_a_tab_out_of_the_box_applies_the_typed_value_whichever_way_it_goes`,
+`test_the_box_takes_the_slider_s_place_while_it_is_open`,
+`test_a_box_hidden_for_a_moment_keeps_the_typed_value_and_one_left_hidden_drops_it`,
+`test_the_window_losing_the_focus_to_another_application_keeps_the_typed_value`
+and `test_a_start_over_drops_a_typed_value_and_emits_nothing`), and in
+`tests/integration/simulation_view/test_simulation_view_controls.py`
+(`test_a_flow_typed_in_its_box_previews_in_both_plots_until_return_applies_it`,
+`test_a_flow_typed_when_the_run_starts_over_is_dropped_and_applies_nothing`
+and `test_a_click_on_reset_leaves_the_box_so_the_typed_flow_applies_before_the_run_starts_over`).
+`tests/unit/test_dashboard_frame.py` holds which text is a step
+(`test_typed_text_that_is_not_one_of_the_slider_s_steps_is_refused`).
 
 The 2 px minimum width for a preview curve is there because an antialiased line
 thinner than 2 px has less than 3:1 contrast against the panel

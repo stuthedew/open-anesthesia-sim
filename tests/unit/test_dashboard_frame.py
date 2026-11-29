@@ -131,6 +131,7 @@ from anesthesia_sim.app.dashboard_frame import (
     Notice,
     Readout,
     RunMarks,
+    SettingReadout,
     above_the_axis_top,
     accounting,
     bookmark_panel,
@@ -182,6 +183,9 @@ from anesthesia_sim.app.dashboard_frame import (
     timeline_panel,
     transport,
     trunk_reset_question,
+    typed_setting_hint,
+    typed_setting_position,
+    typed_setting_text,
     unmarked_changes_lines,
     wash_in_state,
     wash_in_state_lines,
@@ -1634,7 +1638,7 @@ def test_a_refused_preview_outranks_a_refused_setting_and_says_the_release_still
 
     assert preview == (
         "Preview not drawn — the reason the preview gave. "
-        "Releasing the dial still applies the new setting."
+        "Releasing the dial, or pressing Return in its box, still applies the new setting."
     )
     assert notice(running, setting, refused_preview=preview) == preview
     assert run_notice(running, setting, elapsed_s=0, refused_preview=preview) == Notice(
@@ -1678,8 +1682,8 @@ def test_a_preview_of_another_case_puts_the_dial_and_the_remedy_in_the_banner(
         "this run holds, so it would predict a different case. The simulator's data may "
         "have changed since this run began, or the simulator may have a fault. Reopen the "
         "simulator and run the case again to preview a setting. If this notice comes back, "
-        "the cause is a fault in the simulator. Releasing the dial still applies the new "
-        "setting."
+        "the cause is a fault in the simulator. Releasing the dial, or pressing Return in its "
+        "box, still applies the new setting."
     )
     (note,) = refusal.value.__notes__
     assert note.startswith(
@@ -2607,6 +2611,156 @@ def test_a_slider_position_round_trips_to_the_value_printed_beside_it() -> None:
 
             assert slider_position(value, decimals) == position
             assert f"{value:.{decimals}f}" == f"{slider_value(position, decimals):.{decimals}f}"
+
+
+def _typed(control: ControlInput, minimum: float, maximum: float) -> SettingReadout:
+    """A setting at its own resolution and unit, with the range given, for the typed box's tests."""
+
+    flow = control is not ControlInput.DELIVERED
+
+    return SettingReadout(
+        control=control,
+        name="",
+        qualifier="",
+        unit="L/min" if flow else "%",
+        decimals=FLOW_DISPLAY_DECIMALS if flow else CONCENTRATION_DISPLAY_DECIMALS,
+        minimum=minimum,
+        maximum=maximum,
+        value=minimum,
+        value_text="",
+        secondary="",
+    )
+
+
+@pytest.mark.parametrize(
+    ("text", "position"),
+    (
+        # A flow steps by 0.1 L/min, so each position counts tenths. Trailing
+        # zeros, surrounding spaces and a missing leading or trailing digit
+        # still give a step.
+        ("4", 40),
+        ("4.0", 40),
+        ("4.00", 40),
+        (" 6.5 ", 65),
+        ("4.", 40),
+        ("0.2", 2),
+        ("15.0", 150),
+    ),
+)
+def test_a_typed_flow_that_is_one_of_the_slider_s_steps_is_that_step(
+    text: str, position: int
+) -> None:
+    """`PL-LS34`: the box takes exactly the values a drag offers, here 0.2 to 15.0 L/min."""
+
+    setting = _typed(ControlInput.FRESH_GAS_FLOW, 0.2, 15.0)
+
+    assert typed_setting_position(text, setting) == position
+
+
+@pytest.mark.parametrize(
+    ("text", "position"), (("1.8", 180), ("1.80", 180), (".05", 5), ("0", 0), ("8", 800))
+)
+def test_a_typed_dial_setting_counts_hundredths_of_a_percent(text: str, position: int) -> None:
+    """The dial steps by 0.01%, so its positions count hundredths of a percent."""
+
+    setting = _typed(ControlInput.DELIVERED, 0.0, 8.0)
+
+    assert typed_setting_position(text, setting) == position
+
+
+@pytest.mark.parametrize(
+    "text",
+    (
+        # Between two steps: the box does not round 4.05 to 4.0 or 4.1.
+        "4.05",
+        "0.25",
+        # Outside the slider's range, at each end.
+        "0.1",
+        "15.1",
+        "100",
+        # Not a plain number.
+        "",
+        " ",
+        ".",
+        "abc",
+        "-1",
+        "+4",
+        "1e1",
+        "1,5",
+        "4.0.0",
+        "4 .0",
+        # More digits than Decimal's default 28, which rounding would move
+        # onto the steps 6.5 and 4.0.
+        "6.4999999999999999999999999999",
+        "4.000000000000000000000000000001",
+    ),
+)
+def test_typed_text_that_is_not_one_of_the_slider_s_steps_is_refused(text: str) -> None:
+    """A typed value is never moved to the nearest step or into the range (`PL-LS34`)."""
+
+    assert typed_setting_position(text, _typed(ControlInput.FRESH_GAS_FLOW, 0.2, 15.0)) is None
+
+
+def test_a_typed_dial_setting_finer_than_its_step_or_above_its_maximum_is_refused() -> None:
+    setting = _typed(ControlInput.DELIVERED, 0.0, 8.0)
+
+    assert typed_setting_position("1.805", setting) is None
+    assert typed_setting_position("8.01", setting) is None
+    assert typed_setting_position("8.00", setting) == 800
+    assert typed_setting_position("8.00000000000000000000000000000", setting) == 800
+
+
+@pytest.mark.parametrize(
+    ("position", "decimals", "text"),
+    (
+        (40, FLOW_DISPLAY_DECIMALS, "4.0"),
+        (150, FLOW_DISPLAY_DECIMALS, "15.0"),
+        (0, FLOW_DISPLAY_DECIMALS, "0.0"),
+        (180, CONCENTRATION_DISPLAY_DECIMALS, "1.80"),
+        (5, CONCENTRATION_DISPLAY_DECIMALS, "0.05"),
+        (0, CONCENTRATION_DISPLAY_DECIMALS, "0.00"),
+        (800, CONCENTRATION_DISPLAY_DECIMALS, "8.00"),
+    ),
+)
+def test_the_box_shows_a_position_as_its_number_at_the_readout_s_resolution(
+    position: int, decimals: int, text: str
+) -> None:
+    """The box shows the number alone, with as many decimal places as the readout above it."""
+
+    assert typed_setting_text(position, decimals) == text
+
+
+def test_each_position_the_box_shows_is_read_back_as_the_same_position() -> None:
+    """A user who presses Return on the text the box shows gets the setting in force back."""
+
+    for setting in (
+        _typed(ControlInput.FRESH_GAS_FLOW, 0.2, 15.0),
+        _typed(ControlInput.DELIVERED, 0.0, 8.0),
+    ):
+        lowest = slider_position(setting.minimum, setting.decimals)
+        highest = slider_position(setting.maximum, setting.decimals)
+
+        for position in range(lowest, highest + 1):
+            text = typed_setting_text(position, setting.decimals)
+
+            assert typed_setting_position(text, setting) == position, text
+
+
+def test_the_line_under_the_box_names_the_range_and_the_step_with_their_units() -> None:
+    """`PL-LS34`: the line says what to enter, in the readout's words, with a unit on each value."""
+
+    assert (
+        typed_setting_hint(_typed(ControlInput.FRESH_GAS_FLOW, 0.2, 15.0))
+        == "Enter 0.2 L/min to 15.0 L/min, in steps of 0.1 L/min."
+    )
+    assert (
+        typed_setting_hint(_typed(ControlInput.DELIVERED, 0.0, 8.0))
+        == "Enter 0.00% to 8.00%, in steps of 0.01%."
+    )
+    assert (
+        typed_setting_hint(_typed(ControlInput.CARDIAC_OUTPUT, 1.0, 10.0))
+        == "Enter 1.0 L/min to 10.0 L/min, in steps of 0.1 L/min."
+    )
 
 
 def test_a_control_whose_label_another_shows_is_named_with_which_one_it_is() -> None:

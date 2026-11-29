@@ -6,11 +6,13 @@ These tests cover the page and its window.
 """
 
 import pytest
-from PySide6.QtCore import QEvent, QObject, QPoint
+from PySide6.QtCore import QEvent, QObject, QPoint, Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QScrollArea, QSlider, QWidget
 
 from anesthesia_sim.app import area_layout, formatting
 from anesthesia_sim.app.controller import SimulationController
+from anesthesia_sim.app.qt_widgets import ParameterSlider
 from anesthesia_sim.app.run_series import RecordedQuantity
 from anesthesia_sim.app.simulation_view import SimulationView
 from anesthesia_sim.app.theme import AREA_HANDLE_WIDTH, PARAMETER_SLIDER_LEAST_LENGTH
@@ -815,6 +817,41 @@ def test_each_shipped_workspace_shows_its_lesson_whole_with_one_run(
 
 
 @pytest.mark.parametrize(("workspace", "width_px", "height_px"), _LESSON_WHOLE_SCREENS_PX)
+def test_each_shipped_workspace_shows_its_lesson_whole_while_a_setting_is_typed(
+    application: QApplication, workspace: str, width_px: int, height_px: int
+) -> None:
+    """`PL-LS34`: opening a setting's box pushes no Workspace's lesson out of view.
+
+    While the box is open, both plots draw its preview, so the lesson must
+    stay whole then too. The box takes its slider's place. Opened under the
+    slider instead, it pushed Induction's wash-in plot 2 px out of its Area at
+    1440 by 900, and Maintenance's containers 1 px out at 1366 by 768. Each
+    card's box is opened in turn.
+    """
+
+    view = _shipped_view_at(application, workspace, width_px, height_px)
+    found = _lesson_widgets(view)
+    cards = [card for card in view.findChildren(ParameterSlider) if card.isVisible()]
+
+    assert cards
+
+    for card in cards:
+        card.open_entry()
+        _settle(application)
+        view.present(False)
+        _settle(application)
+
+        for name, widget in found.items():
+            assert _wholly_in_view(view, widget), (
+                f"the {name} is not wholly on screen in {workspace} "
+                f"with the {card.name_label.text()} box open"
+            )
+
+        QTest.keyClick(card.entry, Qt.Key.Key_Escape)
+        _settle(application)
+
+
+@pytest.mark.parametrize(("workspace", "width_px", "height_px"), _LESSON_WHOLE_SCREENS_PX)
 def test_each_area_s_header_is_as_wide_as_its_area_where_the_page_does_not_scroll_sideways(
     application: QApplication, workspace: str, width_px: int, height_px: int
 ) -> None:
@@ -897,8 +934,9 @@ _MAC_MARGIN_FONT_FAMILY = "DejaVu Sans"
 _MAC_CANVAS_FOOT_LOWER_PX = 34
 
 
+@pytest.mark.parametrize("typing", [False, True], ids=["no box open", "the flow box open"])
 def test_the_maintenance_schematic_leaves_room_for_macos_text_at_1366_by_768(
-    application: QApplication,
+    application: QApplication, typing: bool
 ) -> None:
     """`PL-H100`: on a Mac, the containers and their share lines stay whole at 1366 by 768.
 
@@ -910,7 +948,9 @@ def test_the_maintenance_schematic_leaves_room_for_macos_text_at_1366_by_768(
     the canvas's foot at least as far above the box's foot as it stands
     higher there than on a Mac. Under macOS's own platform the test draws in
     the system font instead, where that room is already taken, and asks only
-    that the canvas's foot be inside the box.
+    that the canvas's foot be inside the box. The room must hold while the
+    flow's box is open too, because both plots then draw its preview
+    (`PL-LS34`).
     """
 
     from PySide6.QtGui import QFont, QFontInfo
@@ -930,6 +970,14 @@ def test_the_maintenance_schematic_leaves_room_for_macos_text_at_1366_by_768(
             assert QFontInfo(application.font()).family() == _MAC_MARGIN_FONT_FAMILY
 
         view = _shipped_view_at(application, "Maintenance", 1366, 768)
+
+        if typing:
+            (flow, *_) = (card for card in view.findChildren(ParameterSlider) if card.isVisible())
+            flow.open_entry()
+            _settle(application)
+            view.present(False)
+            _settle(application)
+
         (canvas,) = (
             schematic.canvas
             for schematic in view.findChildren(RunSchematic)

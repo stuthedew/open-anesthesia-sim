@@ -46,6 +46,7 @@ from anesthesia_sim.app.formatting import (
     agent_amount_display_precision,
     chart_axis_top_percent,
     cost_is_exact_to_its_minor_unit,
+    entered_figure,
     format_agent_cost,
     format_agent_residual,
     format_agent_volume,
@@ -2373,6 +2374,35 @@ def test_a_figure_the_reader_entered_is_shown_as_typed(figure: float, expected: 
 
     assert format_entered_figure(figure) == expected
     assert price_from_entry("isoflurane", expected, "100", "USD", date(2026, 1, 2))
+
+
+@pytest.mark.parametrize(
+    ("text", "number"),
+    [
+        ("20.47", Decimal("20.47")),
+        (" 4 ", Decimal("4")),
+        (".5", Decimal("0.5")),
+        ("4.", Decimal("4")),
+        ("0.00005", Decimal("0.00005")),
+    ],
+)
+def test_a_typed_plain_number_is_read_with_the_digits_typed(text: str, number: Decimal) -> None:
+    """A typed figure is read as a decimal, so no binary rounding happens before it is checked."""
+
+    assert entered_figure(text) == number
+
+
+@pytest.mark.parametrize(
+    "text", ["", " ", ".", "-1", "+1", "1e3", "1,250", "6,5", "1 000", "4.0.0", "abc"]
+)
+def test_a_typed_figure_that_is_not_a_plain_number_is_read_as_none(text: str) -> None:
+    """A sign, an exponent, a separator or a decimal comma is refused rather than guessed at.
+
+    The price form has refused them since `PL-1P15`, and the box under a setting
+    slider reads a typed figure with the same function (`PL-LS34`).
+    """
+
+    assert entered_figure(text) is None
 
 
 @pytest.mark.parametrize("amount", [-0.01, math.inf, math.nan])
