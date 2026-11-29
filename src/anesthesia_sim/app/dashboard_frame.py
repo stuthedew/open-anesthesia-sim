@@ -2351,7 +2351,7 @@ TYPED_SETTING_FAULT_TEXTS: Final[Mapping[TypedSettingFault, str]] = MappingProxy
 def typed_setting_position(text: str, setting: SettingReadout) -> int | None:
     """Return the slider position of a setting typed in its box, or None where it is not a step.
 
-    The box under each slider takes a typed value (`PL-LS34`). A typed value
+    Each setting's box takes a typed value (`PL-LS34`). A typed value
     is accepted only where it is a plain number (`entered_figure`) that is one
     of the steps the slider offers: a whole number of the setting's display
     resolution, inside the slider's range. So the box offers exactly the
