@@ -678,7 +678,7 @@ def test_a_colour_required_and_exempt_on_one_surface_is_an_error(tmp_path: Path,
 
 
 def test_every_channel_of_a_disjunction_counts_as_required(tmp_path: Path, declare) -> None:
-    """An element is located by whichever channel a user perceives, so each one is required."""
+    """An element is located by whichever channel a reader perceives, so each one is required."""
     declare(
         (
             _either(
@@ -1575,7 +1575,7 @@ def test_a_hex_literal_written_inline_outside_the_theme_is_refused(tmp_path: Pat
 
     Refused rather than measured, because measuring needs a name and the only
     way it gains one is by moving to the theme. The line is named so the
-    user does not have to search for a string of six hex digits.
+    reader does not have to search for a string of six hex digits.
     """
     view = VIEW_SOURCE + '\nCONTROLS = ft.Text("Paused", color="#123456")\n'
 

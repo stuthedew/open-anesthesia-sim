@@ -47,7 +47,7 @@ each file it checked.
 **Done 2026-11-29.** A scan read every comment and every bare string, docstrings
 included, in each `.py` file under `src/` and `tests/`, and found 1,380 uses
 of "reader" or "readers" outside "screen reader" and outside paths such as
-`.claude/rules/ui-reader.md`. Each use was read in its sentence. 1,094 lines
+`.claude/rules/ui-reader.md`. Each use was read in its sentence. 1,091 lines
 now say "user" where the word meant the person using the simulator, three of
 them reworded by hand because "a user of the refusal" reads badly
 (`core/exceptions.py`'s `SettingLimit`, `app/run_series.py` and
@@ -55,11 +55,15 @@ them reworded by hand because "a user of the refusal" reads badly
 words inside comments and docstrings, so no string the interface shows or a
 test compares changed.
 
-Kept as "reader", 280 uses:
+Kept as "reader", 283 uses:
 
-1. Every use in the 30 test files that do not import the simulator, such as
+1. Every use in the 32 test files that do not import the simulator, such as
    `tests/unit/test_doc_check.py`. There the word means a person reading a
-   document, or a function that reads a file.
+   document, or a function that reads a file. Two of them,
+   `tests/unit/test_contrast_check.py` and `tests/unit/test_diff_mutation.py`,
+   hold the simulator's imports only inside the source text they test, so the
+   first change took them for simulator tests. The arming check named them,
+   and both are back to their wording on `main`.
 2. A person reading the code or a data file, or a function that reads a
    value or a file, in these files under `src/anesthesia_sim/`: `app/area_layout.py`,
    `app/bookmarks.py`, `app/control_record.py`, `app/controller.py`,
@@ -158,9 +162,9 @@ The files changed are these, under `src/anesthesia_sim/` or `tests/`:
 `unit/test_bootstrap.py`, `unit/test_chart_frame.py`,
 `unit/test_chart_time_base.py`, `unit/test_checked_number.py`,
 `unit/test_compartment_primitives.py`, `unit/test_compartment_schematic.py`,
-`unit/test_compartment_selection.py`, `unit/test_contrast_check.py`,
+`unit/test_compartment_selection.py`,
 `unit/test_control_timeline.py`, `unit/test_dashboard_frame.py`,
-`unit/test_diff_mutation.py`, `unit/test_display_units.py`,
+`unit/test_display_units.py`,
 `unit/test_exceptions.py`, `unit/test_formatting.py`,
 `unit/test_governing_equations.py`, `unit/test_layout_migrations.py`,
 `unit/test_layout_serialization.py`, `unit/test_layout_shipped.py`,
