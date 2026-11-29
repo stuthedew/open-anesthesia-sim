@@ -1099,7 +1099,7 @@ def test_a_thumb_held_when_the_run_starts_over_is_let_go_and_its_release_applies
 
 
 def _enter_flow(control: ParameterSlider, text: str) -> None:
-    """Open the flow box with Return on its slider, and enter `text` in one edit, as a paste does."""
+    """Open the flow box with Return on its slider, then enter `text` in one edit, as pasted."""
 
     control.slider.setFocus(Qt.FocusReason.TabFocusReason)
     QTest.keyClick(control.slider, Qt.Key.Key_Return)
