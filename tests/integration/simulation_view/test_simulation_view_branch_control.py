@@ -26,6 +26,7 @@ from anesthesia_sim.app.dashboard_frame import (
     run_label,
 )
 from anesthesia_sim.app.formatting import format_elapsed
+from anesthesia_sim.app.qt_widgets import ordinary_spaces
 from anesthesia_sim.app.view_registry import AGENT_ACCOUNTING, BRANCH
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.supported_ranges import (
@@ -88,7 +89,7 @@ def test_a_second_fork_is_refused_while_two_runs_are_shown(application: QApplica
     assert panel.take_button.isEnabled() is False
     assert panel.point_selector.isHidden() is True
     assert panel.point_selector.isEnabled() is False
-    assert panel.lock_text.text() == comparing_fork_lock_text(COMPARED)
+    assert ordinary_spaces(panel.lock_text.text()) == comparing_fork_lock_text(COMPARED)
     assert panel.lock_text.isHidden() is False
     # The mode is not a warning: this interface has one alarm colour and a
     # comparison in progress is the dashboard working as intended.
@@ -98,7 +99,7 @@ def test_a_second_fork_is_refused_while_two_runs_are_shown(application: QApplica
 
     assert len(view.runs) == 2
     assert len(case.branches) == 1
-    assert panel.lock_text.text() == comparing_fork_lock_text(COMPARED)
+    assert ordinary_spaces(panel.lock_text.text()) == comparing_fork_lock_text(COMPARED)
 
 
 def test_the_caption_that_replaces_the_branch_control_is_read_out_once(
@@ -129,7 +130,7 @@ def test_the_caption_that_replaces_the_branch_control_is_read_out_once(
     view.present(False)
     _settle(application)
 
-    assert _fork_panel(view).lock_text.text() == caption
+    assert ordinary_spaces(_fork_panel(view).lock_text.text()) == caption
     assert recorded == []
 
     view._handle_fork()
@@ -342,7 +343,7 @@ def test_the_fork_here_is_refused_with_the_rest_while_two_runs_are_shown(
 
     assert len(view.runs) == 2
     assert len(case.branches) == 1
-    assert _fork_panel(view).lock_text.text() == comparing_fork_lock_text(COMPARED)
+    assert ordinary_spaces(_fork_panel(view).lock_text.text()) == comparing_fork_lock_text(COMPARED)
 
 
 def test_a_fork_here_the_case_refuses_is_reported_and_adds_no_run(
@@ -572,7 +573,7 @@ def test_a_failing_frame_restates_each_displayed_run_s_own_bookmark_standings(
     view.present(False)
 
     assert all(run.controller.has_failed for run in view.runs)
-    targets = _marks_panel(view).targets.text()
+    targets = ordinary_spaces(_marks_panel(view).targets.text())
     failed = MARK_STANDING_COMPARED_TEXT[MarkStanding.NOT_REACHED_BEFORE_FAILURE]
     reached = MARK_STANDING_COMPARED_TEXT[MarkStanding.REACHED]
 

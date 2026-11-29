@@ -34,7 +34,7 @@ from anesthesia_sim.app.formatting import (
     format_percent,
 )
 from anesthesia_sim.app.qt_chart import TraceLegend
-from anesthesia_sim.app.qt_widgets import MetricPanel, ReadoutRow
+from anesthesia_sim.app.qt_widgets import MetricPanel, ReadoutRow, ordinary_spaces
 from anesthesia_sim.app.run_series import COMPARTMENT_QUANTITIES, RecordedQuantity
 from anesthesia_sim.app.simulation_view import SimulationView
 from anesthesia_sim.app.theme import AGENT_SELECTOR_WIDTH, CHART_HEIGHT
@@ -208,7 +208,7 @@ def test_every_minimum_displayed_output_reads_its_value_from_its_widget(
         UnconditionalValue.PLAYBACK_RATE: lambda text: text == "1× real time",
         UnconditionalValue.RUN_STATE: lambda text: "supported run length" in text,
         UnconditionalValue.HALT_REASON: (
-            lambda text: "reached the supported run length of 24 hours" in text
+            lambda text: "reached the supported run length of 24\N{NO-BREAK SPACE}hours" in text
         ),
         UnconditionalValue.ADMINISTERED_SUBSTANCE: lambda text: text.endswith("Isoflurane"),
         # 1.5% over isoflurane's 1 MAC of 1.17% is 1.282, which rounds to 1.28.
@@ -852,7 +852,7 @@ def test_a_branch_taken_after_a_dropped_one_is_named_by_a_new_number(
     assert [panel.run_name_label.text() for panel in branch._readout_row.panels] == ["Run 3"] * len(
         branch._readout_row.panels
     )
-    assert _fork_panel(view).lock_text.text() == comparing_fork_lock_text(
+    assert ordinary_spaces(_fork_panel(view).lock_text.text()) == comparing_fork_lock_text(
         ComparedRuns("Run 1", "Run 3")
     )
     assert _wash_in(view).legend._run_names == ("Run 1", "Run 3")

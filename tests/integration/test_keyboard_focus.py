@@ -60,6 +60,7 @@ from anesthesia_sim.app.qt_widgets import (
     SelectorComboBox,
     label_control,
     name_control,
+    styled_label,
 )
 from anesthesia_sim.app.simulation_view import SimulationView
 from anesthesia_sim.app.theme import (
@@ -1001,6 +1002,28 @@ def test_a_name_that_does_not_start_with_the_shown_label_is_refused(
         label_control(label, selector, "Rate of playback")
 
     assert (selector.accessibleName(), label.accessibleName()) == ("Playback", "")
+
+
+def test_a_name_written_with_ordinary_spaces_starts_with_a_label_that_keeps_a_number_with_its_unit(
+    application: QApplication,
+) -> None:
+    """`PL-9RXB`: a name with ordinary spaces still starts with a label that keeps "20" with "°C".
+
+    The agent cost View names each field of its price form from the words its
+    label was built with, which have ordinary spaces. The label holds a
+    no-break space after each number. Read character by character, the name
+    did not start with the label, so a label holding a number and a unit
+    would stop the View from being built.
+    """
+
+    window = QWidget()
+    label = styled_label("Volume at 20 °C", color=INK, wrap=True)
+    label.setParent(window)
+    entry = QLineEdit(window)
+
+    label_control(label, entry, control_name("Volume at 20 °C", "Agent cost 2"))
+
+    assert entry.accessibleName() == "Volume at 20 °C, Agent cost 2"
 
 
 def _texts(widget: QWidget) -> tuple[str, str, str]:
