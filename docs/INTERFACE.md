@@ -2921,7 +2921,7 @@ Without the run names, a user could misread a comparison in three ways:
 - If read as covering the whole dashboard, a halt banner says both runs are
   frozen. "The values shown are the last completed step" then claims both runs
   stopped at a failed step when one is still going. "The simulation is
-  unchanged and still running its previous setting" is false of the run that
+  unchanged and keeps its previous setting" is false of the run that
   accepted the setting.
 
 **The run is named in text, not by color or position.** Color already
@@ -7011,17 +7011,22 @@ on its way to a step, such as "." on the way to ".5", is not called wrong.
    <!-- provenance: core/supported_ranges.py MAXIMUM_FRESH_GAS_FLOW_L_MIN = 10.0 -->
 
    A screen reader reads the note out. The note is drawn over what lies below
-   the box and takes no room, so no View moves while it shows. It hides when
-   the text changes or the box closes, and at a wheel turn, a click or a
-   resize in the window, because each can move the box away from it.
+   the box and takes no room, so no View moves while it shows. It follows the
+   box when the page moves, such as when a banner opens. It hides when the
+   text changes or the box closes, and at a wheel turn, a click or a resize of
+   the window, because each can scroll the box away from it or move it under
+   the pointer. The note and the banner show typed text exactly as typed.
 5. **Leaving the box with text that is not a step.** A Tab out of the box or a
    click outside it drops the text and applies nothing. The run's banner then
-   says so, as it does for a refused drag. For "6,5" in the flow box it reads:
+   says so, as it does for a refused drag, once the click has ended, so that
+   the banner moves nothing under the pointer during the click. A Workspace
+   switch from the keyboard reports the text in the same way. For "6,5" in
+   the flow box it reads:
 
    > Setting refused — the fresh gas flow box held "6,5", which is not a
    > number. Use digits, with a point for decimals. Enter 0.0 L/min to
-   > 10.0 L/min, in steps of 0.1 L/min. The simulation is unchanged and still
-   > running its previous setting.
+   > 10.0 L/min, in steps of 0.1 L/min. The simulation is unchanged and keeps
+   > its previous setting.
 
    <!-- provenance: core/supported_ranges.py MAXIMUM_FRESH_GAS_FLOW_L_MIN = 10.0 -->
 
@@ -7132,7 +7137,13 @@ balloon: below its box, taking no room in any layout ("Balloons",
 learn.microsoft.com). A line under the box in the card's layout pushed
 Induction's wash-in plot 32 px out of its Area at 1440 by 900 while it showed
 (`PL-KCQX`). `ParameterSlider.entry_refused` carries the banner's text to
-`RunView.refuse_typed_setting`, which shows it as a refused setting's notice. A
+`RunView.refuse_typed_setting`, which shows it as a refused setting's notice.
+While a mouse button is down, it waits until the click has ended
+(`qt_widgets.AfterMouseRelease`). The banner moves the Areas down as it opens,
+so shown at the press it moved a button such as Start out from under the
+pointer, and Start's own setting change then cleared it. The note and the
+banner are plain-text labels, so typed text that looks like a tag is shown as
+typed. A
 click on a control that takes no focus, such as a button on macOS, moves no
 focus out of the box. So `_PressWatch` watches the window for a press outside
 the box instead of waiting for the focus to leave. An Area that grows to hold
@@ -7141,7 +7152,12 @@ focus to its View chooser until the View shows again
 (`AreaFrame._move_focus_out_of`). The box therefore drops a
 typed value on a hide or a focus move of that kind only if the box is still
 hidden, or the focus is still elsewhere, once control returns to the event
-loop. The tests are in `tests/integration/test_qt_widgets.py`
+loop. A Workspace switch from the keyboard deletes the box's View, but Qt
+delivers that check before the deletion, because it was posted first, so text
+that is not a step is still reported
+(`test_a_workspace_switch_from_the_keyboard_reports_a_flow_left_in_its_box` in
+`tests/integration/simulation_view/test_simulation_view_page.py`). The tests
+are in `tests/integration/test_qt_widgets.py`
 (`test_return_on_the_slider_opens_the_box_with_the_setting_in_force_selected`,
 `test_a_click_on_the_value_above_the_slider_opens_the_box`,
 `test_a_typed_step_previews_until_return_and_then_applies_once`,
@@ -7149,6 +7165,9 @@ loop. The tests are in `tests/integration/test_qt_widgets.py`
 `test_text_that_is_not_one_of_the_slider_s_steps_shows_a_note_only_at_return`,
 `test_the_note_below_the_box_takes_no_room_on_the_card_and_stands_below_the_box`,
 `test_the_note_keeps_a_long_typed_value_whole_and_keeps_inside_the_window`,
+`test_the_note_follows_its_box_when_the_widgets_around_the_box_move`,
+`test_typed_text_that_looks_like_a_tag_is_quoted_as_typed_in_the_note_and_the_banner`,
+`test_a_wait_for_the_mouse_release_calls_back_once_the_release_or_a_key_press_is_handled`,
 `test_a_click_outside_the_box_applies_the_typed_value_even_where_it_moves_no_focus`,
 `test_a_tab_out_of_the_box_with_text_that_is_not_a_step_drops_it_and_reports_it`,
 `test_escape_and_a_start_over_drop_text_that_is_not_a_step_without_a_refusal`,
@@ -7160,6 +7179,7 @@ and `test_a_start_over_drops_a_typed_value_and_emits_nothing`), and in
 `tests/integration/simulation_view/test_simulation_view_controls.py`
 (`test_a_flow_typed_in_its_box_previews_in_both_plots_until_return_applies_it`,
 `test_a_flow_left_in_its_box_as_text_that_is_not_a_step_is_reported_in_the_banner`,
+`test_a_flow_refused_by_the_click_that_presses_start_is_still_reported_after_the_click`,
 `test_a_flow_typed_when_the_run_starts_over_is_dropped_and_applies_nothing`
 and `test_a_click_on_reset_leaves_the_box_so_the_typed_flow_applies_before_the_run_starts_over`).
 `tests/unit/test_dashboard_frame.py` holds which text is a step and the

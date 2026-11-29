@@ -898,6 +898,47 @@ def test_each_shipped_workspace_shows_its_lesson_whole_and_uncovered_while_a_typ
         _settle(application)
 
 
+def test_a_workspace_switch_from_the_keyboard_reports_a_flow_left_in_its_box(
+    application: QApplication,
+) -> None:
+    """`PL-KCQX`: Ctrl+Page Down with "6,5" in the flow box is reported, as a click on the tab is.
+
+    The switch builds every View again, so the box hides without a Tab or a
+    click, and its check runs once control returns to the event loop. Qt
+    delivers posted events in the order they were posted, and the switch
+    posts the box's check before the deletion of the old Views. So the events
+    are delivered here in that order, as the running application delivers
+    them. `_settle` alone would delete the old Views first, which the running
+    application never does. The setting the run had before the text was typed
+    is the one it keeps.
+    """
+
+    view = _shipped_view_at(application, "Induction", 1440, 900)
+    (flow,) = (
+        card
+        for card in view.findChildren(ParameterSlider)
+        if card.isVisible() and card.name_label.text() == "Fresh gas flow"
+    )
+    shown = view.workspaces.active
+    before = view.runs[0].controller.settings().fresh_gas_flow_l_min
+
+    flow.open_entry()
+    flow.entry.setText("6,5")
+    QTest.keyClick(flow.entry, Qt.Key.Key_PageDown, Qt.KeyboardModifier.ControlModifier)
+    application.processEvents()
+    _settle(application)
+    view.present(False)
+
+    assert view.workspaces.active != shown
+    assert view.runs[0]._notice_text.notice() == (
+        'Setting refused — the fresh gas flow box held "6,5", which is not a number. '
+        "Use digits, with a point for decimals. "
+        "Enter 0.0 L/min to 10.0 L/min, in steps of 0.1 L/min. "
+        "The simulation is unchanged and keeps its previous setting."
+    )
+    assert view.runs[0].controller.settings().fresh_gas_flow_l_min == before
+
+
 @pytest.mark.parametrize(("workspace", "width_px", "height_px"), _LESSON_WHOLE_SCREENS_PX)
 def test_each_area_s_header_is_as_wide_as_its_area_where_the_page_does_not_scroll_sideways(
     application: QApplication, workspace: str, width_px: int, height_px: int

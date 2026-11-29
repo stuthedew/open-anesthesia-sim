@@ -2243,6 +2243,54 @@ class _PressWatch(QObject):
         return False
 
 
+class AfterMouseRelease(QObject):
+    """Calls back once the mouse button held down now is released and its release is handled.
+
+    A setting's box reports text it drops at the press of a click outside it
+    (`ParameterSlider`), and the run's banner then opens above the Areas and
+    moves them down. Shown at the press, the banner would move the button
+    under the pointer before the release, so the click would miss it or land
+    on what moved there instead. It would also be cleared at once by a click
+    that applies something, such as Start (`RunView._apply_setting`). So the
+    run waits for this callback. It watches the whole application rather than
+    one window, because a press can open a pop-up that receives the release.
+    A key press ends the wait too, so a release that never arrives, such as
+    one lost to another application, does not hold the report back for good.
+
+    Args:
+        parent: The object whose lifetime bounds the wait.
+        done: Called once the release has been handled.
+    """
+
+    def __init__(self, parent: QObject, done: Callable[[], None]) -> None:
+        super().__init__(parent)
+        self._done = done
+        self._waiting = False
+
+    def wait(self) -> None:
+        """Call `done` after the next mouse release or key press, once that event is handled."""
+
+        application = QApplication.instance()
+
+        if self._waiting or application is None:
+            return
+
+        self._waiting = True
+        application.installEventFilter(self)
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # Qt spells this in camelCase.
+        if self._waiting and event.type() in (QEvent.Type.MouseButtonRelease, QEvent.Type.KeyPress):
+            self._waiting = False
+            application = QApplication.instance()
+
+            if application is not None:
+                application.removeEventFilter(self)
+
+            QTimer.singleShot(0, self, self._done)
+
+        return False
+
+
 class EntryNote(QFrame):
     """A note shown below a box, drawn over what lies under it, so it takes no room in any layout.
 
@@ -2259,13 +2307,20 @@ class EntryNote(QFrame):
     The note is a child of the box's window, placed by hand and raised above
     the window's other children, so it is drawn whole even where the box's
     Area is short. It lets every mouse event through to what lies under it.
-    A wheel turn, a mouse press or a resize anywhere in the window hides it,
-    because each can move the box away from it. Its owner hides it too, when
-    the text changes or the box closes.
+    It follows the box when the page moves under it, such as when a run's
+    banner opens above the Areas, and hides when the box or a widget around
+    it hides. A wheel turn, a mouse press or a resize of the window hides it,
+    because each can scroll the box out of view or move it under the pointer.
+    Its owner hides it too, when the text changes or the box closes. The text
+    is plain text, so typed text that looks like a tag, such as "<b>6.5", is
+    shown as it was typed.
 
     Attributes:
         label: The note's text.
+        dismissed: Emitted when a note that was showing hides.
     """
+
+    dismissed = Signal()
 
     def __init__(self) -> None:
         super().__init__()
@@ -2273,10 +2328,12 @@ class EntryNote(QFrame):
         self.setStyleSheet(entry_note_stylesheet(self.objectName()))
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.label = styled_label("", color=INK, wrap=True)
+        self.label.setTextFormat(Qt.TextFormat.PlainText)
         column = QVBoxLayout(self)
         column.setContentsMargins(PANEL_PADDING, PANEL_PADDING, PANEL_PADDING, PANEL_PADDING)
         column.addWidget(self.label)
-        self._watched: QObject | None = None
+        self._anchor: QWidget | None = None
+        self._watched: tuple[QObject, ...] = ()
         self.setHidden(True)
 
     def show_below(self, anchor: QWidget, text: str) -> None:
@@ -2297,6 +2354,45 @@ class EntryNote(QFrame):
             self.setParent(window)
 
         self.label.setText(text)
+        self._anchor = anchor
+        self._place()
+        self.setHidden(False)
+        self.raise_()
+        ancestors: list[QObject] = []
+        widget: QWidget | None = anchor
+
+        while widget is not None and widget is not window:
+            ancestors.append(widget)
+            widget = widget.parentWidget()
+
+        handle = window.windowHandle()
+        self._watch((*ancestors, *(() if handle is None else (handle,))))
+
+    def hide_note(self) -> None:
+        """Hide the note, clear its text, stop watching, and say so if it was showing.
+
+        The text is cleared so that a hidden note holds no refusal that is
+        no longer true.
+        """
+
+        showing = not self.isHidden()
+        self.setHidden(True)
+        self.label.clear()
+        self._anchor = None
+        self._watch(())
+
+        if showing:
+            self.dismissed.emit()
+
+    def _place(self) -> None:
+        """Size the note for its text and put it below its box, or above where there is no room."""
+
+        anchor = self._anchor
+
+        if anchor is None:
+            return
+
+        window = anchor.window()
         width = min(max(ENTRY_NOTE_WIDTH, self.minimumSizeHint().width()), window.width())
         self.setFixedWidth(width)
         self.setFixedHeight(self.heightForWidth(width))
@@ -2306,35 +2402,24 @@ class EntryNote(QFrame):
         y = below if room_below else max(0, top_left.y() - self.height())
         x = max(0, min(top_left.x(), window.width() - width))
         self.move(x, y)
-        self.setHidden(False)
-        self.raise_()
-        self._watch(window.windowHandle())
 
-    def hide_note(self) -> None:
-        """Hide the note, clear its text, and stop watching its window.
+    def _watch(self, watched: tuple[QObject, ...]) -> None:
+        for old in self._watched:
+            if isValid(old):
+                old.removeEventFilter(self)
 
-        The text is cleared so that a hidden note holds no refusal that is
-        no longer true.
-        """
+        self._watched = watched
 
-        self.setHidden(True)
-        self.label.clear()
-        self._watch(None)
-
-    def _watch(self, window: QObject | None) -> None:
-        if window is self._watched:
-            return
-
-        if self._watched is not None and isValid(self._watched):
-            self._watched.removeEventFilter(self)
-
-        self._watched = window
-
-        if window is not None:
-            window.installEventFilter(self)
+        for new in watched:
+            new.installEventFilter(self)
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # Qt spells this in camelCase.
-        if event.type() in (QEvent.Type.Wheel, QEvent.Type.MouseButtonPress, QEvent.Type.Resize):
+        if isinstance(watched, QWidget):
+            if event.type() == QEvent.Type.Hide:
+                self.hide_note()
+            elif event.type() in (QEvent.Type.Move, QEvent.Type.Resize):
+                self._place()
+        elif event.type() in (QEvent.Type.Wheel, QEvent.Type.MouseButtonPress, QEvent.Type.Resize):
             self.hide_note()
 
         return False
@@ -2549,6 +2634,11 @@ class ParameterSlider(QWidget):
         # user's except the box's own writes, which block the signal.
         self.entry.textChanged.connect(self._on_entry_edited)
         self.entry.returnPressed.connect(self._on_entry_return)
+        # The box's hint is the note's text while the note shows, so it is
+        # written again whenever the note hides, whatever hid it.
+        self.entry_note.dismissed.connect(self._name_entry)
+        # The note's parent is the window, which outlives this card.
+        self.destroyed.connect(self.entry_note.deleteLater)
         self.slider.sliderPressed.connect(self._on_thumb_pressed)
         self.slider.sliderMoved.connect(self._on_thumb_moved)
         self.slider.sliderReleased.connect(self._on_thumb_released)
@@ -2751,9 +2841,7 @@ class ParameterSlider(QWidget):
         self._presses.watch(True)
         position = typed_setting_position(text, self._setting)
 
-        if not self.entry_note.isHidden():
-            self.entry_note.hide_note()
-            self._name_entry()
+        self.entry_note.hide_note()
 
         if position is None or position == self._in_force_position():
             self._end_entry_preview()
@@ -2840,16 +2928,36 @@ class ParameterSlider(QWidget):
             QTimer.singleShot(0, self, self._drop_entry_unless_shown)
 
     def _drop_entry_unless_focused(self) -> None:
-        """Drop the typed value unless the box has the focus again."""
+        """Drop the typed value unless the focus is back, and report text that is not a step."""
 
         if self._entry_open and not self.entry.hasFocus():
-            self._drop_entry(emit=True)
+            self._drop_entry_and_report()
 
     def _drop_entry_unless_shown(self) -> None:
-        """Drop the typed value unless the box is shown again."""
+        """Drop the typed value unless the box is shown again, and report text that is not a step.
+
+        A Workspace switch from the keyboard closes the box this way, so text
+        that is not a step is reported as a Tab out of the box reports it.
+        """
 
         if self._entry_open and not self.entry.isVisible():
-            self._drop_entry(emit=True)
+            self._drop_entry_and_report()
+
+    def _drop_entry_and_report(self) -> None:
+        """Drop the typed value, and report it through `entry_refused` where it is not a step.
+
+        A typed step is dropped with no report, because the user never asked
+        for it to apply (`docs/INTERFACE.md` § "A preview of an unapplied
+        setting").
+        """
+
+        refusal = (
+            typed_setting_refusal(self.entry.text(), self._setting) if self._entry_edited else None
+        )
+        self._drop_entry(emit=True)
+
+        if refusal is not None:
+            self.entry_refused.emit(refusal)
 
     def _on_press_outside_entry(self, target: QWidget | None) -> None:
         """Apply or drop the typed value at a mouse press outside the box, wherever it lands."""
@@ -2871,14 +2979,11 @@ class ParameterSlider(QWidget):
             self._drop_entry(emit=True)
             return
 
-        refusal = typed_setting_refusal(self.entry.text(), self._setting)
-
-        if refusal is None:
+        if typed_setting_refusal(self.entry.text(), self._setting) is None:
             self._apply_entry()
             return
 
-        self._drop_entry(emit=True)
-        self.entry_refused.emit(refusal)
+        self._drop_entry_and_report()
 
     def _apply_entry(self) -> None:
         """Apply the typed step once, unless it is the setting in force, then end its preview."""
@@ -3030,6 +3135,9 @@ class NoticeLabel(NumberKeptWithUnitLabel):
         super().__init__("", parent)
         self._announces = announces
         self.setWordWrap(True)
+        # A banner can quote what the user typed, such as a refused setting's
+        # text, so it is never read as rich text: "<b>6.5" shows as typed.
+        self.setTextFormat(Qt.TextFormat.PlainText)
         font = QFont(self.font())
         font.setBold(True)
         self.setFont(font)

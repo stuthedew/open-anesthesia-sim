@@ -474,8 +474,12 @@ SETTING_LIMIT_REASONS: Final[Mapping[SettingLimit, str]] = MappingProxyType(
         ),
     }
 )
+# It says "keeps" its previous setting and not "still running" it, because a
+# setting is often refused while the run is paused, and "running" reads as the
+# run's transport state, which the "Paused" status beside the banner would then
+# contradict. `MARK_STILL_RUNNING_TEXT` below gives the same reason (`PL-KCQX`).
 REFUSED_SETTING_NOTICE_TEMPLATE: Final = (
-    "{refused}. The simulation is unchanged and still running its previous setting."
+    "{refused}. The simulation is unchanged and keeps its previous setting."
 )
 
 # The way out that a stopped run's banner names after a dial was moved on that run.
@@ -726,8 +730,7 @@ MARK_STANDING_TEXT: Final[Mapping[MarkStanding, str]] = MappingProxyType(
 # cap, the phrase still reads as that run's relation to the mark. But "still
 # running" reads as the run's transport state. This interface already uses
 # that vocabulary for transport state. `STATUS_RUNNING_TEXT`,
-# `STATUS_PAUSED_TEXT` and `STATUS_FAILED_TEXT` are a few lines above, and
-# `REFUSED_SETTING_NOTICE_TEMPLATE` uses the phrase in exactly that sense. So
+# `STATUS_PAUSED_TEXT` and `STATUS_FAILED_TEXT` are a few lines above. So
 # `Run 2 still running` contradicted the word on Run 2's own panel whenever
 # that run was paused, which is most of the time a user reads this row. It
 # also claimed something that `MarkStanding.STILL_RUNNING` does not support.
@@ -4938,7 +4941,7 @@ def compared_run_notice(notice_text: str, run_name: str | None) -> str:
     The banner sits in a column that both runs write into. All three of the
     notices that `notice` can return assert something about *a* run without
     naming it. A halt says "Simulation stopped". A refusal says "The
-    simulation is unchanged and still running its previous setting", which is
+    simulation is unchanged and keeps its previous setting", which is
     false of the other run. Read as a statement about the whole dashboard
     rather than one run, a halt on the branch says the case has stopped while
     the trunk is still going. A refusal says a setting was not applied to a

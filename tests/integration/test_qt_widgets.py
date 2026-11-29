@@ -80,6 +80,7 @@ from anesthesia_sim.app.formatting import format_flow, format_percent
 from anesthesia_sim.app.playback import SUPPORTED_PLAYBACK_RATES
 from anesthesia_sim.app.qt_widgets import (
     WINDOW_SCREEN_FRACTION,
+    AfterMouseRelease,
     BookmarksPanel,
     DialInput,
     FlowLayout,
@@ -133,6 +134,29 @@ def application() -> Iterator[QApplication]:
     existing = QApplication.instance()
 
     yield existing if isinstance(existing, QApplication) else QApplication([])
+
+
+@pytest.fixture(autouse=True)
+def _close_the_windows_each_test_shows(application: QApplication) -> Iterator[None]:
+    """Close and delete each window that a test here leaves shown.
+
+    A later test in the same run counts the windows on screen
+    (`test_dials_built_again_after_a_halt_follow_the_parameters_chooser` in
+    `tests/integration/test_layout_keyboard.py`). It failed whenever a test
+    here that shows a window, such as one built by `_TypingCard`, ran first.
+    """
+
+    before = {shiboken6.getCppPointer(widget)[0] for widget in QApplication.topLevelWidgets()}
+
+    yield
+
+    for widget in QApplication.topLevelWidgets():
+        if shiboken6.getCppPointer(widget)[0] not in before and widget.isVisible():
+            widget.close()
+            widget.deleteLater()
+
+    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    application.processEvents()
 
 
 def _clock_readout(value: str) -> Readout:
@@ -1405,7 +1429,8 @@ def test_the_note_below_the_box_takes_no_room_on_the_card_and_stands_below_the_b
     card out of their Areas. The note is shown below its box, as Microsoft's
     Windows guidelines show a balloon, inside the window, and over the window's
     other widgets. It lets a click through to what lies under it, and a
-    wheel turn hides it.
+    wheel turn hides it. A screen reader then hears the range and the step as
+    the box's hint again.
     """
 
     typing = _TypingCard(application)
@@ -1445,6 +1470,7 @@ def test_the_note_below_the_box_takes_no_room_on_the_card_and_stands_below_the_b
     assert not note.isVisible()
     assert typing.card.entry.isVisible()
     assert typing.card.entry.text() == "6.55"
+    assert typing.card.entry.accessibleDescription() == f"{_FLOW_STEPS}."
 
 
 def test_the_note_keeps_a_long_typed_value_whole_and_keeps_inside_the_window(
@@ -1483,6 +1509,115 @@ def test_the_note_keeps_a_long_typed_value_whole_and_keeps_inside_the_window(
     assert note.geometry().bottom() < box.y()
     assert note.geometry().left() < box.x()
     assert typing.window.rect().contains(note.geometry())
+
+
+def test_the_note_follows_its_box_when_the_widgets_around_the_box_move(
+    application: QApplication,
+) -> None:
+    """`PL-KCQX`: the note stays below its box when the page moves the box.
+
+    A run's banner opening above the Areas moves every card down while a note
+    shows. Here the window's margins grow instead, which moves the card down
+    and to the right in the same way.
+    """
+
+    typing = _TypingCard(application)
+    typing.window.resize(700, 600)
+    typing.enter("6.55")
+    # The window's resize reaches it on the next pass of the event loop, and
+    # a resize of the window hides the note, so it is let through first.
+    typing.settle()
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+    typing.settle()
+    note = typing.card.entry_note
+    shown_at = note.geometry().topLeft()
+    layout = typing.window.layout()
+    assert layout is not None
+    margins = layout.contentsMargins()
+    layout.setContentsMargins(
+        margins.left() + 40, margins.top() + 60, margins.right(), margins.bottom()
+    )
+    typing.settle()
+    below_box = typing.card.entry.mapTo(typing.window, QPoint(0, typing.card.entry.height()))
+
+    assert below_box != shown_at
+    assert note.isVisible()
+    assert note.geometry().topLeft() == below_box
+
+
+def test_typed_text_that_looks_like_a_tag_is_quoted_as_typed_in_the_note_and_the_banner(
+    application: QApplication,
+) -> None:
+    """`PL-KCQX`: "<b>6.5" is quoted with its tag, not drawn as a bold 6.5.
+
+    A Qt label left to guess the format of its text draws text that starts
+    with a tag as rich text, so the note and the banner would hide the very
+    characters that made the text wrong. Both are plain text instead.
+    """
+
+    typing = _TypingCard(application)
+    typing.enter("<b>6.5")
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+    note = typing.card.entry_note.label
+
+    assert note.textFormat() == Qt.TextFormat.PlainText
+    assert note.text().startswith('"<b>6.5" is not a number.')
+
+    typing.click_elsewhere()
+    ((_, refusal),) = typing.signals
+    banner = NoticeLabel()
+    banner.set_notice(str(refusal))
+
+    assert str(refusal).startswith('Setting refused — the fresh gas flow box held "<b>6.5"')
+    assert banner.textFormat() == Qt.TextFormat.PlainText
+
+
+def test_a_wait_for_the_mouse_release_calls_back_once_the_release_or_a_key_press_is_handled(
+    application: QApplication,
+) -> None:
+    """`PL-KCQX`: the run's banner for dropped text waits for the click that dropped it to end.
+
+    A key press ends the wait too, so a release lost to another application
+    does not hold the banner back. Each wait calls back once. That the click
+    still lands on what was under the pointer at the press is shown with a
+    click on Start (`test_simulation_view_controls.py`).
+    """
+
+    window = QWidget()
+    window.resize(200, 100)
+    window.show()
+    QTest.qWaitForWindowExposed(window)
+    calls: list[str] = []
+    waiting = AfterMouseRelease(window, lambda: calls.append("done"))
+    handle = window.windowHandle()
+
+    waiting.wait()
+    QTest.mousePress(
+        handle, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(5, 5)
+    )
+    application.processEvents()
+
+    assert calls == []
+
+    QTest.mouseRelease(
+        handle, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(5, 5)
+    )
+    application.processEvents()
+
+    assert calls == ["done"]
+
+    waiting.wait()
+    QTest.keyClick(window, Qt.Key.Key_A)
+    application.processEvents()
+
+    assert calls == ["done", "done"]
+
+    QTest.mouseClick(
+        handle, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(5, 5)
+    )
+    application.processEvents()
+
+    assert calls == ["done", "done"]
 
 
 def test_a_click_outside_the_box_applies_the_typed_value_even_where_it_moves_no_focus(
