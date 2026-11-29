@@ -286,7 +286,10 @@ exists. They are on the dashboard, as the table's note now says.
    `docs/worker.md`'s paragraph on rendering the dashboard; `README.md`'s
    image, alt text and caption; and `PL-8G4V`'s brief. `docs/MODEL.md`,
    `docs/VERIFICATION.md` and `docs/PARAMETERS.md` describe no control's
-   look, and no model value changed.
+   look, and no model value changed. The README image was retaken after the
+   second review and differed only in the version label, so it was kept.
+5. `bin/docket verify --self PL-NVT4` gave ACCEPT at `e4bac22d` merged with
+   main, with `make check` passing inside it.
 
 **Blind review 2026-11-29.** Two passes ran on the branch at `f36e5a2b`.
 
