@@ -4874,8 +4874,8 @@ full stop, such as "Preview: Fresh gas flow 6.0 L/min, not applied.". The
 concentration chart draws the label even with every compartment unchecked, so
 its description gives it then too. Neither
 gives a predicted value, because no value on a preview curve is printed as a
-reading (§ "A preview of an unapplied setting"). A value typed in the box
-under a slider draws a preview too, so a keyboard user meets one
+reading (§ "A preview of an unapplied setting"). A value typed in a
+setting's box draws a preview too, so a keyboard user meets one
 (`PL-LS34`) (`test_each_chart_s_text_alternative_names_a_preview_while_a_drag_draws_one`
 in `tests/unit/test_chart_frame.py`).
 
@@ -6864,7 +6864,7 @@ both in `tests/integration/test_qt_chart.py`.
 
 While a user holds a slider's handle, the chart draws the trajectory that the
 run would take if the value under the handle were applied at the run's current
-time (`PL-5B1N`). A value typed in the box under a slider draws the same
+time (`PL-5B1N`). A value typed in a setting's box draws the same
 preview until it is applied (`PL-LS34`). Both plots draw it, so they never
 show two different futures.
 On the F_A/F_I plot the preview is the predicted ratio. A dot marks where a
@@ -6967,14 +6967,15 @@ A press on the handle itself applies nothing until the handle is dragged, on
 every platform, even where the press is off the handle's centre. The drag then
 moves the handle only as far as the pointer moves.
 
-**A value typed in the box under a slider previews until it is applied**
+**A value typed in a setting's box previews until it is applied**
 (`PL-LS34`). Each of the four setting cards has a box in which the setting is
 typed, in the setting's unit. A user who works from the keyboard, or who
 cannot drag, types a value there. The box is hidden until it is asked for, so
 it takes no room in any Workspace. Return on the slider, or a click on the
-value above the slider, opens it under the slider, as a click or Return opens
-a Blender number field for typing. It opens with the setting in force
-selected, and has the focus. A screen reader hears the key as the slider's
+value above the slider, opens it in the slider's place, as a click or Return
+turns a Blender number field into a text field where it stands. So opening it
+pushes no Workspace's lesson out of view. It opens with the setting in force
+selected, and has the focus. The slider shows again once the box closes. A screen reader hears the key as the slider's
 hint: "Press Return to enter a value." While the box holds one of
 the slider's steps that differs from the setting in force, both plots draw its
 preview, labelled as a drag's preview is. The value above the slider stays the
@@ -6989,9 +6990,8 @@ step, such as "Enter 0.2 L/min to 15.0 L/min, in steps of 0.1 L/min.".
    frame that ends the preview already shows the run under the new setting, as
    at a drag's release. A typed value equal to the setting in force applies
    nothing.
-2. **Dropping it.** Escape drops the typed value. So does a press on the
-   setting's own slider, which then sets the setting itself. A dropped value
-   applies nothing.
+2. **Dropping it.** Escape drops the typed value. A dropped value applies
+   nothing.
 3. **Closing the box.** The box closes once its value is applied or dropped,
    so it never shows a value that the run is not using once the user has left
    it. If the box had the focus, the focus goes back to the slider.
@@ -7083,9 +7083,16 @@ gesture (`test_a_thumb_held_when_the_run_starts_over_is_let_go_and_its_release_a
 in the same file).
 
 The box is `ParameterSlider.entry` in `app/qt_widgets.py`, and
-`ParameterSlider.open_entry` opens it. A box always in view under each slider
-made the setting cards 29 px taller, which no shipped Workspace had room for
-at 1366 by 768 (`PL-LS34`).
+`ParameterSlider.open_entry` opens it and hides the slider. A box always in
+view under each slider made the setting cards 29 px taller, which no shipped
+Workspace had room for at 1366 by 768. Opened under the slider, it pushed
+Induction's wash-in plot and Maintenance's containers out of their Areas at
+the smallest screens. In the slider's place it costs at most 4 px
+(`PL-LS34`,
+`test_each_shipped_workspace_shows_its_lesson_whole_while_a_setting_is_typed`
+and the flow-box case of
+`test_the_maintenance_schematic_leaves_room_for_macos_text_at_1366_by_768` in
+`tests/integration/simulation_view/test_simulation_view_page.py`).
 `dashboard_frame.typed_setting_position` reads its text as a slider position,
 or as None for text that is not a step, and `dashboard_frame.typed_setting_hint`
 words the line under it. A click on a control that takes no focus, such as a
@@ -7104,7 +7111,7 @@ loop. The tests are in `tests/integration/test_qt_widgets.py`
 `test_text_that_is_not_one_of_the_slider_s_steps_draws_no_preview_and_names_the_steps`,
 `test_a_click_outside_the_box_applies_the_typed_value_even_where_it_moves_no_focus`,
 `test_a_tab_out_of_the_box_applies_the_typed_value_whichever_way_it_goes`,
-`test_a_press_on_the_setting_s_own_slider_drops_the_typed_value`,
+`test_the_box_takes_the_slider_s_place_while_it_is_open`,
 `test_a_box_hidden_for_a_moment_keeps_the_typed_value_and_one_left_hidden_drops_it`,
 `test_the_window_losing_the_focus_to_another_application_keeps_the_typed_value`
 and `test_a_start_over_drops_a_typed_value_and_emits_nothing`), and in

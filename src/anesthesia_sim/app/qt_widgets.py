@@ -2286,13 +2286,14 @@ class ParameterSlider(QWidget):
     still down is a drag, and it previews as one (`_SettingSlider`,
     `PL-57LD`).
 
-    **A value typed in the box under the slider previews until it is
+    **A value typed in the box in the slider's place previews until it is
     applied** (`PL-LS34`). So a user who works from the keyboard, or who
     cannot drag, can see what a change would do before making it, as WCAG 2.2
     SC 2.1.1 and SC 2.5.7 ask. The box is hidden until it is asked for, so it
     takes no room on the card. Return on the slider, or a click on the value
-    above it, opens it, as a click or Return opens a Blender number field for
-    typing (Blender manual, "Input Fields", read 2026-11-28). It opens with
+    above it, opens it in the slider's place, as a click or Return turns a
+    Blender number field into a text field where it stands (Blender manual,
+    "Input Fields", read 2026-11-28 and 2026-11-29). It opens with
     the setting in force selected and has the focus. It closes once its
     value is applied or dropped, and the focus then goes back to the slider
     if the box had it. The box shows the setting in force until the
@@ -2307,9 +2308,7 @@ class ParameterSlider(QWidget):
     preview ends and nothing is applied. While the box holds text that is not
     a step, it draws no preview, and the line under it names the range and
     the step. Return then applies nothing and leaves the box open, and a click
-    outside or a Tab drops the text. A press on this
-    setting's own slider drops the typed value too, because the slider then
-    sets the setting. A typed value also ends when the program moves the
+    outside or a Tab drops the text. A typed value also ends when the program moves the
     focus or hides the box, such as when the Area has no room for it, and
     when the run starts over (`cancel_hold`). The window losing the focus to
     another application ends nothing, because the focus comes back to the
@@ -2325,9 +2324,9 @@ class ParameterSlider(QWidget):
         secondary_label: The setting in its second unit, beside the value
             and shown only where the setting has one, which is the delivered
             dial's MAC multiple.
-        entry: The box under the slider, in which the setting can be typed.
-        entry_row: The row that holds the box and its unit, hidden until the
-            box is opened.
+        entry: The box in which the setting can be typed.
+        entry_row: The row that holds the box and its unit. It is hidden
+            until the box is opened, and the slider is hidden while it shows.
         entry_unit_label: The setting's unit, beside the box.
         entry_hint: The line under the box that names the range and the
             step, shown while the box holds text that is not a step.
@@ -2558,7 +2557,7 @@ class ParameterSlider(QWidget):
         self._drop_entry(emit=False)
 
     def open_entry(self) -> None:
-        """Open the box under the slider with the setting in force selected, and give it the focus.
+        """Open the box in the slider's place, with the setting in force selected and the focus.
 
         A box already open keeps what it holds. Nothing opens while the handle
         is held, because the drag is then the one input (`PL-M3H5`).
@@ -2575,6 +2574,12 @@ class ParameterSlider(QWidget):
 
         self.entry.setFocus(Qt.FocusReason.OtherFocusReason)
         self.entry.selectAll()
+        # The box takes the slider's place, as a Blender number field turns
+        # into a text field where it stands. So opening it makes the card
+        # almost no taller, and no Workspace's lesson is pushed out of its
+        # Area. The slider is hidden only once the box has the focus, so the
+        # focus never passes to another control on the way.
+        self.slider.setHidden(True)
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # Qt spells this in camelCase.
         """Open the box at a click on the value above the slider."""
@@ -2685,10 +2690,12 @@ class ParameterSlider(QWidget):
 
         if not self.entry.isVisible():
             QTimer.singleShot(0, self, self._drop_entry_unless_focused)
-        elif reason in (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusReason):
-            self._leave_entry(None)
-        elif reason is Qt.FocusReason.MouseFocusReason:
-            self._leave_entry(QApplication.focusWidget())
+        elif reason in (
+            Qt.FocusReason.TabFocusReason,
+            Qt.FocusReason.BacktabFocusReason,
+            Qt.FocusReason.MouseFocusReason,
+        ):
+            self._leave_entry()
         else:
             QTimer.singleShot(0, self, self._drop_entry_unless_focused)
 
@@ -2716,20 +2723,12 @@ class ParameterSlider(QWidget):
             self._drop_entry(emit=True)
 
     def _on_press_outside_entry(self, target: QWidget | None) -> None:
-        """Apply or drop the typed value at a mouse press outside the box."""
+        """Apply or drop the typed value at a mouse press outside the box, wherever it lands."""
 
-        self._leave_entry(target)
+        self._leave_entry()
 
-    def _leave_entry(self, target: QWidget | None) -> None:
-        """Apply the typed step as the user leaves the box, or drop it.
-
-        The typed value is dropped where it is not a step, and where the user
-        pressed this setting's own slider, which then sets the setting itself.
-
-        Args:
-            target: The widget the user pressed, or None for a Tab or a press
-                on no widget of this application.
-        """
+    def _leave_entry(self) -> None:
+        """Apply the typed step as the user leaves the box, or drop text that is not a step."""
 
         if not self._entry_open:
             return
@@ -2738,11 +2737,7 @@ class ParameterSlider(QWidget):
             self._drop_entry(emit=True)
             return
 
-        on_own_slider = target is not None and (
-            target is self.slider or self.slider.isAncestorOf(target)
-        )
-
-        if on_own_slider or typed_setting_position(self.entry.text(), self._setting) is None:
+        if typed_setting_position(self.entry.text(), self._setting) is None:
             self._drop_entry(emit=True)
         else:
             self._apply_entry()
@@ -2800,6 +2795,7 @@ class ParameterSlider(QWidget):
         self._entry_preview = None
         self._presses.watch(False)
         self._show_setting_in_entry()
+        self.slider.setHidden(False)
 
         if self.entry.hasFocus():
             self.slider.setFocus(Qt.FocusReason.OtherFocusReason)

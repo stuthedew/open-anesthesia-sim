@@ -46,7 +46,6 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QStyle,
     QStyleOptionComboBox,
-    QStyleOptionSlider,
     QWidget,
 )
 
@@ -1399,8 +1398,9 @@ def test_a_tab_out_of_the_box_applies_the_typed_value_whichever_way_it_goes(
 ) -> None:
     """A Tab forward and a Tab back each apply the typed step and close the box.
 
-    A Tab back from the box lands on the setting's own slider, which the box
-    must not take for a press that drops the typed value.
+    The box stands in the slider's place, so a Tab back from it passes over
+    the hidden slider to the control before it. In this window that is the
+    last button, because the focus wraps round. The slider shows again.
     """
 
     typing = _TypingCard(application)
@@ -1421,37 +1421,42 @@ def test_a_tab_out_of_the_box_applies_the_typed_value_whichever_way_it_goes(
         ("ended",),
     ]
     assert tabbed_to is typing.focusable
-    assert QApplication.focusWidget() is typing.card.slider
-    assert not typing.card.entry.isVisible()
+    assert QApplication.focusWidget() is typing.focusable
+    assert (typing.card.slider.isVisible(), typing.card.entry.isVisible()) == (True, False)
 
 
-def test_a_press_on_the_setting_s_own_slider_drops_the_typed_value(
-    application: QApplication,
-) -> None:
-    """The slider then sets the setting itself, so the typed value is not applied first.
+def test_the_box_takes_the_slider_s_place_while_it_is_open(application: QApplication) -> None:
+    """The box stands where the slider was, as a Blender number field turns into a text field.
 
-    The press is on the handle, which applies nothing by itself and starts a
-    drag's preview of the setting in force.
+    So the card grows by no more than the box is taller than the slider, and
+    the value in force stays in view above it. The slider comes back, with
+    the focus, once the box closes.
     """
 
     typing = _TypingCard(application)
-    slider = typing.card.slider
-    typing.enter("6.5")
-    option = QStyleOptionSlider()
-    slider.initStyleOption(option)
-    handle = slider.style().subControlRect(
-        QStyle.ComplexControl.CC_Slider, option, QStyle.SubControl.SC_SliderHandle, slider
+    card = typing.card
+    column = card.layout()
+    assert column is not None
+    closed_height = card.sizeHint().height()
+
+    typing.open()
+    typing.settle()
+    open_height = card.sizeHint().height()
+
+    assert (card.slider.isVisible(), card.entry.isVisible(), card.value_label.isVisible()) == (
+        False,
+        True,
+        True,
     )
-    QTest.mousePress(
-        slider, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, handle.center()
-    )
-    QTest.mouseRelease(
-        slider, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, handle.center()
+    assert column.indexOf(card.entry_row) == column.indexOf(card.slider) + 1
+    assert open_height - closed_height <= (
+        card.entry_row.sizeHint().height() - card.slider.sizeHint().height()
     )
 
-    assert ("applied", 6.5, DialInput.RELEASE) not in typing.signals
-    assert typing.signals[:2] == [("preview", 6.5), ("ended",)]
-    assert not typing.card.entry.isVisible()
+    QTest.keyClick(card.entry, Qt.Key.Key_Escape)
+
+    assert (card.slider.isVisible(), card.entry.isVisible()) == (True, False)
+    assert card.slider.hasFocus()
 
 
 def test_return_while_the_handle_is_held_opens_no_box(application: QApplication) -> None:
