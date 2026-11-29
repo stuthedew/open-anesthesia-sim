@@ -66,12 +66,16 @@ from anesthesia_sim.app.run_view import RunView
 from anesthesia_sim.app.simulation_view import SimulationView
 from anesthesia_sim.app.theme import INK, MUTED, PANEL_PADDING, VIEW_ROW_SPACING, WARNING
 from anesthesia_sim.app.view_registry import (
+    AGENT_COST,
     BOOKMARKS,
     BRANCH,
     COMPARTMENT_SCHEMATIC,
+    CONCENTRATION_CHART,
     PARAMETER_CONTROLS,
     REGISTERED,
+    WASH_IN,
     too_small_short_text,
+    too_small_text,
 )
 from anesthesia_sim.app.views import BranchView, CompartmentSchematicView, ConcentrationView
 from anesthesia_sim.core.concentration import Percent
@@ -1552,6 +1556,299 @@ def test_a_settle_leaves_the_keyboard_focus_on_the_axis_top_control_over_the_too
     assert notice.isVisible()
     assert selector.isVisible()
     assert selector.hasFocus()
+
+
+def _schematic_over_the_bookmarks(share: float) -> WorkspaceSet:
+    """Return one Workspace: the schematic over the bookmarks, left of three wide Views in a row.
+
+    The schematic takes `share` of its column. The four columns' least widths
+    add up to more than 1400 px, so the page scrolls sideways in a window that
+    wide.
+    """
+
+    column = Split(
+        Orientation.COLUMN,
+        (share, 1 - share),
+        (Area(AreaId(1), COMPARTMENT_SCHEMATIC), Area(AreaId(2), BOOKMARKS)),
+    )
+    others = (
+        Area(AreaId(3), AGENT_COST),
+        Area(AreaId(4), WASH_IN),
+        Area(AreaId(5), CONCENTRATION_CHART),
+    )
+    tree = Split(Orientation.ROW, (0.25, 0.25, 0.25, 0.25), (column, *others))
+
+    return WorkspaceSet(
+        (
+            Workspace(
+                WorkspaceName("Schematic over the bookmarks"),
+                Origin.mine(),
+                LayoutModel((Window(tree),), AreaId(6)),
+            ),
+        ),
+        0,
+    )
+
+
+def _schematic_with_1_px_to_spare(
+    application: QApplication, shown: list[SimulationView], tmp_path: Path
+) -> SimulationView:
+    """Return a dashboard whose schematic box is 1 px taller than the schematic needs.
+
+    The schematic is over the bookmarks, left of three wide Views, in a window
+    1400 by 800, so the page scrolls sideways (`_schematic_over_the_bookmarks`).
+    Saves of the preferences fail, and a pick of 4 x MAC shows the line under
+    the axis top control. The schematic's share of its column is worked out
+    from measurements so that, at the page's left end, its box is 1 px taller
+    than the schematic needs.
+    """
+
+    store = _RefusingStore(tmp_path)
+
+    def with_the_line(share: float) -> SimulationView:
+        view = _paused_dashboard(
+            application,
+            shown,
+            _schematic_over_the_bookmarks(share),
+            (1400, 800),
+            branched=False,
+            preferences_store=store,
+        )
+        schematic = _schematic(view)
+        high = schematic.ceiling_selector.findData(ChartCeiling.HIGH.name)
+        schematic.ceiling_selector.setCurrentIndex(high)
+        schematic.ceiling_selector.activated.emit(high)
+        application.processEvents()
+
+        return view
+
+    view = with_the_line(0.62)
+    needed, box = _needed_and_box(view, _AREA_CHROME_PX)
+    column = sum(view.layout_container.frame(AreaId(area)).height() for area in (1, 2))
+    view = with_the_line(0.62 - (box - needed - 1) / column)
+    needed, box = _needed_and_box(view, _AREA_CHROME_PX)
+
+    # The premise: at the left end the box is 1 px taller than the schematic needs.
+    assert box == needed + 1
+    assert view.layout_container.too_small() == ()
+
+    return view
+
+
+def _drawn_row_height(view: SimulationView) -> int:
+    """Return the schematic's pinned row's height at the width the Area's heading is drawn.
+
+    The callers measure it only where that width is at least the row's least
+    width, so a layout draws the row at that width and no wider.
+    """
+
+    row = _schematic(view).pinned_row
+
+    return row.heightForWidth(_frame_of(row).chrome.width())
+
+
+def _needed_and_box(view: SimulationView, chrome: int) -> tuple[int, int]:
+    """Return the height the schematic needs below the Area's header, and the box's height.
+
+    `chrome` is the height of the Area's header and the rule under it, as
+    they are drawn. The need counts the pinned row and the run's heading as
+    they are drawn too.
+    """
+
+    schematic = _schematic(view)
+    legible = (
+        _drawn_row_height(view)
+        + schematic.schematics[0].heading.height()
+        + _CONTAINER_TOP_PX
+        + _CONTAINER_HEIGHT_PX
+        + _OFF_SCALE_REACH_PX
+    )
+    needed = max(REGISTERED[COMPARTMENT_SCHEMATIC].minimum.height_px, legible)
+
+    return needed, _frame_of(schematic.pinned_row).height() - chrome
+
+
+def _in_view_across(frame: AreaFrame, page: QScrollArea) -> tuple[int, int]:
+    """Return where the part of `frame` in the page's view starts and ends, across the frame."""
+
+    left = frame.mapTo(page.viewport(), QPoint(0, 0)).x()
+
+    return max(-left, 0), min(frame.width(), page.viewport().width() - left)
+
+
+def test_a_sideways_scroll_that_wraps_the_pinned_row_shows_the_too_small_notice(
+    application: QApplication, shown: list[SimulationView], tmp_path: Path
+) -> None:
+    """The Area checks its box again after the page scrolls sideways (`PL-WV2L`).
+
+    While the page is scrolled sideways, the Area's header and pinned row are
+    drawn only as wide as the part of the Area in view. The line under the
+    axis top control wraps onto more rows there, and further right the
+    header's words wrap too. The test starts with the schematic's box 1 px
+    taller than the schematic needs at the page's left end, and scrolls the
+    page right 10 px at a time, until less of the Area is in view than the
+    row's least width. At each position it works out
+    the height the schematic needs below the header from the row and the
+    run's heading as they are drawn, and the box from the header as it is
+    drawn. It checks that the Area shows the too-small notice exactly where
+    the box is shorter than that, and that the notice states that need and
+    the room below the header. It checks that each line of the notice starts
+    and ends in the part of the Area in view, and that the notice is drawn
+    whole where it first shows and wherever the row stands over it. Scrolled
+    back, the
+    schematic is shown again. No frame is drawn between the scrolls, so each
+    scroll alone has to start the check.
+    """
+
+    view = _schematic_with_1_px_to_spare(application, shown, tmp_path)
+    schematic = _schematic(view)
+    frame = _frame_of(schematic.pinned_row)
+    row_at_left = _drawn_row_height(view)
+    header_at_left = frame.header.height()
+    page = view._page_scroll
+    across = page.horizontalScrollBar()
+
+    # The premise: the schematic is shown, with the line, at the left end.
+    assert schematic.isVisible()
+    assert schematic.ceiling_notice.isVisible()
+    assert across.value() == 0
+
+    first_short = None
+    header_grew = False
+
+    for position in range(10, across.maximum() + 1, 10):
+        across.setValue(position)
+
+        # A scroll places each heading at once, and the check of the Areas'
+        # room waits for the event loop.
+        for _ in range(2):
+            application.processEvents()
+
+        # Further right, less of the Area is in view than the row's least
+        # width, and a layout draws the row wider than the part in view.
+        if frame.chrome.width() < schematic.pinned_row.minimumSizeHint().width():
+            break
+
+        chrome = _AREA_CHROME_PX + frame.header.height() - header_at_left
+        header_grew = header_grew or frame.header.height() > header_at_left
+        needed, box = _needed_and_box(view, chrome)
+        short = box < needed
+        where = f"at {position} px across, the box is {box} px and the schematic needs {needed}"
+        assert schematic.isVisible() is not short, where
+        assert frame.view_scroll is not None
+        assert frame.view_scroll.isHidden() is short, where
+
+        if not short:
+            continue
+
+        if first_short is None:
+            first_short = position
+
+            # The premise: the row has wrapped onto more rows than at the left end.
+            assert _drawn_row_height(view) > row_at_left, where
+
+        (too_small,) = view.layout_container.too_small()
+        assert too_small.area_id == AreaId(1)
+        assert too_small.needed.height_px == needed + chrome, where
+
+        notice = frame.too_small_notice
+        assert notice is not None
+        assert notice.isVisible()
+        legible = PixelSize(too_small.needed.width_px, needed)
+        has = PixelSize(frame.width(), frame.height() - chrome)
+        # The label keeps each number on the line of its unit with a no-break
+        # space, which this test of the sizes does not check.
+        stated = notice.body_label.text().replace("\N{NO-BREAK SPACE}", " ")
+        assert stated in {
+            too_small_text(legible, has, border_can_enlarge=True),
+            too_small_text(legible, has, border_can_enlarge=False),
+            too_small_short_text(legible, has),
+        }, where
+
+        start, end = _in_view_across(frame, page)
+        lines = (notice.title_label, notice.body_label)
+
+        for line in lines:
+            top_left = line.mapTo(frame, QPoint(0, 0))
+            assert start <= top_left.x(), where
+            assert top_left.x() + line.width() <= end, where
+
+        # Where the notice first shows, and wherever the row stands over it,
+        # the notice is drawn whole. Further right, the part in view can be
+        # too narrow for the notice's words to fit the Area's height at all.
+        assert frame.pinned_row is not None
+
+        if position == first_short or frame.pinned_row.isVisible():
+            for line in lines:
+                assert line.mapTo(frame, QPoint(0, 0)).y() + line.height() <= frame.height(), where
+                assert line.height() >= line.heightForWidth(line.width()), where
+
+    # The premise: some sideways scroll made the box too short, and the page
+    # scrolled far enough for the header's words to wrap.
+    assert first_short is not None
+    assert header_grew
+
+    across.setValue(0)
+
+    for _ in range(2):
+        application.processEvents()
+
+    assert view.layout_container.too_small() == ()
+    assert schematic.isVisible()
+
+
+def test_a_sideways_scroll_that_shows_the_too_small_notice_keeps_the_focus_in_the_area(
+    application: QApplication, shown: list[SimulationView], tmp_path: Path
+) -> None:
+    """A sideways scroll moves neither the keyboard focus out of the Area nor the page (`PL-WV2L`).
+
+    A click in the schematic gives its scroll box the focus. Qt moves the focus
+    out of a widget it hides to the next widget in the focus order, and a
+    sideways scroll can hide the scroll box behind the too-small notice. The
+    test scrolls the page right until the notice shows, and checks that the
+    page is where the scroll put it and that the Area's View chooser has the
+    focus. Scrolled back, the scroll box has the focus again.
+    """
+
+    view = _schematic_with_1_px_to_spare(application, shown, tmp_path)
+    schematic = _schematic(view)
+    frame = _frame_of(schematic.pinned_row)
+    scroll = frame.view_scroll
+    assert scroll is not None
+    page = view._page_scroll
+    across = page.horizontalScrollBar()
+    down = page.verticalScrollBar().value()
+    view.activateWindow()
+    assert QTest.qWaitForWindowActive(view, 2000)
+    scroll.setFocus(Qt.FocusReason.MouseFocusReason)
+    application.processEvents()
+
+    # The premise: the schematic is shown and its scroll box has the focus.
+    assert schematic.isVisible()
+    assert scroll.hasFocus()
+
+    for position in range(10, across.maximum() + 1, 10):
+        across.setValue(position)
+
+        for _ in range(2):
+            application.processEvents()
+
+        if not schematic.isVisible():
+            break
+
+    # The premise: some sideways scroll showed the notice.
+    assert not schematic.isVisible()
+    assert across.value() == position
+    assert page.verticalScrollBar().value() == down
+    assert frame.chooser.hasFocus()
+
+    across.setValue(0)
+
+    for _ in range(2):
+        application.processEvents()
+
+    assert schematic.isVisible()
+    assert scroll.hasFocus()
 
 
 def test_a_narrower_window_counts_the_rows_the_line_under_the_axis_top_control_takes_there(
