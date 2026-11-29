@@ -217,3 +217,42 @@ def test_a_row_s_clear_part_is_its_part_in_view_below_the_heading(
     assert section.clear_of_heading(rows[5]) == QRect(0, 10, width, _ROW_HEIGHT_PX - 10)
     assert section.clear_of_heading(rows[4]).isEmpty()
     assert section.clear_of_heading(rows[19]).isEmpty()
+
+
+def test_a_heading_that_slides_says_so_once_a_sideways_scroll_changes_its_width(
+    application: QApplication, boxes: list[QScrollArea]
+) -> None:
+    """`PL-WV2L`: a heading that slides emits `slid` once a sideways scroll moves it.
+
+    A section 600 px wide, whose heading slides, is in a box 300 px wide. A
+    scroll 100 px across leaves 100 px of the section out of view on its left,
+    and the rest of what the box cannot show out of view on its right. The
+    heading then spans the part in view, reports both widths, and emits `slid`
+    once. A scroll down changes neither width and emits nothing, so the
+    layout that listens checks its Areas only when a heading's width changes.
+    """
+
+    section = PinnedHeadingSection(QLabel("Run 1"), "pinned_heading_test", slides_left=True)
+    section.column.setSpacing(0)
+    section.setMinimumWidth(600)
+
+    for _ in range(20):
+        section.column.addWidget(_Row())
+
+    box, _ = _shown_box(application, boxes, section)
+    pin_on_scroll(box)
+    slides: list[tuple[int, int]] = []
+    section.slid.connect(lambda: slides.append(section.widths_out_of_view()))
+    shown = box.viewport().width()
+
+    box.horizontalScrollBar().setValue(100)
+    application.processEvents()
+
+    assert slides == [(100, section.width() - shown - 100)]
+    assert section.heading.x() == 100
+    assert section.heading.width() == shown
+
+    box.verticalScrollBar().setValue(3 * _ROW_HEIGHT_PX)
+    application.processEvents()
+
+    assert slides == [(100, section.width() - shown - 100)]

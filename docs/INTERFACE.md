@@ -7530,7 +7530,11 @@ the window taller in place of its usual advice to drag a border. The Area is
 not held taller, because the page would then grow and push the concentration
 chart's title and key above the window's top after a branch (`PL-DKQ5`). With
 one run, or with two on a 1680 by 1050 or a 1920 by 1080 screen, the schematic
-is shown.
+is shown. The box is checked again after each sideways scroll of the page.
+While the page is scrolled sideways, the Area's header, its pinned row and each
+run's heading are drawn only as wide as the part of the Area in view, so their
+lines can wrap onto more rows and leave the box shorter. The Area measures each
+of them at the width it is drawn (`PL-WV2L`).
 
 Two compared runs can be at
 different times, as when one is a branch taken at an earlier point. A
@@ -7611,8 +7615,10 @@ canvas's pixels without painting them again. The View declares its
 `legible_height`: the heading, and the canvas down to the containers' lower
 edge. `AreaLayout` shows the too-small notice wherever the box is shorter, and
 asks `largest_height` in `layout/sizing.py` whether a border could give the
-Area that height. Ten tests in
-`tests/integration/test_compartment_schematic_view.py` hold the rest.
+Area that height. It measures the Area's header and pinned row at the width
+they are drawn (`_heading_width`), and checks the box again once a sideways
+scroll has moved an Area's heading (`PinnedHeadingSection.slid`). Eleven tests
+in `tests/integration/test_compartment_schematic_view.py` hold the rest.
 
 1. `test_no_value_is_in_view_without_its_run_and_compartment_at_any_scroll_position`
    scrolls the Maintenance Workspace through every position, with two runs at
@@ -7648,6 +7654,13 @@ Area that height. Ten tests in
    painted strings, which the interface's wording test reads.
 10. `test_each_move_of_a_run_heading_asks_its_canvas_to_repaint` checks that
     a scroll of the box asks every run's canvas to paint again.
+11. `test_a_sideways_scroll_that_wraps_the_pinned_row_shows_the_too_small_notice`
+    scrolls the page sideways 10 px at a time, with the line under the axis
+    top control shown and the box 1 px taller than the schematic needs at the
+    page's left end. It checks that the notice shows exactly where the box is
+    shorter than the height worked out from the row and the run's heading as
+    they are drawn, and that the notice goes once the page is back at its left
+    end.
 
 `test_a_row_s_clear_part_is_its_part_in_view_below_the_heading` in
 `tests/integration/test_pinned_heading.py` checks `clear_of_heading`. Three

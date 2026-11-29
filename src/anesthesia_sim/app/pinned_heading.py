@@ -41,7 +41,7 @@ labels stay over their columns.
 
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt
+from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt, Signal
 from PySide6.QtGui import QMoveEvent, QResizeEvent, QShowEvent
 from PySide6.QtWidgets import QAbstractScrollArea, QScrollArea, QSizePolicy, QVBoxLayout, QWidget
 
@@ -349,7 +349,14 @@ class PinnedHeadingSection(QWidget):
         heading: The heading.
         column: The layout that the section's rows go in, under the
             heading's space. A subclass sets its spacing.
+        slid: Emitted once the heading has been placed after a change in
+            how wide the section's parts out of view on its left and its right
+            are (`widths_out_of_view`). A heading that slides is then drawn at
+            another width, so its lines may wrap onto another number of rows
+            (`PL-WV2L`).
     """
+
+    slid = Signal()
 
     def __init__(
         self,
@@ -424,6 +431,17 @@ class PinnedHeadingSection(QWidget):
 
         return self._height_at(self._heading_span()[1])
 
+    def widths_out_of_view(self) -> tuple[int, int]:
+        """Return how wide the section's parts out of view on its left and its right are, in pixels.
+
+        They are the widths found when the heading was last placed
+        (`pin_heading`). A heading that slides is drawn only as wide as the
+        section's width less both. Both are 0 for a heading that neither slides
+        nor follows the part in view.
+        """
+
+        return self._inset, self._inset_right
+
     def _heading_span(self) -> tuple[int, int]:
         """Return where the heading starts and how wide it is drawn, in the section's pixels.
 
@@ -486,8 +504,9 @@ class PinnedHeadingSection(QWidget):
         """Place the heading at the top of the section's part in view, over the rows there."""
 
         insets = self._insets()
+        moved = insets != (self._inset, self._inset_right)
 
-        if self._follows is not None and insets != (self._inset, self._inset_right):
+        if self._follows is not None and moved:
             margins = self._follows.contentsMargins()
             margins.setLeft(self._own_margins[0] + insets[0])
             margins.setRight(self._own_margins[1] + insets[1])
@@ -525,6 +544,9 @@ class PinnedHeadingSection(QWidget):
             )
 
         self.heading.raise_()
+
+        if moved:
+            self.slid.emit()
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # Qt spells this in camelCase.
         if watched is self.heading and event.type() == QEvent.Type.LayoutRequest:

@@ -118,7 +118,7 @@ from enum import Enum
 from functools import partial
 from typing import Final, cast
 
-from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QColor,
     QContextMenuEvent,
@@ -553,6 +553,12 @@ class AreaLayout(QWidget):
         # their need, in reading order (`too_small`).
         self._legible_needs: dict[AreaId, PixelSize | None] = {}
         self._too_small: tuple[TooSmall, ...] = ()
+        # Each Area's header height as of the last settle, at the width it is
+        # drawn (`_header_height`), and whether a check of the Areas' room is
+        # due once every heading has been placed after a sideways scroll
+        # (`_heading_slid`).
+        self._header_heights: dict[AreaId, int] = {}
+        self._slide_due = False
         # Each Area's floor as of the last settle, which `_fits` measures at a dragged width.
         self._floors: dict[AreaId, Floor] = {}
         self._build(frozenset())
@@ -684,10 +690,11 @@ class AreaLayout(QWidget):
         it then reads the size that each View needs, it reads what those passes
         would read.
 
-        If the size that a View needs changed, or the height in which it shows
-        its smallest part whole (`_legible_need`), this method settles the
-        Areas again and tells the host that this widget's size hint changed. As a
-        result, the splitters have the sizes that the next pass would give them
+        If the size that a View needs changed, the height in which it shows its
+        smallest part whole (`_legible_need`), or the height of the Area's
+        header (`_header_height`), this method settles the Areas again and
+        tells the host that this widget's size hint changed. As a result, the
+        splitters have the sizes that the next pass would give them
         as soon as the frame is drawn (`PL-4L8B`). A host that sized this widget
         from its earlier hint also lays it out again (`PL-PHPZ`). This method
         then handles the requests that follow too, so the page and every View in
@@ -697,10 +704,12 @@ class AreaLayout(QWidget):
         _handle_layout_requests()
         needs = {area_id: self._need(area_id) for area_id in self._frames}
         legible = {area_id: self._legible_need(area_id) for area_id in self._frames}
+        headers = {area_id: self._header_height(area_id) for area_id in self._frames}
 
         if (
             needs == self._needs
             and legible == self._legible_needs
+            and headers == self._header_heights
             and (
                 self._width_fit is None
                 or self._narrowed(self._width_fit, needs) == self._narrowed_needs
@@ -711,6 +720,27 @@ class AreaLayout(QWidget):
         self._settle(self._drawn)
         self.updateGeometry()
         _handle_layout_requests()
+
+    def _heading_slid(self) -> None:
+        """Check the Areas' room again once every heading has been placed after a sideways scroll.
+
+        While the page is scrolled sideways, an Area's header and pinned row
+        are drawn only as wide as the part of the Area in view. Their lines can
+        then wrap onto more rows, which leaves the View's box shorter
+        (`PL-WV2L`). One scroll places the heading of every Area on the page,
+        and each heading that slid calls this method. So the check waits until
+        the event loop runs again, and then runs once for all of them.
+        """
+
+        if not self._slide_due:
+            self._slide_due = True
+            QTimer.singleShot(0, self, self._after_slide)
+
+    def _after_slide(self) -> None:
+        """Settle the Areas again if a heading that slid changed the room a View has."""
+
+        self._slide_due = False
+        self.follow_needs()
 
     @property
     def owes_a_frame(self) -> bool:
@@ -1372,6 +1402,7 @@ class AreaLayout(QWidget):
             frame = AreaFrame(
                 node.id, chooser, self._content_for(node), name=name, menu=menu, drags=self
             )
+            frame.body.slid.connect(self._heading_slid)
             self._frames[node.id] = frame
             drawn = self._views.get(node.id)
 
@@ -1533,6 +1564,9 @@ class AreaLayout(QWidget):
             self._fit = fit
             self._drawn = fit.drawn
             self._legible_needs = {area_id: self._legible_need(area_id) for area_id in self._frames}
+            self._header_heights = {
+                area_id: self._header_height(area_id) for area_id in self._frames
+            }
             held_below = {entry.area_id: entry for entry in fit.too_small}
             too_small: list[TooSmall] = []
 
@@ -1542,7 +1576,7 @@ class AreaLayout(QWidget):
                 shown = self._views.get(area_id)
                 legible = self._legible_needs[area_id]
                 available = fit.apportionment.areas[area_id]
-                chrome = _chrome_height(frame, available.width_px)
+                chrome = self._header_heights[area_id]
 
                 if shown is None:
                     frame.show_view()
@@ -1702,7 +1736,8 @@ class AreaLayout(QWidget):
         View's need widened to that box and the row the View keeps above it. An
         Area drawn shorter shows the too-small notice in place of the View,
         though the layout does not hold the Area at this size (`PL-GWTR`). The
-        result is None for an Area with no View too.
+        result is None for an Area with no View too. The row is measured at the
+        width it is drawn (`_heading_width`, `PL-WV2L`).
         """
 
         shown = self._views.get(area_id)
@@ -1717,14 +1752,32 @@ class AreaLayout(QWidget):
 
         frame = self._frames[area_id]
         need = self._view_need(area_id)
-        # A row that wraps is measured at the width the last settle draws the
-        # Area, as `_floor` and `_narrowed` are, and not at the width the frame
-        # had before a resize reached the splitters.
-        drawn = None if self._fit is None else self._fit.apportionment.areas.get(area_id)
-        width = frame.width() if drawn is None else drawn.width_px
+        width = _heading_width(frame, self._drawn_width(area_id))
         row = 0 if frame.pinned_row is None else _row_height(frame.pinned_row, width)
 
         return PixelSize(need.width_px, max(need.height_px, row + height))
+
+    def _drawn_width(self, area_id: AreaId) -> int:
+        """Return how wide the last settle draws the Area `area_id`, in pixels.
+
+        A row that wraps is measured at this width, as `_floor` and `_narrowed`
+        measure theirs, and not at the width the frame had before a resize
+        reached the splitters.
+        """
+
+        drawn = None if self._fit is None else self._fit.apportionment.areas.get(area_id)
+
+        return self._frames[area_id].width() if drawn is None else drawn.width_px
+
+    def _header_height(self, area_id: AreaId) -> int:
+        """Return how tall the Area's header and the rule under it are drawn, in pixels.
+
+        The header is measured at the width it is drawn (`_heading_width`).
+        """
+
+        frame = self._frames[area_id]
+
+        return _chrome_height(frame, _heading_width(frame, self._drawn_width(area_id)))
 
     def _view_need(self, area_id: AreaId, drawn_width_px: int | None = None) -> PixelSize:
         """Return the least size at which the View in `area_id` is shown, below the Area's header.
@@ -2787,6 +2840,10 @@ class AreaFrame(QFrame):
         hold a way to make the View fit. An Area held at its floor has room
         for the notice's short statement alone, so the row is hidden there and
         the floor does not grow.
+
+        The header and the row are measured at the width they are drawn, which
+        is narrower than the Area while the page is scrolled sideways
+        (`_heading_width`, `PL-WV2L`).
         """
 
         notice, needed = self.too_small_notice, self._needed
@@ -2794,7 +2851,8 @@ class AreaFrame(QFrame):
         if notice is None or needed is None:
             return
 
-        chrome = _chrome_height(self, self.width())
+        drawn = _heading_width(self, self.width())
+        chrome = _chrome_height(self, drawn)
         has = PixelSize(max(self.width(), 0), max(self.height() - chrome, 0))
         room = has.height_px
         row = self.pinned_row
@@ -2803,7 +2861,7 @@ class AreaFrame(QFrame):
         )
 
         if row is not None and not self._absent:
-            row_height = _row_height(row, has.width_px)
+            row_height = _row_height(row, drawn)
             fits = row_height + notice.heightForWidth(has.width_px) <= has.height_px
             row.setVisible(fits)
 
@@ -3793,6 +3851,23 @@ def _chrome_height(frame: AreaFrame, width_px: int) -> int:
     """
 
     return _row_height(frame.header, width_px) + _HEADER_RULE_PX
+
+
+def _heading_width(frame: AreaFrame, width_px: int) -> int:
+    """Return how wide an Area's header and pinned row are drawn in an Area `width_px` wide.
+
+    While the page is scrolled sideways, they span only the part of the Area
+    in view (`PinnedHeadingSection.widths_out_of_view`). Their lines then wrap
+    at that part's width and may take more rows than at the Area's width
+    (`PL-WV2L`). Only the check of the box against the View's legible height
+    reads this width. An Area's need and floor are measured at the Area's
+    width, so the size at which the layout holds an Area never depends on
+    where the page is scrolled.
+    """
+
+    left, right = frame.body.widths_out_of_view()
+
+    return max(width_px - left - right, 0)
 
 
 def _same_place(first: Rectangle, second: Rectangle) -> bool:
