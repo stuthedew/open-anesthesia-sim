@@ -2339,11 +2339,13 @@ def typed_setting_position(text: str, setting: SettingReadout) -> int | None:
 
     # Decimal arithmetic rounds to 28 significant digits by default, which
     # would move a longer typed number, such as 6.4999999999999999999999999999,
-    # onto a step. A context as precise as the typed digits keeps every one.
+    # onto a step. Scaling under a context as precise as the typed digits keeps
+    # every one. The comparison needs no such context, because rounding to an
+    # integer ignores the context's precision.
     exact = Context(prec=len(figure.as_tuple().digits))
     steps = figure.scaleb(setting.decimals, context=exact)
 
-    if steps != steps.to_integral_value(context=exact):
+    if steps != steps.to_integral_value():
         return None
 
     position = int(steps)
