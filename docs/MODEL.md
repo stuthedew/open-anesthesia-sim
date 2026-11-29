@@ -1590,12 +1590,20 @@ volume.
 <!-- derived: 1.4 percent from data/patients/reference_adult.json default_alveolar_ventilation_l_min = 4 -->
 <!-- not-restated: 70 kg -->
 
-A patient's lungs draw in inspired gas to replace the volume removed, and that
-gas brings in more agent. The model's lungs keep a fixed volume and draw in
-no extra gas. So early in an induction, before the venous blood returns agent, a
-patient's alveolar concentration runs higher than the model's by up to about
-that share. Gas Man shows the same effect. With uptake's effect on inspired
-ventilation switched off, it draws "a curve shape representative of the
+A patient's lungs make up the volume removed in one of three ways. They draw
+in more inspired gas, they breathe out less, or they shrink a little. A
+ventilator that delivers a set inspired volume rules out the first way. The
+model's lungs do none of these. They keep a fixed volume and breathe in and out
+equal volumes. Each of the three ways leaves more agent in a patient's lungs
+than in the model's. When the lungs draw in more gas, the extra agent is the
+volume removed times the inspired concentration. When they breathe out less or
+shrink, it is the volume removed times the alveolar concentration, which is
+lower while the blood takes up agent. So early in an induction, before the
+venous blood returns agent, a patient's alveolar concentration runs higher
+than the model's by up to about the share of the ventilated volume that the
+blood removes. Gas Man models the first way and
+shows the same effect. With uptake's effect on inspired ventilation switched
+off, it draws "a curve shape representative of the
 response to trace or low anesthetic tension administration, no matter how high
 the actual concentration" (Philip, Workbook, p. 92). For sevoflurane at 2% the
 difference is less than 3%, and a fixed volume can ignore it.
@@ -1615,8 +1623,8 @@ patient's.
 <!-- derived: 9.5 percent from data/agents/desflurane.json max_delivered_concentration_percent = 18 -->
 
 For nitrous oxide, uptake removes 29%, and that removal is the concentration
-effect: the gas left behind is concentrated, and inspired gas is drawn in to
-replace the volume. Adding nitrous oxide without lifting the constraint would
+effect: the gas left behind is concentrated, and the lungs make up the volume
+in the ways above. Adding nitrous oxide without lifting the constraint would
 give an $`F_A`$ curve that looks plausible and is wrong by tens of percent
 through induction.
 
