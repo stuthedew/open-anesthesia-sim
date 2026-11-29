@@ -585,7 +585,7 @@ def test_no_mark_row_is_in_view_without_its_heading_at_any_scroll_position(
     # rows are the targets' own words.
     assert bar.maximum() > 0
     assert panel.targets.heading_label.text() == "MAC targets"
-    assert [row.text_label.text() for row in panel.targets.rows] == [
+    assert [ordinary_spaces(row.text_label.text()) for row in panel.targets.rows] == [
         "Alveolar 0.50 ×MAC",
         "Alveolar 1.00 ×MAC",
         "Alveolar 1.30 ×MAC",
@@ -687,7 +687,7 @@ def test_a_mac_target_changes_nothing_on_screen_outside_the_bookmarks_view(
     view.present(False)
     _settle(application)
 
-    assert _marks_panel(view).targets.text() == "Alveolar 0.50 ×MAC"
+    assert ordinary_spaces(_marks_panel(view).targets.text()) == "Alveolar 0.50 ×MAC"
     assert _texts_outside_the_bookmarks_view(view) == texts_before
     assert _concentration(view).grab().toImage() == chart_before
 
