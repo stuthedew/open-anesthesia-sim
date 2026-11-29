@@ -69,7 +69,8 @@ from pathlib import Path
 from typing import Final
 
 import pytest
-from PySide6.QtCore import QEvent
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from anesthesia_sim.app import dashboard_frame as dashboard_frame_module
@@ -80,6 +81,7 @@ from anesthesia_sim.app.dashboard_frame import INTERPRETATION_DISCLAIMER_TEXT
 from anesthesia_sim.app.formatting import FLOW_DISPLAY_DECIMALS
 from anesthesia_sim.app.preferences import AgentPrice, LoadedPreferences, Preferences
 from anesthesia_sim.app.qt_chart import ConcentrationChart, WashInChart
+from anesthesia_sim.app.qt_widgets import ParameterSlider
 from anesthesia_sim.app.run_series import RecordedQuantity
 from anesthesia_sim.app.simulation_view import InterfaceText, SimulationView
 from anesthesia_sim.app.view_registry import REGISTERED
@@ -464,6 +466,57 @@ def _a_refused_setting(application: QApplication, _patch: pytest.MonkeyPatch) ->
         application.processEvents()
 
 
+def _type_in_the_flow_box(view: SimulationView, keys: tuple[Qt.Key, ...]) -> None:
+    """Type "6,5", which is not a number, in the flow box, then press each of `keys` in turn."""
+
+    (flow,) = (
+        card
+        for card in view.findChildren(ParameterSlider)
+        if card.name_label.text() == "Fresh gas flow"
+    )
+    flow.open_entry()
+    flow.entry.setText("6,5")
+
+    for key in keys:
+        QTest.keyClick(flow.entry, key)
+
+    view.present(False)
+
+
+def _a_typed_value_refused_at_return(
+    application: QApplication, _patch: pytest.MonkeyPatch
+) -> list[str]:
+    """Sevoflurane at 2 min, with "6,5" typed in the flow box and Return pressed.
+
+    The box keeps the text, and the note below the box says why it is refused
+    (`PL-KCQX`).
+    """
+
+    controller = SimulationController()
+    _run_to(controller, 2 * _SECONDS_PER_MINUTE)
+
+    return _strings_shown(
+        application, controller, act=lambda view: _type_in_the_flow_box(view, (Qt.Key.Key_Return,))
+    )
+
+
+def _a_typed_value_left_refused(application: QApplication, _patch: pytest.MonkeyPatch) -> list[str]:
+    """Sevoflurane at 2 min, with "6,5" left in the flow box by a Tab after Return.
+
+    The box drops the text, and the run's banner says the setting was refused
+    (`PL-KCQX`).
+    """
+
+    controller = SimulationController()
+    _run_to(controller, 2 * _SECONDS_PER_MINUTE)
+
+    return _strings_shown(
+        application,
+        controller,
+        act=lambda view: _type_in_the_flow_box(view, (Qt.Key.Key_Return, Qt.Key.Key_Tab)),
+    )
+
+
 def _at_the_supported_run_length(application: QApplication, patch: pytest.MonkeyPatch) -> list[str]:
     """Sevoflurane stopped at the supported run length, shortened here to 5 min.
 
@@ -613,6 +666,8 @@ EVENT_POINTS: Final[Mapping[str, Callable[[QApplication, pytest.MonkeyPatch], li
     "marks on compared runs": _marks_on_compared_runs,
     "price set": _with_a_price_set,
     "setting refused": _a_refused_setting,
+    "typed value refused at Return": _a_typed_value_refused_at_return,
+    "typed value left refused": _a_typed_value_left_refused,
     "supported run length reached": _at_the_supported_run_length,
     "supported run length approaching": _approaching_the_supported_run_length,
     "branched in a pinned Workspace": _branched_in_a_pinned_workspace,

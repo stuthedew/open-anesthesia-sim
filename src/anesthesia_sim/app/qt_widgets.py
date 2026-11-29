@@ -2311,9 +2311,14 @@ class EntryNote(QFrame):
         self._watch(window.windowHandle())
 
     def hide_note(self) -> None:
-        """Hide the note, where it shows, and stop watching its window."""
+        """Hide the note, clear its text, and stop watching its window.
+
+        The text is cleared so that a hidden note holds no refusal that is
+        no longer true.
+        """
 
         self.setHidden(True)
+        self.label.clear()
         self._watch(None)
 
     def _watch(self, window: QObject | None) -> None:
