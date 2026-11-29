@@ -3,13 +3,16 @@ id: PL-NVT4
 title: Under Qt's Fusion style, four control edges drawn from the declared palette measure 1.1 to 2.0:1, below the 3:1 that docs/INTERFACE.md says is met
 priority: P3
 effort: M
-status: ready
+status: done
 classes: defect, ux, docs
 feature: chrome-colour-audit
-touches: src/anesthesia_sim/app/interface_style.py, src/anesthesia_sim/app/main.py, tests/integration/test_interface_style.py, tools/contrast_check.py, docs/INTERFACE.md, docs/ARCHITECTURE.md, .claude/rules/ui-color.md, docs/items/PL-8G4V-move-the-trial-s-custom-qt-style-into-the-app.md
+touches: src/anesthesia_sim/app/qt_style.py, src/anesthesia_sim/app/main.py, tests/integration/test_qt_style.py, tests/unit/test_bootstrap.py, tests/benchmarks/readme_screenshot.py, tests/benchmarks/frame_cost.py, assets/screenshots/dashboard.png, .claude/skills/run-the-app/SKILL.md, tools/contrast_check.py, docs/INTERFACE.md, docs/ARCHITECTURE.md, .claude/rules/ui-color.md, docs/items/PL-8G4V-move-the-trial-s-custom-qt-style-into-the-app.md
 deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-09-22
+closed: 2026-11-29
+pr: 2388
 payoff: docs/INTERFACE.md's claim to meet SC 1.4.11 is true of the scroll bar, the check box, the entry and the spin box on every platform
+tests: tests/integration/test_qt_style.py::test_a_field_edge_meets_3_to_1_against_the_panel, tests/integration/test_qt_style.py::test_a_check_box_edge_meets_3_to_1_against_the_panel, tests/integration/test_qt_style.py::test_a_check_box_clicked_into_focus_keeps_an_edge_at_3_to_1, tests/integration/test_qt_style.py::test_a_focused_or_disabled_field_is_drawn_as_fusion_draws_it, tests/integration/test_qt_style.py::test_the_style_changes_only_the_edge_of_an_entry, tests/integration/test_qt_style.py::test_a_scroll_bar_handle_meets_3_to_1_against_its_groove, tests/integration/test_qt_style.py::test_a_handle_under_the_pointer_or_dragged_turns_ink, tests/integration/test_qt_style.py::test_the_style_is_installed_only_over_fusion, tests/unit/test_bootstrap.py::test_application_launcher_opens_a_sized_window_and_runs_the_event_loop
 not-delegable: the done state forks on what WCAG's Understanding text for SC 1.4.11 says, read at source, and one branch is a route choice the brief reserves for the project owner, so no command can state it in advance
 ---
 
@@ -157,14 +160,19 @@ application only when the platform style is Fusion, draws over each of the
 four edges in `MUTED`, which is the edge colour of the interface's own
 selectors (`selector_stylesheet`). The scroll bar's handle turns `INK` under
 the pointer and while dragged, as an outlined button turns `INK` when
-pressed (`outlined_button_stylesheet`). A disabled control and a control
-with the keyboard focus keep Fusion's own drawing. SC 1.4.11 exempts the
-first, and the second shows Fusion's focus colour. On macOS and Windows the
-platform still draws these controls, so nothing changes there.
+pressed (`outlined_button_stylesheet`). A disabled control keeps Fusion's
+own drawing, because SC 1.4.11 exempts it. So does a control that Fusion
+marks as having the focus, because Fusion then draws its edge in the focus
+colour. Fusion marks an entry or a spin box with the focus however the focus
+arrived, and a check box only when the focus arrived from the keyboard. So a
+check box clicked into focus still gets the `MUTED` edge. On macOS and
+Windows the platform still draws these controls, so nothing changes there.
+The setting box under each slider, added on 2026-11-29 by `PL-LS34`, is an
+entry too and gets the same edge.
 
-**Why it is not the session's alone.** Route B installs an
-application-wide style ahead of an order the owner ratified in `PL-BVC5`, and
-route A leaves a known accessibility shortfall in place for months.
+**Why it went to the coordinator.** Route B installs an application-wide
+style ahead of an order the owner ratified in `PL-BVC5`, and route A leaves a
+known accessibility shortfall in place for months.
 
 **Why it matters.** `docs/INTERFACE.md` § "Color contrast, and the standard
 this interface is held to" states SC 1.4.11 as met. Under Fusion, a reader
@@ -192,3 +200,45 @@ and each of its scroll areas sets `QFrame.Shape.NoFrame`, so the interface
 draws no such frame. The row was removed. The same review found that the
 entries and spin boxes were placed in a bookmark dialog, which no longer
 exists. They are on the dashboard, as the table's note now says.
+
+**Done 2026-11-29.** Route B is built.
+
+1. `src/anesthesia_sim/app/qt_style.py` holds `InterfaceStyle`, drawn as
+   § "How it is drawn" says. `main()` installs it through
+   `style_application`, which installs the style and then declares the
+   palette. The README screenshot script, the frame-cost benchmark and the
+   run-the-app skill call the same function, so their pictures and timings
+   are of the dashboard as it ships. The README image was retaken: the legend
+   check boxes and the bookmark entries now have the darker edge.
+2. `tests/integration/test_qt_style.py` holds 15 tests. With the style's
+   three drawing functions made to return at once, which leaves plain
+   Fusion, `uv run pytest -q -p no:randomly tests/integration/test_qt_style.py`
+   gave 12 failed and 3 passed. The failures were
+   `assert 2.0278734249392305 >= 3.0` for the entry and the spin boxes,
+   `assert 1.6730922959950039 >= 3.0` for the check boxes,
+   `assert 1.109620634183961 >= 3.0` for the handles,
+   `assert '#F6F6F6' == '#243B53'` for a hovered handle, and "nothing
+   changed, so the style drew nothing over the entry". The three that passed
+   hold Fusion's own drawing in place: a focused or disabled field, and
+   installation over Fusion and over the Windows style.
+   `tests/unit/test_bootstrap.py` now holds `main()` to installing the style
+   before the palette. With the two calls swapped it failed with
+   "At index 1 diff: 'asked for Light' != 'styled with InterfaceStyle'".
+3. `tests/benchmarks/frame_cost.py`, run twice each way: the median frame
+   was 40.8 and 35.0 ms without the style, and 38.3 and 35.6 ms with it. The
+   paint stage was 10.2 and 9.4 ms without, and 10.3 and 9.8 ms with. The
+   difference is inside the run-to-run spread, and less than the 1 ms that
+   `PL-BVC5`'s comparison could resolve.
+4. Documents checked: `docs/INTERFACE.md` § "Minimum contrast for text and
+   graphics" (the SC 1.4.11 bullet now names the four edges), § "How the
+   ratios are measured, and why the window is always light" (its count of 27
+   requirements still holds, because the edges joined the existing `MUTED`
+   on `PANEL` requirement), § "The code and tests behind the color
+   requirements" (now four mechanisms), and § "How the readout row fits the
+   window's width" on the window opening maximized; `docs/ARCHITECTURE.md`'s module map, its
+   paragraphs on `app/main.py` and § "Where new code belongs";
+   `.claude/rules/ui-color.md`; `.claude/skills/run-the-app/SKILL.md`;
+   `docs/worker.md`'s paragraph on rendering the dashboard; `README.md`'s
+   image, alt text and caption; and `PL-8G4V`'s brief. `docs/MODEL.md`,
+   `docs/VERIFICATION.md` and `docs/PARAMETERS.md` describe no control's
+   look, and no model value changed.

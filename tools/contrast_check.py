@@ -798,7 +798,13 @@ REQUIREMENTS: tuple[AnyRequirement, ...] = (
         "compartment schematic's interpretation statement and scale caption, "
         "and the lines joining its containers, which are graphical objects "
         "needing SC 1.4.11's 3:1 (`CompartmentSchematicView`, "
-        "`SchematicCanvas`, PL-RNYV).",
+        "`SchematicCanvas`, PL-RNYV). Also the edge that `InterfaceStyle` "
+        "draws over Qt's Fusion style on an entry, a spin box and a check box "
+        "(`_draw_field_edge`, `_draw_box_edge`), each a user-interface "
+        "component needing SC 1.4.11's 3:1 against the panel (PL-NVT4). The "
+        "same style's scroll bar handle is MUTED, or INK under the pointer, on "
+        "a groove that Fusion derives from PANEL, which no constant names. "
+        "`tests/integration/test_qt_style.py` measures that pair as drawn.",
     ),
     Requirement(
         "ACCENT_TEXT",
