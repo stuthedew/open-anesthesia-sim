@@ -4597,10 +4597,11 @@ ignored while the handle is held, a value beyond the range applies as the
 nearest end, and a value that is not a finite number is ignored. Each slider's
 hint for a screen reader says that Return opens the box in which the setting is
 typed. The box is named for its setting and unit too, such as "Fresh gas flow,
-enter a value in L/min". While it holds text that is not a step, its hint is
-the line under it that names the range and the step. A hint is the description
-on Windows and Linux and the help text on macOS, as the paragraph on macOS
-below says
+enter a value in L/min". Its hint names the range and the step, such as
+"Enter 0.0 L/min to 10.0 L/min, in steps of 0.1 L/min.". While the note for
+text that is not a step shows below it, its hint is that note, and the note is
+read out when it appears. A hint is the description on Windows and Linux and
+the help text on macOS, as the paragraph on macOS below says
 (`test_assistive_technology_hears_each_slider_as_its_setting_with_the_unit` and
 `test_a_value_set_by_assistive_technology_applies_once_in_the_setting_s_unit`
 and `test_assistive_technology_hears_the_box_as_its_setting_with_the_unit`
@@ -4611,6 +4612,7 @@ and `test_each_compared_run_s_dials_name_the_run_to_a_screen_reader` in
 `tests/integration/simulation_view/test_simulation_view_controls.py`).
 <!-- not-restated: 4.0 L/min -->
 <!-- not-restated: 1.80 % -->
+<!-- provenance: core/supported_ranges.py MAXIMUM_FRESH_GAS_FLOW_L_MIN = 10.0 -->
 
 **Each readout line tells assistive technology its compartment and that it is
 modelled** (`PL-N5JB`). A screen reader can reach a panel's value or its
@@ -6982,8 +6984,8 @@ preview, labelled as a drag's preview is. The value above the slider stays the
 setting in force. A step is a number inside the slider's range with no more
 decimal places than the setting shows, so the box offers exactly the values a
 drag offers, and nothing typed is rounded or moved to the nearest step. Any
-other text draws no preview, and a line under the box names the range and the
-step, such as "Enter 0.2 L/min to 15.0 L/min, in steps of 0.1 L/min.".
+other text draws no preview. Nothing is shown while the user types, so a value
+on its way to a step, such as "." on the way to ".5", is not called wrong.
 
 1. **Applying it.** Return applies the typed step once. So do a Tab out of the
    box and a click anywhere outside it, as Blender's number fields do. The
@@ -6995,10 +6997,34 @@ step, such as "Enter 0.2 L/min to 15.0 L/min, in steps of 0.1 L/min.".
 3. **Closing the box.** The box closes once its value is applied or dropped,
    so it never shows a value that the run is not using once the user has left
    it. If the box had the focus, the focus goes back to the slider.
-4. **Text that is not a step.** It stays in the box after Return, so that the
-   user can correct it, and the line under the box is read out to a screen
-   reader. It is dropped when the user leaves the box.
-5. **The focus going elsewhere.** The window losing the focus to another
+4. **Return on text that is not a step.** Return applies nothing. The text
+   stays in the box, selected, so that the user can correct it. A note below
+   the box quotes the text, says why it is not a step, and names the range and
+   the step. For "6,5" in the flow box it reads:
+
+   > "6,5" is not a number. Use digits, with a point for decimals. Enter
+   > 0.0 L/min to 10.0 L/min, in steps of 0.1 L/min.
+
+   <!-- provenance: core/supported_ranges.py MAXIMUM_FRESH_GAS_FLOW_L_MIN = 10.0 -->
+
+   A screen reader reads the note out. The note is drawn over what lies below
+   the box and takes no room, so no View moves while it shows. It hides when
+   the text changes or the box closes, and at a wheel turn, a click or a
+   resize in the window, because each can move the box away from it.
+5. **Leaving the box with text that is not a step.** A Tab out of the box or a
+   click outside it drops the text and applies nothing. The run's banner then
+   says so, as it does for a refused drag. For "6,5" in the flow box it reads:
+
+   > Setting refused — the fresh gas flow box held "6,5", which is not a
+   > number. Use digits, with a point for decimals. Enter 0.0 L/min to
+   > 10.0 L/min, in steps of 0.1 L/min. The simulation is unchanged and still
+   > running its previous setting.
+
+   <!-- provenance: core/supported_ranges.py MAXIMUM_FRESH_GAS_FLOW_L_MIN = 10.0 -->
+
+   The next applied setting clears the banner. Escape and a start-over drop
+   the text with no report, because the user asked for each.
+6. **The focus going elsewhere.** The window losing the focus to another
    application, or to one of this application's menus, keeps the typed value.
    A box that stays hidden drops it, because nothing could then apply it.
 
@@ -7094,13 +7120,22 @@ and the flow-box case of
 `test_the_maintenance_schematic_leaves_room_for_macos_text_at_1366_by_768` in
 `tests/integration/simulation_view/test_simulation_view_page.py`).
 `dashboard_frame.typed_setting_position` reads its text as a slider position,
-or as None for text that is not a step, and `dashboard_frame.typed_setting_hint`
-words the line under it. A click on a control that takes no focus, such as a
-button on macOS, moves no focus out of the box. So `_PressWatch` watches the
-window for a press outside the box instead of waiting for the focus to leave.
-An Area that grows to hold the box, or the line under it, hides its View for
-a moment while it lays itself out, and moves the focus to its View chooser until the
-View shows again (`AreaFrame._move_focus_out_of`). The box therefore drops a
+or as None for text that is not a step. `dashboard_frame.typed_setting_fault`
+names the one reason the text is not a step, and `typed_setting_hint`,
+`typed_setting_note` and `typed_setting_refusal` word the box's hint, the note
+and the banner from it. The note is `qt_widgets.EntryNote`, a child of the
+window placed by hand, which is how Microsoft's Windows guidelines place a
+balloon: below its box, taking no room in any layout ("Balloons",
+learn.microsoft.com). A line under the box in the card's layout pushed
+Induction's wash-in plot 32 px out of its Area at 1440 by 900 while it showed
+(`PL-KCQX`). `ParameterSlider.entry_refused` carries the banner's text to
+`RunView.refuse_typed_setting`, which shows it as a refused setting's notice. A
+click on a control that takes no focus, such as a button on macOS, moves no
+focus out of the box. So `_PressWatch` watches the window for a press outside
+the box instead of waiting for the focus to leave. An Area that grows to hold
+the box hides its View for a moment while it lays itself out, and moves the
+focus to its View chooser until the View shows again
+(`AreaFrame._move_focus_out_of`). The box therefore drops a
 typed value on a hide or a focus move of that kind only if the box is still
 hidden, or the focus is still elsewhere, once control returns to the event
 loop. The tests are in `tests/integration/test_qt_widgets.py`
@@ -7108,8 +7143,12 @@ loop. The tests are in `tests/integration/test_qt_widgets.py`
 `test_a_click_on_the_value_above_the_slider_opens_the_box`,
 `test_a_typed_step_previews_until_return_and_then_applies_once`,
 `test_escape_drops_a_typed_value_and_closes_the_box`,
-`test_text_that_is_not_one_of_the_slider_s_steps_draws_no_preview_and_names_the_steps`,
+`test_text_that_is_not_one_of_the_slider_s_steps_shows_a_note_only_at_return`,
+`test_the_note_below_the_box_takes_no_room_on_the_card_and_stands_below_the_box`,
+`test_the_note_keeps_a_long_typed_value_whole_and_keeps_inside_the_window`,
 `test_a_click_outside_the_box_applies_the_typed_value_even_where_it_moves_no_focus`,
+`test_a_tab_out_of_the_box_with_text_that_is_not_a_step_drops_it_and_reports_it`,
+`test_escape_and_a_start_over_drop_text_that_is_not_a_step_without_a_refusal`,
 `test_a_tab_out_of_the_box_applies_the_typed_value_whichever_way_it_goes`,
 `test_the_box_takes_the_slider_s_place_while_it_is_open`,
 `test_a_box_hidden_for_a_moment_keeps_the_typed_value_and_one_left_hidden_drops_it`,
@@ -7117,10 +7156,17 @@ loop. The tests are in `tests/integration/test_qt_widgets.py`
 and `test_a_start_over_drops_a_typed_value_and_emits_nothing`), and in
 `tests/integration/simulation_view/test_simulation_view_controls.py`
 (`test_a_flow_typed_in_its_box_previews_in_both_plots_until_return_applies_it`,
+`test_a_flow_left_in_its_box_as_text_that_is_not_a_step_is_reported_in_the_banner`,
 `test_a_flow_typed_when_the_run_starts_over_is_dropped_and_applies_nothing`
 and `test_a_click_on_reset_leaves_the_box_so_the_typed_flow_applies_before_the_run_starts_over`).
-`tests/unit/test_dashboard_frame.py` holds which text is a step
-(`test_typed_text_that_is_not_one_of_the_slider_s_steps_is_refused`).
+`tests/unit/test_dashboard_frame.py` holds which text is a step and the
+wording of each refusal
+(`test_typed_text_that_is_not_one_of_the_slider_s_steps_is_refused`,
+`test_typed_text_that_is_not_a_step_is_refused_for_one_named_reason` and
+`test_a_refused_typed_value_s_note_and_banner_quote_it_say_why_and_name_the_range`).
+`test_each_shipped_workspace_shows_its_lesson_whole_and_uncovered_while_a_typed_value_is_refused`
+in `tests/integration/simulation_view/test_simulation_view_page.py` holds the
+note clear of each shipped Workspace's lesson.
 
 The 2 px minimum width for a preview curve is there because an antialiased line
 thinner than 2 px has less than 3:1 contrast against the panel

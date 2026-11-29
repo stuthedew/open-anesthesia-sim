@@ -2804,7 +2804,7 @@ class ParameterSlider(QWidget):
         typed value as it is, because the focus comes back to the box. Any
         other move of the focus is the program's. It drops the typed value
         unless the focus is back in the box once control returns to the event
-        loop. An Area that grows to hold the line under the box hides its View
+        loop. An Area that grows to hold the box hides its View
         for a moment while it lays itself out, and gives the focus back when
         it shows the View again (`AreaFrame`, `PL-WV2L`). That must not drop
         what the user is typing.

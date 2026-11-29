@@ -2750,8 +2750,8 @@ def test_each_position_the_box_shows_is_read_back_as_the_same_position() -> None
             assert typed_setting_position(text, setting) == position, text
 
 
-def test_the_line_under_the_box_names_the_range_and_the_step_with_their_units() -> None:
-    """`PL-LS34`: the line says what to enter, in the readout's words, with a unit on each value."""
+def test_the_box_s_hint_names_the_range_and_the_step_with_their_units() -> None:
+    """`PL-LS34`: the hint says what to enter, in the readout's words, with a unit on each value."""
 
     assert (
         typed_setting_hint(_typed(ControlInput.FRESH_GAS_FLOW, 0.2, 15.0))

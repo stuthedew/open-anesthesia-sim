@@ -2443,10 +2443,10 @@ def typed_setting_text(position: int, decimals: int) -> str:
 
 
 def typed_setting_hint(setting: SettingReadout) -> str:
-    """Return the line under a setting's box that names the values it takes.
+    """Return the box's hint for a screen reader, which names the values the box takes.
 
-    It shows while the box holds text that `typed_setting_position` does not
-    accept, such as "Enter 0.2 L/min to 15.0 L/min, in steps of 0.1 L/min."
+    An example is "Enter 0.2 L/min to 15.0 L/min, in steps of 0.1 L/min."
+    The note shown at Return ends with the same sentence (`typed_setting_note`).
     Each value is worded as the readout above the slider words it
     (`setting_value_text`), with its unit.
 
