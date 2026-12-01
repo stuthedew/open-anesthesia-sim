@@ -374,9 +374,18 @@ design or to a machine with an electronically controlled injector. The stored
 maximum therefore has to depend on the machine as well as on the agent. It is
 the first concrete case of the data-or-behavior question in `PL-FG9D`.
 
-**Real vaporizers' dial increments are unknown.** `PL-043` decided to keep the simulator's on-screen vaporizer dial continuous, and recorded that the fidelity argument reverses if the simulator comes to model real machines: a faithful dial would then have each vaporizer's own increments. No source
-available to the survey gives those increments. Johnston et al. *tested* the
-integer settings, which does not show that the Tec 6 dial has integer detents.
+**Isoflurane is a second case.** The stored 5.0% is the maximum of the
+Datex-Ohmeda Isotec 5, whose manual heads its performance curves *"Isotec 5%"*,
+and of the Penlon Sigma Delta. Dräger's product information gives the Vapor
+2000's *"Dosage range"* as *"0.2 to 6 vol% (Isoflurane)"*, so a Dräger profile
+would carry 6% for the same agent. `PL-R6NH` records it.
+
+**Most real vaporizers' dial increments are unknown.** `PL-043` decided to keep the simulator's on-screen vaporizer dial continuous, and recorded that the fidelity argument reverses if the simulator comes to model real machines: a faithful dial would then have each vaporizer's own increments. One
+manual gives its vaporizer's increments. The Penlon Sigma Delta's dial is marked *"From 0 to 2% vol,
+by intervals of 0.2% vol"* and *"From 2 to maximum, by intervals of 0.5% vol"*.
+No source the survey has read gives the others' increments. Johnston et al.
+*tested* the integer settings, which does not show that the Tec 6 dial has
+integer detents.
 
 ### (b3) Delivery mode: bypass vaporizer against direct injection
 
@@ -853,6 +862,17 @@ says what it is cited for. A review or a textbook chapter is tier 2.
   abstract was read again on 2026-11-11 (`PL-KZ60`). It gives a median absolute
   performance error of 21% over the first 15 minutes against 6% over the last
   45 on the FLOW-i, and 13% against 5% on the Zeus.
+- Datex-Ohmeda. *Tec 5 Continuous Flow Vaporizer: Operation and Maintenance
+  Manual*, part number 1105-0100-000. August 1999. **Full text read
+  2026-11-28**, from a distributor's copy at
+  <https://cdn.shopify.com/s/files/1/0579/5374/7139/files/Tec5.pdf>. Section
+  7.1.1, page 21, is quoted in § "(b2)". It is the manufacturer's own manual.
+- Drägerwerk AG & Co. KGaA. *Dräger Vapor 2000 and D-Vapor: Vaporisers for
+  Anaesthetic Agents*. Product information 90 66 655, 15.07-6, 2015. **Full
+  text read 2026-11-28**, from a distributor's copy at
+  <https://sakomed.com/wp-content/uploads/2025/01/Drager-Vapor-2000-and-D-Vapor-Brochure.pdf>.
+  Page 6, Technical Data, is quoted in § "(b2)". It is the manufacturer's own
+  specification.
 - Hendrickx JFA, De Wolf AM. The anesthesia workstation: quo vadis? *Anesth
   Analg.* 2018;127(3):671–675.
   PMID 29239956; [DOI 10.1213/ANE.0000000000002688](https://doi.org/10.1213/ANE.0000000000002688).
@@ -895,6 +915,11 @@ says what it is cited for. A review or a textbook chapter is tier 2.
   technical account. Rule 3 under § "How a value gets into this document" says
   what it may be cited for. The sentence quoted in § "(b11)" was checked
   against the dump again on 2026-11-11 (`PL-KZ60`).
+- Penlon Limited. *Sigma Delta Vaporizer: User Instruction Manual*. Document
+  D0102UI, February 2002. **Full text read 2026-11-28**, from a distributor's
+  copy at <https://kruuse.com/Files/Files/Pdf/SE/Penlon%20Vaporizer%20Manual.pdf>.
+  Section 4.5, page 11, is quoted in § "(b2)". It is the manufacturer's own
+  manual.
 
 **Evidence that a machine was in service and studied, used to select the
 machines surveyed.**

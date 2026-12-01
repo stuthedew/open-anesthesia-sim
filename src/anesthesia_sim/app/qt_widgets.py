@@ -170,7 +170,7 @@ from anesthesia_sim.app.formatting import (
     MAC_UNIT_SUFFIX,
     format_elapsed,
 )
-from anesthesia_sim.app.pinned_heading import HeadingScroll
+from anesthesia_sim.app.pinned_heading import HeadingScroll, PinnedHeadingSection
 from anesthesia_sim.app.run_series import COMPARTMENT_QUANTITIES
 from anesthesia_sim.app.stylesheets import (
     clear_scroll_area_stylesheet,
@@ -3640,7 +3640,11 @@ class MarkRow(QWidget):
         self.remove_button.setAccessibleName(f"{REMOVE_MARK_LABEL} {text}")
 
 
-class MarkList(QWidget):
+#: The object name of each mark list's heading, which scopes its surface's stylesheet.
+_MARK_LIST_HEADING_NAME: Final = "markListHeading"
+
+
+class MarkList(PinnedHeadingSection):
     """One bookmark collection: a heading, a row for each mark, and why a removal was refused.
 
     The bookmarks panel uses two of these rather than one widget holding both
@@ -3650,6 +3654,14 @@ class MarkList(QWidget):
     nothing. Whether it draws the rows or the empty line is settled in
     `dashboard_frame.MarkListing.empty_line`, where a test can check it
     without a display.
+
+    The heading stays at the top of the list's part in view while the Area
+    scrolls (`PinnedHeadingSection`). A MAC target's row has the same
+    compartment name and the same unit as that compartment's readout, so the
+    heading "MAC targets" is what tells a reader that the height was asked
+    for rather than computed. In the Default Workspace at 1366 by 768 the
+    Bookmarks Area scrolls, and a heading laid out above the rows scrolled out
+    of view while the rows stayed in view (`PL-3QSX`).
 
     Each mark is a `MarkRow` of its own rather than a line in one label, so a
     reader can tell a row that wraps apart from the row below it
@@ -3688,9 +3700,17 @@ class MarkList(QWidget):
     remove_requested = Signal(int)
     undo_requested = Signal()
 
-    def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self.heading_label = styled_label("", color=INK, bold=True)
+    def __init__(self) -> None:
+        heading_label = styled_label("", color=INK, bold=True)
+        heading = QWidget()
+        heading_rows = QVBoxLayout(heading)
+        # The lower margin is the gap above the first row while nothing has
+        # scrolled, and keeps a row that scrolls under the heading clear of
+        # its words.
+        heading_rows.setContentsMargins(0, 0, 0, BOOKMARK_ROW_SPACING)
+        heading_rows.addWidget(heading_label)
+        super().__init__(heading, _MARK_LIST_HEADING_NAME)
+        self.heading_label = heading_label
         self.empty_label = styled_label("", color=MUTED, size_px=METRIC_QUALIFIER_SIZE, wrap=True)
         self.rows: list[MarkRow] = []
         self.undo_label = styled_label("", color=MUTED, size_px=METRIC_QUALIFIER_SIZE, wrap=True)
@@ -3713,14 +3733,11 @@ class MarkList(QWidget):
         undo_row.addWidget(self.undo_button, 0, Qt.AlignmentFlag.AlignTop)
         self._undo_row.setHidden(True)
         self.undo_button.setDisabled(True)
-        column = QVBoxLayout(self)
-        column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(BOOKMARK_ROW_SPACING)
-        column.addWidget(self.heading_label)
-        column.addWidget(self.empty_label)
-        column.addLayout(self._rows_column)
-        column.addWidget(self._undo_row)
-        column.addWidget(self.remove_notice)
+        self.column.setSpacing(BOOKMARK_ROW_SPACING)
+        self.column.addWidget(self.empty_label)
+        self.column.addLayout(self._rows_column)
+        self.column.addWidget(self._undo_row)
+        self.column.addWidget(self.remove_notice)
 
     def set_listing(self, listing: MarkListing) -> None:
         """Draw `listing`, both its heading and its rows.
