@@ -1099,7 +1099,7 @@ classed `safety`, because it builds a unit conversion that is displayed.
 - PL-HQPF (M) The accounting panel's unit caption ('Litres of equivalent pure agent gas') and the schematic's unit ('mL vapour') do not name the condition an agent amount is stated at, 20 °C and 1 atm, so a user cannot tell that an amount held in the body is stated at room temperature and reads 5.8% high
 - PL-RJN9 (S) The agent cost View's two captions in src/anesthesia_sim/app/agent_cost.py write '20 degrees C' as text, a second copy of core/liquid_agent.py's REFERENCE_TEMPERATURE_CELSIUS, so a change to the reference temperature would leave the captions naming the old one
 
-**Cleared before v0.7.0's implementation begins, unless deferred - 224 entries**
+**Cleared before v0.7.0's implementation begins, unless deferred - 225 entries**
 
 - PL-H57W (L) Since PL-CZXN no check measures whether a branch that changes no core function weakens a core unit test, because PL-7FPD's route compares only the display modules' mutants; the same comparison over core's mutants took 538 to 968 s for one changed test file
 - PL-5B1N (M) Simulated traces should be solid and a dotted trace should mean an uncommitted predicted future, but dash pattern is already spent as the six traces' colour-blind-safe channel
@@ -1325,6 +1325,7 @@ classed `safety`, because it builds a unit conversion that is displayed.
 - PL-KCQX (M) The line under an open setting box that names the range pushes the plots out of view, and leaving the box with text that is not a step drops it with no notice
 - PL-YX5Q (S) A typed step is applied when the user clicks a Workspace's tab but dropped with no word when the user switches Workspace from the keyboard
 - PL-YXBZ (S) A very long paste into a setting's box is quoted whole in the note and the run's banner, which can push the plots out of their Areas
+- PL-69MQ (S) A typed step in a setting's box is dropped with no word when the box's Area becomes too small for its View, where a Workspace switch now applies it
 
 ### Captures after the cut
 
@@ -1693,6 +1694,14 @@ made it 2,357 px wide, measured on 2026-12-05. On a real screen the values at
 the window's right then lie past the screen's edge. It waits on the owner's
 choice of how the box handles a long text, and it is not deferred, because a
 user can lose sight of a required value now.
+
+**`PL-69MQ` (`safety`) joined the frozen list on 2026-12-05, after the
+freeze.** The review of `PL-YX5Q` found it. A setting's box that the program
+hides in place, such as when its Area becomes too small after a sideways
+scroll or a resize of the window, drops a typed step with no word. A user can
+then move on believing a setting is in force that the run never received,
+which is the hazard `PL-YX5Q` fixed for a keyboard Workspace switch. It is not
+deferred, for the reason `PL-KCQX` gives.
 
 ### Required scope
 
