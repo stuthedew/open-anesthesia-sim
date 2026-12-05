@@ -7082,15 +7082,19 @@ on its way to a step, such as "." on the way to ".5", is not called wrong.
    may be a value still being typed, such as "1" on the way to "10". So the
    typed value is dropped, and text that is not a step is reported as at a
    Tab. A step other than the setting in force is reported too, because the
-   user may believe it was applied (`PL-69MQ`). For 6.5 in the flow box the
-   banner reads:
+   user may believe it was applied (`PL-69MQ`). For 6.5 in the flow box, with
+   4.0 L/min in force, the banner reads:
 
    > Setting not applied — the fresh gas flow box closed while it held
-   > 6.5 L/min. Type the value again to apply it. The simulation is unchanged
-   > and keeps its previous setting.
+   > 6.5 L/min, so the fresh gas flow is still at 4.0 L/min. The simulation
+   > is unchanged and keeps its previous setting.
 
-   A step equal to the setting in force is dropped with no report, because
-   the run already uses it.
+   The report names the setting still in force, because it stays until a
+   setting is applied, so a run that stops meanwhile shows it inside its own
+   banner. There it is followed by the stopped run's way out, such as "Reset
+   to start a new run, which keeps every setting", and the dropped step must
+   not read as one of those settings. A step equal to the setting in force is
+   dropped with no report, because the run already uses it.
 
 **A stopped run accepts no new setting and draws no preview.** A run stops when
 it fails or reaches the end of the longest run the simulator supports.

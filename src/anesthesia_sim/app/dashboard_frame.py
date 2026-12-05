@@ -453,13 +453,17 @@ TYPED_SETTING_EMPTY_REFUSAL_TEMPLATE: Final = "the {setting} box was left empty.
 # What the run's banner says when a setting's box closes holding a step that the
 # user never applied, because the program hid the box, such as when its Area
 # became too small for its View (`PL-69MQ`). The step is not a refusal, so the
-# banner does not open "Setting refused". `REFUSED_SETTING_NOTICE_TEMPLATE` still
-# closes it (`notice`), so it says that the run keeps its previous setting.
-# NUREG-0700 Rev. 3 guideline 2.7.3-1 asks for "the error and possible
-# subsequent operations", so it says how to apply the value.
+# banner does not open "Setting refused". It names the setting still in force,
+# because the banner keeps it until a setting is applied. So it can stand in a
+# stopped run's banner, where "Reset ... keeps every setting" follows it, and
+# the user must not read the dropped step as one of those settings. It gives no
+# instruction of its own. `notice` closes it with the way on for the run's
+# state, which NUREG-0700 Rev. 3 guideline 2.7.3-1 asks for ("possible
+# subsequent operations"). A stopped run refuses a setting typed again, so an
+# instruction to type it again would be wrong there (blind review of `PL-69MQ`).
 UNAPPLIED_SETTING_TEMPLATE: Final = "Setting not applied — {error}"
 TYPED_SETTING_UNAPPLIED_TEMPLATE: Final = (
-    "the {setting} box closed while it held {value}. Type the value again to apply it"
+    "the {setting} box closed while it held {value}, so the {setting} is still at {in_force}"
 )
 # What a screen reader adds to a setting slider's name: the key that opens the box
 # in which the setting is typed (`ParameterSlider.open_entry`, `PL-LS34`). The box
@@ -2564,9 +2568,10 @@ def typed_setting_unapplied(position: int, setting: SettingReadout) -> str:
     has not applied, such as when the box's Area becomes too small for its
     View. Nothing is applied that the user did not confirm, so the step is
     dropped, and the run's banner says so (`PL-69MQ`). The text returned is
-    the first half of the banner, and `notice` adds that the run keeps its
-    previous setting. It names the setting by its label on screen and gives
-    the step with its unit, as the readout above the slider prints it.
+    the first half of the banner, and `notice` closes it for the run's state.
+    It names the setting by its label on screen, and gives the dropped step
+    and the setting in force with their unit, as the readout above the slider
+    prints them.
 
     Args:
         position: The dropped step, in counts of the setting's display
@@ -2581,6 +2586,7 @@ def typed_setting_unapplied(position: int, setting: SettingReadout) -> str:
     unapplied = TYPED_SETTING_UNAPPLIED_TEMPLATE.format(
         setting=CONTROL_INPUT_LABELS[setting.control].lower(),
         value=setting_value_text(setting.control, slider_value(position, setting.decimals)),
+        in_force=setting_value_text(setting.control, setting.value),
     )
 
     return UNAPPLIED_SETTING_TEMPLATE.format(error=unapplied)

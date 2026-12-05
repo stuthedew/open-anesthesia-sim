@@ -1196,8 +1196,8 @@ _TYPED_FLOW = SettingReadout(
 # What the run's banner opens with when the program closes the test card's box
 # while it holds 6.5 L/min, written out here rather than built from the template.
 _FLOW_NOT_APPLIED = (
-    "Setting not applied — the fresh gas flow box closed while it held 6.5 L/min. "
-    "Type the value again to apply it"
+    "Setting not applied — the fresh gas flow box closed while it held 6.5 L/min, "
+    "so the fresh gas flow is still at 4.0 L/min"
 )
 
 

@@ -2879,28 +2879,32 @@ def test_a_refused_typed_value_s_note_and_banner_quote_it_say_why_and_name_the_r
             0.2,
             15.0,
             "6.5",
-            "Setting not applied — the fresh gas flow box closed while it held 6.5 L/min. "
-            "Type the value again to apply it",
+            "Setting not applied — the fresh gas flow box closed while it held 6.5 L/min, "
+            "so the fresh gas flow is still at 0.2 L/min",
         ),
         (
             ControlInput.DELIVERED,
             0.0,
             8.0,
             "1.8",
-            "Setting not applied — the vaporizer box closed while it held 1.80%. "
-            "Type the value again to apply it",
+            "Setting not applied — the vaporizer box closed while it held 1.80%, "
+            "so the vaporizer is still at 0.00%",
         ),
     ),
 )
 def test_a_typed_step_that_the_program_dropped_is_named_with_its_unit_in_the_banner(
     control: ControlInput, lowest: float, highest: float, text: str, banner: str
 ) -> None:
-    """`PL-69MQ`: the banner names the setting and gives the dropped step as its readout prints it.
+    """`PL-69MQ`: the banner names the setting, the dropped step and the setting still in force.
 
-    The step is not a refusal, so the banner does not open "Setting refused",
-    and `notice` still adds that the run keeps its previous setting. The
-    dial's step is printed to its two decimals, as the readout above its
-    slider prints it.
+    The step is not a refusal, so the banner does not open "Setting refused".
+    The dial's values are printed to two decimals, as the readout above its
+    slider prints them. The setting in force here is the lowest step, from
+    `_typed`. On a running run, `notice` adds that the run keeps its previous
+    setting. On a stopped run, it adds the stopped run's way out, and the
+    setting still in force comes before "Reset ... keeps every setting", so
+    the dropped step does not read as one of those settings (blind review of
+    `PL-69MQ`).
     """
 
     setting = _typed(control, lowest, highest)
@@ -2918,6 +2922,19 @@ def test_a_typed_step_that_the_program_dropped_is_named_with_its_unit_in_the_ban
 
     assert notice(running, banner) == (
         f"{banner}. The simulation is unchanged and keeps its previous setting."
+    )
+    failed = RunStatus(
+        is_running=False,
+        supported_limit_reason=None,
+        failure_reason="SimulationNumericalError: boom",
+        failure_kind=FailureKind.NUMERICAL,
+        rejected_accounting=None,
+    )
+    stopped_banner = notice(failed, banner)
+
+    assert stopped_banner is not None
+    assert stopped_banner.endswith(
+        f"{banner}. Reset to start a new run, which keeps every setting."
     )
 
 
