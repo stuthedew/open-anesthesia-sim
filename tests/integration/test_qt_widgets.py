@@ -1788,16 +1788,16 @@ def test_return_while_the_handle_is_held_opens_no_box(application: QApplication)
     assert not typing.card.entry.isVisible()
 
 
-def test_a_box_hidden_for_a_moment_keeps_the_typed_value_and_one_left_hidden_applies_it(
+def test_a_box_hidden_for_a_moment_keeps_the_typed_value_and_one_left_hidden_drops_it(
     application: QApplication,
 ) -> None:
     """An Area that grows to hold the box hides its View for a moment.
 
     The Area gives the focus back when it shows the View again (`PL-WV2L`),
-    and that must not end what the user is typing. A box that stays hidden
-    once control returns to the event loop has been left, as at a Workspace
-    switch from the keyboard, so its typed step applies as a click outside
-    the box would apply it (`PL-YX5Q`).
+    and that must not drop what the user is typing. A box that stays hidden
+    where it stands, as when its Area becomes too small for its View, has not
+    been left by the user, so it drops the typed value once control returns
+    to the event loop and applies nothing (`PL-YX5Q`).
     """
 
     typing = _TypingCard(application)
@@ -1815,6 +1815,47 @@ def test_a_box_hidden_for_a_moment_keeps_the_typed_value_and_one_left_hidden_app
     typing.settle()
     typing.card.show()
 
+    assert typing.signals == [("preview", 6.5), ("ended",)]
+    assert not typing.card.entry.isVisible()
+
+
+def test_a_move_of_the_focus_by_the_program_that_does_not_come_back_applies_nothing(
+    application: QApplication,
+) -> None:
+    """`PL-YX5Q`: a typed step applies only where the user left the box.
+
+    An Area moves the focus out of a View that it hides for lack of room
+    (`AreaFrame._move_focus_out_of`). A sideways scroll of the page can do
+    that while the user is still typing, such as "1" on the way to "10", so
+    the move drops the typed value rather than applying it.
+    """
+
+    typing = _TypingCard(application)
+    typing.enter("6.5")
+    typing.focusable.setFocus(Qt.FocusReason.OtherFocusReason)
+    typing.settle()
+
+    assert typing.signals == [("preview", 6.5), ("ended",)]
+    assert not typing.card.entry.isVisible()
+
+
+def test_a_box_taken_out_of_its_window_applies_the_typed_step_once(
+    application: QApplication,
+) -> None:
+    """`PL-YX5Q`: a box taken out of its window, as at a Workspace switch, applies the typed step.
+
+    A Workspace switch takes the old layout out of the window, with the box
+    in it (`AreaLayout._build`). The user left the box by switching, so the
+    typed step applies, as at a click on the Workspace's tab. Before the fix
+    the box dropped it with no word, so the user could believe 6.5 L/min was
+    set.
+    """
+
+    typing = _TypingCard(application)
+    typing.enter("6.5")
+    typing.card.setParent(None)
+    typing.settle()
+
     assert typing.signals == [
         ("preview", 6.5),
         ("started",),
@@ -1824,20 +1865,14 @@ def test_a_box_hidden_for_a_moment_keeps_the_typed_value_and_one_left_hidden_app
     assert not typing.card.entry.isVisible()
 
 
-def test_a_move_of_the_focus_that_does_not_come_back_applies_the_typed_step_once(
+def test_a_label_s_shortcut_out_of_the_box_applies_the_typed_step_once(
     application: QApplication,
 ) -> None:
-    """`PL-YX5Q`: the focus leaving the box by a shortcut applies the step, as a Tab out does.
-
-    Qt's line edit and Microsoft's NumberBox each end an entry when the field
-    loses the focus, as at Return. Before the fix the box dropped the typed
-    step with no word, so the user could believe 6.5 L/min was set.
-    """
+    """`PL-YX5Q`: a label's shortcut is the user's move, so it leaves the box as a Tab does."""
 
     typing = _TypingCard(application)
     typing.enter("6.5")
     typing.focusable.setFocus(Qt.FocusReason.ShortcutFocusReason)
-    typing.settle()
 
     assert typing.signals == [
         ("preview", 6.5),

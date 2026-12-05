@@ -2887,13 +2887,13 @@ class ParameterSlider(QWidget):
     def _on_entry_left(self, reason: Qt.FocusReason) -> None:
         """Apply or drop the typed value as the focus leaves the box.
 
-        A Tab, or a click that the press watch did not see, leaves the box as
-        a click outside it does. The window losing the focus to another
-        application, or to one of this application's pop-up menus, leaves the
-        typed value as it is, because the focus comes back to the box. Any
-        other move of the focus, such as a Workspace switch from the keyboard,
-        leaves the box in the same way unless the focus is back in the box
-        once control returns to the event loop (`PL-YX5Q`). An Area that grows
+        A Tab, a click that the press watch did not see, or a label's shortcut
+        leaves the box as a click outside it does. The window losing the focus
+        to another application, or to one of this application's pop-up menus,
+        leaves the typed value as it is, because the focus comes back to the
+        box. Any other move of the focus is the program's, and
+        `_end_entry_out_of_reach` decides it once control returns to the event
+        loop, unless the focus is back in the box by then. An Area that grows
         to hold the box hides its View for a moment while it lays itself out,
         and gives the focus back when it shows the View again (`AreaFrame`,
         `PL-WV2L`). That must not end what the user is typing.
@@ -2909,36 +2909,72 @@ class ParameterSlider(QWidget):
             Qt.FocusReason.TabFocusReason,
             Qt.FocusReason.BacktabFocusReason,
             Qt.FocusReason.MouseFocusReason,
+            Qt.FocusReason.ShortcutFocusReason,
         )
 
         if moved_by_the_user and self.entry.isVisible():
             self._leave_entry()
         else:
-            QTimer.singleShot(0, self, self._leave_entry_unless_focused)
+            QTimer.singleShot(0, self, self._end_entry_unless_focused)
 
     def _on_entry_hidden(self) -> None:
-        """Leave the box if it is still hidden once control returns to the event loop.
+        """End the typed entry if the box is still hidden once control returns to the event loop.
 
-        A box that stays hidden, as at a Workspace switch from the keyboard,
-        is left as a click outside it leaves it (`PL-YX5Q`). A box hidden for
-        a moment while its Area lays itself out keeps the typed value
-        (`_on_entry_left`).
+        A box hidden for a moment while its Area lays itself out keeps the
+        typed value (`_on_entry_left`). `_end_entry_out_of_reach` decides a
+        box that stays hidden.
         """
 
         if self._entry_open:
-            QTimer.singleShot(0, self, self._leave_entry_unless_shown)
+            QTimer.singleShot(0, self, self._end_entry_unless_shown)
 
-    def _leave_entry_unless_focused(self) -> None:
-        """Leave the box unless the focus is back in it."""
+    def _end_entry_unless_focused(self) -> None:
+        """End the typed entry unless the focus is back in the box."""
 
         if self._entry_open and not self.entry.hasFocus():
-            self._leave_entry()
+            self._end_entry_out_of_reach()
 
-    def _leave_entry_unless_shown(self) -> None:
-        """Leave the box unless it is shown again."""
+    def _end_entry_unless_shown(self) -> None:
+        """End the typed entry unless the box is shown again."""
 
         if self._entry_open and not self.entry.isVisible():
+            self._end_entry_out_of_reach()
+
+    def _end_entry_out_of_reach(self) -> None:
+        """End a typed entry that the user can no longer reach, by how the box went out of reach.
+
+        A Workspace switch takes the old layout out of the window, with every
+        View in it (`AreaLayout.load`, `AreaLayout._build`). The box's window
+        is then that old layout, which is not shown. The user left the box by switching,
+        so the entry ends as at a click on the Workspace's tab: a typed step
+        applies, and other text is dropped and reported (`PL-YX5Q`). A box
+        hidden where it stands, such as when its Area becomes too small for
+        its View after a sideways scroll or a resize of the window, has not
+        been left by the user. So nothing is applied that the user did not
+        confirm. The typed value is dropped, and text that is not a step is
+        reported (`PL-KCQX`).
+        """
+
+        if self.window().isVisible():
+            self._drop_entry_and_report()
+        else:
             self._leave_entry()
+
+    def _drop_entry_and_report(self) -> None:
+        """Drop the typed value, and report it through `entry_refused` where it is not a step.
+
+        A typed step is dropped with no report, because the user never asked
+        for it to apply (`docs/INTERFACE.md` § "A preview of an unapplied
+        setting").
+        """
+
+        refusal = (
+            typed_setting_refusal(self.entry.text(), self._setting) if self._entry_edited else None
+        )
+        self._drop_entry(emit=True)
+
+        if refusal is not None:
+            self.entry_refused.emit(refusal)
 
     def _on_press_outside_entry(self, target: QWidget | None) -> None:
         """Apply or drop the typed value at a mouse press outside the box, wherever it lands."""
@@ -2948,10 +2984,7 @@ class ParameterSlider(QWidget):
     def _leave_entry(self) -> None:
         """Apply the typed step as the user leaves the box, or drop and report other text.
 
-        Every way of leaving the box ends here, a move of the focus by the
-        program included, because Qt's own line edit and Microsoft's NumberBox
-        each end an entry when the field loses the focus (`PL-YX5Q`). Dropped
-        text is reported through `entry_refused`, so the run's banner
+        Dropped text is reported through `entry_refused`, so the run's banner
         says that the setting did not change, as Blender reports a typed
         number it cannot read in its report banner (`PL-KCQX`).
         """
@@ -2963,14 +2996,11 @@ class ParameterSlider(QWidget):
             self._drop_entry(emit=True)
             return
 
-        refusal = typed_setting_refusal(self.entry.text(), self._setting)
-
-        if refusal is None:
+        if typed_setting_refusal(self.entry.text(), self._setting) is None:
             self._apply_entry()
             return
 
-        self._drop_entry(emit=True)
-        self.entry_refused.emit(refusal)
+        self._drop_entry_and_report()
 
     def _apply_entry(self) -> None:
         """Apply the typed step once, unless it is the setting in force, then end its preview."""
