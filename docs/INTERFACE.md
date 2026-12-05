@@ -5962,7 +5962,10 @@ narrower than its text. The record keeps that width however narrow the window
 is, and the readout row gives way instead by stepping down to four across. The
 version-and-model label on the readout heading line wraps between words where
 the line is short of room, so a long version label does not take width from the
-record (`PL-6XPZ`, `PL-92XM`).
+record (`PL-6XPZ`, `PL-92XM`). A wrapped label makes the heading line taller,
+and the readouts move down by the same amount. Each readout panel keeps the full
+height of its lines, so no value overlaps the multiple-of-MAC line under it
+(`PL-2DMD`).
 <!-- provenance: core/supported_ranges.py MAXIMUM_ALVEOLAR_VENTILATION_L_MIN = 12 -->
 
 **For developers.** A function sets the row's column count from its width
@@ -5975,6 +5978,11 @@ from the row instead of asserting them
 (`test_the_readout_row_reflows_where_its_panels_stop_fitting` in `tests/integration/test_qt_widgets.py`). Another enforces
 the column count and each panel's one-column span
 (`test_every_readout_reserves_a_qualifier_line_and_an_equal_column` in `tests/integration/test_qt_widgets.py`).
+A third lays the dashboard out at every width from the narrowest window to
+1366 px, and fails where a readout panel or its value is shorter than its text
+needs
+(`test_each_readout_value_keeps_its_full_height_at_every_window_width` in
+`tests/integration/simulation_view/test_simulation_view_readouts.py`).
 
 A test checks that the readouts' region stays outside the Areas
 (`test_no_unconditional_value_sits_inside_the_layout_container` in `tests/integration/simulation_view/test_simulation_view_branch_display.py`). The region

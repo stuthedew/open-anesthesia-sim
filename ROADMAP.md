@@ -1323,6 +1323,7 @@ classed `safety`, because it builds a unit conversion that is displayed.
 - PL-R17Y (S) No test proves a dropped branch's widgets leave the dashboard; the trunk-Reset test asserts Python-side state only
 - PL-L46W (S) Obtain and read the Dräger Vapor 2000 sevoflurane specification and Kelly and Kong 2011's full text, and type their locators into the test that pins the sevoflurane and isoflurane vaporizer maxima
 - PL-KCQX (M) The line under an open setting box that names the range pushes the plots out of view, and leaving the box with text that is not a step drops it with no notice
+- PL-2DMD (S) In a window 1136 by 760 px, each readout card's large value overlaps the multiple-of-MAC line under it, and the bottom of a value such as 0.00% is cut off, seen under the offscreen test font with and without PL-NVT4's style; confirm on a real display
 
 ### Captures after the cut
 
@@ -1675,6 +1676,16 @@ believing a setting is in force that the run never received. The line that
 names the range also pushes the lesson out of view while the box is open. A
 `safety` finding re-enters this gate whenever it is made, and it is not
 deferred, because a user can be misled by it now.
+
+**`PL-2DMD` (`safety`) joined the frozen list on 2026-12-05, after the
+freeze, and closes in the pull request that places it.** The review of
+`PL-NVT4` found it, and the cause was present before the list froze. In a
+window narrower than about 1224 px, or 1320 px in the CI runner's font, the
+version label on the readout heading wraps, and the readout panels were pressed
+into less than their height. Each value then overlapped the multiple-of-MAC
+line under it and lost the foot of its digits, so "0.08%" could be read as
+"0.03%". It is not deferred, because a user at that width can misread a value
+now.
 
 ### Required scope
 
