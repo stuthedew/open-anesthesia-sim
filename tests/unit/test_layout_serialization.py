@@ -170,7 +170,7 @@ def test_the_body_carries_no_version_and_the_document_carries_one() -> None:
 
 
 def test_a_document_from_a_newer_build_is_refused_as_newer_before_its_body_is_read() -> None:
-    """`PL-SSQW` Q5: a newer file is the reader's own work, refused whole and left untouched.
+    """`PL-SSQW` Q5: a newer file is the user's own work, refused whole and left untouched.
 
     Its body may follow rules that this build does not know, here a key that
     this schema lacks. It is still reported as newer, never as invalid.
@@ -879,7 +879,7 @@ def test_saved_state_keyed_by_an_area_id_as_long_as_the_largest_is_read_back() -
 
     The reader refuses a `view_state` key that is longer than the largest id
     before it converts the key to a number. A key exactly that long names a
-    valid id, and refusing it would lose the reader's saved file. The largest id
+    valid id, and refusing it would lose the user's saved file. The largest id
     that a layout can hold is one less than the maximum, because the layout's
     next id must be greater than every id in use and is itself an Area id.
     """

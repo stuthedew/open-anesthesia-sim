@@ -137,7 +137,7 @@ def test_a_container_s_height_is_its_tension_and_not_its_amount() -> None:
     Fat then holds about a fifth of all the agent in the run, which is more than
     the alveoli hold. Yet the alveolar container is filled to nearly a third of
     its height (`docs/INTERFACE.md` § "The compartment schematic: what its heights,
-    amounts and share bar assert"). So a reader who took the heights for amounts
+    amounts and share bar assert"). So a user who took the heights for amounts
     would rank fat and the alveoli the wrong way round. That is why the labels
     must give the amounts.
     """

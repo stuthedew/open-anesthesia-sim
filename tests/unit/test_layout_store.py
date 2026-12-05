@@ -1,8 +1,8 @@
-"""Unit tests for `layout/store.py`: the file a reader's Workspaces are saved to.
+"""Unit tests for `layout/store.py`: the file a user's Workspaces are saved to.
 
 `PL-SSQW` (project owner, 2026-09-27, ratified) decided how the file behaves.
 It decided where the file lives, and that the file is written atomically and
-only when the reader asks. It decided that a first run leaves no trace. It
+only when the user asks. It decided that a first run leaves no trace. It
 also decided what a launch does with a file that an older build wrote, a file
 that a newer build wrote, and a file that is invalid at a version this build
 reads. Every case runs against `tmp_path` with no `QApplication`. Each case
@@ -91,7 +91,7 @@ def a_store(directory: Path) -> WorkspaceStore:
 
 
 def saved(directory: Path, workspaces: WorkspaceSet) -> WorkspaceStore:
-    """Return a store whose directory already holds `workspaces` as the reader's default."""
+    """Return a store whose directory already holds `workspaces` as the user's default."""
 
     store = a_store(directory)
     store.load(SHIPPED)
@@ -827,7 +827,7 @@ def test_each_launch_that_finds_a_newer_builds_file_names_it_and_turns_saving_of
 ) -> None:
     """A newer build's file, current or previous, turns saving off and is named in the notice.
 
-    A save from this build would overwrite that file, which is the reader's work.
+    A save from this build would overwrite that file, which is the user's work.
     The shipped set is shown in every case but one. A valid current file beside a
     newer previous generation is shown as written, with the version it was
     written at.
@@ -963,7 +963,7 @@ def test_a_pre_migration_copy_that_already_exists_is_never_overwritten(
     """The pre-migration file is kept once, so a copy already in place is left as it is.
 
     The current file can be at the older version while its copy exists. That
-    happens, for example, when the reader puts back an older file by hand.
+    happens, for example, when the user puts back an older file by hand.
     """
 
     saved(tmp_path, MINE)
@@ -984,7 +984,7 @@ def test_a_pre_migration_copy_that_already_exists_is_never_overwritten(
 def test_after_a_save_the_store_reports_the_saved_set_as_the_file_it_shows(tmp_path: Path) -> None:
     """`loaded` after a save describes the file just written, at this build's version.
 
-    Nothing is left to tell the reader, and saving stays on. The path that an
+    Nothing is left to tell the user, and saving stays on. The path that an
     invalid file was set aside to at launch is still given.
     """
 

@@ -153,7 +153,7 @@ def test_two_runs_cap_the_chart_at_two_compartments_and_say_so(application: QApp
     """`PL-8PSW`: the cap limits the selection, the boxes agree with it, and it is stated.
 
     The cap is what frees the line width to carry the run. So it is the half
-    of the encoding that must stay true whatever a reader does. That includes
+    of the encoding that must stay true whatever a user does. That includes
     checking a third compartment, which takes the oldest selection off rather
     than being silently ignored.
     """
@@ -300,7 +300,7 @@ def test_the_interface_walk_reaches_the_axis_titles_and_the_accessible_names(
 
     The hedge and wake-time tests guarantee only what the walk reaches. The
     plots' axis titles and the accessible names are standing text that a
-    reader or a screen reader meets, so both are on the walk (`PL-25KS`).
+    user or a screen reader meets, so both are on the walk (`PL-25KS`).
     Each legend box's name is the words it shows (`PL-PN2C`), so the walk
     yields it as shown text. The legend's scroll box has a name that only a
     screen reader is told, "Concentration chart legend", so that name shows
@@ -323,7 +323,7 @@ def test_the_dashboard_carries_the_educational_disclaimer(application: QApplicat
     """`PL-GMM7`: the educational disclaimer is on the dashboard, verbatim.
 
     `test_the_educational_disclaimer_says_what_the_tool_is_not` pins the
-    words. This test checks that the dashboard places them where a reader
+    words. This test checks that the dashboard places them where a user
     meets them, at the foot of the page. So the string on which the project's
     regulatory posture rests cannot silently leave the screen.
     """
@@ -350,7 +350,7 @@ def test_the_region_and_the_use_disclaimer_stay_in_the_viewport(
     checks the window in three states: when it opens, when the scrolling part
     is scrolled to its end, and after a branch is taken, which scrolls to the
     chart. Maintenance has no branch control, so there the branch is taken in
-    Default before the reader returns. The disclaimer is found by its text, so
+    Default before the user returns. The disclaimer is found by its text, so
     the test also runs against the code before the fix.
     """
 
@@ -390,7 +390,7 @@ def test_the_region_and_the_use_disclaimer_stay_in_the_viewport(
 
     if workspace == "Maintenance":
         # Maintenance leaves out the branch control (`PL-D5J4`), so the branch
-        # is taken in Default and the reader comes back.
+        # is taken in Default and the user comes back.
         view.tab_strip.activate(view.workspaces.position_of(WorkspaceName("Default")))
         _settle(application)
         _take_fork(view, 60.0)
@@ -405,7 +405,7 @@ def test_the_region_and_the_use_disclaimer_stay_in_the_viewport(
 
 
 def test_a_value_hidden_from_the_reader_is_not_counted_as_shown(application: QApplication) -> None:
-    """A View the reader cannot see is not counted as shown, and a replaced one is gone.
+    """A View the user cannot see is not counted as shown, and a replaced one is gone.
 
     A plot paints its axis titles itself, so they reach the walk through
     `View.painted_strings` rather than through a label (`PL-TH35`). Each title
@@ -449,12 +449,12 @@ def test_a_value_hidden_from_the_reader_is_not_counted_as_shown(application: QAp
 def test_a_hidden_advisory_and_a_closed_combo_entry_are_held_but_not_shown(
     application: QApplication,
 ) -> None:
-    """Being in the tree and being visible to the reader are two different things (`PL-904Y`).
+    """Being in the tree and being visible to the user are two different things (`PL-904Y`).
 
     The no-traces advisory stays hidden until every trace is off, and a combo
     shows only its current entry. Both strings are in the tree, so a test
     that a string is never said still reaches them. Neither is shown to the
-    reader.
+    user.
     """
 
     view = _shown_view(application, SimulationController())

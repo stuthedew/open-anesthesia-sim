@@ -847,7 +847,7 @@ def test_refresh_view_reports_a_failed_run_as_stopped_not_paused() -> None:
     assert "the step could not be completed" not in banner
     assert "SimulationNumericalError" not in banner
     # PL-026: the numbers beside the banner come from the last completed
-    # step, because the core rolls a failed step back. The reader must be
+    # step, because the core rolls a failed step back. The user must be
     # told that much. A banner that only says something went wrong leaves
     # them to guess whether the values are a solution of the model or debris.
     # Whether a step was rolled back is for the failure's own message to say,
@@ -873,11 +873,11 @@ def test_refresh_view_does_not_offer_to_resume_a_failed_run() -> None:
 def test_a_halt_no_frame_was_drawn_for_is_worded_as_one_rather_than_as_a_failed_step() -> None:
     """`halt_notice` is the banner `show_presentation` writes, with no frame on screen for it.
 
-    A displayed value that the interface refused reaches a reader this way.
+    A displayed value that the interface refused reaches a user this way.
     The frame refuses the value again on every attempt, so this banner is the
     last one written. The banner says what is true of that screen: it shows
     the frame drawn before the stop, not the step at which the run stopped.
-    It blames no step. The drawn banner's old wording sent the reader to a
+    It blames no step. The drawn banner's old wording sent the user to a
     step that had been rolled back, when no step had failed (`PL-7DJK`).
     """
 
@@ -1089,12 +1089,12 @@ def test_a_refused_reset_names_the_way_out_in_the_banner() -> None:
 
     `SimulationController.reset()` can refuse before it clears anything. When
     it does, the view halts the run through the failed-step path (`PL-M4M0`).
-    The failure wording would then end by sending the reader to the control
+    The failure wording would then end by sending the user to the control
     that was just refused. So the exit sentence says that Reset was refused,
     and names a way out that is open on every run. No setting can repair the
     refusal, because only a perfusion fraction written past its guard builds
     the record that Reset refuses (`PL-HQF5`, `PL-Z0HN`). So the exit sentence
-    says that no setting can repair it, and sends the reader to close and
+    says that no setting can repair it, and sends the user to close and
     reopen the application. Until `PL-01GY` the exit sentence named the
     setting that the refusal names, but that setting's dial no longer rebuilds
     the record. Starting a new case is not open on every run, because it uses
@@ -1189,7 +1189,7 @@ def test_a_setting_refused_on_a_stopped_run_is_stated_with_that_run_s_way_out() 
 
     A stopped run refuses every dial (`PL-3B34`), and a stopped run outranks a
     refused setting, so the refusal is stated inside the stopped run's banner.
-    The supported run length sends the reader to a branch at an earlier
+    The supported run length sends the user to a branch at an earlier
     instant or to Reset, but names the branch only while one can be taken. A
     failure keeps Reset as its way out, even where a branch could be taken.
     After a refused Reset, closing the application is the only way out, so the
@@ -1340,7 +1340,7 @@ def test_the_interface_says_the_run_is_approaching_its_supported_length() -> Non
 def test_a_stop_or_a_refusal_outranks_the_approaching_limit_banner() -> None:
     """A stopped run or a refused setting describes the run now, so it leads the banner.
 
-    The refused setting is drawn as a warning, because the reader's setting was
+    The refused setting is drawn as a warning, because the user's setting was
     not applied. The stop at the limit is drawn muted, as its status word is.
     """
 
@@ -1394,7 +1394,7 @@ def test_a_countdown_keeps_one_topic_while_its_time_left_changes() -> None:
 
     The countdown's text changes every second, and its topic does not, with or
     without a refusal in front of it (`PL-J7Z5`). A refusal joining the
-    countdown is a new topic, because the banner now asks the reader to act. A
+    countdown is a new topic, because the banner now asks the user to act. A
     banner with no countdown has no topic of its own, so its text is its topic.
     """
 
@@ -1448,7 +1448,7 @@ def test_a_refusal_on_a_run_stopped_at_the_limit_is_drawn_as_a_warning() -> None
     """The stop is muted, but a banner that says a setting was refused is a warning.
 
     A dial moved on a run stopped at the supported run length is refused, and
-    the stop's banner then states the refusal. What the reader asked for was
+    the stop's banner then states the refusal. What the user asked for was
     not done, so the banner takes the alert colour, drawn frame or not.
     """
 
@@ -1469,7 +1469,7 @@ def test_the_supported_run_length_notice_does_not_describe_a_failure() -> None:
 
     A notice that describes an event that did not happen fails the
     presentation half of the safety-critical standard: it puts the correct
-    number under the wrong label. This notice points the reader at the
+    number under the wrong label. This notice points the user at the
     model's own limits rather than at an imagined defect.
     """
 
@@ -1511,7 +1511,7 @@ def test_the_supported_limit_notice_says_why_the_model_is_not_claimed_past_the_s
     recorded limitation is the model's stored fat flow (`PL-KHXB`).
 
     The banner may not say instead that the model is "not validated" past the
-    span. A reader would take that to mean it is validated inside it, which
+    span. A user would take that to mean it is validated inside it, which
     `docs/VERIFICATION.md` § "Published wash-in and elimination validation test"
     does not claim. Nor may it call the fat flow wrong: the two human sources
     that `docs/MODEL.md` § "Known limitations" weighs disagree about which way it errs. What
@@ -1754,7 +1754,7 @@ def test_halt_run_still_treats_an_unrecognised_exception_as_a_failure() -> None:
 def test_a_settings_raise_outside_the_project_hierarchy_halts_the_run() -> None:
     """`PL-YK2V`: a `TypeError` from a future refactor stops the run like a modelling failure.
 
-    It is recorded with its type. The reader is looking at a display that
+    It is recorded with its type. The user is looking at a display that
     can no longer be trusted to describe the run, so the reason must be
     readable.
     """
@@ -1823,7 +1823,7 @@ def test_the_snapshot_fixture_settings_are_all_distinct() -> None:
     8.0% vaporizer maximum.
 
     The flows share litres per minute, and the dial, its maximum and the MAC
-    share percent. A swap inside either group is the one a reader could not
+    share percent. A swap inside either group is the one a user could not
     see from the unit, so the values inside each group must differ.
     """
 
@@ -2149,7 +2149,7 @@ def test_the_sliders_span_the_supported_input_ranges() -> None:
     """The interface offers exactly the domain the model declares.
 
     The test checks equality at both ends. A slider that reaches past a
-    supported maximum offers the reader a setting that `core/` refuses. A
+    supported maximum offers the user a setting that `core/` refuses. A
     slider that stops short silently narrows the reachable domain below the
     values at which the reference gates were run (`PL-0MLQ`). Here the fresh
     gas flow slider spans the model's whole envelope, because the shipped
@@ -2403,7 +2403,7 @@ def test_an_opening_fresh_gas_flow_off_the_slider_grid_is_refused(
     controls refuse the flow when the dashboard builds them, because a slider
     position is a printed value (`PL-25KS`, decision D4). A slider standing
     at a neighbouring step, beside a rounded readout, would show a flow the
-    run is not using. The whole sentence is pinned, because the reader sees
+    run is not using. The whole sentence is pinned, because the user sees
     it in place of a dashboard.
     """
 
@@ -2573,7 +2573,7 @@ def test_slider_drag_labels_match_the_readouts_beside_them() -> None:
     """One quantity must not be displayed at two resolutions at once.
 
     The slider steps at the readout's own decimals and in the readout's own
-    unit, so the position a reader drags to and the text beside it are one
+    unit, so the position a user drags to and the text beside it are one
     number at one resolution (`PL-25KS`, decision D4).
     """
 
@@ -2964,7 +2964,7 @@ def test_the_slider_tracks_the_dial_maximum_and_the_chart_no_longer_does() -> No
 
 
 def test_the_dial_is_readable_in_the_unit_its_compartments_are() -> None:
-    """The dial, the one control a reader sets, is shown in the units of the traces it fills."""
+    """The dial, the one control a user sets, is shown in the units of the traces it fills."""
 
     delivered = _settings_by_control(_snapshot())[ControlInput.DELIVERED]
 
@@ -3286,7 +3286,7 @@ def test_the_list_states_what_was_changed_and_to_what() -> None:
 
 
 def test_the_list_reads_most_recent_first() -> None:
-    """A fixed panel has to show the change the reader has just made."""
+    """A fixed panel has to show the change the user has just made."""
 
     adjustments = group_adjustments(
         (
@@ -3781,7 +3781,7 @@ def test_a_trace_above_the_fixed_axis_is_reported_rather_than_left_to_look_flat(
 
     A clipped trace is drawn as a horizontal line at the top of the plot, and
     a horizontal line looks like a plateau. The plot therefore says that the
-    trace is clipped, rather than relying on the reader to notice.
+    trace is clipped, rather than relying on the user to notice.
     """
 
     # 8% circuit is 4.44 MAC of sevoflurane, against a 5.4% (3 MAC) ceiling.
@@ -3797,7 +3797,7 @@ def test_a_trace_above_the_fixed_axis_is_reported_rather_than_left_to_look_flat(
     assert "Circuit" in text
     assert "Alveolar" not in text
     # The notice must say where the unclipped number is. Otherwise it reports
-    # a problem and leaves the reader without the value.
+    # a problem and leaves the user without the value.
     assert "readouts above" in text
     # The top is named in percent and in MAC, the two units the axes are
     # labelled in (`PL-DVDY`): 3 x 1.8% is 5.40%, worked by hand.
@@ -3883,7 +3883,7 @@ def test_a_trace_exactly_at_the_ceiling_is_not_reported_off_scale() -> None:
 
 
 def test_a_hidden_trace_is_not_named_as_off_scale() -> None:
-    """The notice must not point at a trace the reader has taken off the chart."""
+    """The notice must not point at a trace the user has taken off the chart."""
 
     history = (
         _sample(0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
@@ -3917,7 +3917,7 @@ def test_a_compared_run_s_shared_line_opens_with_the_run_s_own_name() -> None:
 
     Both lines that this function composes sit in a column the runs share.
     The run name is the only thing that tells two otherwise identical
-    openings apart. A name placed after a wrapped sentence is one the reader
+    openings apart. A name placed after a wrapped sentence is one the user
     must hunt for (`PL-25DD`).
     """
 
@@ -4111,7 +4111,7 @@ def test_a_lone_run_s_panel_headings_are_left_unnamed() -> None:
 def test_a_compared_run_s_panel_heading_closes_with_the_run_s_own_name() -> None:
     """The kind of record comes first and the run last, which is the legend's order, not the line's.
 
-    A reader finds a panel by the kind of record it holds. Once a branch is
+    A user finds a panel by the kind of record it holds. Once a branch is
     drawn, four panels stack in the sidebar, two of each kind. So the kind
     comes first, and the run name tells two panels of the same kind apart. A
     compared legend entry puts the compartment first in exactly the same way
@@ -4172,7 +4172,7 @@ def test_each_legend_entry_names_its_compartment_and_line_style_and_then_its_run
     """A legend entry names a compartment and its line style, and adds the run while two are drawn.
 
     The words are those of the table in `docs/INTERFACE.md` § "The six
-    compartment traces: what separates them", so a reader can learn each style
+    compartment traces: what separates them", so a user can learn each style
     from the legend alone. While a second run is drawn, each entry names the
     compartment first and the run second.
     """
@@ -4211,7 +4211,7 @@ def test_the_confirmation_quotes_the_time_and_the_changes_the_panel_shows() -> N
 
 
 def test_the_confirmation_names_both_agents_and_what_survives_the_switch() -> None:
-    """A reader deciding this needs the agent they are leaving and the one they would start."""
+    """A user deciding this needs the agent they are leaving and the one they would start."""
 
     snapshot = _paused_run_with_history().snapshot()
     question = new_case_question(snapshot, "Desflurane", 1)
@@ -4224,7 +4224,7 @@ def test_the_confirmation_names_both_agents_and_what_survives_the_switch() -> No
 
 
 def test_the_carry_over_sentence_names_only_settings_the_reader_can_set() -> None:
-    """`PL-0Q1T`: a list of what a discard costs, in things the reader chose.
+    """`PL-0Q1T`: a list of what a discard costs, in things the user chose.
 
     The circuit volume does carry over, so naming it was true. It was also
     lopsided, because `PL-GYH2` retired the only setter that could have
@@ -4239,7 +4239,7 @@ def test_the_carry_over_sentence_names_only_settings_the_reader_can_set() -> Non
 
 
 def test_the_confirmations_trailing_action_is_the_one_that_keeps_the_case() -> None:
-    """The press a reader makes without reading must not destroy the run.
+    """The press a user makes without reading must not destroy the run.
 
     The labels name their outcomes. The dialog decides which button is
     filled, placed last and made the default, and that is tested with the
@@ -4295,7 +4295,7 @@ def test_the_trunk_reset_question_names_both_runs_and_what_the_trunk_keeps() -> 
     """Every line of the question is a literal here, so the test, not the code, owns the wording.
 
     The keep button is named for the branch, because the branch is what the
-    reader keeps by declining. The trunk is not touched either way.
+    user keeps by declining. The trunk is not touched either way.
     """
 
     question = trunk_reset_question(
@@ -4459,7 +4459,7 @@ def test_the_interface_says_the_readouts_are_model_outputs_not_measurements() ->
     """`PL-2K1R`: the interpretation line, distinct from the use disclaimer.
 
     The line is short, sits beside the values it qualifies, and says what the
-    value *is* rather than what the reader must not do. The widget's tests
+    value *is* rather than what the user must not do. The widget's tests
     check that it is placed on the readout section's heading row.
     """
 
@@ -4507,7 +4507,7 @@ def _target_row(target: MacTarget, *, reached: bool = False, run_failed: bool = 
 
     The row is built through `bookmark_panel`, the only path a drawn row
     takes (`PL-08CR`). The standing is computed from the run's facts rather
-    than passed in, so a test here pins the words on the path a reader sees.
+    than passed in, so a test here pins the words on the path a user sees.
     """
 
     marks = BookmarkSet().with_mac_target(target)
@@ -4667,8 +4667,8 @@ def test_two_heights_on_one_compartment_are_told_apart_on_the_row() -> None:
 
 def test_marks_are_listed_oldest_first() -> None:
     # This order is deliberately the opposite of the control-change list. In
-    # that record a reader looks for the newest entry. The marks are a lasting
-    # set that the reader adds to and scans, and a row that moves is one they
+    # that record a user looks for the newest entry. The marks are a lasting
+    # set that the user adds to and scans, and a row that moves is one they
     # have to find again.
     marks = (
         BookmarkSet()
@@ -4686,7 +4686,7 @@ def test_a_mark_the_run_can_still_reach_adds_no_words_to_its_row() -> None:
     # This is conditional text rather than standing text
     # (`.claude/rules/ui-reader.md`). If every row carried words for its
     # standing, those words would be standing text, which is decoration. The
-    # rows whose state a reader needs to know are the ones where something has
+    # rows whose state a user needs to know are the ones where something has
     # happened.
     panel = bookmark_panel(_marks(), _one_run(_unreached(_marks())))
     everything = " ".join((*panel.times.rows, *panel.targets.rows)).lower()
@@ -4907,7 +4907,7 @@ def test_every_standing_a_run_can_report_has_a_word_on_an_attributed_row() -> No
     `MARK_STANDING_TEXT` may draw a standing as silence, because an
     unattributed row states one answer and silence is unambiguous there.
     Beside a named run, silence is ambiguous. A clause that rendered as a bare
-    run name would leave the reader to decide whether that run had no answer
+    run name would leave the user to decide whether that run had no answer
     or had not been asked. So every member needs a word here, and a new
     member added without one fails this test.
     """
@@ -4957,7 +4957,7 @@ def test_the_attributed_standing_words_describe_the_mark_and_not_the_transport()
 def test_a_panel_drawn_for_no_run_is_refused() -> None:
     # Fail obviously rather than draw a plausible-looking panel. The case's
     # marks, listed under standings that no run had supplied, would be rows
-    # from which a reader could read a standing.
+    # from which a user could read a standing.
     with pytest.raises(ValueError, match="at least one run"):
         bookmark_panel(_marks(), ())
 
@@ -5177,7 +5177,7 @@ def test_fork_offer_offers_the_fork_here_while_the_trunk_is_paused() -> None:
     It is a separate control rather than a row in the selector, because the
     two offers last for different times. An entry in the selector stays until
     the case itself changes, but this control is gone on the trunk's next
-    step. It carries a label, so the reader can see the instant a press will
+    step. It carries a label, so the user can see the instant a press will
     branch at without inferring it from the run clock.
     """
 
@@ -5189,7 +5189,7 @@ def test_fork_offer_offers_the_fork_here_while_the_trunk_is_paused() -> None:
     assert offer.here_label == HERE_FORK_LABEL_TEMPLATE.format(instant=format_elapsed(45.0))
     assert format_elapsed(45.0) in offer.here_label
     # The permanent list stays exactly as it was. The paused point adds no row
-    # to it and removes none, so its entries do not change while a reader
+    # to it and removes none, so its entries do not change while a user
     # looks away.
     assert _offered_instants(offer) == (0.0, 60.0)
     assert _offered_labels(offer) == tuple(format_elapsed(instant_s) for instant_s in (0.0, 60.0))
@@ -5426,12 +5426,12 @@ def test_the_agent_selector_is_shown_only_on_a_paused_lone_trunk() -> None:
 def test_the_chip_names_the_lock_that_lasts_longest(
     is_running: bool, is_branch: bool, comparing: bool, expected: str
 ) -> None:
-    """A reader acts on the reason, so it must name a lock that the named action can lift.
+    """A user acts on the reason, so it must name a lock that the named action can lift.
 
     A branch's selector never returns, because `set_agent` refuses a branch.
     A comparison's selector returns on Reset, and a running run's selector
     returns on Pause. Naming the shortest lock that happens to apply would
-    send a reader to Pause for something Pause cannot lift.
+    send a user to Pause for something Pause cannot lift.
     """
 
     locked = transport(_snapshot(is_running=is_running), is_branch=is_branch, comparing=comparing)

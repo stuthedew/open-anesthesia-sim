@@ -1,4 +1,4 @@
-"""Every layout operation a reader can perform keeps the required values on screen.
+"""Every layout operation a user can perform keeps the required values on screen.
 
 `docs/INTERFACE.md` § "Minimum displayed outputs" divides the display into an
 unconditional set that no Workspace may remove, an agent accounting that must
@@ -13,11 +13,11 @@ After each operation the test checks three things:
 - Every value of the unconditional set is on screen. "On screen" is decided
   by `SimulationView.visible_strings`, the one predicate that all the
   whole-interface tests share (`PL-904Y`). Each value's widget must also be
-  shown, and its text must be among the strings a reader can see.
+  shown, and its text must be among the strings a user can see.
 - No value of the set is drawn inside the Area container, so closing or
   replacing an Area cannot take one away with the surface that drew it.
 - Every Area's View chooser offers the agent accounting. The chooser is how a
-  reader reaches the accounting, and `tests/integration/test_view_chooser.py`
+  user reaches the accounting, and `tests/integration/test_view_chooser.py`
   checks that route.
 
 The expected set is read from the declaration in `app/unconditional_set.py`,
@@ -60,7 +60,7 @@ from anesthesia_sim.layout.store import USER_DIRECTORY_VARIABLE, WORKSPACES_FILE
 from anesthesia_sim.layout.tree import AreaId
 from anesthesia_sim.layout.workspace import WorkspaceName, WorkspaceSet
 
-# The chooser's entry for the accounting View, as a reader sees it.
+# The chooser's entry for the accounting View, as a user sees it.
 _ACCOUNTING_ENTRY = "Agent accounting"
 
 # The close entry's label in each Area's menu.
@@ -156,7 +156,7 @@ def _texts(widget: QWidget) -> tuple[str, ...]:
 
 
 def _on_screen_by_run(view: SimulationView) -> tuple[frozenset[UnconditionalValue], ...]:
-    """Return, for each run in drawing order, the unconditional values a reader can see now.
+    """Return, for each run in drawing order, the unconditional values a user can see now.
 
     "Can see" is checked through `visible_strings`.
     """
@@ -179,7 +179,7 @@ def _on_screen_by_run(view: SimulationView) -> tuple[frozenset[UnconditionalValu
 
 
 def _on_screen(view: SimulationView) -> frozenset[UnconditionalValue]:
-    """Return the unconditional values that a reader can see now, in any run."""
+    """Return the unconditional values that a user can see now, in any run."""
 
     return frozenset().union(*_on_screen_by_run(view))
 
@@ -417,7 +417,7 @@ def test_a_branched_case_keeps_both_runs_drawn_and_named(
     """Two compared runs both stay drawn, named and complete through every layout operation.
 
     v0.6.0's Definition of done asks that everything a user could do with two
-    runs still works now that the reader controls the layout (`PL-ZK09`). After
+    runs still works now that the user controls the layout (`PL-ZK09`). After
     each operation, each run's own unconditional values must be on screen, its
     alveolar curve must be drawn, and its name must be visible. The test writes
     the names as literals rather than reading them from `run_label`, because the

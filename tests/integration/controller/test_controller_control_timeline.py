@@ -298,7 +298,7 @@ def test_reset_restarts_adjustment_numbering() -> None:
     """A run's adjustments are numbered from its own beginning.
 
     Carrying the count across a reset would make the first adjustment of a
-    fresh run appear as the fourth of something the reader cannot see.
+    fresh run appear as the fourth of something the user cannot see.
     """
 
     controller = SimulationController()

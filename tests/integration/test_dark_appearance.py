@@ -606,7 +606,7 @@ def test_a_selector_popup_draws_the_theme_rather_than_the_host_palette(
     of these popups drew the host's surface, however its selector was styled.
     The test asserts the number of popups rather than leaving the walk
     open-ended. A selector added without a popup declaration therefore fails
-    here before it reaches a reader. That assertion is what checked the
+    here before it reaches a user. That assertion is what checked the
     branch point's selector when `PL-VKJW` added it.
 
     The declaration is a rule inside each selector's own stylesheet rather

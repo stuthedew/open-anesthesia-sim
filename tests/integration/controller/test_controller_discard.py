@@ -42,7 +42,7 @@ def test_a_setting_changed_before_the_run_starts_is_something_to_discard() -> No
     """Elapsed time alone would miss this one.
 
     A vaporizer turned before Start is a recorded input at zero simulated
-    time, and it is part of the case that a reader set up. A check that read
+    time, and it is part of the case that a user set up. A check that read
     only the clock would call this run empty and discard it without asking.
     """
 
@@ -58,7 +58,7 @@ def test_a_setting_changed_before_the_run_starts_is_something_to_discard() -> No
 def test_reset_returns_a_run_to_holding_nothing_to_discard() -> None:
     """Reset is the way to make an agent change cost nothing.
 
-    This matters. A reader who wants a different agent and does not want to
+    This matters. A user who wants a different agent and does not want to
     keep their case is told to use Reset. So Reset must really clear both
     halves of the predicate.
     """

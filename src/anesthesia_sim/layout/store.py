@@ -1,4 +1,4 @@
-"""The file that a reader's Workspaces are saved to, and what a launch does with what it finds.
+"""The file that a user's Workspaces are saved to, and what a launch does with what it finds.
 
 Everything here was decided in `PL-SSQW` (project owner, 2026-09-27, ratified,
 over the alternative that each answer names). `workspaces.json` is the first
@@ -29,7 +29,7 @@ package imports Qt, which `tools/import_boundary_check.py` enforces.
 invariants of its own: it is never empty, exactly one Workspace is active,
 and the names are unique. A directory of separate files could not state them.
 
-**The file is written only when the reader asks, and atomically** (Q3, Q4;
+**The file is written only when the user asks, and atomically** (Q3, Q4;
 `PL-WV9K` Q4, project owner, 2026-09-27, specified: an explicit "Save as
 default", like Blender's startup file, never an automatic save). `save` takes
 these steps in order:
@@ -60,16 +60,16 @@ written until the first "Save as default", which creates the directory.
 
 - *No file.* The shipped set is shown, with no notice, and saving is on.
 - *A file this build reads.* The set is shown as written. A file written by an
-  older build is migrated in memory by `layout/migrations.py`. The reader is
+  older build is migrated in memory by `layout/migrations.py`. The user is
   told only when a step was lossy, and at the next save the pre-migration file
   is kept once as `workspaces.v<N>.json`.
 - *A file a newer build wrote.* The file is refused, and nothing touches it.
   The shipped set is shown, saving is off for the session, and the notice
   names the file, its version and this build's version. The file is the
-  reader's work, and a roll-back that overwrote it would be the deletion that
+  user's work, and a roll-back that overwrote it would be the deletion that
   this policy exists to prevent. One alternative was to set the file aside
   under a dated name and start fresh. It was refused because it moves the
-  reader's file without asking, to benefit a session that can just as well run
+  user's file without asking, to benefit a session that can just as well run
   read-only.
 - *A file that cannot be read*, because of a permissions error or an I/O
   error, is handled as a newer file is, since nothing can be known about it. A
@@ -91,7 +91,7 @@ written until the first "Save as default", which creates the directory.
 - *No current file, but a previous generation that this build reads.* The
   previous generation is shown, with a notice. Without this case, a launch
   after a current file was set aside, with nothing saved since, would load the
-  shipped set silently, while the reader's work sat beside it.
+  shipped set silently, while the user's work sat beside it.
 - *An unwritable directory* is found at `save`, which raises
   `WorkspaceFileError` naming the path and the reason. The action that asked
   for the save then reports the error where it was invoked, and the session
@@ -208,7 +208,7 @@ def kept_file_name(written_at: SchemaVersion) -> str:
 def user_data_directory(
     standard_location: str | os.PathLike[str], environment: Mapping[str, str]
 ) -> Path:
-    """Return the directory that the reader's state is kept in.
+    """Return the directory that the user's state is kept in.
 
     The result is the value of `USER_DIRECTORY_VARIABLE` when `environment`
     sets it to a non-empty value. Otherwise it is `standard_location`, the directory that Qt
@@ -253,7 +253,7 @@ class Source(Enum):
 class Loaded:
     """What `WorkspaceStore.load` found and decided, for the interface to show and act on.
 
-    `notice` is `None` when nothing happened that the reader needs to know
+    `notice` is `None` when nothing happened that the user needs to know
     about, which is the case on a first run and for a file read as written.
     Otherwise it is the sentence that the interface shows, naming the file and
     what was done. `writable` is `False` when saving is off for the session,
@@ -271,7 +271,7 @@ class Loaded:
 
 
 class WorkspaceStore:
-    """The reader's `workspaces.json` in one directory: `load` at launch, `save` when asked.
+    """The user's `workspaces.json` in one directory: `load` at launch, `save` when asked.
 
     A store `load`s before it `save`s, since whether saving is allowed is a
     fact about the file that was found.
@@ -333,7 +333,7 @@ class WorkspaceStore:
         return loaded
 
     def save(self, workspaces: WorkspaceSet) -> Path:
-        """Write `workspaces` as the reader's default, atomically, and return the file's path.
+        """Write `workspaces` as the user's default, atomically, and return the file's path.
 
         Raises:
             TypeError: `workspaces` is not a `WorkspaceSet`.

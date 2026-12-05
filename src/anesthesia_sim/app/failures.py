@@ -24,7 +24,7 @@ from anesthesia_sim.layout.exceptions import LayoutRefused
 from anesthesia_sim.layout.store import user_data_directory
 
 FAILURE_LOG_NAME: Final = "failures.log"
-"""The file that a launch's failure records are written to, in the reader's data directory."""
+"""The file that a launch's failure records are written to, in the user's data directory."""
 
 FAILURE_LOG_MAX_BYTES: Final = 1_000_000
 """The size at which the failure log is moved aside and a new one started.
@@ -53,8 +53,8 @@ class FailureKind(Enum):
     NUMERICAL = "numerical"
     #: One part of the simulator gave another a value that it does not
     #: accept, such as a settings record that a Reset or a step refuses. A
-    #: setting the reader chose is refused before it is applied, and is not a
-    #: failure, so the reader's own dial never causes this kind.
+    #: setting the user chose is refused before it is applied, and is not a
+    #: failure, so the user's own dial never causes this kind.
     CONFIGURATION = "configuration"
     #: The run could not continue safely for another reason that the core
     #: names, other than reaching the supported run length.
@@ -91,7 +91,7 @@ def failure_kind(error: BaseException) -> FailureKind:
 
 
 def open_failure_log(standard_location: str, environment: Mapping[str, str]) -> Path | None:
-    """Write the package's error records to `failures.log` in the reader's data directory.
+    """Write the package's error records to `failures.log` in the user's data directory.
 
     The handler is added to the `anesthesia_sim` logger, so every module's
     logger under it reaches the file. The file is moved aside to

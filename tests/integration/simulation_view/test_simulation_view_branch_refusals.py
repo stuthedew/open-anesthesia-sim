@@ -319,7 +319,7 @@ def test_each_refused_branch_press_is_read_out_once(
 ) -> None:
     """A screen reader is interrupted at each refused press, and at nothing else (`PL-J7Z5`).
 
-    A reader who presses again is told again, so a second press is not met
+    A user who presses again is told again, so a second press is not met
     with silence. A branch View built again shows the standing refusal
     without reading it out.
     """

@@ -375,7 +375,7 @@ def test_the_countdown_and_the_stop_at_the_supported_run_length_are_each_read_ou
     The supported run length is moved to 300 s, both where the run stops and
     where the banner counts down to, so the countdown is on screen from the
     first frame. Its time left differs on each of the three frames before the
-    stop, and a screen reader is told it once. Neither banner asks the reader
+    stop, and a screen reader is told it once. Neither banner asks the user
     to act, so neither interrupts (`PL-J7Z5`).
     """
 
@@ -817,7 +817,7 @@ def test_a_drag_that_halts_the_run_lists_the_record_the_run_holds(
     assert run._control_timeline_summary_text.isHidden() is True
 
 
-#: What a reader sees of each group of `_SHOWN_GROUPS`, member by member.
+#: What a user sees of each group of `_SHOWN_GROUPS`, member by member.
 _GroupReadings = dict[str, dict[str, object]]
 
 
@@ -837,7 +837,7 @@ def _shown_readouts(run: RunView) -> dict[str, object]:
 
 
 def _shown_settings(run: RunView) -> dict[str, object]:
-    """What a reader sees of a run's settings: each dial, or the line in their place.
+    """What a user sees of a run's settings: each dial, or the line in their place.
 
     The dials are counted across the whole dashboard, so a dial that the
     View no longer lists but has not deleted is still read.
@@ -1551,7 +1551,7 @@ def test_an_accounting_view_chosen_after_each_scenario_shows_the_same_step(
 ) -> None:
     """An accounting View chosen after a halt shows the step that the first View shows.
 
-    A reader can choose the accounting View for another Area at any time,
+    A user can choose the accounting View for another Area at any time,
     and that View builds its own panel for the run. Suppose a halt handed
     the runs only to the Views that already existed. A View chosen after the
     halt would then stay empty, or show the last frame's "Valid", beside a
@@ -1689,7 +1689,7 @@ def test_a_setting_refused_at_the_supported_run_length_names_a_branch_only_while
     A dial moved on a run at the supported run length is refused, and the banner
     names a branch at an earlier instant as the way to a new setting. Once a
     branch is on the chart, the branch control is locked, so naming it would send
-    the reader to a control that is not there. Until the blind review of
+    the user to a control that is not there. Until the blind review of
     `PL-3B34`, the banner chose its way out from the run's status alone and went
     on naming the branch. A dashboard built with no case has no branch control,
     so its banner never names one. Until the adversarial review of `PL-J5GC`, it
@@ -1880,7 +1880,7 @@ def test_an_accounting_error_with_a_check_of_the_wrong_type_still_halts_the_run(
 def test_a_halted_run_shows_the_new_playback_rate(
     application: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """`PL-P58M`: a halted run shows one playback rate, the one the reader just chose.
+    """`PL-P58M`: a halted run shows one playback rate, the one the user just chose.
 
     The clock's second line sits in the readout row. A halt does not write
     that row, because its readouts are compartment values that only a frame
@@ -1911,7 +1911,7 @@ def test_a_confirmation_answered_after_the_snapshot_refuses_restates_the_halt(
     """A confirmation answered after the snapshot rejects a value shows the halt, not a refusal.
 
     The question is asked from a snapshot read when the selector was used.
-    By the time the reader answers, the run's snapshot may reject a value.
+    By the time the user answers, the run's snapshot may reject a value.
     `set_agent` carries the settings over from the snapshot. So without the
     gate, the exception from `set_agent` reached `_apply_setting` as a refused
     setting. It was recorded in `_rejected_setting_notice`, even though the run

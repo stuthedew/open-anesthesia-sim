@@ -214,7 +214,7 @@ def test_a_discrete_action_still_draws_its_own_frame(application: QApplication) 
 def test_the_render_tick_draws_a_pending_change_while_the_run_is_stopped(
     application: QApplication,
 ) -> None:
-    """The limit on deferring a frame still applies when a reader pauses, changes and resumes.
+    """The limit on deferring a frame still applies when a user pauses, changes and resumes.
 
     While the run is paused there is no run to draw, but a dial can still move.
     So the tick draws a frame for a change that is owed one, and stops drawing
@@ -278,7 +278,7 @@ def test_the_run_loop_takes_one_step_on_every_tenth_tick_at_real_time_and_never_
 ) -> None:
     """A late tick must cost the run real time, never change its trajectory.
 
-    The number of steps a tick takes is set by the reader's playback setting,
+    The number of steps a tick takes is set by the user's playback setting,
     not by how long the tick took. So when a host wakes the tick late, the run
     falls behind the wall clock and stays behind. The tick is 100 ms and the
     step is one second, so at real time the tenth and the twentieth ticks each
@@ -597,7 +597,7 @@ def test_a_halt_whose_frame_cannot_be_drawn_is_still_shown_on_every_run(
 ) -> None:
     """The shared render path draws the frame, so a halt from its exception cannot wait for one.
 
-    Every controller is failed. A reader has to see the status word and the
+    Every controller is failed. A user has to see the status word and the
     banner that say so, and neither needs a frame. Here one run's frame cannot
     be built on any attempt. The halt is still written, from each run's record,
     and the frame that the halt path tries afterwards fails again and is

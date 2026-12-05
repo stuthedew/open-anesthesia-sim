@@ -98,7 +98,7 @@ def test_the_selector_offers_fifteen_minutes_to_twelve_hours() -> None:
 def test_fitting_a_run_always_contains_it() -> None:
     """ "Fit run" that showed part of the run would be a false claim.
 
-    A reader trusts the mode's name to describe what they are looking at. So
+    A user trusts the mode's name to describe what they are looking at. So
     the test checks containment at the ladder's boundaries and past its widest
     rung, rather than at a convenient length.
     """
@@ -515,7 +515,7 @@ def test_a_crossing_already_drawn_or_with_no_ratio_adds_nothing() -> None:
     assert wash_in_crossing_seconds(0, with_a_gap_first, (0, 4)) == set()
 
 
-# ------------------------------------------------------ a window the reader holds
+# ------------------------------------------------------ a window the user holds
 
 
 def test_a_step_earlier_moves_back_at_least_one_gridline_interval() -> None:

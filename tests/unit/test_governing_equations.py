@@ -843,7 +843,7 @@ def test_a_tissue_flow_mismatch_is_stated_in_litres_per_minute() -> None:
     The comparison is made in litres per second, the unit the balances are
     written in. The message used to name the flows in that unit too, 0.13 L/s
     against 0.156 L/s here, while every setting, readout and other refusal
-    names a flow in L/min. The message reaches a reader through the
+    names a flow in L/min. The message reaches a user through the
     stopped-run banner, because the record is refused at the next step and at
     Reset (`PL-M4M0`). So the message named values that the screen never
     shows. The expected figures are literal rather than summed the way the
