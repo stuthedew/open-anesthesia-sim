@@ -2887,16 +2887,16 @@ class ParameterSlider(QWidget):
     def _on_entry_left(self, reason: Qt.FocusReason) -> None:
         """Apply or drop the typed value as the focus leaves the box.
 
-        A Tab, or a click that the press watch did not see, leaves the box as
-        a click outside it does. The window losing the focus to another
-        application, or to one of this application's pop-up menus, leaves the
-        typed value as it is, because the focus comes back to the box. Any
-        other move of the focus is the program's. It drops the typed value
-        unless the focus is back in the box once control returns to the event
-        loop. An Area that grows to hold the box hides its View
-        for a moment while it lays itself out, and gives the focus back when
-        it shows the View again (`AreaFrame`, `PL-WV2L`). That must not drop
-        what the user is typing.
+        A Tab, a click that the press watch did not see, or a label's shortcut
+        leaves the box as a click outside it does. The window losing the focus
+        to another application, or to one of this application's pop-up menus,
+        leaves the typed value as it is, because the focus comes back to the
+        box. Any other move of the focus is the program's, and
+        `_end_entry_out_of_reach` decides it once control returns to the event
+        loop, unless the focus is back in the box by then. An Area that grows
+        to hold the box hides its View for a moment while it lays itself out,
+        and gives the focus back when it shows the View again (`AreaFrame`,
+        `PL-WV2L`). That must not end what the user is typing.
         """
 
         if not self._entry_open or reason in (
@@ -2905,43 +2905,60 @@ class ParameterSlider(QWidget):
         ):
             return
 
-        if not self.entry.isVisible():
-            QTimer.singleShot(0, self, self._drop_entry_unless_focused)
-        elif reason in (
+        moved_by_the_user = reason in (
             Qt.FocusReason.TabFocusReason,
             Qt.FocusReason.BacktabFocusReason,
             Qt.FocusReason.MouseFocusReason,
-        ):
+            Qt.FocusReason.ShortcutFocusReason,
+        )
+
+        if moved_by_the_user and self.entry.isVisible():
             self._leave_entry()
         else:
-            QTimer.singleShot(0, self, self._drop_entry_unless_focused)
+            QTimer.singleShot(0, self, self._end_entry_unless_focused)
 
     def _on_entry_hidden(self) -> None:
-        """Drop the typed value if the box is still hidden once control returns to the event loop.
+        """End the typed entry if the box is still hidden once control returns to the event loop.
 
-        Nothing could apply a typed value in a box that stays hidden. A box
-        hidden for a moment while its Area lays itself out keeps it
-        (`_on_entry_left`).
+        A box hidden for a moment while its Area lays itself out keeps the
+        typed value (`_on_entry_left`). `_end_entry_out_of_reach` decides a
+        box that stays hidden.
         """
 
         if self._entry_open:
-            QTimer.singleShot(0, self, self._drop_entry_unless_shown)
+            QTimer.singleShot(0, self, self._end_entry_unless_shown)
 
-    def _drop_entry_unless_focused(self) -> None:
-        """Drop the typed value unless the focus is back, and report text that is not a step."""
+    def _end_entry_unless_focused(self) -> None:
+        """End the typed entry unless the focus is back in the box."""
 
         if self._entry_open and not self.entry.hasFocus():
-            self._drop_entry_and_report()
+            self._end_entry_out_of_reach()
 
-    def _drop_entry_unless_shown(self) -> None:
-        """Drop the typed value unless the box is shown again, and report text that is not a step.
-
-        A Workspace switch from the keyboard closes the box this way, so text
-        that is not a step is reported as a Tab out of the box reports it.
-        """
+    def _end_entry_unless_shown(self) -> None:
+        """End the typed entry unless the box is shown again."""
 
         if self._entry_open and not self.entry.isVisible():
+            self._end_entry_out_of_reach()
+
+    def _end_entry_out_of_reach(self) -> None:
+        """End a typed entry that the user can no longer reach, by how the box went out of reach.
+
+        A Workspace switch takes the old layout out of the window, with every
+        View in it (`AreaLayout.load`, `AreaLayout._build`). The box's window
+        is then that old layout, which is not shown. The user left the box by switching,
+        so the entry ends as at a click on the Workspace's tab: a typed step
+        applies, and other text is dropped and reported (`PL-YX5Q`). A box
+        hidden where it stands, such as when its Area becomes too small for
+        its View after a sideways scroll or a resize of the window, has not
+        been left by the user. So nothing is applied that the user did not
+        confirm. The typed value is dropped, and text that is not a step is
+        reported (`PL-KCQX`).
+        """
+
+        if self.window().isVisible():
             self._drop_entry_and_report()
+        else:
+            self._leave_entry()
 
     def _drop_entry_and_report(self) -> None:
         """Drop the typed value, and report it through `entry_refused` where it is not a step.

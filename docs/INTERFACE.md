@@ -7028,7 +7028,8 @@ other text draws no preview. Nothing is shown while the user types, so a value
 on its way to a step, such as "." on the way to ".5", is not called wrong.
 
 1. **Applying it.** Return applies the typed step once. So do a Tab out of the
-   box and a click anywhere outside it, as Blender's number fields do. The
+   box and a click anywhere outside it, as Blender's number fields do, and so
+   does a Workspace switch from the keyboard. The
    frame that ends the preview already shows the run under the new setting, as
    at a drag's release. A typed value equal to the setting in force applies
    nothing.
@@ -7071,7 +7072,16 @@ on its way to a step, such as "." on the way to ".5", is not called wrong.
    the text with no report, because the user asked for each.
 6. **The focus going elsewhere.** The window losing the focus to another
    application, or to one of this application's menus, keeps the typed value.
-   A box that stays hidden drops it, because nothing could then apply it.
+   A label's shortcut out of the box leaves it as a Tab does. So does a
+   Workspace switch from the keyboard, which takes the box out of the window
+   (`PL-YX5Q`). Qt's own line edit and Microsoft's NumberBox each end an entry
+   when the field loses the focus, as at Return. A box that stays hidden in
+   the window, such as when its Area becomes too small for its View, applies
+   nothing. Nor does a move of the focus by the program that does not come
+   back to the box. In both cases the user did not leave the box, and the text
+   may be a value still being typed, such as "1" on the way to "10". So the
+   typed value is dropped, and text that is not a step is reported as at a
+   Tab.
 
 **A stopped run accepts no new setting and draws no preview.** A run stops when
 it fails or reaches the end of the longest run the simulator supports.
@@ -7186,14 +7196,19 @@ focus out of the box. So `_PressWatch` watches the window for a press outside
 the box instead of waiting for the focus to leave. An Area that grows to hold
 the box hides its View for a moment while it lays itself out, and moves the
 focus to its View chooser until the View shows again
-(`AreaFrame._move_focus_out_of`). The box therefore drops a
-typed value on a hide or a focus move of that kind only if the box is still
+(`AreaFrame._move_focus_out_of`). The box therefore ends the
+entry on a hide or a focus move of that kind only if the box is still
 hidden, or the focus is still elsewhere, once control returns to the event
-loop. A Workspace switch from the keyboard deletes the box's View, but Qt
-delivers that check before the deletion, because it was posted first, so text
-that is not a step is still reported
-(`test_a_workspace_switch_from_the_keyboard_reports_a_flow_left_in_its_box` in
-`tests/integration/simulation_view/test_simulation_view_page.py`). The tests
+loop. `ParameterSlider._end_entry_out_of_reach` then reads whether the box's
+window is shown. A Workspace switch takes the old layout out of the window,
+with every View in it (`AreaLayout.load`, `AreaLayout._build`), so the box's
+window is then the old layout, which is not shown, and the entry ends as at a
+Tab. A box hidden in a window that is still shown drops its typed value. Qt
+deletes the old layout only after that check, because the check was posted
+first
+(`test_a_workspace_switch_from_the_keyboard_applies_a_flow_typed_in_its_box`
+and `test_a_workspace_switch_from_the_keyboard_reports_a_flow_left_in_its_box`
+in `tests/integration/simulation_view/test_simulation_view_page.py`). The tests
 are in `tests/integration/test_qt_widgets.py`
 (`test_return_on_the_slider_opens_the_box_with_the_setting_in_force_selected`,
 `test_a_click_on_the_value_above_the_slider_opens_the_box`,
@@ -7211,6 +7226,9 @@ are in `tests/integration/test_qt_widgets.py`
 `test_a_tab_out_of_the_box_applies_the_typed_value_whichever_way_it_goes`,
 `test_the_box_takes_the_slider_s_place_while_it_is_open`,
 `test_a_box_hidden_for_a_moment_keeps_the_typed_value_and_one_left_hidden_drops_it`,
+`test_a_move_of_the_focus_by_the_program_that_does_not_come_back_applies_nothing`,
+`test_a_box_taken_out_of_its_window_applies_the_typed_step_once`,
+`test_a_label_s_shortcut_out_of_the_box_applies_the_typed_step_once`,
 `test_the_window_losing_the_focus_to_another_application_keeps_the_typed_value`
 and `test_a_start_over_drops_a_typed_value_and_emits_nothing`), and in
 `tests/integration/simulation_view/test_simulation_view_controls.py`
