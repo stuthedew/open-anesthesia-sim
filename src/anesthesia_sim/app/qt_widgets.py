@@ -162,6 +162,7 @@ from anesthesia_sim.app.dashboard_frame import (
     typed_setting_position,
     typed_setting_refusal,
     typed_setting_text,
+    typed_setting_unapplied,
     widest_fork_point_label,
 )
 from anesthesia_sim.app.formatting import (
@@ -2538,10 +2539,12 @@ class ParameterSlider(QWidget):
             released, after `value_changed` has applied the value. It is
             also emitted when the box's preview ends, after any value the
             box applies.
-        entry_refused: Emitted with the banner's refusal
-            (`typed_setting_refusal`) when the user leaves the box by a Tab
-            or a click outside it while it holds text that is not a step,
-            after the box has dropped the text.
+        entry_refused: Emitted with the banner's first half after the box
+            has dropped what it held. That is a refusal
+            (`typed_setting_refusal`) when the box held text that is not a
+            step, and a step not applied (`typed_setting_unapplied`) when the
+            program closed the box while it held a step other than the
+            setting in force.
     """
 
     adjustment_started = Signal()
@@ -2951,8 +2954,8 @@ class ParameterSlider(QWidget):
         hidden where it stands, such as when its Area becomes too small for
         its View after a sideways scroll or a resize of the window, has not
         been left by the user. So nothing is applied that the user did not
-        confirm. The typed value is dropped, and text that is not a step is
-        reported (`PL-KCQX`).
+        confirm. The typed value is dropped, and the run's banner says what
+        was lost (`_drop_entry_and_report`).
         """
 
         if self.window().isVisible():
@@ -2961,20 +2964,37 @@ class ParameterSlider(QWidget):
             self._leave_entry()
 
     def _drop_entry_and_report(self) -> None:
-        """Drop the typed value, and report it through `entry_refused` where it is not a step.
+        """Drop the typed value, and report through `entry_refused` what the user loses.
 
-        A typed step is dropped with no report, because the user never asked
-        for it to apply (`docs/INTERFACE.md` § "A preview of an unapplied
-        setting").
+        Text that is not a step is reported as refused (`PL-KCQX`). A typed
+        step reaches here only when the program closed the box, because a
+        route the user takes applies it (`_leave_entry`). It is reported as
+        not applied, so the user is not left believing it is in force
+        (`PL-69MQ`). A step equal to the setting in force loses nothing, and
+        is not reported.
         """
 
-        refusal = (
-            typed_setting_refusal(self.entry.text(), self._setting) if self._entry_edited else None
-        )
+        report = self._entry_report() if self._entry_edited else None
         self._drop_entry(emit=True)
 
+        if report is not None:
+            self.entry_refused.emit(report)
+
+    def _entry_report(self) -> str | None:
+        """Return the banner's text for what the box holds, or None if dropping it loses nothing."""
+
+        text = self.entry.text()
+        refusal = typed_setting_refusal(text, self._setting)
+
         if refusal is not None:
-            self.entry_refused.emit(refusal)
+            return refusal
+
+        position = typed_setting_position(text, self._setting)
+
+        if position is None or position == self._in_force_position():
+            return None
+
+        return typed_setting_unapplied(position, self._setting)
 
     def _on_press_outside_entry(self, target: QWidget | None) -> None:
         """Apply or drop the typed value at a mouse press outside the box, wherever it lands."""

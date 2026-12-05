@@ -190,6 +190,7 @@ from anesthesia_sim.app.dashboard_frame import (
     typed_setting_position,
     typed_setting_refusal,
     typed_setting_text,
+    typed_setting_unapplied,
     unmarked_changes_lines,
     wash_in_state,
     wash_in_state_lines,
@@ -2867,6 +2868,56 @@ def test_a_refused_typed_value_s_note_and_banner_quote_it_say_why_and_name_the_r
 
     assert notice(running, refusal) == (
         f"{refusal}. The simulation is unchanged and keeps its previous setting."
+    )
+
+
+@pytest.mark.parametrize(
+    ("control", "lowest", "highest", "text", "banner"),
+    (
+        (
+            ControlInput.FRESH_GAS_FLOW,
+            0.2,
+            15.0,
+            "6.5",
+            "Setting not applied — the fresh gas flow box closed while it held 6.5 L/min. "
+            "Type the value again to apply it",
+        ),
+        (
+            ControlInput.DELIVERED,
+            0.0,
+            8.0,
+            "1.8",
+            "Setting not applied — the vaporizer box closed while it held 1.80%. "
+            "Type the value again to apply it",
+        ),
+    ),
+)
+def test_a_typed_step_that_the_program_dropped_is_named_with_its_unit_in_the_banner(
+    control: ControlInput, lowest: float, highest: float, text: str, banner: str
+) -> None:
+    """`PL-69MQ`: the banner names the setting and gives the dropped step as its readout prints it.
+
+    The step is not a refusal, so the banner does not open "Setting refused",
+    and `notice` still adds that the run keeps its previous setting. The
+    dial's step is printed to its two decimals, as the readout above its
+    slider prints it.
+    """
+
+    setting = _typed(control, lowest, highest)
+    position = typed_setting_position(text, setting)
+
+    assert position is not None
+    assert typed_setting_unapplied(position, setting) == banner
+    running = RunStatus(
+        is_running=True,
+        supported_limit_reason=None,
+        failure_reason=None,
+        failure_kind=None,
+        rejected_accounting=None,
+    )
+
+    assert notice(running, banner) == (
+        f"{banner}. The simulation is unchanged and keeps its previous setting."
     )
 
 

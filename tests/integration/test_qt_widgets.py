@@ -1193,6 +1193,14 @@ _TYPED_FLOW = SettingReadout(
 )
 
 
+# What the run's banner opens with when the program closes the test card's box
+# while it holds 6.5 L/min, written out here rather than built from the template.
+_FLOW_NOT_APPLIED = (
+    "Setting not applied — the fresh gas flow box closed while it held 6.5 L/min. "
+    "Type the value again to apply it"
+)
+
+
 class _TypingCard:
     """A flow card shown in a window beside a button that takes no focus, and its signals.
 
@@ -1797,7 +1805,8 @@ def test_a_box_hidden_for_a_moment_keeps_the_typed_value_and_one_left_hidden_dro
     and that must not drop what the user is typing. A box that stays hidden
     where it stands, as when its Area becomes too small for its View, has not
     been left by the user, so it drops the typed value once control returns
-    to the event loop and applies nothing (`PL-YX5Q`).
+    to the event loop and applies nothing (`PL-YX5Q`). The run's banner then
+    says that the step was not applied (`PL-69MQ`).
     """
 
     typing = _TypingCard(application)
@@ -1815,7 +1824,7 @@ def test_a_box_hidden_for_a_moment_keeps_the_typed_value_and_one_left_hidden_dro
     typing.settle()
     typing.card.show()
 
-    assert typing.signals == [("preview", 6.5), ("ended",)]
+    assert typing.signals == [("preview", 6.5), ("ended",), ("refused", _FLOW_NOT_APPLIED)]
     assert not typing.card.entry.isVisible()
 
 
@@ -1827,7 +1836,8 @@ def test_a_move_of_the_focus_by_the_program_that_does_not_come_back_applies_noth
     An Area moves the focus out of a View that it hides for lack of room
     (`AreaFrame._move_focus_out_of`). A sideways scroll of the page can do
     that while the user is still typing, such as "1" on the way to "10", so
-    the move drops the typed value rather than applying it.
+    the move drops the typed value rather than applying it. The run's banner
+    says that the step was not applied (`PL-69MQ`).
     """
 
     typing = _TypingCard(application)
@@ -1835,7 +1845,24 @@ def test_a_move_of_the_focus_by_the_program_that_does_not_come_back_applies_noth
     typing.focusable.setFocus(Qt.FocusReason.OtherFocusReason)
     typing.settle()
 
-    assert typing.signals == [("preview", 6.5), ("ended",)]
+    assert typing.signals == [("preview", 6.5), ("ended",), ("refused", _FLOW_NOT_APPLIED)]
+    assert not typing.card.entry.isVisible()
+
+
+def test_a_box_the_program_closes_on_the_setting_in_force_reports_nothing(
+    application: QApplication,
+) -> None:
+    """`PL-69MQ`: dropping the setting in force loses nothing, so the banner says nothing.
+
+    The test card's flow is 4.0 L/min, and "4.00" is that step.
+    """
+
+    typing = _TypingCard(application)
+    typing.enter("4.00")
+    typing.card.hide()
+    typing.settle()
+
+    assert ("refused",) not in [signal[:1] for signal in typing.signals]
     assert not typing.card.entry.isVisible()
 
 

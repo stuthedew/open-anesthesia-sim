@@ -7081,7 +7081,16 @@ on its way to a step, such as "." on the way to ".5", is not called wrong.
    back to the box. In both cases the user did not leave the box, and the text
    may be a value still being typed, such as "1" on the way to "10". So the
    typed value is dropped, and text that is not a step is reported as at a
-   Tab.
+   Tab. A step other than the setting in force is reported too, because the
+   user may believe it was applied (`PL-69MQ`). For 6.5 in the flow box the
+   banner reads:
+
+   > Setting not applied — the fresh gas flow box closed while it held
+   > 6.5 L/min. Type the value again to apply it. The simulation is unchanged
+   > and keeps its previous setting.
+
+   A step equal to the setting in force is dropped with no report, because
+   the run already uses it.
 
 **A stopped run accepts no new setting and draws no preview.** A run stops when
 it fails or reaches the end of the longest run the simulator supports.
@@ -7203,9 +7212,12 @@ loop. `ParameterSlider._end_entry_out_of_reach` then reads whether the box's
 window is shown. A Workspace switch takes the old layout out of the window,
 with every View in it (`AreaLayout.load`, `AreaLayout._build`), so the box's
 window is then the old layout, which is not shown, and the entry ends as at a
-Tab. A box hidden in a window that is still shown drops its typed value. Qt
-deletes the old layout only after that check, because the check was posted
-first
+Tab. A box hidden in a window that is still shown drops its typed value, and
+`ParameterSlider._drop_entry_and_report` sends the banner's text for what was
+lost: `typed_setting_refusal`'s for text that is not a step, and
+`dashboard_frame.typed_setting_unapplied`'s for a step other than the setting
+in force. Qt deletes the old layout only after the window check, because the
+check was posted first
 (`test_a_workspace_switch_from_the_keyboard_applies_a_flow_typed_in_its_box`
 and `test_a_workspace_switch_from_the_keyboard_reports_a_flow_left_in_its_box`
 in `tests/integration/simulation_view/test_simulation_view_page.py`). The tests
@@ -7227,6 +7239,7 @@ are in `tests/integration/test_qt_widgets.py`
 `test_the_box_takes_the_slider_s_place_while_it_is_open`,
 `test_a_box_hidden_for_a_moment_keeps_the_typed_value_and_one_left_hidden_drops_it`,
 `test_a_move_of_the_focus_by_the_program_that_does_not_come_back_applies_nothing`,
+`test_a_box_the_program_closes_on_the_setting_in_force_reports_nothing`,
 `test_a_box_taken_out_of_its_window_applies_the_typed_step_once`,
 `test_a_label_s_shortcut_out_of_the_box_applies_the_typed_step_once`,
 `test_the_window_losing_the_focus_to_another_application_keeps_the_typed_value`
@@ -7240,8 +7253,9 @@ and `test_a_click_on_reset_leaves_the_box_so_the_typed_flow_applies_before_the_r
 `tests/unit/test_dashboard_frame.py` holds which text is a step and the
 wording of each refusal
 (`test_typed_text_that_is_not_one_of_the_slider_s_steps_is_refused`,
-`test_typed_text_that_is_not_a_step_is_refused_for_one_named_reason` and
-`test_a_refused_typed_value_s_note_and_banner_quote_it_say_why_and_name_the_range`).
+`test_typed_text_that_is_not_a_step_is_refused_for_one_named_reason`,
+`test_a_refused_typed_value_s_note_and_banner_quote_it_say_why_and_name_the_range`
+and `test_a_typed_step_that_the_program_dropped_is_named_with_its_unit_in_the_banner`).
 `test_each_shipped_workspace_shows_its_lesson_whole_and_uncovered_while_a_typed_value_is_refused`
 in `tests/integration/simulation_view/test_simulation_view_page.py` holds the
 note clear of each shipped Workspace's lesson.
