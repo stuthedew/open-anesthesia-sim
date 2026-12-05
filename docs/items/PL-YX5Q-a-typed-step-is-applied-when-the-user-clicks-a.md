@@ -3,13 +3,16 @@ id: PL-YX5Q
 title: A typed step is applied when the user clicks a Workspace's tab but dropped with no word when the user switches Workspace from the keyboard
 priority: P1
 effort: S
-status: ready
+status: done
 classes: defect, safety
 feature: presentation-safety
 touches: src/anesthesia_sim/app/qt_widgets.py, docs/INTERFACE.md, ROADMAP.md, tests/integration/test_qt_widgets.py, tests/integration/simulation_view/test_simulation_view_page.py
 added: 2026-11-29
+closed: 2026-12-05
+pr: 2393
 filed-pr: 2389
 payoff: a typed setting is never dropped without a word when the user switches Workspace from the keyboard
+tests: tests/integration/simulation_view/test_simulation_view_page.py::test_a_workspace_switch_from_the_keyboard_applies_a_flow_typed_in_its_box, tests/integration/test_qt_widgets.py::test_a_box_taken_out_of_its_window_applies_the_typed_step_once, tests/integration/test_qt_widgets.py::test_a_label_s_shortcut_out_of_the_box_applies_the_typed_step_once, tests/integration/test_qt_widgets.py::test_a_move_of_the_focus_by_the_program_that_does_not_come_back_applies_nothing, tests/integration/test_qt_widgets.py::test_a_box_hidden_for_a_moment_keeps_the_typed_value_and_one_left_hidden_drops_it
 ---
 
 **Problem.** A user who types a step in a setting's box, such as 6.5 in the flow box, and then clicks another Workspace's tab has it applied, because a click outside the box applies a typed step. The same user who presses Ctrl+Page Down instead has it dropped, and nothing says so. The switch builds every View again, so the box hides without a click or a Tab, and a box that stays hidden drops a typed step with no report. That is `docs/INTERFACE.md` § "A preview of an unapplied setting", which `PL-LS34` wrote, so it is the specified behavior and not a defect in the code. The preview ends, and the value above the slider still shows the setting in force. A user who looked away from the box could still believe the setting changed.
