@@ -80,6 +80,7 @@ from anesthesia_sim.app.formatting import format_flow, format_percent
 from anesthesia_sim.app.playback import SUPPORTED_PLAYBACK_RATES
 from anesthesia_sim.app.qt_widgets import (
     WINDOW_SCREEN_FRACTION,
+    AfterMouseRelease,
     BookmarksPanel,
     DialInput,
     FlowLayout,
@@ -110,6 +111,7 @@ from anesthesia_sim.app.stylesheets import (
 from anesthesia_sim.app.theme import (
     ACCENT,
     AGENT_COLOR_SCHEMES,
+    ENTRY_NOTE_WIDTH,
     INK,
     MENU_ARROW_SIZE,
     MUTED,
@@ -132,6 +134,29 @@ def application() -> Iterator[QApplication]:
     existing = QApplication.instance()
 
     yield existing if isinstance(existing, QApplication) else QApplication([])
+
+
+@pytest.fixture(autouse=True)
+def _close_the_windows_each_test_shows(application: QApplication) -> Iterator[None]:
+    """Close and delete each window that a test here leaves shown.
+
+    A later test in the same run counts the windows on screen
+    (`test_dials_built_again_after_a_halt_follow_the_parameters_chooser` in
+    `tests/integration/test_layout_keyboard.py`). It failed whenever a test
+    here that shows a window, such as one built by `_TypingCard`, ran first.
+    """
+
+    before = {shiboken6.getCppPointer(widget)[0] for widget in QApplication.topLevelWidgets()}
+
+    yield
+
+    for widget in QApplication.topLevelWidgets():
+        if shiboken6.getCppPointer(widget)[0] not in before and widget.isVisible():
+            widget.close()
+            widget.deleteLater()
+
+    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    application.processEvents()
 
 
 def _clock_readout(value: str) -> Readout:
@@ -1173,7 +1198,8 @@ class _TypingCard:
 
     The button stands for a control that a click moves no focus to, as a
     button or a slider on macOS is. Each signal is recorded in order:
-    ("started",), ("preview", value), ("applied", value, input) and ("ended",).
+    ("started",), ("preview", value), ("applied", value, input), ("ended",)
+    and ("refused", banner).
     """
 
     def __init__(self, application: QApplication) -> None:
@@ -1194,6 +1220,7 @@ class _TypingCard:
         self.card.value_changed.connect(
             lambda value, dial_input: self.signals.append(("applied", value, dial_input))
         )
+        self.card.entry_refused.connect(lambda refusal: self.signals.append(("refused", refusal)))
         self.window.show()
         self.window.activateWindow()
         QTest.qWaitForWindowActive(self.window)
@@ -1331,34 +1358,266 @@ def test_escape_drops_a_typed_value_and_closes_the_box(application: QApplication
     assert typing.card.entry.text() == "4.0"
 
 
-@pytest.mark.parametrize("text", ["6.55", "15.1", "0.1", "abc", ""])
-def test_text_that_is_not_one_of_the_slider_s_steps_draws_no_preview_and_names_the_steps(
-    application: QApplication, text: str
+#: The values the flow box takes, as a screen reader hears them while the box is
+#: open, and as the note and the banner end. Transcribed from the wording the
+#: project owner approved for `PL-LS34` on 2026-11-29.
+_FLOW_STEPS = "Enter 0.2 L/min to 15.0 L/min, in steps of 0.1 L/min"
+
+
+@pytest.mark.parametrize(
+    ("text", "note"),
+    [
+        ("6.55", f'"6.55" falls between two steps. {_FLOW_STEPS}.'),
+        ("15.1", f'"15.1" is outside the range. {_FLOW_STEPS}.'),
+        ("0.1", f'"0.1" is outside the range. {_FLOW_STEPS}.'),
+        ("6,5", f'"6,5" is not a number. Use digits, with a point for decimals. {_FLOW_STEPS}.'),
+        (
+            "6 L/min",
+            f'"6 L/min" is not a number. Use digits, with a point for decimals. {_FLOW_STEPS}.',
+        ),
+        ("", f"The box is empty. {_FLOW_STEPS}."),
+    ],
+)
+def test_text_that_is_not_one_of_the_slider_s_steps_shows_a_note_only_at_return(
+    application: QApplication, text: str, note: str
 ) -> None:
-    """Text that is not a step ends any preview, and the line under the box says what to enter.
+    """`PL-KCQX`: text that is not a step ends any preview, and Return shows why below the box.
 
     The box first previews 6.5 L/min, so the test also shows that a step
-    followed by text that is not one ends the preview. Return then applies
-    nothing and keeps the box open with the text, so the user can correct it.
+    followed by text that is not one ends the preview. While the text is
+    typed, nothing more shows, and a screen reader hears the range and the
+    step as the box's hint. Return then applies nothing, keeps the box open
+    with the text selected, so the user can correct it, and shows the note
+    below the box. The note names what is wrong with the text, then the range
+    and the step. A screen reader hears the note as the box's hint. Changing
+    the text hides it.
     """
 
     typing = _TypingCard(application)
     typing.enter("6.5")
     typing.enter(text)
-    hint = "Enter 0.2 L/min to 15.0 L/min, in steps of 0.1 L/min."
 
     assert typing.signals == [("preview", 6.5), ("ended",)]
-    assert typing.card.entry_hint.isVisible()
-    # The label keeps each number on the line of its unit with a no-break
-    # space (`NumberKeptWithUnitLabel`), so its text is read with plain spaces.
-    assert typing.card.entry_hint.text().replace("\N{NO-BREAK SPACE}", " ") == hint
-    assert typing.card.entry.accessibleDescription() == hint
+    assert not typing.card.entry_note.isVisible()
+    assert typing.card.entry.accessibleDescription() == f"{_FLOW_STEPS}."
 
     QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
 
     assert typing.signals == [("preview", 6.5), ("ended",)]
     assert typing.card.entry.isVisible()
     assert typing.card.entry.text() == text
+    assert typing.card.entry.selectedText() == text
+    assert typing.card.entry_note.isVisible()
+    # The note keeps each number on the line of its unit with a no-break
+    # space (`NumberKeptWithUnitLabel`), so its text is read with plain spaces.
+    assert typing.card.entry_note.label.text().replace("\N{NO-BREAK SPACE}", " ") == note
+    assert typing.card.entry.accessibleDescription() == note
+
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_End)
+    QTest.keyClicks(typing.card.entry, "0")
+
+    assert not typing.card.entry_note.isVisible()
+    assert typing.card.entry.accessibleDescription() == f"{_FLOW_STEPS}."
+
+
+def test_the_note_below_the_box_takes_no_room_on_the_card_and_stands_below_the_box(
+    application: QApplication,
+) -> None:
+    """`PL-KCQX`: the note is drawn over what lies under the box, so the card does not grow.
+
+    A line under the box in the card's layout pushed the plots below the
+    card out of their Areas. The note is shown below its box, as Microsoft's
+    Windows guidelines show a balloon, inside the window, and over the window's
+    other widgets. It lets a click through to what lies under it, and a
+    wheel turn hides it. A screen reader then hears the range and the step as
+    the box's hint again.
+    """
+
+    typing = _TypingCard(application)
+    typing.window.resize(700, 600)
+    typing.enter("6.55")
+    typing.settle()
+    height_typing = typing.card.height()
+    hint_typing = typing.card.sizeHint().height()
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+    typing.settle()
+    note = typing.card.entry_note
+
+    assert note.isVisible()
+    assert (typing.card.height(), typing.card.sizeHint().height()) == (height_typing, hint_typing)
+    assert note.parentWidget() is typing.window
+    below_box = typing.card.entry.mapTo(typing.window, QPoint(0, typing.card.entry.height()))
+    assert note.geometry().top() == below_box.y()
+    assert typing.window.rect().contains(note.geometry())
+    # Qt draws a parent's child widgets in the order of its children, so the
+    # last one is drawn over the rest.
+    assert [child for child in typing.window.children() if isinstance(child, QWidget)][-1] is note
+    assert note.testAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+
+    QTest.mouseMove(typing.window.windowHandle(), note.geometry().center())
+    wheel = QWheelEvent(
+        QPointF(note.geometry().center()),
+        QPointF(typing.window.mapToGlobal(note.geometry().center())),
+        QPoint(0, 0),
+        QPoint(0, -120),
+        Qt.MouseButton.NoButton,
+        Qt.KeyboardModifier.NoModifier,
+        Qt.ScrollPhase.NoScrollPhase,
+        False,
+    )
+    QApplication.sendEvent(typing.window.windowHandle(), wheel)
+
+    assert not note.isVisible()
+    assert typing.card.entry.isVisible()
+    assert typing.card.entry.text() == "6.55"
+    assert typing.card.entry.accessibleDescription() == f"{_FLOW_STEPS}."
+
+
+def test_the_note_keeps_a_long_typed_value_whole_and_keeps_inside_the_window(
+    application: QApplication,
+) -> None:
+    """`PL-KCQX`: a pasted run of 40 digits is quoted whole, and the note stays in the window.
+
+    A wrapped line breaks only between words, so a quoted value wider than the
+    note's usual width was cut off at its right edge. The note now widens to
+    its longest word. At the window's least size there is no room for the
+    note below the box or to the right of the box's left edge, so the note
+    stands above the box and moves left to keep inside the window.
+    """
+
+    typing = _TypingCard(application)
+    typing.window.resize(700, 600)
+    typing.enter("1234567890" * 4)
+    typing.settle()
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+    typing.settle()
+    note = typing.card.entry_note
+
+    assert note.isVisible()
+    assert note.label.width() >= note.label.minimumSizeHint().width()
+    assert note.width() > ENTRY_NOTE_WIDTH
+    assert typing.window.rect().contains(note.geometry())
+
+    typing.window.resize(typing.window.minimumSizeHint())
+    typing.settle()
+    typing.enter("6.55")
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+    typing.settle()
+    box = typing.card.entry.mapTo(typing.window, QPoint(0, 0))
+
+    assert note.isVisible()
+    assert note.geometry().bottom() < box.y()
+    assert note.geometry().left() < box.x()
+    assert typing.window.rect().contains(note.geometry())
+
+
+def test_the_note_follows_its_box_when_the_widgets_around_the_box_move(
+    application: QApplication,
+) -> None:
+    """`PL-KCQX`: the note stays below its box when the page moves the box.
+
+    A run's banner opening above the Areas moves every card down while a note
+    shows. Here the window's margins grow instead, which moves the card down
+    and to the right in the same way.
+    """
+
+    typing = _TypingCard(application)
+    typing.window.resize(700, 600)
+    typing.enter("6.55")
+    # The window's resize reaches it on the next pass of the event loop, and
+    # a resize of the window hides the note, so it is let through first.
+    typing.settle()
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+    typing.settle()
+    note = typing.card.entry_note
+    shown_at = note.geometry().topLeft()
+    layout = typing.window.layout()
+    assert layout is not None
+    margins = layout.contentsMargins()
+    layout.setContentsMargins(
+        margins.left() + 40, margins.top() + 60, margins.right(), margins.bottom()
+    )
+    typing.settle()
+    below_box = typing.card.entry.mapTo(typing.window, QPoint(0, typing.card.entry.height()))
+
+    assert below_box != shown_at
+    assert note.isVisible()
+    assert note.geometry().topLeft() == below_box
+
+
+def test_typed_text_that_looks_like_a_tag_is_quoted_as_typed_in_the_note_and_the_banner(
+    application: QApplication,
+) -> None:
+    """`PL-KCQX`: "<b>6.5" is quoted with its tag, not drawn as a bold 6.5.
+
+    A Qt label left to guess the format of its text draws text that starts
+    with a tag as rich text, so the note and the banner would hide the very
+    characters that made the text wrong. Both are plain text instead.
+    """
+
+    typing = _TypingCard(application)
+    typing.enter("<b>6.5")
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+    note = typing.card.entry_note.label
+
+    assert note.textFormat() == Qt.TextFormat.PlainText
+    assert note.text().startswith('"<b>6.5" is not a number.')
+
+    typing.click_elsewhere()
+    ((_, refusal),) = typing.signals
+    banner = NoticeLabel()
+    banner.set_notice(str(refusal))
+
+    assert str(refusal).startswith('Setting refused — the fresh gas flow box held "<b>6.5"')
+    assert banner.textFormat() == Qt.TextFormat.PlainText
+
+
+def test_a_wait_for_the_mouse_release_calls_back_once_the_release_or_a_key_press_is_handled(
+    application: QApplication,
+) -> None:
+    """`PL-KCQX`: the run's banner for dropped text waits for the click that dropped it to end.
+
+    A key press ends the wait too, so a release lost to another application
+    does not hold the banner back. Each wait calls back once. That the click
+    still lands on what was under the pointer at the press is shown with a
+    click on Start (`test_simulation_view_controls.py`).
+    """
+
+    window = QWidget()
+    window.resize(200, 100)
+    window.show()
+    QTest.qWaitForWindowExposed(window)
+    calls: list[str] = []
+    waiting = AfterMouseRelease(window, lambda: calls.append("done"))
+    handle = window.windowHandle()
+
+    waiting.wait()
+    QTest.mousePress(
+        handle, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(5, 5)
+    )
+    application.processEvents()
+
+    assert calls == []
+
+    QTest.mouseRelease(
+        handle, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(5, 5)
+    )
+    application.processEvents()
+
+    assert calls == ["done"]
+
+    waiting.wait()
+    QTest.keyClick(window, Qt.Key.Key_A)
+    application.processEvents()
+
+    assert calls == ["done", "done"]
+
+    QTest.mouseClick(
+        handle, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(5, 5)
+    )
+    application.processEvents()
+
+    assert calls == ["done", "done"]
 
 
 def test_a_click_outside_the_box_applies_the_typed_value_even_where_it_moves_no_focus(
@@ -1368,7 +1627,9 @@ def test_a_click_outside_the_box_applies_the_typed_value_even_where_it_moves_no_
 
     The button takes no focus, so only the window's own record of the press
     tells the box about the click. The third value is not a step, so the
-    click drops it. Each click closes the box.
+    click drops it, after Return has shown the note, and the card reports the
+    refusal for the run's banner (`PL-KCQX`). Each click closes the box and
+    hides the note.
     """
 
     typing = _TypingCard(application)
@@ -1377,6 +1638,7 @@ def test_a_click_outside_the_box_applies_the_typed_value_even_where_it_moves_no_
     typing.enter("7")
     typing.click_elsewhere()
     typing.enter("6.55")
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
     typing.click_elsewhere()
 
     assert typing.signals == [
@@ -1388,9 +1650,63 @@ def test_a_click_outside_the_box_applies_the_typed_value_even_where_it_moves_no_
         ("started",),
         ("applied", 7.0, DialInput.RELEASE),
         ("ended",),
+        (
+            "refused",
+            'Setting refused — the fresh gas flow box held "6.55", which falls between two '
+            f"steps. {_FLOW_STEPS}",
+        ),
     ]
     assert not typing.card.entry.isVisible()
-    assert not typing.card.entry_hint.isVisible()
+    assert not typing.card.entry_note.isVisible()
+
+
+@pytest.mark.parametrize("key", [Qt.Key.Key_Tab, Qt.Key.Key_Backtab])
+def test_a_tab_out_of_the_box_with_text_that_is_not_a_step_drops_it_and_reports_it(
+    application: QApplication, key: Qt.Key
+) -> None:
+    """`PL-KCQX`: leaving the box with "6,5" applies nothing and says so for the banner.
+
+    Before the fix the box dropped the text with no word, so a user who
+    typed a decimal comma could move on believing 6.5 L/min was set.
+    """
+
+    typing = _TypingCard(application)
+    typing.enter("6,5")
+    QTest.keyClick(typing.card.entry, key)
+
+    assert typing.signals == [
+        (
+            "refused",
+            'Setting refused — the fresh gas flow box held "6,5", which is not a number. '
+            f"Use digits, with a point for decimals. {_FLOW_STEPS}",
+        )
+    ]
+    assert not typing.card.entry.isVisible()
+
+    typing.open()
+
+    assert typing.card.entry.text() == "4.0"
+
+
+def test_escape_and_a_start_over_drop_text_that_is_not_a_step_without_a_refusal(
+    application: QApplication,
+) -> None:
+    """Escape is the user's own way to drop the text, and a start-over drops it for a new run.
+
+    Neither reports a refusal, because neither is the user leaving the box
+    believing the text applied.
+    """
+
+    typing = _TypingCard(application)
+    typing.enter("6,5")
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Escape)
+    typing.enter("6,5")
+    typing.card.cancel_hold()
+
+    assert typing.signals == []
+    assert not typing.card.entry.isVisible()
+    assert not typing.card.entry_note.isVisible()
 
 
 def test_a_tab_out_of_the_box_applies_the_typed_value_whichever_way_it_goes(
@@ -1612,7 +1928,8 @@ def test_on_macos_voiceover_hears_the_slider_and_the_box_by_their_names_and_the_
     (`qt_widgets.description_is_read_as_the_name`). Before the fix, a Mac user
     heard the flow slider as "Press Return to enter a value." and the box,
     while its text was not a step, as the range line alone, neither naming
-    the setting.
+    the setting. The box's hint is the range and the step whenever the box is
+    open (`PL-KCQX`).
     """
 
     monkeypatch.setattr(qt_widgets, "description_is_read_as_the_name", lambda: True)
@@ -1633,9 +1950,12 @@ def test_on_macos_voiceover_hears_the_slider_and_the_box_by_their_names_and_the_
     )
 
     QTest.keyClick(typing.card.entry, Qt.Key.Key_Escape)
+    typing.open()
 
-    assert typing.card.entry.accessibleDescription() == ""
-    assert typing.card.entry.whatsThis() == ""
+    assert typing.card.entry.accessibleDescription() == box_name
+    assert typing.card.entry.whatsThis() == (
+        "Enter 0.2 L/min to 15.0 L/min, in steps of 0.1 L/min."
+    )
 
 
 def test_a_key_or_wheel_while_the_thumb_is_held_applies_nothing(application: QApplication) -> None:

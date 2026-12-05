@@ -1488,6 +1488,9 @@ class RunDials(QWidget):
         controls.setting_requested.connect(partial(self._requests.setting, self._run_id))
         controls.preview_requested.connect(partial(self._requests.preview, self._run_id))
         controls.preview_ended.connect(partial(self._requests.preview_end, self._run_id))
+        controls.typed_setting_refused.connect(
+            partial(self._requests.typed_setting_refused, self._run_id)
+        )
 
         return controls
 

@@ -121,6 +121,7 @@ _REQUESTS = ViewRequests(
     setting=lambda _run, _control, _value, _input: None,
     preview=lambda _run, _control, _value: None,
     preview_end=lambda _run: None,
+    typed_setting_refused=lambda _run, _refusal: None,
     mark_entry=lambda _entry: None,
     mark_edit=lambda _button, _entry: None,
     mark_remove=lambda _button, _row: None,

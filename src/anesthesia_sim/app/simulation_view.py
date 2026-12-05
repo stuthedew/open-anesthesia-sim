@@ -823,6 +823,7 @@ class SimulationView(QWidget):
             setting=self._handle_setting_request,
             preview=self._handle_preview_request,
             preview_end=self._handle_preview_end_request,
+            typed_setting_refused=self._handle_typed_setting_refusal,
             mark_entry=self._handle_mark_entry_request,
             mark_edit=self._handle_mark_edit_request,
             mark_remove=self._handle_mark_remove_request,
@@ -2914,6 +2915,17 @@ class SimulationView(QWidget):
         """
 
         self._run_with(run_id).end_preview()
+
+    @halt_gate
+    def _handle_typed_setting_refusal(self, run_id: RunId, refusal: str) -> None:
+        """Show in the banner of the run that a View named that a typed setting was dropped.
+
+        Raises:
+            ValueError: If the dashboard holds no such run (`_run_with`). The
+                halt gate then halts every run.
+        """
+
+        self._run_with(run_id).refuse_typed_setting(refusal)
 
     def _halt_every_run(self, error: BaseException) -> None:
         """Halt every run on an exception in the dashboard, show each halt, then try to draw.

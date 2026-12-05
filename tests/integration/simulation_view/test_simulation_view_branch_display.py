@@ -409,7 +409,7 @@ def test_the_halt_and_refusal_banners_name_their_run(application: QApplication) 
 
     Read as a message about the whole dashboard, "Simulation stopped" says
     that the case has stopped while the other run is still going. "The
-    simulation is unchanged and still running its previous setting" is false
+    simulation is unchanged and keeps its previous setting" is false
     of the run it is not about. That is the misreading that the hazard table's
     halted-versus-paused row exists to prevent, arriving through attribution
     rather than through wording (`PL-TSZM`).
@@ -478,7 +478,7 @@ def test_a_banner_standing_when_a_branch_opens_is_named_from_that_frame(
 ) -> None:
     """A refusal already on screen is about one run, and a fork puts a second beside it.
 
-    "The simulation is unchanged and still running its previous setting" was
+    "The simulation is unchanged and keeps its previous setting" was
     true of the display while the trunk was alone. It is false of the branch
     the moment the branch appears. So the name has to arrive on the frame the
     branch appears on, not on some later tick (`PL-TSZM`).

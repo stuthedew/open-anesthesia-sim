@@ -82,6 +82,8 @@
   "Description of WashInChart: Model outputs — not measurements.",
   "Description of _AreaHandle: The arrow keys move it. Shift moves it alone. Escape puts it back.",
   "Description of _CornerZone: Drag it to split or join the Area. The Area menu does the same from the keyboard.",
+  "Description of _SettingEntry: Enter #.# L/min to ##.# L/min, in steps of #.# L/min.",
+  "Description of _SettingEntry: Enter #.##% to #.##%, in steps of #.##%.",
   "Description of _SettingSlider: Press Return to enter a value.",
   "Desflurane",
   "Discard the refused entries",
@@ -375,6 +377,8 @@
   "Description of WashInChart: Modeled sevoflurane at #m: Wash-in FA/FI (alveolar / modeled circuit), #.##.",
   "Description of _AreaHandle: The arrow keys move it. Shift moves it alone. Escape puts it back.",
   "Description of _CornerZone: Drag it to split or join the Area. The Area menu does the same from the keyboard.",
+  "Description of _SettingEntry: Enter #.# L/min to ##.# L/min, in steps of #.# L/min.",
+  "Description of _SettingEntry: Enter #.##% to #.##%, in steps of #.##%.",
   "Description of _SettingSlider: Press Return to enter a value.",
   "Desflurane",
   "Discard the refused entries",
@@ -667,6 +671,8 @@
   "Description of WashInChart: Modeled sevoflurane at ##m: Wash-in FA/FI (alveolar / modeled circuit), #.##.",
   "Description of _AreaHandle: The arrow keys move it. Shift moves it alone. Escape puts it back.",
   "Description of _CornerZone: Drag it to split or join the Area. The Area menu does the same from the keyboard.",
+  "Description of _SettingEntry: Enter #.# L/min to ##.# L/min, in steps of #.# L/min.",
+  "Description of _SettingEntry: Enter #.##% to #.##%, in steps of #.##%.",
   "Description of _SettingSlider: Press Return to enter a value.",
   "Desflurane",
   "Discard the refused entries",
@@ -960,6 +966,8 @@
   "Description of WashInChart: Modeled desflurane at #m: Wash-in FA/FI (alveolar / modeled circuit), #.##.",
   "Description of _AreaHandle: The arrow keys move it. Shift moves it alone. Escape puts it back.",
   "Description of _CornerZone: Drag it to split or join the Area. The Area menu does the same from the keyboard.",
+  "Description of _SettingEntry: Enter #.# L/min to ##.# L/min, in steps of #.# L/min.",
+  "Description of _SettingEntry: Enter #.##% to ##.##%, in steps of #.##%.",
   "Description of _SettingSlider: Press Return to enter a value.",
   "Desflurane",
   "Desflurane delivered",
@@ -1253,6 +1261,8 @@
   "Description of WashInChart: Modeled isoflurane at #m: Wash-in FA/FI (alveolar / modeled circuit), #.##.",
   "Description of _AreaHandle: The arrow keys move it. Shift moves it alone. Escape puts it back.",
   "Description of _CornerZone: Drag it to split or join the Area. The Area menu does the same from the keyboard.",
+  "Description of _SettingEntry: Enter #.# L/min to ##.# L/min, in steps of #.# L/min.",
+  "Description of _SettingEntry: Enter #.##% to #.##%, in steps of #.##%.",
   "Description of _SettingSlider: Press Return to enter a value.",
   "Desflurane",
   "Discard the refused entries",
@@ -1592,7 +1602,14 @@
   "Your price: USD ### for ### mL of liquid, as of ####-##-##."
  ],
  "setting refused": [
-  "Setting refused — the vaporizer setting cannot be ##.#%, because this agent's vaporizer delivers at most #.#%. The simulation is unchanged and still running its previous setting."
+  "Setting refused — the vaporizer setting cannot be ##.#%, because this agent's vaporizer delivers at most #.#%. The simulation is unchanged and keeps its previous setting."
+ ],
+ "typed value refused at Return": [
+  "\"#,#\" is not a number. Use digits, with a point for decimals. Enter #.# L/min to ##.# L/min, in steps of #.# L/min.",
+  "Description of _SettingEntry: \"#,#\" is not a number. Use digits, with a point for decimals. Enter #.# L/min to ##.# L/min, in steps of #.# L/min."
+ ],
+ "typed value left refused": [
+  "Setting refused — the fresh gas flow box held \"#,#\", which is not a number. Use digits, with a point for decimals. Enter #.# L/min to ##.# L/min, in steps of #.# L/min. The simulation is unchanged and keeps its previous setting."
  ],
  "supported run length reached": [
   "##m – late · not reached within the supported run length",

@@ -365,6 +365,10 @@ class ViewRequests:
         preview: Says where a held dial of the given run stands, so the
             charts can preview that value (`PL-5B1N`).
         preview_end: Says that the held dial of the given run was released.
+        typed_setting_refused: Says that the user left a box of the given
+            run's dials holding text that is not one of the dial's steps, so
+            the box dropped it. The run's banner then shows the given refusal
+            (`PL-KCQX`).
         mark_entry: Says that the user changed the entry in a copy of the
             marks editor, so that every other copy shows it too.
         mark_edit: Asks for the mark that the given Add button adds, with
@@ -393,6 +397,7 @@ class ViewRequests:
     setting: Callable[[RunId, ControlInput, float, DialInput], None]
     preview: Callable[[RunId, ControlInput, float], None]
     preview_end: Callable[[RunId], None]
+    typed_setting_refused: Callable[[RunId, str], None]
     mark_entry: Callable[[MarkEntry], None]
     mark_edit: Callable[[MarkButton, MarkEntry], None]
     mark_remove: Callable[[MarkButton, int], None]
