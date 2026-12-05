@@ -1788,15 +1788,16 @@ def test_return_while_the_handle_is_held_opens_no_box(application: QApplication)
     assert not typing.card.entry.isVisible()
 
 
-def test_a_box_hidden_for_a_moment_keeps_the_typed_value_and_one_left_hidden_drops_it(
+def test_a_box_hidden_for_a_moment_keeps_the_typed_value_and_one_left_hidden_applies_it(
     application: QApplication,
 ) -> None:
     """An Area that grows to hold the box hides its View for a moment.
 
     The Area gives the focus back when it shows the View again (`PL-WV2L`),
-    and that must not drop what the user is typing. A box that stays hidden
-    drops its typed value once control returns to the event loop, because
-    nothing could apply it.
+    and that must not end what the user is typing. A box that stays hidden
+    once control returns to the event loop has been left, as at a Workspace
+    switch from the keyboard, so its typed step applies as a click outside
+    the box would apply it (`PL-YX5Q`).
     """
 
     typing = _TypingCard(application)
@@ -1814,8 +1815,38 @@ def test_a_box_hidden_for_a_moment_keeps_the_typed_value_and_one_left_hidden_dro
     typing.settle()
     typing.card.show()
 
-    assert typing.signals == [("preview", 6.5), ("ended",)]
+    assert typing.signals == [
+        ("preview", 6.5),
+        ("started",),
+        ("applied", 6.5, DialInput.RELEASE),
+        ("ended",),
+    ]
     assert not typing.card.entry.isVisible()
+
+
+def test_a_move_of_the_focus_that_does_not_come_back_applies_the_typed_step_once(
+    application: QApplication,
+) -> None:
+    """`PL-YX5Q`: the focus leaving the box by a shortcut applies the step, as a Tab out does.
+
+    Qt's line edit and Microsoft's NumberBox each end an entry when the field
+    loses the focus, as at Return. Before the fix the box dropped the typed
+    step with no word, so the user could believe 6.5 L/min was set.
+    """
+
+    typing = _TypingCard(application)
+    typing.enter("6.5")
+    typing.focusable.setFocus(Qt.FocusReason.ShortcutFocusReason)
+    typing.settle()
+
+    assert typing.signals == [
+        ("preview", 6.5),
+        ("started",),
+        ("applied", 6.5, DialInput.RELEASE),
+        ("ended",),
+    ]
+    assert not typing.card.entry.isVisible()
+    assert typing.focusable.hasFocus()
 
 
 def test_the_window_losing_the_focus_to_another_application_keeps_the_typed_value(

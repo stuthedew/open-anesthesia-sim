@@ -939,6 +939,39 @@ def test_a_workspace_switch_from_the_keyboard_reports_a_flow_left_in_its_box(
     assert view.runs[0].controller.settings().fresh_gas_flow_l_min == before
 
 
+def test_a_workspace_switch_from_the_keyboard_applies_a_flow_typed_in_its_box(
+    application: QApplication,
+) -> None:
+    """`PL-YX5Q`: Ctrl+Page Down with 6.5 in the flow box applies it, as a click on the tab does.
+
+    Before the fix the switch dropped the typed step with no word, so a user
+    who had looked away from the box could believe 6.5 L/min was set. The
+    events are delivered in the order the running application delivers them,
+    as in the test above.
+    """
+
+    view = _shipped_view_at(application, "Induction", 1440, 900)
+    (flow,) = (
+        card
+        for card in view.findChildren(ParameterSlider)
+        if card.isVisible() and card.name_label.text() == "Fresh gas flow"
+    )
+    shown = view.workspaces.active
+
+    assert view.runs[0].controller.settings().fresh_gas_flow_l_min != 6.5
+
+    flow.open_entry()
+    flow.entry.setText("6.5")
+    QTest.keyClick(flow.entry, Qt.Key.Key_PageDown, Qt.KeyboardModifier.ControlModifier)
+    application.processEvents()
+    _settle(application)
+    view.present(False)
+
+    assert view.workspaces.active != shown
+    assert view.runs[0].controller.settings().fresh_gas_flow_l_min == 6.5
+    assert view.runs[0]._notice_text.notice() is None
+
+
 @pytest.mark.parametrize(("workspace", "width_px", "height_px"), _LESSON_WHOLE_SCREENS_PX)
 def test_each_area_s_header_is_as_wide_as_its_area_where_the_page_does_not_scroll_sideways(
     application: QApplication, workspace: str, width_px: int, height_px: int
