@@ -62,3 +62,12 @@ Run against the code before the fix with
 it fails with "AssertionError: ['Simulated time at 1136 px: panel 96 of 103 px,
 value 20 of 27 px', ...". With the fix it passes in Inter and, with the
 container's fontconfig set to refuse Inter, in DejaVu Sans.
+
+**Mac check, 2026-12-05.** A throwaway workflow on this branch ran the readout
+tests on GitHub's `macos-latest` runner, under Qt's Cocoa platform in the Mac's
+own fonts, with the window kept off the runner's 1024 by 768 px screen. With
+the fix, all 22 readout tests passed. With `main`'s
+`src/anesthesia_sim/app/simulation_view.py` checked out, the new test failed
+with "'Simulated time at 1162 px: panel 86 of 102 px, value 13 of 26 px'",
+the same for every panel: on a Mac each value lost half its height
+(run 47477360245). The workflow was removed before the pull request merged.
