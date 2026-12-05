@@ -51,3 +51,8 @@ finishes with a pass or a hold rather than a startup failure.
 
 **Generator check.** One-off: a change on GitHub's side, not something the
 repository produced.
+
+**2026-12-05, 14:15 UTC.** Six more `merge-hold` runs, from 04:12 to 05:11
+UTC on the three open thread branches, also ended in `startup_failure`. This
+push to pull request 2391 is the first after the owner was asked for the
+policy, so its run shows whether the policy is in place.
