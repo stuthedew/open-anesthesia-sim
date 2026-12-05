@@ -1291,9 +1291,10 @@ def test_no_scroll_bar_lies_under_a_scroll_box_s_focus_ring(
 
 
 #: The clear space a focus ring leaves beside the text it surrounds, in px.
-#: Windows draws its focus visual's 2 px dark border outside a 1 px light
-#: border that runs 1 px outside the control, so the dark border keeps 2 px
-#: clear of it (Microsoft, "Focus visuals", Windows apps design guidance,
+#: Windows draws its focus visual's 2 px primary border outside a 1 px
+#: secondary border, which starts 1 px from the control's bounds, so the
+#: primary border keeps 2 px clear of the control (Microsoft, "Guidelines for
+#: visual feedback", section "High Visibility Focus Visuals",
 #: learn.microsoft.com, read 2026-12-05).
 _RING_CLEAR_SPACE_PX: Final = 2
 

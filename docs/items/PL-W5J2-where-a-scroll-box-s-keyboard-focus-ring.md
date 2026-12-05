@@ -47,10 +47,11 @@ Understanding document, at w3.org. The criterion asks the focus indicator's
 area to change by at least 3:1 between the focused and unfocused states, over
 at least the area of a 2 px perimeter. The Understanding document places the
 smallest qualifying ring against the component's outer edge, and notes that an
-offset ring also qualifies. Microsoft's "Focus visuals" guidance, at
-learn.microsoft.com, draws a 2 px dark border outside a 1 px light border that
-runs 1 px outside the control. That clear space is the source of `PL-VBFS`'s
-2 px gap.
+offset ring also qualifies. Microsoft's "Guidelines for visual feedback", at
+learn.microsoft.com, section "High Visibility Focus Visuals", draws a 2 px
+primary border outside a 1 px secondary border, which starts 1 px from the
+control's bounds. So the primary border keeps 2 px clear of the control, which
+is the source of `PL-VBFS`'s 2 px gap.
 
 **Fix.** The ring stays on the box's outer edge, where the criterion places it.
 `keep_scroll_bars_clear_of_ring` in `app/qt_widgets.py` sets the margins of the

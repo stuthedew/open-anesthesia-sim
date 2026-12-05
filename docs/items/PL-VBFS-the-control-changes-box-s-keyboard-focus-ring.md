@@ -33,10 +33,10 @@ inside the box's focus ring, with a test that fails where a row is closer.
 clear of the bars and the rows. Both close here, and `PL-W5J2` records the
 search for a third instance.
 
-**Sources read 2026-12-05.** Microsoft's "Focus visuals" guidance, at
-learn.microsoft.com, draws a 2 px dark border outside a 1 px light border that
-runs 1 px outside the control, so the dark border keeps 2 px clear of the
-control. WCAG 2.2 SC 2.4.13's Understanding document, at w3.org, notes that a
+**Sources read 2026-12-05.** Microsoft's "Guidelines for visual feedback", at
+learn.microsoft.com, section "High Visibility Focus Visuals", draws a 2 px
+primary border outside a 1 px secondary border, which starts 1 px from the
+control's bounds. So the primary border keeps 2 px clear of the control. WCAG 2.2 SC 2.4.13's Understanding document, at w3.org, notes that a
 ring offset from the component still qualifies. `PL-W5J2` holds the rest.
 
 **Fix.** `FittedScroll` in `app/qt_widgets.py` sets viewport margins of
