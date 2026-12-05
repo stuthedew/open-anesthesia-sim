@@ -4588,14 +4588,16 @@ scroll bar, and every pixel it covers changes by at least 3:1 when the focus
 arrives (`PL-W5J2`). The rows of a small scroll box, such as a chart's key or
 a run's record of control changes, keep 2 px of clear space inside the ring,
 as the Windows focus visual keeps beside its control. The rows still line up
-with the heading above them, and the ring lies in the column's margin, as a
-CSS outline lies outside the content it marks (`PL-VBFS`). A plot takes no
-key, so Tab does not stop on it
+with the heading above them. The ring lies in the column's margins and in the
+gaps between its rows, and keeps the same 2 px clear of the rows above and
+below the box, as a CSS outline lies outside the content it marks
+(`PL-VBFS`). A plot takes no key, so Tab does not stop on it
 (`test_every_tab_stop_on_the_dashboard_shows_the_focus`,
 `test_no_scroll_bar_lies_under_a_scroll_box_s_focus_ring`,
-`test_a_scroll_box_s_focus_ring_keeps_clear_of_the_rows_in_it` and
+`test_a_scroll_box_s_focus_ring_keeps_clear_of_the_rows_in_it`,
 `test_a_scroll_box_s_rows_line_up_with_its_column_and_its_ring_lies_in_the_margin`
-in `tests/integration/test_keyboard_focus.py`, and
+and `test_a_scroll_box_s_edge_keeps_clear_of_the_rows_above_and_below_it` in
+`tests/integration/test_keyboard_focus.py`, and
 `test_a_scroll_box_s_ring_changes_every_pixel_it_covers_by_3_to_1` in
 `tests/integration/test_qt_style.py`).
 <!-- provenance: app/theme.py FOCUS_RING_WIDTH = 2 -->
@@ -5410,7 +5412,9 @@ focus ring. On a scroll area it calls `keep_scroll_bars_clear_of_ring`, which
 sets the margins of the layout that holds each scroll bar. `FittedScroll`
 keeps its rows `ROWS_CLEARANCE_PX` inside its edge with viewport margins, and
 `FittedScroll.add_to` adds it to its column that much wider than its place on
-each side, so that its rows line up with the column's other rows.
+each side, so that its rows line up with the column's other rows. It is taller
+than its place too, by as much of the column's gap between rows as leaves
+`FOCUS_RING_GAP` clear of the next row.
 `tests/integration/test_keyboard_focus.py` grabs every control
 that Tab reaches, in every kind of View and in the new-case question, with
 and without the focus, and fails where the two images match. Under Fusion,

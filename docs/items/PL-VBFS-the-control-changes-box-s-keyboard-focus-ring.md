@@ -13,7 +13,7 @@ closed: 2026-12-05
 pr: 2392
 filed-pr: 2388
 payoff: the focus ring round a small scroll box never touches the words inside it
-tests: tests/integration/test_keyboard_focus.py::test_a_scroll_box_s_focus_ring_keeps_clear_of_the_rows_in_it, tests/integration/test_keyboard_focus.py::test_a_scroll_box_s_rows_line_up_with_its_column_and_its_ring_lies_in_the_margin, tests/integration/test_keyboard_focus.py::test_a_scroll_box_refuses_a_column_whose_margin_would_cut_off_its_ring, tests/integration/test_qt_widgets.py::test_a_squeezed_fitted_scroll_box_keeps_its_least_height_of_rows_in_view
+tests: tests/integration/test_keyboard_focus.py::test_a_scroll_box_s_focus_ring_keeps_clear_of_the_rows_in_it, tests/integration/test_keyboard_focus.py::test_a_scroll_box_s_rows_line_up_with_its_column_and_its_ring_lies_in_the_margin, tests/integration/test_keyboard_focus.py::test_a_scroll_box_s_edge_keeps_clear_of_the_rows_above_and_below_it, tests/integration/test_keyboard_focus.py::test_a_scroll_box_refuses_a_column_whose_margin_would_cut_off_its_ring, tests/integration/test_qt_widgets.py::test_a_squeezed_fitted_scroll_box_keeps_its_least_height_of_rows_in_view
 ---
 
 **Problem.** The control changes box's keyboard focus ring touches the first letter of its empty-state line, No settings changed yet in this run.
@@ -58,6 +58,23 @@ way". Apple's `NSView.alignmentRectInsets`, read the same day, lets "custom
 views that draw ornamentation around their content" be aligned "based on their
 content, rather than just their frame". `add_to` refuses a column whose side
 margin is narrower than 4 px, because the ring would be cut off there.
+
+**Fix, second part, 2026-12-05.** In CI, which draws text in DejaVu Sans, the
+band at the top and the bottom made the chart key's box 8 px taller. The
+concentration plot then took 243 px of its 488 px Area at 1366 by 768, 1 px
+less than half, and
+`test_the_concentration_plot_takes_half_its_area_on_a_laptop` failed. So
+`add_to` also lets the box reach into the column's gaps above and below its
+place, as far as leaves `FOCUS_RING_GAP` clear of the next row, and never more
+than `ROWS_CLEARANCE_PX`. That is 4 px in a View's column, whose rows are 6 px
+apart, and 2 px in a run's record, whose rows are 4 px apart. The box then
+takes no more of a View's column than before this item, and 4 px more of a
+run's record. `add_to` also refuses a column whose top or bottom margin is
+narrower than that reach. The half test failed in DejaVu Sans on the tree
+before this part, and passes in both fonts after it.
+`test_a_scroll_box_s_edge_keeps_clear_of_the_rows_above_and_below_it` holds the
+clear space: with the box reaching 4 px into the record's 4 px gaps, it fails
+with "'Control changes': 0 px from LinesHeldLabel at (14, 33, 396, 30)".
 
 **Regression test.** `test_a_scroll_box_s_focus_ring_keeps_clear_of_the_rows_in_it`
 in `tests/integration/test_keyboard_focus.py`. Two more tests there hold the

@@ -430,13 +430,14 @@ def test_a_squeezed_fitted_scroll_box_keeps_its_least_height_of_rows_in_view(
     least_px = 30
     holder = QWidget()
     column = QVBoxLayout(holder)
-    column.setContentsMargins(14, 0, 14, 0)
+    column.setContentsMargins(14, 14, 14, 14)
+    column.setSpacing(6)
     box = FittedScroll([QLabel(f"Row {number}") for number in range(30)], least_px, "Rows")
     box.add_to(column)
     filler = QWidget()
     filler.setMinimumHeight(500)
     column.addWidget(filler)
-    holder.resize(240, 100)
+    holder.resize(240, 120)
     holder.show()
     application.processEvents()
 

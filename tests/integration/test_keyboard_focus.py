@@ -1387,22 +1387,73 @@ def test_a_scroll_box_s_rows_line_up_with_its_column_and_its_ring_lies_in_the_ma
     assert out_of_line == []
 
 
+def test_a_scroll_box_s_edge_keeps_clear_of_the_rows_above_and_below_it(
+    dashboard: SimulationView,
+) -> None:
+    """Each small scroll box's edge keeps 2 px clear of every other row in its column.
+
+    The box reaches into the gaps above and below its place, so that its
+    clear band round its rows costs its column little height. Its focus ring
+    runs along that edge, so the ring must still keep clear of the heading
+    above the box and of any row below it (`PL-VBFS`).
+    """
+
+    boxes = [box for box in dashboard.findChildren(FittedScroll) if box.isVisible()]
+    assert any(box.accessibleName().startswith("Control changes") for box in boxes)
+    crowded = []
+    neighbours = 0
+
+    for box in boxes:
+        holder = box.parentWidget()
+        assert holder is not None and holder.layout() is not None, box.accessibleName()
+        column = holder.layout()
+        place = box.geometry()
+
+        for index in range(column.count()):
+            other = column.itemAt(index).widget()
+
+            if other is None or other is box or not other.isVisible():
+                continue
+
+            neighbours += 1
+            other_place = other.geometry()
+            gap_px = max(other_place.top() - place.bottom(), place.top() - other_place.bottom()) - 1
+
+            if gap_px < _RING_CLEAR_SPACE_PX:
+                crowded.append(
+                    f"{box.accessibleName()!r}: {gap_px} px from {type(other).__name__} "
+                    f"at {other.geometry().getRect()}"
+                )
+
+    assert neighbours >= len(boxes), (
+        "fewer rows beside the boxes than boxes, so little was measured"
+    )
+    assert crowded == []
+
+
 def test_a_scroll_box_refuses_a_column_whose_margin_would_cut_off_its_ring(
     application: QApplication,
 ) -> None:
-    """A column whose side margin is narrower than the box's reach past its place is refused."""
+    """A column whose margin is narrower than the box's reach past its place is refused.
+
+    The box reaches 4 px past its place at the left and right. Above and
+    below it reaches into the column's 6 px gap between rows as far as leaves
+    2 px clear, which is 4 px.
+    """
 
     holder = QWidget()
     column = QVBoxLayout(holder)
-    column.setContentsMargins(3, 9, 9, 9)
+    column.setContentsMargins(3, 9, 9, 2)
+    column.setSpacing(6)
     box = FittedScroll([QLabel("Row")], 40, "Rows")
 
     with pytest.raises(ValueError) as refused:
         box.add_to(column)
 
     assert str(refused.value) == (
-        "the column's side margins are 3 px and 9 px, less than the 4 px the box 'Rows' "
-        "reaches past its place, so its focus ring would be cut off"
+        "the box 'Rows' reaches past its place by more than its column's margin on the "
+        "left (4 px past a 3 px margin) and bottom (4 px past a 2 px margin), so its focus "
+        "ring would be cut off"
     )
     assert column.count() == 0
 

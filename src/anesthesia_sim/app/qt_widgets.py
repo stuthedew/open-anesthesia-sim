@@ -5263,73 +5263,105 @@ class FittedScroll(HeadingScroll):
         self.updateGeometry()
 
     def add_to(self, column: QBoxLayout) -> None:
-        """Add the box to the end of `column`, `ROWS_CLEARANCE_PX` wider than its place each side.
+        """Add the box to the end of `column`, reaching past its place there on every side.
 
-        The column then lines up the box's rows with its other rows, and the
-        box's focus ring lies in the column's margin, outside the rows. A CSS
-        outline is drawn the same way: it takes up no space, so it does not
-        move the content that the page lines up (MDN, "outline", read
-        2026-12-05). AppKit's alignment rectangle does the same for a view
-        that draws round its content (Apple, `NSView.alignmentRectInsets`,
-        read 2026-12-05).
+        The box reaches `ROWS_CLEARANCE_PX` past its place on the left and on
+        the right, so the column lines up the box's rows with its other rows.
+        It reaches the same distance up and down where the column's gap
+        between rows allows it and still leaves `FOCUS_RING_GAP` px clear of
+        the next row, and less where the gap is narrower. So the box takes
+        about as much of the column's height as its rows, and its focus ring
+        lies in the column's margins and gaps, outside the rows. A CSS outline
+        is drawn the same way: it takes up no space, so it does not move the
+        content that the page lines up (MDN, "outline", read 2026-12-05).
+        AppKit's alignment rectangle does the same for a view that draws round
+        its content (Apple, `NSView.alignmentRectInsets`, read 2026-12-05).
 
         Raises:
-            ValueError: `column`'s left or right margin is narrower than
-                `ROWS_CLEARANCE_PX`, so the box's edge, where its ring is
-                drawn, would be cut off.
+            ValueError: One of `column`'s margins is narrower than the
+                distance the box reaches past its place on that side, so the
+                box's edge, where its ring is drawn, would be cut off.
         """
 
         margins = column.contentsMargins()
-        overhang = self.ROWS_CLEARANCE_PX
+        across = self.ROWS_CLEARANCE_PX
+        down = max(min(across, column.spacing() - FOCUS_RING_GAP), 0)
+        sides = {
+            "left": (margins.left(), across),
+            "right": (margins.right(), across),
+            "top": (margins.top(), down),
+            "bottom": (margins.bottom(), down),
+        }
+        short = [
+            f"{side} ({reach_px} px past a {margin_px} px margin)"
+            for side, (margin_px, reach_px) in sides.items()
+            if margin_px < reach_px
+        ]
 
-        if min(margins.left(), margins.right()) < overhang:
+        if short:
+            sides_text = short[0] if len(short) == 1 else f"{', '.join(short[:-1])} and {short[-1]}"
             raise ValueError(
-                f"the column's side margins are {margins.left()} px and {margins.right()} px, "
-                f"less than the {overhang} px the box {self.accessibleName()!r} reaches past "
-                "its place, so its focus ring would be cut off"
+                f"the box {self.accessibleName()!r} reaches past its place by more than its "
+                f"column's margin on the {sides_text}, so its focus ring would be cut off"
             )
 
         column.addWidget(self)
         index = column.indexOf(self)
         column.takeAt(index)
-        column.insertItem(index, _OverhangingItem(self, overhang))
+        column.insertItem(index, _OverhangingItem(self, across, down))
 
 
 class _OverhangingItem(QWidgetItem):
-    """Lays out a widget wider than the place the layout gives it, by the same amount each side.
+    """Lays out a widget larger than the place the layout gives it.
 
     The layout sizes the place from the widget's own sizes less the
-    overhang, then gives the widget that place with the overhang added on
-    the left and on the right. The height is the widget's own.
+    overhang, then gives the widget that place with `across_px` added on
+    the left and on the right, and `down_px` above and below.
     """
 
-    def __init__(self, widget: QWidget, overhang_px: int) -> None:
+    def __init__(self, widget: QWidget, across_px: int, down_px: int) -> None:
         super().__init__(widget)
-        self._overhang_px = overhang_px
+        self._across_px = across_px
+        self._down_px = down_px
 
-    def _narrower(self, size: QSize) -> QSize:
-        return QSize(max(size.width() - 2 * self._overhang_px, 0), size.height())
+    def _smaller(self, size: QSize) -> QSize:
+        return QSize(
+            max(size.width() - 2 * self._across_px, 0), max(size.height() - 2 * self._down_px, 0)
+        )
 
     def sizeHint(self) -> QSize:  # Qt spells this in camelCase.
-        return self._narrower(super().sizeHint())
+        return self._smaller(super().sizeHint())
 
     def minimumSize(self) -> QSize:  # Qt spells this in camelCase.
-        return self._narrower(super().minimumSize())
+        return self._smaller(super().minimumSize())
 
     def maximumSize(self) -> QSize:  # Qt spells this in camelCase.
-        return self._narrower(super().maximumSize())
+        return self._smaller(super().maximumSize())
 
     def heightForWidth(self, width: int) -> int:  # Qt spells this in camelCase.
-        return super().heightForWidth(width + 2 * self._overhang_px)
+        height = super().heightForWidth(width + 2 * self._across_px)
+
+        return height if height < 0 else max(height - 2 * self._down_px, 0)
 
     def minimumHeightForWidth(self, width: int) -> int:  # Qt spells this in camelCase.
-        return super().minimumHeightForWidth(width + 2 * self._overhang_px)
+        height = super().minimumHeightForWidth(width + 2 * self._across_px)
+
+        return height if height < 0 else max(height - 2 * self._down_px, 0)
 
     def setGeometry(self, rect: QRect) -> None:  # Qt spells this in camelCase.
-        overhang = self._overhang_px
-        super().setGeometry(rect.adjusted(-overhang, 0, overhang, 0))
+        # The widget is placed directly, bounded by its own largest size.
+        # `QWidgetItem.setGeometry` would bound it by this item's smaller one.
+        widget = self.widget()
+
+        if widget is None or self.isEmpty():
+            return
+
+        across, down = self._across_px, self._down_px
+        place = rect.adjusted(-across, -down, across, down)
+        place.setSize(place.size().boundedTo(super().maximumSize()))
+        widget.setGeometry(place)
 
     def geometry(self) -> QRect:
-        overhang = self._overhang_px
+        across, down = self._across_px, self._down_px
 
-        return super().geometry().adjusted(overhang, 0, -overhang, 0)
+        return super().geometry().adjusted(across, down, -across, -down)
