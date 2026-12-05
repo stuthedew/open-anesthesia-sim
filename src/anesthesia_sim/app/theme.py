@@ -282,6 +282,13 @@ PANEL_RADIUS = 10
 # visual pass.
 FOCUS_RING_WIDTH = 2
 
+# The clear space between a scroll box's focus ring and the rows inside it, in
+# px (`PL-VBFS`). Windows draws its keyboard focus visual's 2 px primary border
+# outside a 1 px secondary border that runs 1 px from the control's bounds, so
+# the dark border keeps 2 px clear of the control (Microsoft, "Focus visuals",
+# Windows apps design guidance, learn.microsoft.com, read 2026-12-05).
+FOCUS_RING_GAP = 2
+
 # The width of the edge of a selector and of a run button, in px. `FocusRing`
 # draws inside it, so every pixel of the ring changes from the control's fill
 # to the ring's colour.

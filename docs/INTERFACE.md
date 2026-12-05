@@ -4582,10 +4582,24 @@ Linux, an entry, a spin box, a date field and a check box carry the ring too,
 because Fusion's own mark changes them by less than 3:1 (`PL-NVT4`). An
 entry, a spin box and a date field show it whenever they have the focus, as
 Fusion marks them, because after a click the keys typed go into that field. A
-check box shows it round its label. A plot takes no key, so Tab does not stop
-on it (`test_every_tab_stop_on_the_dashboard_shows_the_focus` in
-`tests/integration/test_keyboard_focus.py`).
+check box shows it round its label. On a scroll area the ring runs along the
+outer edge, and each scroll bar sits inside the ring. So the ring crosses no
+scroll bar, and every pixel it covers changes by at least 3:1 when the focus
+arrives (`PL-W5J2`). The rows of a small scroll box, such as a chart's key or
+a run's record of control changes, keep 2 px of clear space inside the ring,
+as the Windows focus visual keeps beside its control. The rows still line up
+with the heading above them, and the ring lies in the column's margin, as a
+CSS outline lies outside the content it marks (`PL-VBFS`). A plot takes no
+key, so Tab does not stop on it
+(`test_every_tab_stop_on_the_dashboard_shows_the_focus`,
+`test_no_scroll_bar_lies_under_a_scroll_box_s_focus_ring`,
+`test_a_scroll_box_s_focus_ring_keeps_clear_of_the_rows_in_it` and
+`test_a_scroll_box_s_rows_line_up_with_its_column_and_its_ring_lies_in_the_margin`
+in `tests/integration/test_keyboard_focus.py`, and
+`test_a_scroll_box_s_ring_changes_every_pixel_it_covers_by_3_to_1` in
+`tests/integration/test_qt_style.py`).
 <!-- provenance: app/theme.py FOCUS_RING_WIDTH = 2 -->
+<!-- provenance: app/theme.py FOCUS_RING_GAP = 2 -->
 
 **A setting slider tells assistive technology the setting, with its unit**
 (`PL-9QY5`). Screen-reader support as a whole is not yet a commitment, but a
@@ -5392,7 +5406,12 @@ ISO 5360 agent colors stay as they are, because they identify an agent and
 carry no urgency.
 
 `FocusRing` in `app/qt_widgets.py` draws the keyboard
-focus ring. `tests/integration/test_keyboard_focus.py` grabs every control
+focus ring. On a scroll area it calls `keep_scroll_bars_clear_of_ring`, which
+sets the margins of the layout that holds each scroll bar. `FittedScroll`
+keeps its rows `ROWS_CLEARANCE_PX` inside its edge with viewport margins, and
+`FittedScroll.add_to` adds it to its column that much wider than its place on
+each side, so that its rows line up with the column's other rows.
+`tests/integration/test_keyboard_focus.py` grabs every control
 that Tab reaches, in every kind of View and in the new-case question, with
 and without the focus, and fails where the two images match. Under Fusion,
 `InterfaceStyle` draws the same ring, with the same function
