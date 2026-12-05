@@ -20,12 +20,13 @@ from typing import Final
 
 import pytest
 from pyqtgraph import PlotWidget
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtGui import QAccessible, QAccessibleInterface, QColor, QImage
 from PySide6.QtSvgWidgets import QSvgWidget
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QAbstractButton,
+    QAbstractScrollArea,
     QApplication,
     QGraphicsView,
     QLabel,
@@ -34,6 +35,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QSlider,
+    QVBoxLayout,
     QWidget,
 )
 
@@ -55,6 +57,7 @@ from anesthesia_sim.app.qt_agent_price import (
 )
 from anesthesia_sim.app.qt_widgets import (
     DescribedGraphic,
+    FittedScroll,
     FocusRing,
     NewCaseDialog,
     SelectorComboBox,
@@ -1226,6 +1229,233 @@ def test_the_ring_shows_after_a_tab_press_and_not_after_a_click(application: QAp
     assert page.hasFocus()
     assert not page_ring.showing()
     view.close()
+
+
+def _ringed_scroll_boxes(window: QWidget) -> list[QAbstractScrollArea]:
+    """Return each scroll box in `window` that carries a focus ring."""
+
+    return [
+        box
+        for ring in window.findChildren(FocusRing)
+        if isinstance(box := ring.parentWidget(), QAbstractScrollArea)
+    ]
+
+
+def _place_in(box: QWidget, child: QWidget) -> QRect:
+    return QRect(child.mapTo(box, QPoint(0, 0)), child.size())
+
+
+def test_no_scroll_bar_lies_under_a_scroll_box_s_focus_ring(
+    dashboard: SimulationView, application: QApplication
+) -> None:
+    """Every scroll bar of a scroll box with a focus ring lies wholly inside the ring.
+
+    A scroll box's ring runs along its outer edge, where Qt draws the scroll
+    bars. Over a bar's handle the focus changed the ring's pixels by too
+    little to see, and under the pointer the handle took the ring's colour
+    (`PL-W5J2`). Each box here shows both its bars, so a bar that is hidden
+    at this size is still placed.
+    """
+
+    boxes = _ringed_scroll_boxes(dashboard)
+    assert {"HeadingScroll", "ViewScroll", "FittedScroll"} <= {type(box).__name__ for box in boxes}
+
+    for box in boxes:
+        box.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
+        box.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
+
+    application.processEvents()
+    placed = 0
+    under_ring = []
+
+    for box in boxes:
+        clear = box.rect().adjusted(
+            FOCUS_RING_WIDTH, FOCUS_RING_WIDTH, -FOCUS_RING_WIDTH, -FOCUS_RING_WIDTH
+        )
+
+        for bar in (box.verticalScrollBar(), box.horizontalScrollBar()):
+            if not bar.isVisible():
+                continue
+
+            placed += 1
+            place = _place_in(box, bar)
+
+            if not clear.contains(place):
+                under_ring.append(
+                    f"{type(box).__name__} {box.accessibleName()!r}: bar at "
+                    f"{place.getRect()} in a box of {box.width()} x {box.height()} px"
+                )
+
+    assert placed >= len(boxes), "fewer bars showed than there are boxes, so few were measured"
+    assert under_ring == []
+
+
+#: The clear space a focus ring leaves beside the text it surrounds, in px.
+#: Windows draws its focus visual's 2 px primary border outside a 1 px
+#: secondary border, which starts 1 px from the control's bounds, so the
+#: primary border keeps 2 px clear of the control (Microsoft, "Guidelines for
+#: visual feedback", section "High Visibility Focus Visuals",
+#: learn.microsoft.com, read 2026-12-05).
+_RING_CLEAR_SPACE_PX: Final = 2
+
+
+def _depth(image: QImage, x: int, y: int) -> int:
+    """Return how far a pixel lies inside the image's nearest edge, in px: 0 on the edge."""
+
+    return min(x, y, image.width() - 1 - x, image.height() - 1 - y)
+
+
+def test_a_scroll_box_s_focus_ring_keeps_clear_of_the_rows_in_it(
+    dashboard: SimulationView, application: QApplication
+) -> None:
+    """Every row a scroll box draws keeps 2 px of clear space inside the box's focus ring.
+
+    The ring runs along the box's edge. The rows of the record of control
+    changes reached that edge, so the ring touched the words "No settings
+    changed yet in this run." (`PL-VBFS`). The ring is found as the pixels
+    that the focus changes, and the rows as the pixels the box draws without
+    the focus, other than its scroll bars.
+    """
+
+    QTest.keyClick(dashboard, Qt.Key.Key_Tab)
+    boxes = [box for box in dashboard.findChildren(FittedScroll) if box.isVisible()]
+    assert any(box.accessibleName().startswith("Control changes") for box in boxes)
+    crowded = []
+
+    for box in boxes:
+        ring = next(child for child in box.children() if isinstance(child, FocusRing))
+        resting = box.grab().toImage()
+        _focus(box, application)
+        assert ring.showing(), box.accessibleName()
+        focused = box.grab().toImage()
+        bars = [_place_in(box, bar) for bar in (box.verticalScrollBar(),) if bar.isVisible()]
+        pixels = [(x, y) for x in range(resting.width()) for y in range(resting.height())]
+        ring_depths = [
+            _depth(resting, x, y)
+            for x, y in pixels
+            if resting.pixelColor(x, y) != focused.pixelColor(x, y)
+        ]
+        assert ring_depths, f"{box.accessibleName()}: the focus changed no pixel"
+        row_depths = [
+            _depth(resting, x, y)
+            for x, y in pixels
+            if resting.pixelColor(x, y) != resting.pixelColor(0, 0)
+            and not any(bar.contains(x, y) for bar in bars)
+        ]
+        assert row_depths, f"{box.accessibleName()}: the box draws no row"
+        clear_px = min(row_depths) - (max(ring_depths) + 1)
+
+        if clear_px < _RING_CLEAR_SPACE_PX:
+            crowded.append(f"{box.accessibleName()!r}: {clear_px} px clear")
+
+    assert crowded == []
+
+
+def test_a_scroll_box_s_rows_line_up_with_its_column_and_its_ring_lies_in_the_margin(
+    dashboard: SimulationView,
+) -> None:
+    """Each small scroll box's rows start at its column's left edge, and its ring is not cut off.
+
+    The rows keep clear of the ring by sitting inside the box's edge. The box
+    reaches past its place in the column by the same amount, so its rows
+    still line up with the heading above them, and its ring lies in the
+    column's margin, as a CSS outline lies outside the content it marks
+    (`PL-VBFS`).
+    """
+
+    boxes = [box for box in dashboard.findChildren(FittedScroll) if box.isVisible()]
+    assert any(box.accessibleName().startswith("Control changes") for box in boxes)
+    out_of_line = []
+
+    for box in boxes:
+        holder = box.parentWidget()
+        assert holder is not None and holder.layout() is not None, box.accessibleName()
+        column_left = holder.layout().contentsRect().left()
+        rows_left = box.widget().mapTo(holder, QPoint(0, 0)).x()
+
+        if rows_left != column_left:
+            out_of_line.append(
+                f"{box.accessibleName()!r}: rows at {rows_left} px, column at {column_left} px"
+            )
+
+        if not holder.rect().contains(box.geometry()):
+            out_of_line.append(
+                f"{box.accessibleName()!r}: box at {box.geometry().getRect()} is cut off by "
+                f"its holder of {holder.width()} x {holder.height()} px"
+            )
+
+    assert out_of_line == []
+
+
+def test_a_scroll_box_s_edge_keeps_clear_of_the_rows_above_and_below_it(
+    dashboard: SimulationView,
+) -> None:
+    """Each small scroll box's edge keeps 2 px clear of every other row in its column.
+
+    The box reaches into the gaps above and below its place, so that its
+    clear band round its rows costs its column little height. Its focus ring
+    runs along that edge, so the ring must still keep clear of the heading
+    above the box and of any row below it (`PL-VBFS`).
+    """
+
+    boxes = [box for box in dashboard.findChildren(FittedScroll) if box.isVisible()]
+    assert any(box.accessibleName().startswith("Control changes") for box in boxes)
+    crowded = []
+    neighbours = 0
+
+    for box in boxes:
+        holder = box.parentWidget()
+        assert holder is not None and holder.layout() is not None, box.accessibleName()
+        column = holder.layout()
+        place = box.geometry()
+
+        for index in range(column.count()):
+            other = column.itemAt(index).widget()
+
+            if other is None or other is box or not other.isVisible():
+                continue
+
+            neighbours += 1
+            other_place = other.geometry()
+            gap_px = max(other_place.top() - place.bottom(), place.top() - other_place.bottom()) - 1
+
+            if gap_px < _RING_CLEAR_SPACE_PX:
+                crowded.append(
+                    f"{box.accessibleName()!r}: {gap_px} px from {type(other).__name__} "
+                    f"at {other.geometry().getRect()}"
+                )
+
+    assert neighbours >= len(boxes), (
+        "fewer rows beside the boxes than boxes, so little was measured"
+    )
+    assert crowded == []
+
+
+def test_a_scroll_box_refuses_a_column_whose_margin_would_cut_off_its_ring(
+    application: QApplication,
+) -> None:
+    """A column whose margin is narrower than the box's reach past its place is refused.
+
+    The box reaches 4 px past its place at the left and right. Above and
+    below it reaches into the column's 6 px gap between rows as far as leaves
+    2 px clear, which is 4 px.
+    """
+
+    holder = QWidget()
+    column = QVBoxLayout(holder)
+    column.setContentsMargins(3, 9, 9, 2)
+    column.setSpacing(6)
+    box = FittedScroll([QLabel("Row")], 40, "Rows")
+
+    with pytest.raises(ValueError) as refused:
+        box.add_to(column)
+
+    assert str(refused.value) == (
+        "the box 'Rows' reaches past its place by more than its column's margin on the "
+        "left (4 px past a 3 px margin) and bottom (4 px past a 2 px margin), so its focus "
+        "ring would be cut off"
+    )
+    assert column.count() == 0
 
 
 def test_the_agent_selector_draws_its_ring_in_the_agent_foreground(

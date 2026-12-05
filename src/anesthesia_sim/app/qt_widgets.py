@@ -56,6 +56,7 @@ from PySide6 import QtGui
 from PySide6.QtCore import (
     QElapsedTimer,
     QEvent,
+    QMargins,
     QObject,
     QPoint,
     QRect,
@@ -89,8 +90,10 @@ from PySide6.QtGui import (
     QWheelEvent,
 )
 from PySide6.QtWidgets import (
+    QAbstractScrollArea,
     QAccessibleWidget,
     QApplication,
+    QBoxLayout,
     QComboBox,
     QDateEdit,
     QDialog,
@@ -113,6 +116,7 @@ from PySide6.QtWidgets import (
     QStyleOptionSlider,
     QVBoxLayout,
     QWidget,
+    QWidgetItem,
 )
 from shiboken6 import isValid
 
@@ -188,6 +192,7 @@ from anesthesia_sim.app.theme import (
     CONTROL_BORDER_WIDTH,
     CONTROL_ROW_SPACING,
     ENTRY_NOTE_WIDTH,
+    FOCUS_RING_GAP,
     FOCUS_RING_WIDTH,
     INK,
     MARK_ROW_BULLET,
@@ -4774,6 +4779,10 @@ class FocusRing(QWidget):
     style sheet and its size, and nothing moves when the ring appears. The
     ring is `FOCUS_RING_WIDTH` px wide.
 
+    On a scroll box the ring runs along the box's outer edge, where the
+    scroll bars lie. So the ring draws each scroll bar that far inside the
+    edge, and never crosses one (`keep_scroll_bars_clear_of_ring`).
+
     The ring shows only when the focus came from the keyboard, which is when
     Qt sets `WA_KeyboardFocusChange` on the window. Fusion applies the same
     rule to the mark it draws on a button or a check box. A click that moves
@@ -4807,6 +4816,9 @@ class FocusRing(QWidget):
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setGeometry(control.rect())
         control.installEventFilter(self)
+
+        if isinstance(control, QAbstractScrollArea):
+            keep_scroll_bars_clear_of_ring(control)
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         kind = event.type()
@@ -4846,6 +4858,46 @@ class FocusRing(QWidget):
         painter = QPainter(self)
         paint_focus_ring(painter, QRectF(self.rect()), self.colour(), self._radius, self._inset)
         painter.end()
+
+
+def keep_scroll_bars_clear_of_ring(box: QAbstractScrollArea) -> None:
+    """Draw a scroll box's scroll bars `FOCUS_RING_WIDTH` px inside its outer edge.
+
+    A box's focus ring runs along its outer edge, over the band where Qt draws
+    the scroll bars. Where the ring crossed a vertical bar's handle, which
+    `qt_style.InterfaceStyle` fills in `MUTED`, the focus changed those pixels
+    by only 2.3:1. While the pointer was on the handle, the handle turned
+    `INK` and that stretch of the ring vanished into it (`PL-W5J2`). WCAG 2.2
+    SC 2.4.13 asks the pixels of the ring to change by 3:1 or more, and its
+    Understanding document places the smallest ring that counts against the
+    component's outer edge.
+
+    Qt holds each bar in a container at the box's edge, and the container's
+    layout places the bar. Its margins keep the band clear on the bar's outer
+    sides, so each bar is that much narrower and shorter. Every pixel the ring
+    covers is then the box's own surface while the box has no focus.
+
+    Raises:
+        RuntimeError: Qt placed a scroll bar in no container with a layout,
+            so the ring would still cross it.
+    """
+
+    band = FOCUS_RING_WIDTH
+
+    for bar, outer in (
+        (box.verticalScrollBar(), QMargins(0, band, band, band)),
+        (box.horizontalScrollBar(), QMargins(band, 0, band, band)),
+    ):
+        holder = bar.parentWidget()
+        holder_layout = None if holder is None else holder.layout()
+
+        if holder_layout is None:
+            raise RuntimeError(
+                f"Qt placed a scroll bar of {type(box).__name__} in no container with a "
+                "layout, so its focus ring would cross the bar"
+            )
+
+        holder_layout.setContentsMargins(outer)
 
 
 def paint_focus_ring(
@@ -5122,8 +5174,8 @@ class FittedScroll(HeadingScroll):
 
     The box asks for the height that the rows need at the width the box has,
     and takes no more. Where its space is shorter than the rows, it is
-    squeezed to `least_height_px`, and the reader scrolls the rows inside
-    the box. A chart View's key, which holds the lines that qualify its plot
+    squeezed until `least_height_px` of the rows show, and the reader
+    scrolls the rows inside the box. A chart View's key, which holds the lines that qualify its plot
     and its legend, is one such box (`PL-CBYS`). Each run's list of control
     changes is another (`PL-HF1B`).
 
@@ -5132,12 +5184,24 @@ class FittedScroll(HeadingScroll):
     (`PL-RK9Z`). It is a `HeadingScroll`, so that a row taking the focus is
     scrolled into view in this box and in every box around it in turn.
 
+    The rows sit `ROWS_CLEARANCE_PX` inside the box's edge on every side. So
+    the box's focus ring, which runs along that edge, covers no row and keeps
+    `FOCUS_RING_GAP` px clear of the text (`PL-VBFS`). Add the box to its
+    column with `add_to`, so that its rows, not its edge, line up with the
+    column's other rows.
+
     Args:
         rows: The rows, in the order they are read.
-        least_height_px: The height the box keeps however short its space is.
+        least_height_px: The height of the rows that the box keeps in view
+            however short its space is. The clear band round the rows is
+            added to it.
         name: What a screen reader calls the box, such as the heading shown
             above it.
     """
+
+    #: How far inside the box's edge the rows sit on every side, in px: the
+    #: focus ring's width and the clear space beside it.
+    ROWS_CLEARANCE_PX: Final = FOCUS_RING_WIDTH + FOCUS_RING_GAP
 
     def __init__(self, rows: Sequence[QWidget], least_height_px: int, name: str) -> None:
         super().__init__()
@@ -5153,7 +5217,9 @@ class FittedScroll(HeadingScroll):
         self.setFrameShape(QFrame.Shape.NoFrame)
         self.setWidgetResizable(True)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.setMinimumHeight(least_height_px)
+        clear = self.ROWS_CLEARANCE_PX
+        self.setViewportMargins(clear, clear, clear, clear)
+        self.setMinimumHeight(least_height_px + 2 * clear)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
         # The box paints nothing of its own, so the panel it sits on shows
         # behind the rows. `setWidget` would otherwise fill the rows'
@@ -5174,19 +5240,128 @@ class FittedScroll(HeadingScroll):
         """
 
         least = super().minimumSizeHint()
-        width = self._body.minimumSizeHint().width() + self.verticalScrollBar().sizeHint().width()
+        width = (
+            self._body.minimumSizeHint().width()
+            + self.verticalScrollBar().sizeHint().width()
+            + 2 * self.ROWS_CLEARANCE_PX
+        )
 
         return QSize(max(least.width(), width), least.height())
 
     def sizeHint(self) -> QSize:  # Qt spells this in camelCase.
-        """The rows' width, and the height the rows need at the width the box has."""
+        """The rows' width and the height they need at the width they have, with the clear band."""
 
         hint = self._body.sizeHint()
         height = self._body.heightForWidth(self.viewport().width())
+        clear = 2 * self.ROWS_CLEARANCE_PX
 
-        return QSize(hint.width(), hint.height() if height < 0 else height)
+        return QSize(hint.width() + clear, (hint.height() if height < 0 else height) + clear)
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
         # The height that the rows need depends on the box's width.
         self.updateGeometry()
+
+    def add_to(self, column: QBoxLayout) -> None:
+        """Add the box to the end of `column`, reaching past its place there on every side.
+
+        The box reaches `ROWS_CLEARANCE_PX` past its place on the left and on
+        the right, so the column lines up the box's rows with its other rows.
+        It reaches the same distance up and down where the column's gap
+        between rows allows it and still leaves `FOCUS_RING_GAP` px clear of
+        the next row, and less where the gap is narrower. So the box takes
+        about as much of the column's height as its rows, and its focus ring
+        lies in the column's margins and gaps, outside the rows. A CSS outline
+        is drawn the same way: it takes up no space, so it does not move the
+        content that the page lines up (MDN, "outline", read 2026-12-05).
+        AppKit's alignment rectangle does the same for a view that draws round
+        its content (Apple, `NSView.alignmentRectInsets`, read 2026-12-05).
+
+        Raises:
+            ValueError: One of `column`'s margins is narrower than the
+                distance the box reaches past its place on that side, so the
+                box's edge, where its ring is drawn, would be cut off.
+        """
+
+        margins = column.contentsMargins()
+        across = self.ROWS_CLEARANCE_PX
+        down = max(min(across, column.spacing() - FOCUS_RING_GAP), 0)
+        sides = {
+            "left": (margins.left(), across),
+            "right": (margins.right(), across),
+            "top": (margins.top(), down),
+            "bottom": (margins.bottom(), down),
+        }
+        short = [
+            f"{side} ({reach_px} px past a {margin_px} px margin)"
+            for side, (margin_px, reach_px) in sides.items()
+            if margin_px < reach_px
+        ]
+
+        if short:
+            sides_text = short[0] if len(short) == 1 else f"{', '.join(short[:-1])} and {short[-1]}"
+            raise ValueError(
+                f"the box {self.accessibleName()!r} reaches past its place by more than its "
+                f"column's margin on the {sides_text}, so its focus ring would be cut off"
+            )
+
+        column.addWidget(self)
+        index = column.indexOf(self)
+        column.takeAt(index)
+        column.insertItem(index, _OverhangingItem(self, across, down))
+
+
+class _OverhangingItem(QWidgetItem):
+    """Lays out a widget larger than the place the layout gives it.
+
+    The layout sizes the place from the widget's own sizes less the
+    overhang, then gives the widget that place with `across_px` added on
+    the left and on the right, and `down_px` above and below.
+    """
+
+    def __init__(self, widget: QWidget, across_px: int, down_px: int) -> None:
+        super().__init__(widget)
+        self._across_px = across_px
+        self._down_px = down_px
+
+    def _smaller(self, size: QSize) -> QSize:
+        return QSize(
+            max(size.width() - 2 * self._across_px, 0), max(size.height() - 2 * self._down_px, 0)
+        )
+
+    def sizeHint(self) -> QSize:  # Qt spells this in camelCase.
+        return self._smaller(super().sizeHint())
+
+    def minimumSize(self) -> QSize:  # Qt spells this in camelCase.
+        return self._smaller(super().minimumSize())
+
+    def maximumSize(self) -> QSize:  # Qt spells this in camelCase.
+        return self._smaller(super().maximumSize())
+
+    def heightForWidth(self, width: int) -> int:  # Qt spells this in camelCase.
+        height = super().heightForWidth(width + 2 * self._across_px)
+
+        return height if height < 0 else max(height - 2 * self._down_px, 0)
+
+    def minimumHeightForWidth(self, width: int) -> int:  # Qt spells this in camelCase.
+        height = super().minimumHeightForWidth(width + 2 * self._across_px)
+
+        return height if height < 0 else max(height - 2 * self._down_px, 0)
+
+    def setGeometry(self, rect: QRect) -> None:  # Qt spells this in camelCase.
+        # The widget is placed directly, bounded by its own largest size.
+        # `QWidgetItem.setGeometry` would bound it by this item's smaller one.
+        widget = self.widget()
+
+        if widget is None or self.isEmpty():
+            return
+
+        across, down = self._across_px, self._down_px
+        place = rect.adjusted(-across, -down, across, down)
+        place.setSize(place.size().boundedTo(super().maximumSize()))
+        widget.setGeometry(place)
+
+    def geometry(self) -> QRect:
+        across, down = self._across_px, self._down_px
+
+        return super().geometry().adjusted(across, down, -across, -down)
