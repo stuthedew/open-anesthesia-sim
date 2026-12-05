@@ -93,7 +93,7 @@ from time import monotonic
 from typing import Final
 
 from PySide6.QtCore import QSignalBlocker, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QFontMetrics
+from PySide6.QtGui import QColor, QFontMetrics, QGuiApplication
 from PySide6.QtWidgets import (
     QBoxLayout,
     QDialog,
@@ -171,6 +171,7 @@ from anesthesia_sim.app.playback import (
     playback_rate_for,
 )
 from anesthesia_sim.app.qt_widgets import (
+    AfterMouseRelease,
     DialInput,
     FailureDetails,
     FittedScroll,
@@ -428,6 +429,10 @@ class RunView(QWidget):
         # refused setting changes nothing about the simulation. So there is no
         # core state for it to belong to.
         self._rejected_setting_notice: str | None = None
+        # A typed value refused at the press of a click, which the banner shows
+        # once the click's release has been handled (`refuse_typed_setting`).
+        self._typed_refusal: str | None = None
+        self._after_release = AfterMouseRelease(self, self._show_typed_refusal)
         # The way out that the banner names when the core refused Reset
         # itself, or None while Reset is the way out. It is held beside the
         # refused setting for the same reason. The refusal changed nothing in
@@ -1427,6 +1432,44 @@ class RunView(QWidget):
         self.presentation_requested.emit(False)
 
     @halt_gate
+    def refuse_typed_setting(self, refusal: str) -> None:
+        """Show a typed setting the user left unapplied as a refused setting, and redraw.
+
+        A setting's box drops text that is not one of the slider's steps when
+        the user leaves it (`ParameterSlider.entry_refused`). The banner then
+        says so, as it does for a dial value that the run refused, so the user
+        is not left believing the typed value is in force (`PL-KCQX`). The run
+        changed nothing. The refusal stays until a setting is applied, as a
+        refused drag's does (`_apply_setting`).
+
+        A click outside the box reports the refusal at its press. The banner
+        then waits for the release (`AfterMouseRelease`), so that it moves
+        nothing under the pointer during the click, and so that a click that
+        applies something, such as Start, does not clear it before it is seen.
+
+        Args:
+            refusal: The banner's first half, from `typed_setting_refusal`.
+        """
+
+        self._typed_refusal = refusal
+
+        if QGuiApplication.mouseButtons() == Qt.MouseButton.NoButton:
+            self._show_typed_refusal()
+        else:
+            self._after_release.wait()
+
+    @halt_gate
+    def _show_typed_refusal(self) -> None:
+        """Put the typed refusal that waits to be shown in the banner, and redraw."""
+
+        if self._typed_refusal is None:
+            return
+
+        self._rejected_setting_notice = self._typed_refusal
+        self._typed_refusal = None
+        self.presentation_requested.emit(False)
+
+    @halt_gate
     def request_setting(self, control: ControlInput, value: float, dial_input: DialInput) -> None:
         """Apply the value that one of this run's dials was moved to, in whichever View holds it.
 
@@ -1780,11 +1823,14 @@ class RunView(QWidget):
         View then lets go of the thumb, so its release applies nothing to the
         new run (`views.RunDials`, `PL-HPD0`). A notice that the preview was
         refused ends with it, because it named a dial of the discarded run
-        (`PL-412F`).
+        (`PL-412F`). So does a typed value refused by the press of the click
+        that started the run over, which is not shown once the click ends
+        (`refuse_typed_setting`, `PL-KCQX`).
         """
 
         self._preview = None
         self._refused_preview_notice = None
+        self._typed_refusal = None
         self._owed_time.clear()
         self._pace.restart()
         self._case += 1

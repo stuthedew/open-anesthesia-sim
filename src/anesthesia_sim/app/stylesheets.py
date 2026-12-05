@@ -268,6 +268,21 @@ def workspace_separator_stylesheet() -> str:
     return f"background-color: {MUTED};"
 
 
+def entry_note_stylesheet(object_name: str) -> str:
+    """The note below a setting's box: a PANEL surface edged in MUTED, as a menu draws (`PL-KCQX`).
+
+    The note is drawn over whatever lies under the box, which is often another
+    PANEL surface, so its edge is what shows where it ends.
+    `tools/contrast_check.py` measures MUTED on PANEL for that edge, as for a
+    menu's, and the note's text is INK on PANEL.
+    """
+
+    return (
+        f"QFrame#{object_name} {{ background-color: {PANEL}; border: 1px solid {MUTED}; "
+        f"border-radius: {PANEL_RADIUS}px; }}"
+    )
+
+
 def menu_stylesheet() -> str:
     """A menu a button opens: PANEL fill, INK entries, a PRIMARY selection, as a popup draws.
 

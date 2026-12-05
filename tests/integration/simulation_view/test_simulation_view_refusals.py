@@ -47,7 +47,7 @@ from tests.integration.simulation_view.simulation_view_support import (
 # just past a limit never reads as equal to it. The developer's message is the one
 # the core raises, and it
 # reaches the failure log rather than the banner (`PL-8QFW`).
-_UNCHANGED = "The simulation is unchanged and still running its previous setting."
+_UNCHANGED = "The simulation is unchanged and keeps its previous setting."
 
 
 @pytest.mark.parametrize(
@@ -317,8 +317,7 @@ def test_every_slider_handler_refuses_without_escaping_into_the_toolkit(
     assert controller.has_failed is False
     assert run._notice_text.isHidden() is False
     assert run._notice_text.notice() == (
-        f"Setting refused — {refused}. The simulation is unchanged and still running its "
-        "previous setting."
+        f"Setting refused — {refused}. The simulation is unchanged and keeps its previous setting."
     )
     control: ParameterSlider = getattr(_dials(run), slider_name)
     assert control.value() >= 0.0
