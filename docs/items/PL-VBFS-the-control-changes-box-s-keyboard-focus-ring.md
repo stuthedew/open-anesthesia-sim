@@ -3,14 +3,17 @@ id: PL-VBFS
 title: The control changes box's keyboard focus ring touches the first letter of its empty-state line, No settings changed yet in this run.
 priority: P3
 effort: S
-status: ready
+status: done
 classes: defect
 feature: interface-design-review
-touches: src/anesthesia_sim/app/qt_widgets.py, src/anesthesia_sim/app/theme.py, src/anesthesia_sim/app/views.py, src/anesthesia_sim/app/run_view.py, tests/integration/test_keyboard_focus.py, docs/INTERFACE.md
+touches: src/anesthesia_sim/app/qt_widgets.py, src/anesthesia_sim/app/theme.py, src/anesthesia_sim/app/views.py, src/anesthesia_sim/app/run_view.py, tests/integration/test_keyboard_focus.py, tests/integration/test_qt_widgets.py, docs/INTERFACE.md
 deferred-from: v0.7.0 - the look of a focus ring, with no clinical value behind it; it is fixed in the pull request that triages it
 added: 2026-11-29
+closed: 2026-12-05
+pr: 2392
 filed-pr: 2388
 payoff: the focus ring round a small scroll box never touches the words inside it
+tests: tests/integration/test_keyboard_focus.py::test_a_scroll_box_s_focus_ring_keeps_clear_of_the_rows_in_it, tests/integration/test_keyboard_focus.py::test_a_scroll_box_s_rows_line_up_with_its_column_and_its_ring_lies_in_the_margin, tests/integration/test_keyboard_focus.py::test_a_scroll_box_refuses_a_column_whose_margin_would_cut_off_its_ring, tests/integration/test_qt_widgets.py::test_a_squeezed_fitted_scroll_box_keeps_its_least_height_of_rows_in_view
 ---
 
 **Problem.** The control changes box's keyboard focus ring touches the first letter of its empty-state line, No settings changed yet in this run.
@@ -63,3 +66,24 @@ alignment and the refusal:
 and `test_a_scroll_box_refuses_a_column_whose_margin_would_cut_off_its_ring`. Run against the code before the
 fix with `QT_QPA_PLATFORM=offscreen uv run pytest -q tests/integration/test_keyboard_focus.py -k keeps_clear`,
 it fails with "'Control changes': -2 px clear", one of three boxes it lists.
+
+**Review, 2026-12-05.** Both blind review passes found that the 4 px band at
+the top and the bottom came out of the box's least height. A box squeezed to
+that height then showed 8 px less of its rows: 22 px of a run's record instead
+of the 30 px that shows two lines, and 28 px of a chart's key instead of 36 px,
+so the second line was cut through its letters. The band is now added to the
+least height, and `CHART_KEY_LEAST_HEIGHT` and `RECORD_ENTRIES_LEAST_HEIGHT`
+in `app/theme.py` say that they count the rows in view.
+`test_a_squeezed_fitted_scroll_box_keeps_its_least_height_of_rows_in_view` in
+`tests/integration/test_qt_widgets.py` fails without the fix with
+"assert 22 == 30". Both passes also asked for the throwaway macOS workflow to
+be removed before the merge, which it was.
+
+**Docs checked, 2026-12-05.** `docs/INTERFACE.md`: the focus-ring requirement
+in § "Color contrast, and the standard this interface is held to", the note on
+the code behind the colour requirements, the developers' note on the pinned
+headings and the scroll boxes, and the paragraph on the list of setting
+changes. `docs/ARCHITECTURE.md`, `README.md` and
+`.claude/skills/run-the-app/SKILL.md` were searched for the scroll boxes, their
+least heights and the scroll bars' width, and say nothing this change makes
+untrue. The least-height comments in `app/theme.py` were rewritten.

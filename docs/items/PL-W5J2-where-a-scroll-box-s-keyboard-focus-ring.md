@@ -3,14 +3,17 @@ id: PL-W5J2
 title: Where a scroll box's keyboard focus ring crosses its vertical scroll bar's handle, which PL-NVT4 fills in MUTED, the ring changes those pixels by only 2.3:1 instead of 3:1, and while the pointer is on the handle the handle turns INK and that stretch of the ring vanishes into it
 priority: P3
 effort: S
-status: ready
+status: done
 classes: defect
 feature: chrome-colour-audit
 touches: src/anesthesia_sim/app/qt_widgets.py, tests/integration/test_qt_style.py, tests/integration/test_keyboard_focus.py, docs/INTERFACE.md
 deferred-from: v0.7.0 - the look of a focus ring, with no clinical value behind it; it is fixed in the pull request that triages it
 added: 2026-11-29
+closed: 2026-12-05
+pr: 2392
 filed-pr: 2388
 payoff: a keyboard user sees the whole focus ring round a scroll box, along its scroll bar too, even with the pointer on the handle
+tests: tests/integration/test_qt_style.py::test_a_scroll_box_s_ring_changes_every_pixel_it_covers_by_3_to_1, tests/integration/test_keyboard_focus.py::test_no_scroll_bar_lies_under_a_scroll_box_s_focus_ring
 ---
 
 **Problem.** Where a scroll box's keyboard focus ring crosses its vertical scroll bar's handle, which PL-NVT4 fills in MUTED, the ring changes those pixels by only 2.3:1 instead of 3:1, and while the pointer is on the handle the handle turns INK and that stretch of the ring vanishes into it
@@ -73,3 +76,20 @@ under the ring is 1.83:1, at the bar. With
 `QT_QPA_PLATFORM=offscreen uv run pytest -q tests/integration/test_keyboard_focus.py -k scroll_bar_lies`,
 the second fails with "FittedScroll 'Control changes': bar at (382, 0, 14, 54)
 in a box of 396 x 68 px", one of 24 bars it lists.
+
+**Mac check, 2026-12-05.** The same throwaway workflow that checked `PL-2DMD`
+ran the new tests on GitHub's `macos-latest` runner, under Qt's Cocoa platform
+and the Mac's own style (run 47479349108). The test that no scroll bar lies
+under a ring passed there, as did the alignment test and the refusal test of
+`PL-VBFS`. So the scroll bars' containers take the margins on a Mac too. The
+two tests that press Tab measured nothing there: the runner's hidden window
+never recorded a keyboard focus change, and each test's own guard stopped it.
+
+**Docs checked, 2026-12-05.** `docs/INTERFACE.md`: the focus-ring requirement
+in § "Color contrast, and the standard this interface is held to", the note on
+the code behind the colour requirements, the developers' note on the pinned
+headings and the scroll boxes, and the paragraph on the list of setting
+changes. `docs/ARCHITECTURE.md`, `README.md` and
+`.claude/skills/run-the-app/SKILL.md` were searched for the scroll boxes, their
+least heights and the scroll bars' width, and say nothing this change makes
+untrue. The least-height comments in `app/theme.py` were rewritten.

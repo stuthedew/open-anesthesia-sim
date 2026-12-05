@@ -248,19 +248,22 @@ CHART_HEIGHT = 360
 # (`qt_chart._HoverReadout.hold_the_tallest_box`).
 CHART_LEAST_HEIGHT = 160
 
-# The least height of the box that holds the rows above a chart View's plot:
-# the lines that qualify the plot and the legend. In a View too short for
-# those rows and the plot, the box is squeezed to this height and the reader
-# scrolls the rows inside it. 36 px shows the first two rows. It is a
-# placeholder that `PL-CBYS` chose. A smaller value leaves the plot more of a
-# short Area, and shows fewer rows without scrolling.
+# The least height of the rows in view in the box that holds the rows above a
+# chart View's plot: the lines that qualify the plot and the legend. In a View
+# too short for those rows and the plot, the box is squeezed until only this
+# height of them shows, and the reader scrolls the rows inside it. The box adds
+# its clear band round the rows (`PL-VBFS`). 36 px shows the first two rows. It
+# is a placeholder that `PL-CBYS` chose. A smaller value leaves the plot more of
+# a short Area, and shows fewer rows without scrolling.
 CHART_KEY_LEAST_HEIGHT = 36
 
-# The least height of the box that holds one run's list of control changes.
-# Where two runs' records share the record column and one list is long, that
-# list's box is squeezed to this height and the reader scrolls it, while each
-# run's heading and count of changes stay in view (`PL-HF1B`). 30 px shows two
-# lines of the list's text. It is a placeholder that `PL-HF1B` chose.
+# The least height of the rows in view in the box that holds one run's list
+# of control changes. Where two runs' records share the record column and one
+# list is long, that list's box is squeezed until only this height of it
+# shows, and the reader scrolls it, while each run's heading and count of
+# changes stay in view (`PL-HF1B`). The box adds its clear band round the rows
+# (`PL-VBFS`). 30 px shows two lines of the list's text. It is a placeholder
+# that `PL-HF1B` chose.
 RECORD_ENTRIES_LEAST_HEIGHT = 30
 
 PAGE_PADDING = 16

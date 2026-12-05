@@ -5174,8 +5174,8 @@ class FittedScroll(HeadingScroll):
 
     The box asks for the height that the rows need at the width the box has,
     and takes no more. Where its space is shorter than the rows, it is
-    squeezed to `least_height_px`, and the reader scrolls the rows inside
-    the box. A chart View's key, which holds the lines that qualify its plot
+    squeezed until `least_height_px` of the rows show, and the reader
+    scrolls the rows inside the box. A chart View's key, which holds the lines that qualify its plot
     and its legend, is one such box (`PL-CBYS`). Each run's list of control
     changes is another (`PL-HF1B`).
 
@@ -5192,7 +5192,9 @@ class FittedScroll(HeadingScroll):
 
     Args:
         rows: The rows, in the order they are read.
-        least_height_px: The height the box keeps however short its space is.
+        least_height_px: The height of the rows that the box keeps in view
+            however short its space is. The clear band round the rows is
+            added to it.
         name: What a screen reader calls the box, such as the heading shown
             above it.
     """
@@ -5217,7 +5219,7 @@ class FittedScroll(HeadingScroll):
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         clear = self.ROWS_CLEARANCE_PX
         self.setViewportMargins(clear, clear, clear, clear)
-        self.setMinimumHeight(least_height_px)
+        self.setMinimumHeight(least_height_px + 2 * clear)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
         # The box paints nothing of its own, so the panel it sits on shows
         # behind the rows. `setWidget` would otherwise fill the rows'

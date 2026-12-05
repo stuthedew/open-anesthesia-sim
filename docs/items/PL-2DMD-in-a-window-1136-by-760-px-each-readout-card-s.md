@@ -3,13 +3,16 @@ id: PL-2DMD
 title: In a window 1136 by 760 px, each readout card's large value overlaps the multiple-of-MAC line under it, and the bottom of a value such as 0.00% is cut off, seen under the offscreen test font with and without PL-NVT4's style; confirm on a real display
 priority: P1
 effort: S
-status: ready
+status: done
 classes: defect, safety
 feature: interface-design-review
 touches: src/anesthesia_sim/app/simulation_view.py, tests/integration/simulation_view/test_simulation_view_readouts.py, docs/INTERFACE.md, ROADMAP.md
 added: 2026-11-29
+closed: 2026-12-05
+pr: 2392
 filed-pr: 2388
 payoff: a user never sees a readout value with the foot of its digits cut off, or pressed onto its multiple-of-MAC line, at any window width
+tests: tests/integration/simulation_view/test_simulation_view_readouts.py::test_each_readout_value_keeps_its_full_height_at_every_window_width
 ---
 
 **Problem.** In a window 1136 by 760 px, each readout card's large value overlaps the multiple-of-MAC line under it, and the bottom of a value such as 0.00% is cut off, seen under the offscreen test font with and without PL-NVT4's style; confirm on a real display
@@ -71,3 +74,9 @@ the fix, all 22 readout tests passed. With `main`'s
 with "'Simulated time at 1162 px: panel 86 of 102 px, value 13 of 26 px'",
 the same for every panel: on a Mac each value lost half its height
 (run 47477360245). The workflow was removed before the pull request merged.
+
+**Docs checked, 2026-12-05.** `docs/INTERFACE.md` § "How the readout row fits
+the window's width" now says what a wrapped heading line does to the readouts,
+and names the new test. `docs/ARCHITECTURE.md` and `README.md` were searched
+for the readout row, the heading line and the run rows' height, and say nothing
+this change makes untrue. `ROADMAP.md` places the item on the frozen list.
