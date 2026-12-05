@@ -7089,6 +7089,8 @@ on its way to a step, such as "." on the way to ".5", is not called wrong.
    > 6.5 L/min, so the fresh gas flow is still at 4.0 L/min. The simulation
    > is unchanged and keeps its previous setting.
 
+   <!-- not-restated: 4.0 L/min -->
+
    The report names the setting still in force, because it stays until a
    setting is applied, so a run that stops meanwhile shows it inside its own
    banner. There it is followed by the stopped run's way out, such as "Reset
