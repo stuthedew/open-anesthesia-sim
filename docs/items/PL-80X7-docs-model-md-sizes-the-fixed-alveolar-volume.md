@@ -89,3 +89,5 @@ What changed, and why each change follows from them:
 5. The sentence on a ventilator that delivers a set volume moved to the top, beside the figures it qualifies. Each figure there is stated as "less than", so the separate sentence calling them upper bounds was cut.
 
 No stored value changed. Each figure was recomputed from the stored blood flow, ventilation, solubilities and dial maxima.
+
+**Owner's read, 2026-12-07.** Asked whether the rewritten section tells a clinician clearly how far the model's alveolar value can be from a patient's early in an induction, and why, with "Use the rewrite" recommended over keeping the earlier wording, the owner answered at 14:43 UTC: "Agree with best practice recs". The rewrite stays as committed (project owner, 2026-12-07, ratified, over keeping the earlier wording). No text changed after his read.
