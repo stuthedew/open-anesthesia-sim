@@ -1996,7 +1996,8 @@ deferred, for the reason `PL-KCQX` gives.
   (checked 2026-11-14).
 - **Uptake as a headline figure.** Gas Man pairs Uptake with Delivered.
   `PL-DWHV` records that this model computes uptake but does not show it
-  anywhere. Showing it is a display of its own, not part of the cost.
+  anywhere. Showing it is a display of its own, not part of the cost, and
+  planned-milestone item 46 holds it.
 - **The rest of a preferences workflow.** Required scope entry 10 builds the
   file and what this milestone stores in it. Save, Revert and Load Factory
   Preferences (`PL-GL5X`) are not part of this milestone.
@@ -2859,7 +2860,7 @@ different ways within a single chapter. That is why the naming rule for
 ratios is worth enforcing mechanically rather than leaving to a reader's
 recall (`PL-212V`).
 
-### Items added later (items 30-45)
+### Items added later (items 30-46)
 
 #### 30. Patient factors
 
@@ -3712,6 +3713,19 @@ for a confirmation where an action cannot be undone. Gas Man and Blender
 confirm before such a discard, and the interface does the same until this
 is built. Wanted after v0.8.0 (project owner, 2026-11-28,
 ratified, over leaving it off the roadmap). `PL-V6NL` has the sources.
+
+#### 46. Uptake beside delivered agent
+
+Show how much agent the patient has taken up beside how much the vaporizer
+has delivered, both on one scale over the run. The gap between the two is the
+agent that left the circuit unused, and fresh gas flow is what moves that gap,
+so the pair is the comparison a low-flow lesson rests on. Gas Man shows the
+same pair, Uptake and Delivered. The model already computes uptake exactly at
+every step, as `patient_agent_change_l` on `UptakeStepResult`, and nothing
+shows it yet. This is a display of its own. The agent cost View keeps showing
+delivered agent only, because uptake is not a cost. Wanted after v0.7.0
+(project owner, 2026-11-22, ratified, "whatever is best practice", over adding
+uptake to item 28's cost readout). `PL-DWHV` has the source.
 
 ## Completed: v0.1.0 - first patient sevo model
 
