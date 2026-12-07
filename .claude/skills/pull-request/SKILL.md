@@ -120,6 +120,29 @@ where their findings go: fixed on the branch, filed as items, or rejected,
 each listed in the pull request body (`PL-TDV9`). `bin/docket arm` holds the
 pull request until a `Blind-review:` trailer records the passes (`PL-HDRN`).
 
+## Apply Copilot's prose suggestions before arming
+
+**GitHub Copilot reviews the prose of each pull request once, when it leaves
+draft, and its suggestions are dealt with before the pull request arms**
+(project owner, 2026-12-07, a two-week trial to 2026-12-21, `PL-HWT1`).
+`.github/instructions/prose.instructions.md` tells Copilot what to judge the
+prose against. Copilot only suggests; nothing changes until a session commits
+the edit.
+
+1. Wait for Copilot's review to appear on the pull request. It usually
+   arrives within minutes of the pull request leaving draft.
+2. List its comments:
+   `gh api "repos/stuthedew/open-anesthesia-sim/pulls/N/comments?per_page=100" --jq '.[] | select(.user.login | test("copilot"; "i")) | {path, line, body}'`.
+3. Apply each suggested edit that keeps the meaning, as a commit on the
+   branch. An edit keeps the meaning when `python3 tools/new_prose.py
+   --compare` lists no removed fact for it and the sentence keeps every
+   requirement word, value, unit, condition, citation and stated reason.
+4. List each suggestion you did not apply in the pull request body, with the
+   reason in one clause.
+
+A code finding in the same review is handled like any other review finding:
+fixed on the branch, filed as an item, or rejected with its reason.
+
 ## Ask `bin/docket arm` before arming and before every later push
 
 **Whether a pull request arms is `bin/docket arm`'s answer, asked before
