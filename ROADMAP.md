@@ -1691,9 +1691,9 @@ freeze.** The review of `PL-KCQX` found it. Since `PL-KCQX`, the run's banner
 quotes the text a user leaves in a setting's box whole. A long run of digits
 has no space to wrap at, so the banner widens the whole window: 400 digits
 made it 2,357 px wide, measured on 2026-12-05. On a real screen the values at
-the window's right then lie past the screen's edge. It waits on the owner's
-choice of how the box handles a long text, and it is not deferred, because a
-user can lose sight of a required value now.
+the window's right then lie past the screen's edge. It is not deferred,
+because a user can lose sight of a required value now. The owner chose on
+2026-12-07 that the box takes at most 32 characters.
 
 **`PL-69MQ` (`safety`) joined the frozen list on 2026-12-05, after the
 freeze.** The review of `PL-YX5Q` found it. A setting's box that the program

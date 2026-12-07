@@ -7082,7 +7082,10 @@ on its way to a step, such as "." on the way to ".5", is not called wrong.
    may be a value still being typed, such as "1" on the way to "10". So the
    typed value is dropped, and text that is not a step is reported as at a
    Tab. A step other than the setting in force is reported too, because the
-   user may believe it was applied (`PL-69MQ`). For 6.5 in the flow box, with
+   user may believe it was applied (`PL-69MQ`). A screen reader that moves the
+   focus out of the box with its own navigation, rather than with Tab, reaches
+   Qt as such a move by the program, so its user's typed step is dropped and
+   reported in the same way (`PL-XMJ8`). For 6.5 in the flow box, with
    4.0 L/min in force, the banner reads:
 
    > Setting not applied — the fresh gas flow box closed while it held
