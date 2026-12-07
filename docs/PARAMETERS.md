@@ -213,10 +213,11 @@ iso-MAC charts built on Mapleson's analysis.
    (`venous_pool_volume_l`), from Davis and Mapleson 1981. It is tier 2, adopted
    on 2026-09-07 on the project owner's decision.
 3. **Three vaporizer maxima.** Each is the calibrated maximum of a device
-   rather than a physiologic quantity, and each cites a primary source: the
-   Dräger Vapor 2000 specification for sevoflurane, and published
-   vaporizer-performance measurements for isoflurane (Kelly and Kong 2011)
-   and desflurane (Johnston et al. 1994, on the Tec 6).
+   rather than a physiologic quantity, and each cites a primary source:
+   Dräger's product information for the Vapor 2000 for sevoflurane, the
+   Datex-Ohmeda Tec 5 manual for isoflurane, and published
+   vaporizer-performance measurements for desflurane (Johnston et al. 1994, on
+   the Tec 6).
 4. **Six MAC-awake rows**, a fraction and a standard deviation for each agent.
    They are adopted primary measurements: Katoh et al. 1993 for sevoflurane
    and isoflurane, and Chortkoff et al. 1995 for desflurane.
@@ -1203,11 +1204,15 @@ position looks exactly like one that was requested. Zero is always accepted, bec
 vaporizer turned off, which is how washout begins.
 
 **The maximum delivered concentration describes a vaporizer, although it is stored with the
-agent.** Each agent's value is the calibrated dial maximum of the vaporizers that its source
-names: the Dräger Vapor 2000 and Datex-Ohmeda Sevotec 5 for sevoflurane, the Penlon Sigma Delta
-and Datex-Ohmeda Isotec 5 for isoflurane, and the Tec 6 for desflurane. So desflurane's figure
-says how far a Tec 6 dial turns. Another desflurane vaporizer, or an injector that delivers into
-the circle, is not bound by it.
+agent.** Each agent's value is the calibrated dial maximum of the vaporizers that its sources
+name: the Dräger Vapor 2000 and the 8% model of the Datex-Ohmeda Tec 5 Sevotec for sevoflurane,
+the Datex-Ohmeda Isotec 5 and Penlon Sigma Delta for isoflurane, and the Tec 6 for desflurane. So
+desflurane's figure says how far a Tec 6 dial turns. Another desflurane vaporizer, or an injector
+that delivers into the circle, is not bound by it. The other two maxima also belong to particular
+vaporizers. A Dräger Vapor 2000 for isoflurane reaches 6%, and the Tec 5 Sevotec is also made
+with a 5% dial.
+<!-- provenance: data/agents/sevoflurane.json max_delivered_concentration_percent = 8 -->
+<!-- not-restated: 5 % -->
 
 **For developers.** In the simulation code, the breathing circuit (`BreathingCircuit`) carries
 the maximum delivered concentration for the agent in use. The circuit itself **must reject** any
