@@ -314,7 +314,7 @@ def _note(command: str) -> str | None:
     ids=["create", "edit the title", "edit the body after a push"],
 )
 def test_a_write_that_sends_a_title_or_a_body_is_told_to_read_it_back(command: str) -> None:
-    assert _note(command) == gh_write_guard.READ_BACK_NOTE
+    assert _note(command) == gh_write_guard.GH_API_READ_BACK_NOTE
 
 
 def test_a_body_sent_from_a_file_is_told_to_read_it_back(tmp_path: Path) -> None:
@@ -363,7 +363,7 @@ def test_a_refused_write_gets_the_refusal_and_not_the_note() -> None:
 
     fields = json.loads(output)["hookSpecificOutput"]
     assert fields["permissionDecision"] == "deny"
-    assert gh_write_guard.READ_BACK_NOTE not in output
+    assert gh_write_guard.GH_API_READ_BACK_NOTE not in output
 
 
 def test_the_script_adds_the_read_back_note() -> None:
@@ -386,4 +386,4 @@ def test_the_script_adds_the_read_back_note() -> None:
         cwd=REPO,
     )
 
-    assert gh_write_guard.READ_BACK_NOTE in ran.stdout
+    assert gh_write_guard.GH_API_READ_BACK_NOTE in ran.stdout

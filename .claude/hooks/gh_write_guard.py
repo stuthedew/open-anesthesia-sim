@@ -157,7 +157,7 @@ PULLS = "pulls"
 READ_BACK_FIELDS = frozenset({"title", "body"})
 
 #: The note added beside a let-through write that sends a title or a body (`PL-NGFW`).
-READ_BACK_NOTE = (
+GH_API_READ_BACK_NOTE = (
     "Read the published title and body back with a GET of the pull request, "
     "`gh api repos/<owner>/<name>/pulls/<number> --jq '.title, .body'`, and compare them "
     "with what was sent: GitHub can rewrite a body and still return success. "
@@ -372,7 +372,7 @@ def read_back(payload: str) -> str | None:
             and not reads(words, "xargs" in command.wrappers)
             and sends_read_back_field(words[2:])
         ):
-            note = {"hookEventName": "PreToolUse", "additionalContext": READ_BACK_NOTE}
+            note = {"hookEventName": "PreToolUse", "additionalContext": GH_API_READ_BACK_NOTE}
             return json.dumps({"hookSpecificOutput": note})
     return None
 
