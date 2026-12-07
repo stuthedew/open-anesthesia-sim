@@ -58,7 +58,7 @@ preceded by a read.
 | "Keep scientific/simulation code independent of the UI toolkit" | 65 characters with its newline, § "Architecture and development discipline" | `tools/import_boundary_check.py`: `PySide6`, `pyqtgraph`, `numpy` and `anesthesia_sim.app` permitted in no module under `core/`, and `flet` and `flet_charts` in none under `src/`, pinned by `tests/unit/test_import_boundary_check.py` | Retired under § "When a resident rule is retired", below. Its failure is an import, which the check reads from the tracked tree at every `make check` and in CI, where the sentence fired only when a session remembered it. Observed firing on 2026-10-17, before the line was removed: with a staged one-line module under `core/` holding `from PySide6 import QtWidgets`, the tool reported 56 modules read and 1 error naming that line and exited 1; without it, 55 modules and 0 errors; its 70 tests passed. The check, `docs/apparatus.md` and `docs/ARCHITECTURE.md` cited `CLAUDE.md` as the rule's source, which the 2026-09-16 correction below had warned would strand the citation, so all three now cite `docs/ARCHITECTURE.md` § "Layering", the section that states the layering the boundaries enforce (`PL-ZYHX`). |
 | "Put no simulation calculations in UI callbacks" | 50 characters with its newline, § "Architecture and development discipline" | `.claude/rules/ui-calculations.md`, loaded by `paths: /src/anesthesia_sim/app/**` | A callback is written only with a file under `app/` open, so the rule reaches the one moment it binds, every time, which is the promise the refused path-scoping of every invariant to `src/**` could not make. It stays prose there, because whether an expression is a simulation calculation is the judgment half no check decides, and the rule now also says where the line sits, `docs/ARCHITECTURE.md` § "Layering", and what is checked around it (`PL-ZYHX`). |
 | The pull request procedure: opening on approval without asking, the web harness's "only when asked", item-only arming, `bin/docket arm`'s three answers, bringing `main` in once, the three stops on failed checks, and reading the body back | the commit-and-push bullet after its first sentence, and the whole base-merge bullet, § "The queue": `CLAUDE.md` 4,387 characters shorter, net of the trigger sentence that replaced them | `.claude/skills/pull-request/SKILL.md`, whose 441-character description loads at launch. `.claude/hooks/push_check_guard.py` names it after a push it lets through, and the email guard in `tools/email_screen.py` after a pull request call, pinned by `test_a_push_it_lets_through_names_the_pull_request_skill` and `test_a_pull_request_call_the_guard_lets_through_names_the_read_back` | A session needs it only at a push, a pull request call or a failed check. A hook sees the first two. A failed check arrives as an event that names it, which is the case `PL-SN2Z` measured: a resident sentence and a skill description started the `docket` skill on 8 of 8 requests that named the moment. Section "The pull request procedure, routed to a skill 2026-10-24", below, has what stayed and why (`PL-S2NL`). |
-| The generator rules: how a generator is recorded, why a live one ranks above everything but `P0`, the tier of a defect in the machinery that finds them, and the pause's history and end condition | the generator bullet and its `impairs-generators` paragraph, § "The queue", and the pause paragraph, § "What this project is": `CLAUDE.md` 2,363 characters shorter, net of the two paragraphs that replaced them | `.claude/skills/docket/modes/triage.md` § "Generators, how they rank, and the pause they set", with the rules unchanged | Triage is where a generator is recorded and ranked. Two rules apply earlier, so they stay resident: the two endings, in the reply that finds a generator, and the pause, before any workflow mechanism is built. Section "The generator rules, routed to the triage mode 2026-10-24", below, has what stayed and why (`PL-6VJ3`). |
+| The generator rules: how a generator is recorded, why a live one ranks above everything but `P0`, the tier of a defect in the machinery that finds them, and the pause's history and end condition | the generator bullet and its `impairs-generators` paragraph, § "The queue", and the pause paragraph, § "What this project is": `CLAUDE.md` 2,363 characters shorter, net of the two paragraphs that replaced them | `.claude/skills/docket/modes/triage.md` § "Generators, and how they rank", with the rules unchanged. The pause was removed on 2026-12-07 (`PL-TB24`). | Triage is where a generator is recorded and ranked. Two rules apply earlier, so they stay resident: the two endings, in the reply that finds a generator, and the pause, before any workflow mechanism is built. Section "The generator rules, routed to the triage mode 2026-10-24", below, has what stayed and why (`PL-6VJ3`). |
 | "New tools use the standard library only, so a hook or a bare checkout can run them without the project virtualenv" | 120 characters, § "Prefer deterministic tooling over repeated model work" | `test_no_tool_imports_outside_the_standard_library` in `tests/unit/test_tools_portability.py`, run by `make check` and CI, which reads every Python file under `tools/` and `.claude/hooks/` | Retired under § "When a resident rule is retired". Its failure is an import, which the test reads from the tree. Observed firing on 2026-10-24: with a throwaway probe file under `tools/` holding `import yaml`, the test failed, naming the file and the import and saying the tool "cannot run in a checkout with no virtualenv". Without the probe, it passed. The sentence after it, on why a script beats model work, stays (`PL-JRVV`). |
 | "A commit closing more than one item leads with all of them, comma-separated", and its reason, that `docket check` recovers a closed item's pull request from the newest subject naming it | 272 characters, the naming bullet in § "The queue" | `tools/pr_title_check.py`, run in the required `pr-title` job and by `make check`, which refuses a pull request whose title does not lead with every id it closes. Its tests `test_the_incident_this_exists_for_is_refused`, `test_an_id_mentioned_but_not_leading_does_not_count` and `test_a_title_leading_with_every_id_passes` pin that. Step 1 of `.claude/skills/docket/modes/close-out.md` states the rule when the closing commit is written | A squash merge makes the pull request title the only subject that reaches `main`, and the check holds that title to every closed id. The stated reason had also stopped being true. Since `PL-HMZZ`, `bin/docket record` writes the pull request number onto the item, and `tools/pr_record_check.py` refuses a closure without it, so nothing recovers a number from a subject. The three tests passed on 2026-10-24 (`PL-JRVV`). |
 | The context-budget reset procedure: what spend is, why `get_session` cannot read it, the reset in place and its Projects-thread variant, what compaction keeps, the case of a session past the budget, and the measurement against trimming instead | the budget bullet in § "Session and tool-use efficiency" after its first sentence | `.claude/skills/docket/modes/start.md` § "Check the spend before starting, and reset in place" | A reset happens when an item starts or a session runs long. The resident sentence keeps the budget, the command and the moment to check, and points to the procedure. § "The reset procedure and the housekeeping rule, routed to the docket skill 2026-10-24". |
@@ -1372,8 +1372,9 @@ first.
 ## The generator rules, routed to the triage mode 2026-10-24
 
 `PL-6VJ3` moved the reasoning and history of three `CLAUDE.md` paragraphs into
-`.claude/skills/docket/modes/triage.md` § "Generators, how they rank, and the
-pause they set". The three were the generator bullet, "A root cause of more
+`.claude/skills/docket/modes/triage.md` § "Generators, and how they rank"
+(named "Generators, how they rank, and the pause they set" until 2026-12-07).
+The three were the generator bullet, "A root cause of more
 than two items is pulled, not queued"; its paragraph on defects in the
 machinery that finds and ranks generators; and the generator pause. Triage is
 where a generator is recorded and ranked. The new section sits just before the
@@ -2348,8 +2349,9 @@ move, and the line above it says what stays and which file of the skill holds
 the rest. Row 63, which leads into rows 64 and 65, is in one block with them.
 
 **Row 6, `CLAUDE.md`: the pause on new workflow mechanisms.** The rule stays in
-three lines. `.claude/skills/docket/modes/triage.md` § "Generators, how they
-rank, and the pause they set" already held the full rule.
+three lines. `.claude/skills/docket/modes/triage.md` § "Generators, and how
+they rank" already held the full rule. Both were removed on 2026-12-07
+(`PL-TB24`).
 
 ```text
 **While any open workflow-lane item carries `generator: live`, no new workflow
@@ -2479,8 +2481,8 @@ already held the rest.
 ```
 
 **Row 67, `CLAUDE.md`: a generator's two endings.** Two lines stay.
-`.claude/skills/docket/modes/triage.md` § "Generators, how they rank, and the
-pause they set" already held the rest.
+`.claude/skills/docket/modes/triage.md` § "Generators, and how they rank"
+already held the rest.
 
 ```text
 - **A generator takes one of two endings: fix it in this session, or end the
@@ -3025,3 +3027,26 @@ an approach is chosen in a reply, and no read precedes that, so the refusal has
 to be resident. What is needed only once a design round is under way moved to
 `.claude/skills/docket/modes/design.md` step 3: which guidelines and papers
 stay citable as sources, and the two things a monitor may still be named for.
+
+## The pause on new workflow mechanisms, removed 2026-12-07
+
+The project owner ended the pause on 2026-12-07 with the words "Stop workflow
+pause" (`PL-TB24`). The pause had held since 2026-09-22 that no new workflow
+command, check, field or rule was built while an open workflow-lane item
+carried `generator: live` (`PL-KVDK`). § "The pause's lane clause and the
+fourth friction test, amended 2026-10-17" said that the lane clause would go
+with the pause when the owner ended the rule, and it has.
+
+**What was removed.** The three-line pause paragraph in `CLAUDE.md` § "What
+this project is", and the sentence in § "Prefer deterministic tooling over
+repeated model work" that said the pause suspended it. `CLAUDE.md` is 294
+bytes shorter. `.claude/skills/docket/modes/triage.md` replaces the full rule
+with a dated paragraph that records its end, and its section is now
+§ "Generators, and how they rank".
+
+**What stays.** The two endings for a ranking generator, the rank a live
+generator takes, and product focus are separate rules, and none of them
+changes. Apparatus inflow should still decline, and § "What this project is"
+still says to find the cause when it does not. Whether a new mechanism is
+worth building is now decided only by `CLAUDE.md` § "Prefer deterministic
+tooling over repeated model work" and `.claude/rules/apparatus-standard.md`.

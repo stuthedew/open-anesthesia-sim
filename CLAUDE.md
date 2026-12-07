@@ -32,10 +32,6 @@ raising it again spends a reply re-deriving what this section already settles
 **That answers the level, not the trend.** Apparatus inflow should now decline,
 and if it does not, find what generates the work (`PL-04KR`, `PL-WXKD`).
 
-**While any open workflow-lane item carries `generator: live`, no new workflow
-mechanism is built**, unless the owner asks. Fixing a generator or a defect
-needs no lift. `.claude/skills/docket/modes/triage.md` has the full rule.
-
 **Product focus, from 2026-09-25.** A session given no particular work picks
 from `bin/docket next product`. An apparatus finding stops it only when it
 blocks it: a hard gate refusing correct work, a state answer that would lose or
@@ -184,8 +180,7 @@ to it is re-derived in every session. So, when building a mechanism:
 
 - **Find the decidable part and put it in code.** Anything answerable by
   reading the tree, a data file, or a diff belongs in a script wired into `make
-  check`, a hook, or CI. Prefer this without being asked. The generator pause
-  in § "What this project is" suspends it.
+  check`, a hook, or CI. Prefer this without being asked.
 - **Do not script the judgment.** `tools/doc_check.py` decides whether a cited
   path exists, never whether the sentence around it is still true. A tool that
   guesses at the judgment half is worse than no tool, because its output looks

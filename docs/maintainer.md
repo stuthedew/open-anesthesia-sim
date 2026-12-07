@@ -397,8 +397,8 @@ as well (your decision of 2026-11-24, `PL-JT1C`). A session that starts work on 
 command, under your rule of 2026-11-02 that such work runs at `xhigh`
 (`PL-WBW3`). So does a session that starts safety- or science-classed work
 (`PL-RZMZ`). Sessions read the first rule in
-`.claude/skills/docket/modes/triage.md` § "Generators, how they rank, and the
-pause they set", and the second in `.claude/skills/docket/modes/start.md`.
+`.claude/skills/docket/modes/triage.md` § "Generators, and how they rank", and
+the second in `.claude/skills/docket/modes/start.md`.
 
 Until 2026-10-24, the cloud environment's setup script drew the arm, but it
 put no session in either arm (`PL-8MZ9`). § "Give Projects threads the

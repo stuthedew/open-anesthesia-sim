@@ -334,14 +334,13 @@ claim does. `bin/docket set` prints the passages its status or `blocked-by`
 write leaves standing, and `bin/docket check` reports any still unmarked, so
 the repair rides the commit that moved the state (`PL-8YXJ`, `PL-X4RX`).
 
-### Generators, how they rank, and the pause they set
+### Generators, and how they rank
 
-`CLAUDE.md` keeps the two generator rules that apply before any triage. The two
-endings apply in the reply that finds a generator. The pause applies before any
-workflow mechanism is built. The rules below are the rest: how a generator is
-recorded, why it ranks where it does, and the decisions behind both. They moved
-here from `CLAUDE.md` on 2026-10-24 without changing a word of the rule
-(`PL-6VJ3`).
+`CLAUDE.md` keeps the generator rule that applies before any triage: the two
+endings, in the reply that finds a generator. The rules below are the rest: how
+a generator is recorded, why it ranks where it does, and the decisions behind
+both. They moved here from `CLAUDE.md` on 2026-10-24 without changing a word of
+the rule (`PL-6VJ3`).
 
 **A root cause of more than two items is pulled, not queued** (project owner,
 2026-09-17). A mechanism a session identifies as the cause of three or more
@@ -403,26 +402,15 @@ carrying on is not a third. Asked and answered against the recommendation to
 confine them to a measured cluster, so reopening it needs a compelling
 argument rather than ordinary evidence (`PL-4MPJ`).
 
-**While any open workflow-lane item carries `generator: live`, no new workflow
-mechanism is built** (project owner, 2026-09-22, ratified, over adding them
-under standing approval and ratified recommendations while six closed generator
-heads were still producing, which is how at least nine mechanisms and their
-tails arrived on 09-20 and 09-21, `PL-KVDK`; narrowed to the workflow lane - a
-head whose `touches` lie in `workflow_paths`, the lane `Item.lane` reads - by
-the project owner, 2026-10-17, ratified, over binding on a head of either lane,
-after `PL-X7D5`, a run-view defect, froze `PL-ZYHX`, `PL-KBVW`). **It holds
-apparatus work unrelated to fixing the generators: new features and
-housekeeping** (project owner, 2026-09-23). A new command, check, field or rule
-of that kind, or a re-specification of the generator rule, is captured and not
-built, nor offered as the answer to a finding. Work on the generators is what
-the pause is for, and needs no lift: fixing a live generator, a defect in what
-exists, or the machinery that finds and ranks generators, including what a head
-records (`PL-5MYR`). The pause ends when no open workflow-lane item carries
-`generator: live` — no head in that lane that `bin/docket generators` marks
-"still generating". Not `next`'s generator tier, which leaves out whatever is
-in flight, blocked or untriaged, and counts `impairs-generators:` items the
-rule does not name (`PL-CT07`). A request from the project owner lifts it for
-that request, and the session says so (`PL-6Q9L`).
+**The pause on new workflow mechanisms ended on 2026-12-07** (project owner,
+2026-12-07: "Stop workflow pause"). From 2026-09-22 it had stopped any new
+workflow command, check, field or rule from being built while an open
+workflow-lane item carried `generator: live` (`PL-KVDK`, `PL-6Q9L`,
+`PL-CT07`). Such a mechanism is now built when the rest of the rules call for
+it. `CLAUDE.md` § "Prefer deterministic tooling over repeated model work"
+decides whether one is worth building, and `.claude/rules/apparatus-standard.md`
+sets the bar it must meet. A ranking generator still takes the two endings
+above (`PL-TB24`).
 
 ### Ask every item touching the apparatus, and every product defect, where it came from
 
@@ -480,8 +468,8 @@ function or check already encodes that fact. Land on one of these:
 - **A re-entry**: the same defect, or the same mechanism at a sibling site, as
   an item closed within 30 days whose fix should have covered it.
 - **One fact misread by two or more other items, and no head's `misread:`
-  states it.** That is a generator. Record it as § "Generators, how they rank,
-  and the pause they set" says, above, which also sets its two endings, and
+  states it.** That is a generator. Record it as § "Generators, and how they
+  rank" says, above, which also sets its two endings, and
   write its `misread:` beside the `root-cause-of:` and the
   `generator:`. `bin/docket check` refuses a head without one. The band
   follows on its own: a `set` recording `generator: live` on a head below `P1`
