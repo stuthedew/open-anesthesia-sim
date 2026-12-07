@@ -3195,7 +3195,7 @@ assert"). At the other sizes that `PL-D5J4` checks, the lesson stays whole
 while the banner shows. The banner is not drawn over the Areas instead,
 because it would then hide the top of a View, and a banner stays until the
 next applied setting clears it.
-`test_each_shipped_workspace_shows_its_lesson_whole_or_within_one_banner_s_scroll_while_the_banner_shows`
+`test_the_run_s_banner_moves_each_lesson_no_further_than_its_own_height`
 in `tests/integration/simulation_view/test_simulation_view_page.py` checks
 each size, and fails if one of the two sizes comes to fit.
 

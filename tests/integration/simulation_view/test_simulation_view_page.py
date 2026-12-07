@@ -15,11 +15,7 @@ from anesthesia_sim.app.controller import SimulationController
 from anesthesia_sim.app.qt_widgets import ParameterSlider
 from anesthesia_sim.app.run_series import RecordedQuantity
 from anesthesia_sim.app.simulation_view import SimulationView
-from anesthesia_sim.app.theme import (
-    AREA_HANDLE_WIDTH,
-    PAGE_SPACING,
-    PARAMETER_SLIDER_LEAST_LENGTH,
-)
+from anesthesia_sim.app.theme import AREA_HANDLE_WIDTH, PAGE_SPACING, PARAMETER_SLIDER_LEAST_LENGTH
 from anesthesia_sim.app.view_registry import (
     AGENT_ACCOUNTING,
     COMPARTMENT_SCHEMATIC,
@@ -913,7 +909,7 @@ _BANNER_SCROLLS_THE_LESSON_PX: frozenset[tuple[str, int, int]] = frozenset(
 
 
 @pytest.mark.parametrize(("workspace", "width_px", "height_px"), _LESSON_WHOLE_SCREENS_PX)
-def test_each_shipped_workspace_shows_its_lesson_whole_or_within_one_banner_s_scroll_while_the_banner_shows(
+def test_the_run_s_banner_moves_each_lesson_no_further_than_its_own_height(
     application: QApplication, workspace: str, width_px: int, height_px: int
 ) -> None:
     """`PL-11K6`: the run's banner moves the lesson by no more than its own height, inside its Area.
