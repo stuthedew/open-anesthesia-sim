@@ -83,6 +83,26 @@ four that come up most often:
 A change that shifts a number `docs/MODEL.md` specifies belongs with the source
 it came from — a DOI or PMID is enough.
 
+### What a commit's author and trailers record
+
+[`README.md`](README.md) § "How this project is built" says who writes the
+code and who decides what it does. A commit records it this way:
+
+1. **The author field** names the GitHub account that opened and merged the
+   pull request. A change is merged as one squashed commit, so on `main` that
+   account is almost always the maintainer's, whoever wrote the change.
+2. **A `Co-authored-by: Claude <noreply@anthropic.com>` trailer** records that
+   Claude wrote the change. It ends nearly every commit on `main`. GitHub's
+   documentation describes this trailer as a way to attribute a commit to more
+   than one author, and the Apache Software Foundation's guidance on
+   generative tools names it as one acceptable way to record the tool that
+   made a contribution.
+3. **No trailer claims a review.** A `Reviewed-by:` line could not be checked,
+   because GitHub does not let the author of a pull request approve it. So the
+   project does not use one.
+
+Your own commits need none of this. Write them as you would anywhere else.
+
 ### Adding a source document
 
 [`docs/references/`](docs/references) holds full texts a reader can open, and

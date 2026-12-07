@@ -229,6 +229,22 @@ The model's documentation gives the result (`docs/VERIFICATION.md` §
 "The first 24 hours of elimination against the published mean curves").
 <!-- provenance: core/supported_ranges.py MAXIMUM_ELAPSED_SIMULATION_TIME_S = 86400 -->
 
+## How this project is built
+
+Claude, an AI coding assistant made by Anthropic, writes nearly all of this
+project's code and documentation. Stuart Feichtinger, an anesthesiologist,
+decides what is built and in what order, makes the scientific and clinical
+calls, and answers the questions the work raises. He has written little of the
+code himself. Most changes merge once the automated checks pass, without his
+line-by-line review. Changes to the model's clinical content wait for his
+decision. He is responsible for the project.
+
+Much of that direction is given in working sessions that are not stored here.
+What the repository keeps of it is the written record: each work item's brief
+in [`docs/items/`](docs/items), which records his decisions and their dates,
+and the commit messages and pull requests. [`CONTRIBUTING.md`](CONTRIBUTING.md)
+says what each line at the end of a commit message records.
+
 ## Running it
 
 **There is no packaged application yet.** The only way to run the simulator is
