@@ -85,6 +85,18 @@ that add a mark sit below the lists and each run's standing on them. No window
 opens to edit a mark (§ "What this list requires once the layout is the
 user's").
 
+**Each list's heading stays in view while the Bookmarks View scrolls.** A MAC
+target's row has the same compartment name and the same unit as that
+compartment's readout, such as "Alveolar 0.50 ×MAC". So the heading "MAC
+targets" is what tells a user that the height was asked for rather than
+computed. In the Default Workspace on a 1366 by 768 screen, the View is taller
+than its Area and scrolls in it. Each heading stays at the top of its list's
+part in view, as each run's heading does over the compartment schematic
+(§ "The compartment schematic: what its heights, amounts and share bar
+assert"), so no row is in view without its heading. A target is listed nowhere
+else. The chart draws no target, and a run that a target stops says only that a
+mark stopped it.
+
 **The run halts on the simulation step that crossed a mark, at every playback
 rate.** Every step is tested for a crossing. At the faster rates, a halt is
 finer than anything a user can do while the run plays. A setting changed
@@ -204,6 +216,19 @@ length stops the run there
 in `tests/integration/controller/test_controller_supported_length.py`). A branch
 opened on a halting step agrees with the trunk
 (`test_a_branch_opened_on_a_halting_step_agrees_with_the_trunk`).
+
+Each list of marks is a `PinnedHeadingSection` (`MarkList` in
+`app/qt_widgets.py`, and `app/pinned_heading.py`). Three tests in
+`tests/integration/simulation_view/test_simulation_view_bookmarks.py` hold the
+paragraph on the lists' headings.
+`test_no_mark_row_is_in_view_without_its_heading_at_any_scroll_position` scrolls
+the Default Workspace's Bookmarks Area at 1366 by 768 through every position.
+`test_a_mac_target_changes_nothing_on_screen_outside_the_bookmarks_view`
+compares the text outside the View and the chart's pixels before and after a
+target is added.
+`test_a_run_stopped_on_a_mac_target_gives_no_height_in_its_status_or_branch_control`
+reads the status words and the branch control's label after a target stops a
+run.
 
 A crossing is decided from the two states that the run
 stored for the ends of the step: the second before and the second the step
