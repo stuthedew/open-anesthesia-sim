@@ -348,9 +348,11 @@ def test_an_input_file_is_noted_by_the_fields_it_holds(
         "gh api -X PUT repos/owner/name/pulls/7/merge -f commit_title=t -f commit_message=m",
         "gh api -X POST repos/owner/name/pulls/7/ccr/ready_for_review",
         "gh api repos/owner/name/pulls/7 --jq '.title, .body'",
+        "gh api -X POST repos/owner/name/pulls/7/reviews -f body=b -f event=COMMENT",
+        "gh api -X POST repos/owner/name/pulls/7/comments -f body=b -f path=p -F line=1",
         "echo title=t body=b",
     ],
-    ids=["arm", "merge", "ready", "a read of the title", "no gh"],
+    ids=["arm", "merge", "ready", "a read of the title", "a review", "a review comment", "no gh"],
 )
 def test_a_call_that_sends_neither_field_gets_no_note(command: str) -> None:
     assert _note(command) is None

@@ -322,13 +322,21 @@ def write_refusal(arguments: list[str]) -> str | None:
 def sends_read_back_field(arguments: list[str]) -> bool:
     """Whether the `gh api` call `arguments` sends a pull request's title or body.
 
-    `arguments` are the words after `api`. A field sent by `-f` or `-F` counts
+    `arguments` are the words after `api`. Only a call to the pull request
+    itself counts: `.../pulls`, which creates one, or `.../pulls/<number>`,
+    which edits one. A review or a review comment also sends a `body`, but it
+    is not the pull request's. A field sent by `-f` or `-F` counts
     by its name. A file sent by `--input` counts where it holds a JSON object
     with either key. A file that cannot be read or parsed does not count,
     because `write_refusal` has already refused a file it cannot read, and a
     missed note loses a reminder and refuses nothing.
     """
     call = api_call(arguments)
+    if call.endpoint is None:
+        return False
+    parts = call.endpoint.removeprefix("/").partition("?")[0].split("/")
+    if len(parts) not in (4, 5):
+        return False
     if READ_BACK_FIELDS.intersection(call.fields):
         return True
     for name in call.inputs:
