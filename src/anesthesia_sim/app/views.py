@@ -759,7 +759,12 @@ def _panel_column(view: QWidget, object_name: str) -> QVBoxLayout:
 
 
 def _panel_row(
-    label: QLabel, object_name: str, control: QWidget | None = None, notice: QLabel | None = None
+    label: QLabel,
+    object_name: str,
+    control: QWidget | None = None,
+    notice: QLabel | None = None,
+    *,
+    whole: QWidget | None = None,
 ) -> QWidget:
     """Return a row that holds `label` on the panel surface, inset by the panel's padding.
 
@@ -781,6 +786,12 @@ def _panel_row(
     `notice` should be built by `wrapping_label`, which ends a word wider
     than the row in an ellipsis, and `control` should wrap as
     `_PlotControls.labelled` does with `wraps`.
+
+    Where the part in view is narrower than `whole`, the part of `control`
+    that cannot be drawn narrower, `control` is hidden with its label, and it
+    shows again once the part is wide enough (`FlowLayout.withhold_where_narrower`).
+    So the control is never drawn cut, which could show the axis top's number
+    without its "×MAC" (`PL-BMBB`). `whole` is `control` itself by default.
     """
 
     row = QWidget()
@@ -799,6 +810,7 @@ def _panel_row(
     if control is not None:
         words.add_stretch()
         words.addWidget(control)
+        words.withhold_where_narrower(control, control if whole is None else whole)
 
     column.addWidget(line)
 
@@ -1803,6 +1815,7 @@ class CompartmentSchematicView(QWidget):
             _SCHEMATIC_PINNED_ROW_NAME,
             self._plot_controls.labelled(CHART_CEILING_LABEL, self.ceiling_selector, wraps=True),
             self.ceiling_notice,
+            whole=self.ceiling_selector,
         )
         column.addWidget(self.state_notice)
         column.addWidget(styled_label(SCHEMATIC_HEADING, color=INK, bold=True, wrap=True))

@@ -2691,6 +2691,14 @@ class AreaFrame(QFrame):
         # (`_move_focus_out_of`).
         self._focus_before_hiding: QWidget | None = None
 
+        # A control that the pinned row hides where the Area's part in view
+        # is too narrow for it gives the focus to the View chooser first, as
+        # a hidden View does, and takes it back when it shows again (`PL-BMBB`).
+        if self.pinned_row is not None:
+            for row in self.pinned_row.findChildren(FlowLayout):
+                row.withholding.connect(self._withholding)
+                row.restored.connect(self._restored)
+
         self.corners: tuple[_CornerZone, ...] = ()
 
         if drags is not None:
@@ -2852,6 +2860,22 @@ class AreaFrame(QFrame):
                 self._focus_before_hiding = focus
                 self.chooser.setFocus(Qt.FocusReason.OtherFocusReason)
                 return
+
+    def _withholding(self, widget: QWidget) -> None:
+        """Give the View chooser the focus if it is in `widget`, which the pinned row will hide.
+
+        A View kept by a new layout moves to a new Area, whose pinned row is
+        the same widget. Only the Area that holds the row now acts.
+        """
+
+        if self.isAncestorOf(widget):
+            self._move_focus_out_of((widget,))
+
+    def _restored(self, widget: QWidget) -> None:
+        """Give the focus back once the pinned row shows `widget` again."""
+
+        if self.isAncestorOf(widget):
+            self._give_focus_back()
 
     def _give_focus_back(self) -> None:
         """Give the keyboard focus back to the widget that `_move_focus_out_of` took it from.

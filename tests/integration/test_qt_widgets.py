@@ -644,6 +644,66 @@ def test_a_flow_layout_centres_an_item_on_its_line_where_its_alignment_says_so(
     host.close()
 
 
+def test_a_flow_layout_hides_a_widget_it_withholds_while_the_row_is_too_narrow_for_it(
+    application: QApplication,
+) -> None:
+    """`PL-BMBB`: a row narrower than a control of fixed width hides it rather than cutting it.
+
+    The item holds a label and a control 120 px wide, as the schematic's
+    axis top does. The row hides the item, label and all, while it is
+    narrower than the control, says so before it hides it, and shows it again
+    once the row is wide enough. A widget that someone else hid stays hidden.
+    """
+
+    host = QWidget()
+    flow = FlowLayout(horizontal_spacing=8, vertical_spacing=6, parent=host)
+    words, item, other = QLabel("words"), QWidget(), QLabel("hidden elsewhere")
+    pair = QVBoxLayout(item)
+    pair.setContentsMargins(0, 0, 0, 0)
+    pair.addWidget(QLabel("Axis top"))
+    control = QPushButton("4.5 ×MAC")
+    control.setFixedWidth(120)
+    pair.addWidget(control)
+    flow.addWidget(words)
+    flow.addWidget(item)
+    flow.addWidget(other)
+    flow.withhold_where_narrower(item, control)
+    flow.withhold_where_narrower(other, other)
+    other.hide()
+    withheld: list[QWidget] = []
+    restored: list[QWidget] = []
+    flow.withholding.connect(lambda widget: withheld.append(widget))
+    flow.restored.connect(lambda widget: restored.append(widget))
+
+    # A withheld widget adds nothing to the row's least width, so the row can
+    # be drawn narrower than the control.
+    assert flow.minimumSize().width() == words.minimumSizeHint().width()
+    assert flow.heightForWidth(119) == words.sizeHint().height()
+
+    host.resize(119, 100)
+    host.show()
+    application.processEvents()
+
+    assert (withheld, restored) == ([item], [])
+    assert item.isHidden() and not control.isVisible()
+    assert other.isHidden()
+
+    host.resize(200, 100)
+    application.processEvents()
+
+    assert restored == [item]
+    assert control.isVisible() and control.geometry().width() == 120
+    assert other.isHidden()
+
+    taken = flow.takeAt(flow.indexOf(item))
+    assert taken is not None and taken.widget() is item
+    host.resize(119, 100)
+    application.processEvents()
+
+    assert withheld == [item]
+    host.close()
+
+
 def test_wrapped_lines_break_between_words_and_end_a_word_too_wide_in_an_ellipsis(
     application: QApplication,
 ) -> None:
