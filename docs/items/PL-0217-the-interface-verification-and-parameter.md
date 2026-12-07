@@ -48,9 +48,10 @@ cites one of the renamed headings.
 **Owner's read, 2026-11-29.** The reference-test search strings that this
 item, `PL-G05S` and `PL-4VHG` changed waited for the project owner's read,
 asked as whether the tests that compare the model with published data may
-find their figures by the new spelling and heading names. His answer: "Have
-all of these research best practice? If not, please do and then if obvious
-answer then go with that, or re-present after" (project owner, 2026-11-29).
+find their figures by the new spelling and heading names. The owner's
+answer: "Have all of these research best practice? If not, please do and then
+if obvious answer then go with that, or re-present after" (project owner,
+2026-11-29).
 The research, read on 2026-11-29, gives one answer, so the new wording was
 taken:
 

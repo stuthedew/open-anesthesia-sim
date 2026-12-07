@@ -36,8 +36,13 @@ the declaration, the parts of the window that no stylesheet applies to, such as
 the page's scroll bars, were drawn in a dark host's colours around a light
 window. `qt_widgets.declare_application_colours` makes that declaration, and
 its docstring explains why it is a palette rather than a colour-scheme hint.
-This module owns only the ordering: a widget built before the call would be
-laid out under the host's palette.
+This module owns only the ordering, in `style_application`: a widget built
+before the call would be laid out under the host's palette.
+`qt_style.install_interface_style` is called first, so that no widget is
+built in plain Fusion either. Where Qt's Fusion style is the platform's, the
+installed style draws four control edges at 3:1 (`PL-NVT4`). A script that
+draws the dashboard as it ships, such as the README's screenshot, calls
+`style_application` too, so that its picture shows what a user sees.
 
 **The reader's saved Workspaces are loaded here, once** (`PL-DWHG`). `main()`
 gives Qt the organization and application names. It then asks Qt for the
@@ -81,6 +86,7 @@ from PySide6.QtWidgets import QApplication, QMainWindow
 from anesthesia_sim.app.controller import BranchedCase, SimulationController
 from anesthesia_sim.app.failures import open_failure_log
 from anesthesia_sim.app.preferences import LoadedPreferences, Preferences, PreferencesStore
+from anesthesia_sim.app.qt_style import install_interface_style
 from anesthesia_sim.app.qt_widgets import (
     WINDOW_SCREEN_FRACTION,
     declare_application_colours,
@@ -229,6 +235,17 @@ def open_dashboard(
     )
 
 
+def style_application(application: QApplication) -> None:
+    """Install this interface's style on `application`, then declare its colours.
+
+    Call it before the first widget is built. The module docstring says why
+    the order matters.
+    """
+
+    install_interface_style(application)
+    declare_application_colours(application)
+
+
 def main() -> None:
     """Launch the application and run its event loop until the window closes.
 
@@ -241,7 +258,7 @@ def main() -> None:
     app = QApplication(sys.argv[:1])
     app.setOrganizationName(APP_ORGANIZATION_NAME)
     app.setApplicationName(APP_DISPLAY_NAME)
-    declare_application_colours(app)
+    style_application(app)
     data_location = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation)
     open_failure_log(data_location, os.environ)
     view = open_dashboard(BranchedCase(SimulationController()), data_location, os.environ)
