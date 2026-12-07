@@ -8,7 +8,7 @@ which `tools/ruff.toml` pins at the 3.11 floor
 `subprojects/docket/pyproject.toml` declares, so that a hook and a bare
 checkout need no virtualenv.
 
-`src/anesthesia_sim/app_metadata.py` uses PEP 758's unparenthesised `except`,
+`src/anesthesia_sim/app_metadata.py` uses PEP 758's unparenthesized `except`,
 which 3.14 added and 3.11 cannot parse. So a floor parse of `src/` reports a
 SyntaxError in code that is correct, and sessions and exploration subagents
 kept reporting that as a defect on `main` and spending a round disproving it
@@ -60,7 +60,7 @@ FLOOR_PARSE = (
     "python3 -m compileall -q src/",
     "python -m py_compile src/anesthesia_sim/app_metadata.py",
     "python3 src/anesthesia_sim/app_metadata.py",
-    # The shape a sweep agent reaches for, and the reason the hook tokenises
+    # The shape a sweep agent reaches for, and the reason the hook tokenizes
     # with shlex rather than splitting on `;`: here the `;` is inside a quoted
     # argument and the path is only visible if the quoting is respected.
     "python3 -c \"import ast; ast.parse(open('src/app.py').read())\"",
@@ -105,7 +105,7 @@ ALLOWED = (
     "python3 -m compileall tools/",
     # Named by path, which is how the floor failure is reproduced deliberately.
     "/usr/bin/python3.11 -m compileall src/",
-    # A guarded path in a neighbouring command convicts nothing.
+    # A guarded path in a neighboring command convicts nothing.
     "rg -l . src/ | head",
     "git status src/",
     "grep -rn src/ docs/",
@@ -497,7 +497,7 @@ def test_a_known_gap_keeps_todays_verdict(
 ) -> None:
     """A spelling outside the promise gets the verdict it was recorded with (`PL-61FT`).
 
-    What is pinned is the record, not the behaviour - and not as `xfail`, which
+    What is pinned is the record, not the behavior - and not as `xfail`, which
     `bin/docket verify --self` counts as a suppressed test. A change that closes
     a gap, meant or not, fails here: the row then moves into the tables above,
     and the promise in the hook's header is widened to hold it.

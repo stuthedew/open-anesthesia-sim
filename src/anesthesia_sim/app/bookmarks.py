@@ -478,7 +478,7 @@ class BookmarkStandings:
 
     **Keyed rather than ordered.** This is a matter of presentation
     correctness, not of lookup convenience. A row that looked up its standing
-    by position could be rebound to its neighbour's standing by an edit to
+    by position could be rebound to its neighbor's standing by an edit to
     either collection. A mark listed as reached when the run reached a
     different one is a wrong label on a correct value, and `CLAUDE.md` treats
     that as a safety failure. A mark is frozen and hashable, so it can serve
@@ -808,7 +808,7 @@ class BookmarkSet:
                 out would draw every mark on a run that cannot step again as
                 one the run can still reach. That is the kind of
                 plausible-looking row that `CLAUDE.md`'s safety-critical
-                standard rejects in favour of an obvious answer (`PL-N3N5`).
+                standard rejects in favor of an obvious answer (`PL-N3N5`).
 
         Returns:
             One standing per mark, keyed by the mark.

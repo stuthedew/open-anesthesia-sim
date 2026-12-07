@@ -1,8 +1,8 @@
 """Compute what the agent cost View shows for one run: the agent it has delivered, and its cost.
 
 `ROADMAP.md` § "v0.7.0 - the schematic", entry 8, specifies the View
-(`PL-B396`). It shows the delivered agent in millilitres of liquid equivalent
-by default, or in litres of vapour if the user chooses. The unit is printed
+(`PL-B396`). It shows the delivered agent in milliliters of liquid equivalent
+by default, or in liters of vapor if the user chooses. The unit is printed
 with the value, so a user never has to remember which unit they picked. This
 module turns one snapshot into the texts for both units. The View shows the one
 the user chose. Nothing here imports Qt.
@@ -10,7 +10,7 @@ the user chose. Nothing here imports Qt.
 **Why the delivered agent.** It is what left the vaporizer, and so it is what
 left the bottle (`ROADMAP.md`, planned-milestone item 28, and `PL-H4N8`). The
 model computes it as the vaporizer's setting times the fresh gas flow, summed
-over the run, in litres of vapour (`docs/MODEL.md` § "Agent amount"). No
+over the run, in liters of vapor (`docs/MODEL.md` § "Agent amount"). No
 partition coefficient enters the calculation.
 
 **Why the liquid figure is exact.** The delivered agent is gas at room
@@ -21,9 +21,9 @@ high for it (`docs/MODEL.md` § "Units and symbols"). This module therefore
 converts only the delivered agent, and nothing else.
 
 **Why the conversion takes a snapshot.** `liquid_volume_ml` takes a bare
-volume of vapour and a bare ratio. Given those, a caller could convert one
-agent's vapour with another agent's ratio after an agent change. Sevoflurane
-vapour converted with desflurane's ratio gives a liquid figure about 13 % too
+volume of vapor and a bare ratio. Given those, a caller could convert one
+agent's vapor with another agent's ratio after an agent change. Sevoflurane
+vapor converted with desflurane's ratio gives a liquid figure about 13 % too
 low. So `delivered_liquid_ml` takes the snapshot, and reads the amount and the
 ratio from that one record. The snapshot carries the ratio beside the agent it
 belongs to (`SimulationSnapshot.agent_vapour_per_liquid`). No other module in
@@ -31,14 +31,14 @@ belongs to (`SimulationSnapshot.agent_vapour_per_liquid`). No other module in
 
 **The cost at the user's price** (`PL-1P15`). `docs/INTERFACE.md` § "A cost at
 the user's price" specifies it. The cost is the delivered liquid volume
-times the price per millilitre of liquid. That price is the user's bottle
+times the price per milliliter of liquid. That price is the user's bottle
 price divided by the bottle volume (`AgentPrice.price_per_liquid_ml`). The
 project ships no price, so for a run whose agent has no price, the readout
 shows why there is no cost instead. `cost_shown` builds every line of the cost
 readout from one `DeliveredShown` and one price record. So the cost and the
 figures shown beside it cannot come from two different instants, agents or
 prices. Beside the cost, the readout shows the two figures that were multiplied
-to give it, the liquid volume and the price per millilitre. It also shows the
+to give it, the liquid volume and the price per milliliter. It also shows the
 bottle price, bottle volume, currency and date that the price came from, and
 words that say the price is the user's. The cost is computed from the
 unrounded figures, so the readout also says that the figures shown are rounded.
@@ -116,7 +116,7 @@ DELIVERED_LABEL_TEMPLATE: Final = "{agent} delivered"
 #: but what the caption must say is not (`PL-B396`).
 LIQUID_CAPTION_TEMPLATE: Final = f"Liquid used by the vaporizer, at {REFERENCE_TEMPERATURE_LABEL}."
 
-#: What the vapour figure is, and the temperature and pressure it is stated at
+#: What the vapor figure is, and the temperature and pressure it is stated at
 #: (`PL-HQPF`). The wording is a placeholder.
 VAPOUR_CAPTION_TEMPLATE: Final = f"Vapor put out by the vaporizer, at {REFERENCE_CONDITION_LABEL}."
 
@@ -162,7 +162,7 @@ class DeliveredShown:
             withheld. The cost readout uses it to look up the user's price.
         agent_name: The agent's display name in lower case, as the cost
             readout prints it.
-        liquid_ml: The delivered agent in millilitres of liquid, unrounded,
+        liquid_ml: The delivered agent in milliliters of liquid, unrounded,
             or None when it could not be converted or is withheld. The cost
             is computed from it, never from the rounded text.
     """
@@ -195,7 +195,7 @@ class DeliveredShown:
 
 
 def delivered_liquid_ml(snapshot: SimulationSnapshot) -> float:
-    """Return the millilitres of liquid agent that the run's delivered vapour came from.
+    """Return the milliliters of liquid agent that the run's delivered vapor came from.
 
     The amount and the ratio are read from the one snapshot, so they belong to
     the same agent. The result is exact, because the delivered agent is gas at
@@ -286,18 +286,18 @@ WITHHELD_DELIVERED: Final = DeliveredShown(
 
 
 #: The line over the cost. It says in words that the price is the user's,
-#: not only through a colour or a style, so that no user misses the statement
+#: not only through a color or a style, so that no user misses the statement
 #: (`docs/INTERFACE.md` § "A cost at the user's price", item 6). The wording is a
 #: placeholder, but what it must say is not.
 COST_LABEL_TEMPLATE: Final = "Cost of the {agent}, at your price"
 
 #: The calculation shown beside the cost, which is the liquid volume times the
-#: price per millilitre. The volume is always shown in liquid equivalent, even
-#: when the user has chosen litres of vapour for the View's amounts, because
+#: price per milliliter. The volume is always shown in liquid equivalent, even
+#: when the user has chosen liters of vapor for the View's amounts, because
 #: the cost is computed from that figure (item 1). The wording is a placeholder.
 COST_WORKING_TEMPLATE: Final = "{volume} x {price_per_ml}"
 
-#: Where the price per millilitre came from. The wording is a placeholder.
+#: Where the price per milliliter came from. The wording is a placeholder.
 COST_PRICE_TEMPLATE: Final = (
     "Your price: {currency} {bottle_price} for {bottle_volume} {unit}, as of {applies_on}."
 )
@@ -345,10 +345,10 @@ class CostShown:
         label: The line over the cost, which says the price is the user's.
         cost: The cost with its currency code, or the reason no cost is
             shown.
-        working: The liquid volume times the price per millilitre, or ""
+        working: The liquid volume times the price per milliliter, or ""
             when no cost is shown.
         price: The bottle price, bottle volume, currency and date that the
-            price per millilitre came from, or "" when no cost is shown.
+            price per milliliter came from, or "" when no cost is shown.
         rounded: `COST_ROUNDED_TEXT` when a cost is shown, or "" when none is.
         is_reason: True when `cost` holds the reason that no cost is shown.
             The panel then draws it as a sentence rather than as a value, so
@@ -389,7 +389,7 @@ def cost_shown(delivered: DeliveredShown, preferences: Preferences) -> CostShown
     The price is the one stored for the agent that `delivered` is for, so a
     run after an agent change is priced at the new agent's price. Every line
     is built from `delivered` and that one price record. The readout shows no
-    cost when the run has no valid price, when the price per millilitre or the
+    cost when the run has no valid price, when the price per milliliter or the
     cost is not a positive finite number, or when the delivered agent could
     not be converted to liquid. In each of these cases, it says why. A cost of
     zero is shown only for a run that has delivered no agent.

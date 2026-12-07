@@ -283,7 +283,7 @@ def test_no_metric_value_wraps_away_from_its_unit(application: QApplication) -> 
 def test_every_readout_reserves_a_qualifier_line_and_an_equal_column(
     application: QApplication,
 ) -> None:
-    """The row is scanned across, so no panel may differ in shape from its neighbours (`PL-8M05`).
+    """The row is scanned across, so no panel may differ in shape from its neighbors (`PL-8M05`).
 
     Every panel draws all four lines, at the sizes that rank them. Where a
     panel has no gloss or no second unit, it draws a spacer in that line.
@@ -1067,7 +1067,7 @@ def test_driving_a_slider_from_the_snapshot_emits_no_change(application: QApplic
 
 
 def _wheel_event(slider: QWidget, phase: Qt.ScrollPhase) -> QWheelEvent:
-    """One wheel event of one notch, 120 units, upward, at the slider's centre."""
+    """One wheel event of one notch, 120 units, upward, at the slider's center."""
 
     centre = QPointF(slider.width() / 2, slider.height() / 2)
 
@@ -2644,7 +2644,7 @@ def test_a_key_or_wheel_while_the_thumb_is_held_applies_nothing(application: QAp
     """A held thumb is the only input, so the chart never calls an applied value "not applied".
 
     Before `PL-M3H5`, a Right key press while the handle was held applied the
-    next step at once, while the preview still labelled the held value "not
+    next step at once, while the preview still labeled the held value "not
     applied" until release.
     """
 
@@ -2732,7 +2732,7 @@ def test_a_second_mouse_button_while_the_thumb_is_held_does_nothing(
 
     Under Qt's Fusion style the middle button moves the handle to the pointer.
     Handled as a fresh press, it would announce an adjustment and restart the
-    preview at the value in force, labelled "not applied".
+    preview at the value in force, labeled "not applied".
     """
 
     setting = _settings()[0]
@@ -2900,7 +2900,7 @@ def test_the_delivered_dial_shows_its_mac_line_and_the_flow_controls_do_not(
 
 
 def test_the_slider_active_track_is_the_accent(application: QApplication) -> None:
-    """The filled track is drawn in `ACCENT`, the colour `PL-W8DQ` measures for it."""
+    """The filled track is drawn in `ACCENT`, the color `PL-W8DQ` measures for it."""
 
     control = ParameterSlider(_settings()[0])
     control.resize(400, 120)
@@ -2942,7 +2942,7 @@ def _under_a_dark_host(button: QPushButton) -> QPushButton:
 
 
 def _channel_distance(one: str, other: str) -> int:
-    """Return the largest per-channel difference between two colours, from 0 to 255."""
+    """Return the largest per-channel difference between two colors, from 0 to 255."""
 
     first, second = QColor(one), QColor(other)
 
@@ -2963,7 +2963,7 @@ def _transport_button(enabled: bool) -> QPushButton:
 
 
 def _drawn(button: QPushButton, application: QApplication) -> list[str]:
-    """Return every pixel of a rendered button as an upper-case hex colour name."""
+    """Return every pixel of a rendered button as an upper-case hex color name."""
 
     button.resize(90, 30)
     button.show()
@@ -2983,7 +2983,7 @@ def _drawn(button: QPushButton, application: QApplication) -> list[str]:
 def test_a_transport_button_draws_the_theme_rather_than_the_host_palette(
     application: QApplication, enabled: bool, expected: str
 ) -> None:
-    """Start, Pause and Reset keep their own colours under a dark host appearance.
+    """Start, Pause and Reset keep their own colors under a dark host appearance.
 
     This is the regression test for `PL-DHBX`, in both states, because the
     defect arrived twice. The buttons set no foreground at all, so they took
@@ -3007,8 +3007,8 @@ def test_a_transport_button_draws_the_theme_rather_than_the_host_palette(
     assert max(set(drawn), key=drawn.count) == PANEL.upper()
     assert max(set(bare), key=bare.count) != PANEL.upper()
 
-    # The glyphs are antialiased, so no pixel need match the declared colour
-    # exactly. The test therefore finds the declared colour nearest to the
+    # The glyphs are antialiased, so no pixel need match the declared color
+    # exactly. The test therefore finds the declared color nearest to the
     # label's darkest pixel. It must be the theme's, never the palette's white.
     darkest = min(drawn, key=lambda name: QColor(name).lightness())
     other = MUTED if expected == INK else INK
@@ -3021,7 +3021,7 @@ def test_a_transport_button_draws_the_theme_rather_than_the_host_palette(
 
 
 def _arrow_space_colours(selector: SelectorComboBox, application: QApplication) -> list[str]:
-    """Return the colour of each pixel in the space a selector's style sheet leaves for its arrow.
+    """Return the color of each pixel in the space a selector's style sheet leaves for its arrow.
 
     The rows within `PANEL_RADIUS` of the top and bottom edges are left out,
     because the frame's rounded corners reach into the space there.
@@ -3051,13 +3051,13 @@ def _arrow_space_colours(selector: SelectorComboBox, application: QApplication) 
 def test_a_selector_draws_its_own_arrow_and_none_of_the_platform_s_button(
     application: QApplication, agent_id: str | None
 ) -> None:
-    """The arrow space holds the selector's fill and its text colour, and nothing else (`PL-9389`).
+    """The arrow space holds the selector's fill and its text color, and nothing else (`PL-9389`).
 
     Before the fix, the platform style drew its drop-down button there, inside
     the style sheet's rounded frame. Its edge and shadow showed as a bracket,
-    in greys that are neither the fill nor the text colour. The selector for a
+    in grays that are neither the fill nor the text color. The selector for a
     reading uses the interface's pair, and the agent selector uses each
-    agent's ISO 5360 pair. The fill and text colours are taken from
+    agent's ISO 5360 pair. The fill and text colors are taken from
     `app/theme.py`, not read back from the widget.
     """
 
@@ -3444,7 +3444,7 @@ def test_the_marks_editor_seats_each_field_in_its_cell(application: QApplication
     number. The fields keep the cells transcribed from those numbers, so the
     test does not read them from the grid code that it checks. That code places
     a widget by where it is written in its form, and a widget written in two or
-    three neighbouring columns spans them.
+    three neighboring columns spans them.
 
     `PL-G1JM` took the lists and their Remove buttons out of the forms, so
     the marks are listed once, above the forms, each with its own Remove
@@ -3615,7 +3615,7 @@ def test_each_add_button_is_drawn_beside_its_name_field_and_above_its_refusal(
 
 
 def _wheel_down(widget: QWidget) -> None:
-    """Turn the mouse wheel one notch towards the user over `widget`'s centre.
+    """Turn the mouse wheel one notch towards the user over `widget`'s center.
 
     The event enters through the window, as a real wheel's does. Qt offers an
     ignored wheel event to the widget's parents only when it came from the
@@ -3693,7 +3693,7 @@ def test_a_mouse_wheel_over_an_unfocused_field_scrolls_the_area_and_changes_no_m
 
 
 def test_the_startup_window_is_sized_from_the_screen_and_centred() -> None:
-    """The normal geometry: a fraction of the screen, centred, never below the minimum (`PL-005`).
+    """The normal geometry: a fraction of the screen, centered, never below the minimum (`PL-005`).
 
     The window opens maximized over this geometry (`PL-Z4K6`). So these cases
     check what a user gets back on un-maximizing the window. The launcher
@@ -3712,7 +3712,7 @@ def test_the_startup_window_is_sized_from_the_screen_and_centred() -> None:
         0, 0, 1000, 600
     )
     # A minimum wider than the fraction wins, on that axis only. The window
-    # stays centred on the available area even where it overhangs that area.
+    # stays centered on the available area even where it overhangs that area.
     assert initial_window_geometry(QRect(0, 0, 1000, 600), QSize(900, 100), 0.5) == QRect(
         50, 150, 900, 300
     )

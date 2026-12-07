@@ -8,7 +8,7 @@ cannot disagree about it (`PL-MH9J`, decided in `PL-7CY5`).
 
 A state here is the state vector of `core/governing_equations.py`, in that
 module's order: the six partial-pressure fractions, the delivered and the
-exhausted agent in litres since the case began, and the constant one. The two
+exhausted agent in liters since the case began, and the constant one. The two
 amounts are totals for the case, where the vector that a step propagates
 holds only that step's own delivered and exhausted agent.
 
@@ -30,7 +30,7 @@ carries the rounding error of the additions so far into the next addition
 (`core/agent_simulation_validation.py`). A run that restarted from a stored
 total with a term of zero would add the same amounts and reach a total that
 can differ in its last bit. The accounting panel shows each total to
-0.1 L of vapour (`app/formatting.py`), and a total can lie on the boundary
+0.1 L of vapor (`app/formatting.py`), and a total can lie on the boundary
 between two displayed values. So a
 branch restarts from the stored total and its stored term, and repeats
 its parent's totals bit for bit (`PL-FST0`).

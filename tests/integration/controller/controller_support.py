@@ -1,7 +1,7 @@
 """Shared constants and helpers for the controller's integration tests in this directory.
 
 The tests were one file, `tests/integration/test_controller.py`, until `PL-1FPR` split them by the
-behaviour each checks. This module holds what more than one of the new files uses.
+behavior each checks. This module holds what more than one of the new files uses.
 """
 
 from anesthesia_sim.app.bookmarks import TimeBookmark

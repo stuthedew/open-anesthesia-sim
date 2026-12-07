@@ -553,7 +553,7 @@ def test_names_a_body_frozen_when_auto_merge_was_armed(
     subject, arriving in the body - without a lookup. The armed message is in
     the shape the listing really returns it: hard-wrapped, with the footer
     wrapped inside and GitHub's trailer below, as on all six real cases. So the
-    label is only reached if that message is normalised like the other two.
+    label is only reached if that message is normalized like the other two.
     """
     monkeypatch.setattr(pr_body_check, "RECOVERY_DIR", tmp_path / "pr-bodies")
     armed = (

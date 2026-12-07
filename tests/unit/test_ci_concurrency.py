@@ -24,7 +24,7 @@ anything else, deliberately: a rewrite into a shape this file cannot read is a
 failure to report, not a pass to hand out.
 
 The last tests hold the two required checks that run only on pull requests,
-`merge-hold` and `pr-title`, to cancelling none of their runs, and `pr-title` to
+`merge-hold` and `pr-title`, to canceling none of their runs, and `pr-title` to
 checking the title the pull request holds when it runs (`PL-Q3DW`).
 """
 
@@ -75,7 +75,7 @@ def _compare(left: str, operator: str, right: str, context: dict[str, str]) -> b
 
 
 def _evaluate(fragment: str, context: dict[str, str]) -> str | bool:
-    """Evaluate one `${{ … }}` body, or fail saying the form was not recognised.
+    """Evaluate one `${{ … }}` body, or fail saying the form was not recognized.
 
     The three forms below are the ones the block uses. Refusing everything else
     is the point: silently returning something for an expression this file does
@@ -144,7 +144,7 @@ def test_each_commit_on_main_gets_a_group_of_its_own() -> None:
     """The defect itself: two `main` merges sharing a group, so one evicts the other.
 
     `25abc218` and `17403970` are the real pair from 2026-09-15 22:59 UTC, whose
-    runs were #2000 and #2001; #2000 was cancelled eight seconds in, having
+    runs were #2000 and #2001; #2000 was canceled eight seconds in, having
     started no job.
     """
     group = _concurrency()["group"]
@@ -196,7 +196,7 @@ def test_a_required_check_on_a_pull_request_cancels_none_of_its_runs(name: str) 
     Branch protection reads the newest run of a required check on the head
     commit. Two runs that start in the same second can enter their lane in
     either order, so a lane that cancels a run can leave the newest one
-    cancelled, and the pull request blocked with every check green, as #2322
+    canceled, and the pull request blocked with every check green, as #2322
     was for six hours. `queue: max` keeps up to 100 runs waiting and cancels
     none, and GitHub refuses it beside `cancel-in-progress: true`.
     """

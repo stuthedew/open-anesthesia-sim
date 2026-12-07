@@ -20,19 +20,19 @@ the dashboard, which calls `start_adjustment`, `request_setting`,
 does so without a GUI toolkit. `app/run_presentation.py` calls that module's
 functions once per tick and gathers the results into one value.
 `show_presentation` writes that value into widgets that decide nothing
-(`PL-25KS`, decision D2). No number is formatted here and no colour is
-declared here. Colours come from `app/theme.py`, and they reach a widget
+(`PL-25KS`, decision D2). No number is formatted here and no color is
+declared here. Colors come from `app/theme.py`, and they reach a widget
 through the functions in `app/stylesheets.py` that compose stylesheets
 (decision D10, `PL-Y4YX`).
 
-**Agent colour has one writer.** `_apply_agent_color_scheme` is the only
+**Agent color has one writer.** `_apply_agent_color_scheme` is the only
 method under `app/` that writes the ISO 5360 identity pair. It writes the pair
 on every tick to exactly six controls, whether or not each is on screen. So
 the chip that replaces the selector when a run starts already has the right
-colour on the frame where it appears (`PL-61WW`).
+color on the frame where it appears (`PL-61WW`).
 `tools/agent_identity_check.py` reads the source of that method to learn which
 controls carry the identity. It enforces one rule on each of them: nothing that
-carries agent colour is drawn disabled. So the selector's `setDisabled(locked)`
+carries agent color is drawn disabled. So the selector's `setDisabled(locked)`
 call sits beside a `setHidden(locked)` call with the same argument, and the
 selector is hidden whenever it cannot be used.
 
@@ -234,7 +234,7 @@ from anesthesia_sim.core.parameters import AGENT_DATA_FILENAMES, load_agent_para
 from anesthesia_sim.core.supported_ranges import AlveolarVentilation, CardiacOutput, FreshGasFlow
 from anesthesia_sim.layout.run_identity import RunId
 
-# Adding a built-in agent without a verified identification colour would make
+# Adding a built-in agent without a verified identification color would make
 # the selector silently lose a safety cue (ISO 5360 Table 2, footnote b). So
 # the module fails at import instead. This check concerns presentation
 # metadata only. The agent's scientific parameters stay in their validated
@@ -311,7 +311,7 @@ _CHIP_CAPTION_GAP: Final = 8
 #: spacing literal is an interim measure under decision D9.
 _FOLDED_VERTICAL_PADDING: Final = 2
 
-#: The object names through which the agent-coloured surfaces are styled.
+#: The object names through which the agent-colored surfaces are styled.
 #: They make a surface's stylesheet apply to that frame and not to the labels
 #: inside it.
 _HEADER_BADGE_NAME: Final = "agentHeaderBadge"
@@ -506,7 +506,7 @@ class RunView(QWidget):
         # badge. The badge carries the ISO 5360 identity pair, and
         # `_apply_agent_color_scheme` is the only writer of that pair
         # (`.claude/rules/ui-color.md`). A run's name is not agent identity
-        # and must not take an agent's colour. The label is hidden while one
+        # and must not take an agent's color. The label is hidden while one
         # run is displayed. Then nothing is ambiguous, and a name would be
         # permanent text repeating what the single panel already says.
         # `show_presentation` writes it from the presentation's name, in the
@@ -604,7 +604,7 @@ class RunView(QWidget):
         self._pause_button = QPushButton(PAUSE_LABEL)
         self._reset_button = QPushButton(RESET_LABEL)
 
-        # The transport's colours are the interface's own, not the host
+        # The transport's colors are the interface's own, not the host
         # appearance's (`PL-DHBX`). `transport_button_stylesheet` explains why,
         # and why each button also carries a focus ring (`PL-CXYV`).
         for button in (self._start_button, self._pause_button, self._reset_button):
@@ -933,7 +933,7 @@ class RunView(QWidget):
         widget added here is written on both paths.
 
         The writes keep one order. The run-state widgets come first: the
-        agent colour, which is written before anything that shows it, then
+        agent color, which is written before anything that shows it, then
         the status word, the transport, the 1 MAC line, the delivered line
         and the banner. The readouts follow. So a halt is shown before any
         write that can fail. A frame whose readouts cannot be written halts
@@ -1233,9 +1233,9 @@ class RunView(QWidget):
     def _apply_agent_color_scheme(self, agent_id: str) -> None:
         """Write the agent's ISO 5360 pair to the six controls that carry it, and to nothing else.
 
-        This method is the single writer of agent colour. It writes on every
+        This method is the single writer of agent color. It writes on every
         tick, whether or not each control is on screen. So the chip that the
-        next state change reveals already has the running agent's colour. It
+        next state change reveals already has the running agent's color. It
         makes one `setStyleSheet` call per control, so that
         `tools/agent_identity_check.py` can read the identity set from this
         method.
@@ -2087,7 +2087,7 @@ class RunView(QWidget):
         layout.addWidget(self._status_text)
         layout.addStretch(1)
         # The vaporizer setting sits with the run's controls, never on the
-        # heading line beside "Model outputs", where it read as a modelled
+        # heading line beside "Model outputs", where it read as a modeled
         # concentration (`PL-M4WT`). It is in the same place whether one run
         # is shown or two.
         layout.addWidget(self._delivered_text)

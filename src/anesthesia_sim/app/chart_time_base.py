@@ -101,7 +101,7 @@ class ChartTimeBase:
     The width and the interval are kept together deliberately. `PL-012`
     required the gridline interval to be derived from the width rather than
     fixed. The fixed 60 s interval that it replaced would rule a twelve-hour
-    axis into 720 lines, which would look like a solid grey block. Pairing the
+    axis into 720 lines, which would look like a solid gray block. Pairing the
     two in one record makes the derivation a fact about the rung, rather than
     a calculation that each caller repeats. Every width on the ladder is ruled
     into four to six intervals. That range looks like a grid, rather than like
@@ -406,7 +406,7 @@ def earlier_start_s(time_base: ChartTimeBase, start_s: float) -> CaseInstant:
     gridline interval. So every step moves the window by at least one
     interval, a quarter to a sixth of its width, and by less than two. Most
     of what was on screen before the step stays on screen after it. A step
-    to a gridline also puts both edges of a held window on labelled times.
+    to a gridline also puts both edges of a held window on labeled times.
     A step that a whole interval would take below zero stops at zero.
 
     Args:
@@ -434,7 +434,7 @@ def gridline_at_or_before(time_base: ChartTimeBase, start_s: CaseInstant) -> Cas
 
     A held window keeps its place when the user chooses another width, and
     this moves its left edge onto the new width's gridlines, so both edges
-    still fall on labelled times.
+    still fall on labeled times.
 
     Args:
         time_base: The width the window is to be drawn at.
@@ -558,7 +558,7 @@ def drawn_seconds(
 
     Each is a whole second, so each point is a state that the run stored
     (`core/stored_states.py`). No point is drawn between two seconds, because
-    its value would have to be made up from its neighbours (`PL-MH9J`).
+    its value would have to be made up from its neighbors (`PL-MH9J`).
 
     **The grid is anchored to the case's zero, not to the window.** Columns
     fall on multiples of `spacing_s` on the case's own axis. So a window that
@@ -611,7 +611,7 @@ def extreme_seconds(first_s: int, values: Sequence[float], drawn_s: Sequence[int
     down, the alveolar concentration keeps rising for a few seconds and then
     falls. A line drawn through the two columns on either side of that peak
     passes below it. So the chart also draws the second of the peak. Each
-    stretch between two neighbouring drawn seconds is searched for the
+    stretch between two neighboring drawn seconds is searched for the
     second with the highest value and the second with the lowest. Either one
     is returned where its value lies outside both of the stretch's ends.
     Where a trace only rises or only falls across a stretch, nothing is
@@ -733,7 +733,7 @@ def wash_in_crossing_seconds(
     large rise of the dial can carry it in one step from above the plot's top
     to well below the line, and the second returned then lies above the top.
 
-    For each pair of neighbouring drawn seconds, the rule looks for one
+    For each pair of neighboring drawn seconds, the rule looks for one
     crossing:
 
     - **Leaving the domain.** The left second is wash-in and the right one is
@@ -756,7 +756,7 @@ def wash_in_crossing_seconds(
 
     Returns:
         The seconds to draw as well. At most one is returned for each pair of
-        neighbouring drawn seconds.
+        neighboring drawn seconds.
     """
 
     def outside(ratio: float | None) -> bool:

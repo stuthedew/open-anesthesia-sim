@@ -342,7 +342,7 @@ def test_the_supported_limit_banner_is_not_drawn_in_the_failure_colour(
     """A correct stop at the supported run length is drawn muted, and a failure stays a warning.
 
     Before `PL-0889` every banner was drawn in `WARNING`, the interface's one
-    colour for a fault. So a run that had done everything right was styled as
+    color for a fault. So a run that had done everything right was styled as
     a failure, directly under a status word drawn muted. The span is shortened
     to 61 s, as in the test above, so the run reaches it quickly.
     """
@@ -675,7 +675,7 @@ def test_a_halt_after_an_agent_change_names_one_agent(
     fails, `show_presentation` is the only writer. It used to write the dials but
     nothing of the agent's identity. The screen showed "Delivered desflurane"
     under a subtitle, a chip and a heading that still named sevoflurane, in
-    sevoflurane's colours (`PL-1YDD`). `show_presentation` now writes every
+    sevoflurane's colors (`PL-1YDD`). `show_presentation` now writes every
     identity widget from the controller's record.
     """
 
@@ -1862,7 +1862,7 @@ def test_an_accounting_error_with_a_check_of_the_wrong_type_still_halts_the_run(
 
     `rejected_check` raises `TypeError` for a check that is not a validation
     result. Until the blind review of `PL-HF4B`, `RunView.halt` read the check
-    before it failed the run. The `TypeError` then cancelled the halt, and the
+    before it failed the run. The `TypeError` then canceled the halt, and the
     run went on stepping under a screen that read "Running".
     """
 

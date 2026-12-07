@@ -36,7 +36,7 @@ from tests.integration.simulation_view.simulation_view_support import (
 def test_agent_dropdown_options_pair_every_color_with_the_agent_name(
     application: QApplication,
 ) -> None:
-    """Colour is a redundant cue: every option pairs the name with its ISO 5360 pair."""
+    """Color is a redundant cue: every option pairs the name with its ISO 5360 pair."""
 
     combo = _shown_view(application, SimulationController()).runs[0]._agent_dropdown
     keys = [combo.itemData(index) for index in range(combo.count())]
@@ -151,10 +151,10 @@ def test_refresh_view_disables_agent_dropdown_while_running(application: QApplic
 def test_the_agent_name_stays_legible_while_the_run_disables_the_selector(
     application: QApplication, agent_id: str
 ) -> None:
-    """`PL-61WW`: a disabled selector repaints the identity colour in a theme grey.
+    """`PL-61WW`: a disabled selector repaints the identity color in a theme gray.
 
     So while the run locks the selector, the agent is named by a chip that
-    is neither disabled nor greyed, in the agent's own pair, where the
+    is neither disabled nor grayed, in the agent's own pair, where the
     selector stood.
     """
 
@@ -258,10 +258,10 @@ def test_the_delivered_label_on_screen_names_the_current_agent(application: QApp
 
 
 def test_a_built_in_agent_without_an_identification_colour_fails_at_import() -> None:
-    """Adding an agent without its ISO 5360 colour must stop the app starting.
+    """Adding an agent without its ISO 5360 color must stop the app starting.
 
     The guard runs at module scope, so covering it means re-executing the
-    module body with the colour table short one entry, and reloading again
+    module body with the color table short one entry, and reloading again
     afterwards so the genuine table is what every later test sees.
     """
 

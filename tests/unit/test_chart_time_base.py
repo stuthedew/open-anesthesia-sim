@@ -154,7 +154,7 @@ def test_a_chosen_width_is_held_exactly_at_every_point_of_a_run() -> None:
 
     Seconds-per-pixel is constant, so a trace's slope means the same thing
     at the start of a run and an hour in. A window that grew with the run
-    would change every apparent rate while no modelled rate moved, which is
+    would change every apparent rate while no modeled rate moved, which is
     the misleading encoding `PL-012` rejected.
     """
 
@@ -502,7 +502,7 @@ def test_a_crossing_already_drawn_or_with_no_ratio_adds_nothing() -> None:
     From 206 s to 211 s, the last second outside the domain before 211 s is
     210 s. From 205 s to 208 s, both ends are already outside the domain, so
     no stretch ends between them. From 203 s to 204 s, nothing lies between
-    two neighbouring seconds. And where the ratio first leaves the domain at a
+    two neighboring seconds. And where the ratio first leaves the domain at a
     second with no value, nothing is returned, because the stretch ends for
     want of a ratio rather than by crossing equilibrium.
     """

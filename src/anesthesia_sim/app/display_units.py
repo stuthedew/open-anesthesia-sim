@@ -25,12 +25,12 @@ presentation, and `CLAUDE.md` keeps presentation out of the calculation code.
 Other repeated strings, such as message fragments, are left to code review. A
 check that read strings would have to guess which of them are units.
 
-An amount of agent is a volume of vapour, and a volume of gas means nothing
+An amount of agent is a volume of vapor, and a volume of gas means nothing
 without the temperature and pressure it is stated at. The model states every
 amount at one condition, 20 °C and 1 atm (`docs/MODEL.md` § "Agent amount").
 `REFERENCE_CONDITION_LABEL` names that condition, and every place that shows an
 agent amount names it from there (`PL-HQPF`). The label is built from the
-constants that the conversion from vapour to liquid uses, so a change to either
+constants that the conversion from vapor to liquid uses, so a change to either
 constant changes the label with it (`PL-RJN9`).
 """
 
@@ -56,7 +56,7 @@ __all__ = [
 REFERENCE_TEMPERATURE_LABEL: Final = f"{REFERENCE_TEMPERATURE_CELSIUS:g} °C"
 
 #: The temperature and pressure at which the model states every amount of
-#: agent vapour, as a label. The pressure is written in standard atmospheres.
+#: agent vapor, as a label. The pressure is written in standard atmospheres.
 REFERENCE_CONDITION_LABEL: Final = (
     f"{REFERENCE_TEMPERATURE_LABEL} and {REFERENCE_PRESSURE_PA / STANDARD_ATMOSPHERE_PA:g} atm"
 )
@@ -92,15 +92,15 @@ class DisplayUnit(Enum):
     # that would be 1 MAC. `docs/INTERFACE.md` § "MAC multiples as a display unit"
     # states the convention.
     MAC_MULTIPLE = ("multiple of MAC", "×MAC", "×MAC")
-    # An agent amount's unit always says whether it counts vapour or liquid. A
-    # millilitre of liquid gives about 180 to 210 mL of vapour, depending on the
+    # An agent amount's unit always says whether it counts vapor or liquid. A
+    # milliliter of liquid gives about 180 to 210 mL of vapor, depending on the
     # agent, so a bare "mL" could be misread by that factor. `docs/INTERFACE.md`
     # § "The compartment schematic: what its heights, amounts and share bar
     # assert" sets the spelling. The wording is a placeholder, but the rule is not.
     AGENT_VAPOUR_MILLILITRES = ("milliliters of vapor", "mL vapor", "mL vapor")
     # The agent cost View shows the delivered agent in one of the next two units
-    # (`PL-B396`). In millilitres of liquid, the figure is the volume of liquid agent
-    # that the vaporizer turned into the delivered vapour.
+    # (`PL-B396`). In milliliters of liquid, the figure is the volume of liquid agent
+    # that the vaporizer turned into the delivered vapor.
     AGENT_VAPOUR_LITRES = ("liters of vapor", "L vapor", "L vapor")
     # The same unit as the agent-accounting panel writes it. The panel's caption
     # states the unit once, in full, as `recorded` with its first letter raised.
@@ -109,9 +109,9 @@ class DisplayUnit(Enum):
     # written beside (`docs/INTERFACE.md` § "The agent-accounting panel").
     ACCOUNTED_AGENT_LITRES = ("liters of equivalent pure agent gas", "L", "L")
     # A bottle of agent holds real liquid. So the user's bottle volume, and
-    # the price per millilitre worked out from it, are in this unit too
+    # the price per milliliter worked out from it, are in this unit too
     # (`PL-1P15`). The field for the bottle volume names this unit, so the user
-    # is less likely to type a volume in litres or as a count of bottles
+    # is less likely to type a volume in liters or as a count of bottles
     # (`docs/INTERFACE.md` § "A cost at the user's price").
     AGENT_LIQUID_MILLILITRES = ("milliliters of liquid", "mL of liquid", "mL of liquid")
 

@@ -288,7 +288,7 @@ def test_the_share_caption_says_the_shares_are_of_the_agent_held_at_this_instant
 
 
 def test_each_label_prints_its_own_compartment_s_share_in_whole_percent() -> None:
-    """Each container's label prints the share of its own compartment, never a neighbour's.
+    """Each container's label prints the share of its own compartment, never a neighbor's.
 
     The expected text is worked out here from the six amounts, rounded to the
     nearest whole percent, with `<1%` for a share that rounds to 0 but is above

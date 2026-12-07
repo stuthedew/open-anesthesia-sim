@@ -43,8 +43,8 @@ class RunSegment:
     Attributes:
         settings: The record that `build_system_matrix` assembles $`A`$ from.
             It is in force from `opened_at_s` until the next stretch opens.
-            Its flows are the litres per minute that were set, and its
-            delivered concentration is the percent that was dialled. So a
+            Its flows are the liters per minute that were set, and its
+            delivered concentration is the percent that was dialed. So a
             system configured from them rebuilds these settings exactly
             (`PL-SM5V`, `PL-NJPB`). The vaporizer maximum that the dial was
             set under travels with the settings, and the record refuses a dial

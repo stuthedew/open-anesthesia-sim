@@ -103,7 +103,7 @@ def _boole_integral(samples: list[float]) -> float:
     """Integrate samples taken one step apart by the composite Boole's rule.
 
     The rule fits a fourth-degree polynomial through each group of four
-    neighbouring intervals:
+    neighboring intervals:
 
     $$
     \\int f\\,dt \\approx \\frac{2h}{45}
@@ -146,7 +146,7 @@ def test_an_alveolar_volume_recovered_by_closed_circuit_dilution_matches_the_sto
 
     The circuit is closed by setting the fresh gas flow to zero. Nothing then
     enters the circuit and nothing leaves it through the exhaust. This is not
-    closed-circuit anaesthesia, the technique that `docs/MODEL.md` § "Low flow and
+    closed-circuit anesthesia, the technique that `docs/MODEL.md` § "Low flow and
     the closed circuit" says this model does not represent. That technique needs fresh gas
     matched to the patient's uptake. Here there is no fresh gas, and at zero
     cardiac output there is no uptake.
@@ -229,8 +229,8 @@ def _volumes_recovered_from_washin(agent_id: str) -> dict[str, float]:
 
     A tissue's uptake rate is its blood flow times the difference in agent
     content between the blood that enters it and the blood that leaves it. A
-    litre of blood at fraction $`F`$ holds $`\\lambda_{b:g}F`$ litres of agent
-    vapour, where $`\\lambda_{b:g}`$ is the blood:gas partition coefficient. The
+    liter of blood at fraction $`F`$ holds $`\\lambda_{b:g}F`$ liters of agent
+    vapor, where $`\\lambda_{b:g}`$ is the blood:gas partition coefficient. The
     uptake rate of group $`i`$ is therefore:
 
     $$
@@ -240,8 +240,8 @@ def _volumes_recovered_from_washin(agent_id: str) -> dict[str, float]:
     where $`Q_i`$ is the group's blood flow, $`F_a`$ is the arterial fraction and
     $`F_{v,i}`$ is the fraction in the blood leaving the group. The run samples
     both fractions after every step. Boole's rule then integrates the rate
-    into the total uptake $`U_i`$. At the end of the run, each litre of
-    tissue holds $`\\lambda_{i:g}F_i`$ litres of agent vapour, where $`F_i`$ is
+    into the total uptake $`U_i`$. At the end of the run, each liter of
+    tissue holds $`\\lambda_{i:g}F_i`$ liters of agent vapor, where $`F_i`$ is
     the tissue's own fraction. That is what the tissue:gas partition coefficient
     $`\\lambda_{i:g}`$ means. The tissue's volume is therefore:
 
@@ -304,7 +304,7 @@ def test_a_tissue_volume_recovered_from_its_washin_matches_the_stored_value(agen
 
     On 2026-10-25, three errors were put into the shipped code, one at a time:
     the capacity error above, muscle and fat with their flow fractions swapped,
-    and every flow left in litres per minute. This test failed on each of them,
+    and every flow left in liters per minute. This test failed on each of them,
     and the agent accounting raised no error on any of them.
     """
 

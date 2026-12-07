@@ -92,10 +92,10 @@ def test_a_recorded_setting_round_trips_to_what_was_set(
 ) -> None:
     """A segment stores each flow as it was set, so it rebuilds the settings it ran under.
 
-    `PL-SM5V`. Segments used to store flows in litres per second. Multiplying them back by
+    `PL-SM5V`. Segments used to store flows in liters per second. Multiplying them back by
     sixty rebuilt different settings for 7 of the 101 cardiac outputs on this grid:
     1.9, 3.8, 3.9 and 7.6 to 7.9 L/min. The cause was that each tissue's flow is cardiac
-    output times its perfusion fraction, formed in litres per minute before the division.
+    output times its perfusion fraction, formed in liters per minute before the division.
     The test checks every setting on a 0.1 L/min grid across the supported range, for each
     of the three flow controls, and names each setting that fails.
     """
@@ -240,13 +240,13 @@ def test_a_run_cannot_open_or_change_under_a_dial_above_the_vaporizer_maximum() 
 
 
 def test_a_recorded_segment_gives_back_each_vaporizer_percent_as_dialled() -> None:
-    """A segment stores the vaporizer setting as the percent dialled, at every dial position.
+    """A segment stores the vaporizer setting as the percent dialed, at every dial position.
 
     `PL-NJPB`. Segments used to store a fraction, which the interface formed by dividing the
     dial's percent by a hundred. A fraction times a hundred misses the percent it came from
     for 126 of the 801 positions that a 0 to 8% dial makes in 0.01% steps. The first is
     0.23%, and 0.9% reads back as 0.9000000000000001. So the setting could not be recovered
-    as dialled. The test checks every position of sevoflurane's dial, formed the way
+    as dialed. The test checks every position of sevoflurane's dial, formed the way
     `dashboard_frame.slider_value` forms it, and names each position that fails.
     """
 
@@ -300,7 +300,7 @@ def _changed_at_12_and_30() -> RunDefinition:
 def test_the_reaching_stretch_at_a_keyframe_is_the_one_before_it() -> None:
     """At a keyframe the step that arrived ran under the stretch before it, not the one opening.
 
-    The expected flows are the ones the helper dialled. Between keyframes
+    The expected flows are the ones the helper dialed. Between keyframes
     the reaching stretch and `segment_at` are the same stretch. At a
     keyframe they are the stretches on either side of it (`PL-ZR49`).
     """

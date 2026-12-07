@@ -9,7 +9,7 @@ to one whole step late.
 
 That makes the tolerance a measurement rather than a definition, and
 `docs/VERIFICATION.md` § "Supported simulation step" publishes it as one. The table
-gives three manoeuvres, each with its worst displacement over all three agents,
+gives three maneuvers, each with its worst displacement over all three agents,
 in percentage points of one atmosphere. `core/simulation_step.py` repeats two of
 the figures in the comment on the constant. Before this module, only
 the prose in those two files stated the figures, and nothing checked them. A
@@ -19,7 +19,7 @@ silently. `make check` would pass, both documents would keep stating the old
 figures, and the tool would no longer meet the tolerance that a reader is told
 it meets (`PL-ZVS7`).
 
-**What is measured, precisely.** The same manoeuvre is driven twice from an
+**What is measured, precisely.** The same maneuver is driven twice from an
 empty system, in lockstep. The two runs differ only in when the control change
 lands: one on time at the phase boundary, and one `delay_s` later. The
 displacement is the largest absolute difference between the two runs in any of
@@ -39,7 +39,7 @@ module measures a property of a solution that it assumes is correct.
 **Constants are imported rather than restated, for the same reason.** There is
 no independence to protect, so importing `core.supported_ranges` makes "at the
 envelope corner" follow the model's own declared domain. Widening a supported
-range moves the manoeuvre and the measurement, and the test fails here. That is
+range moves the maneuver and the measurement, and the test fails here. That is
 right, because the published tolerance would genuinely have changed. The
 circuit volume is left at the model's own default for the same reason.
 """
@@ -81,7 +81,7 @@ MEASURED_STEP_S = 1
 #: `tests/unit/test_playback.py` restates the value for the same reason.
 TICK_INTERVAL_MS = 100
 
-#: The fresh gas flow at which the case-opening manoeuvre runs. "Reference flows"
+#: The fresh gas flow at which the case-opening maneuver runs. "Reference flows"
 #: in the published table means this flow together with the reference adult's
 #: own default ventilation and cardiac output, which are read from the patient
 #: file below.
@@ -94,7 +94,7 @@ REFERENCE_FRESH_GAS_FLOW_L_MIN = 4.0
 #: the late run has not started. Afterwards, the two runs relax onto the same
 #: trajectory. So this value only has to reach comfortably past that instant. It
 #: does not have to be long enough to contain a transient. This was measured at
-#: the largest grid step that this module drives, 30 s. Carrying every manoeuvre
+#: the largest grid step that this module drives, 30 s. Carrying every maneuver
 #: 120 s, 300 s or 600 s past the change gives the same figure to six
 #: significant digits. 120 s is four times the largest delay, and it is the
 #: value kept.
@@ -129,7 +129,7 @@ class Manoeuvre:
     """One control action: settings held, then changed once.
 
     The tolerance is defined over a single change, because it is the cost of
-    *a* control action landing late. So each manoeuvre here has exactly one
+    *a* control action landing late. So each maneuver here has exactly one
     boundary, and `hold_s` is the time at which the boundary falls.
     """
 
@@ -168,14 +168,14 @@ def _case_opening(agent_id: str) -> Manoeuvre:
 def _unperfused_load_then_dial_off(agent_id: str) -> Manoeuvre:
     """Fill the circuit and lungs with no circulation, then restore circulation and dial off.
 
-    This manoeuvre sets up the widest spread of initial states that the four
+    This maneuver sets up the widest spread of initial states that the four
     sliders can produce. With cardiac output at zero, the circuit and alveoli
     saturate at the dial setting while every blood and tissue compartment stays
     empty. Turning perfusion on and the vaporizer off in the same move then makes
     every compartment's equilibrium the opposite of where the compartment sits.
 
     The ten-minute hold is what saturates the circuit and alveoli. It is the same
-    hold that `test_coupled_dynamics.py` uses for this manoeuvre. Shortening it
+    hold that `test_coupled_dynamics.py` uses for this maneuver. Shortening it
     would change the state on which the control change acts, and so would change
     the figure measured.
     """
@@ -226,14 +226,14 @@ def _ventilator_start(agent_id: str) -> Manoeuvre:
     )
 
 
-#: The three manoeuvres that `docs/VERIFICATION.md` § "Supported simulation step"
+#: The three maneuvers that `docs/VERIFICATION.md` § "Supported simulation step"
 #: tabulates. Each comes with the displacement it is published as producing at
 #: the shipped step, and with the agent published as binding it, meaning the
 #: agent that produces the worst figure.
 #:
 #: The figures are written out rather than computed, which is the whole point.
 #: These are the numbers a reader is told, so they are the numbers to fail
-#: against. Two of the three manoeuvres also appear in `SETTING_CHANGE_SCENARIOS`
+#: against. Two of the three maneuvers also appear in `SETTING_CHANGE_SCENARIOS`
 #: in `test_coupled_dynamics.py`. They are restated here rather than imported,
 #: because the table's own prose is what defines them for this measurement. That
 #: module drives them to answer a different question, and it is free to change
@@ -258,14 +258,14 @@ PUBLISHED_TOLERANCE = {
 #: tables consistent.
 PUBLISHED_DISPLACEMENT_PER_GRID_STEP_PP = {1: 1.3, 5: 1.3, 20: 2.5, 60: 5.8, 300: 1.0e1}
 
-#: The second-worst manoeuvre's displacement at each rate. `docs/VERIFICATION.md`
+#: The second-worst maneuver's displacement at each rate. `docs/VERIFICATION.md`
 #: publishes it as the column beside the bound, so that a reader can see how
 #: much room the bound has. At 300x the two round to the same published figure
 #: (`PL-WT07`), so the numbers alone cannot show the gap.
 #: `PUBLISHED_BINDING_MARGIN` below gives the gap as a ratio instead.
 PUBLISHED_SECOND_WORST_PER_GRID_STEP_PP = {1: 5.0e-1, 5: 5.0e-1, 20: 9.8e-1, 60: 2.8, 300: 1.0e1}
 
-#: The published ratio of the worst manoeuvre's displacement to the second
+#: The published ratio of the worst maneuver's displacement to the second
 #: worst's. `docs/VERIFICATION.md` states the bound's headroom as this ratio. The ratio
 #: is checked more tightly than `PUBLICATION_RELATIVE_TOLERANCE` on purpose. The
 #: 300x entry is 1.03, and a 5% band there would admit the reversal that this
@@ -329,7 +329,7 @@ def _apply(system: AgentUptakeSystem, point: OperatingPoint) -> None:
     """Move every slider to `point`, leaving compartment contents untouched.
 
     This is what the interface does when a slider moves mid-run. It is also the
-    only thing that happens at the manoeuvre's boundary: the settings change, and
+    only thing that happens at the maneuver's boundary: the settings change, and
     the state does not.
     """
 
@@ -358,7 +358,7 @@ def _displayed_states(system: AgentUptakeSystem) -> tuple[float, ...]:
 def _worst_displacement_pp(manoeuvre_name: str, agent_id: str, delay_s: int) -> float:
     """Return the largest displacement, in percentage points, that a delay of `delay_s` causes.
 
-    The function runs the same manoeuvre twice from the same empty system and
+    The function runs the same maneuver twice from the same empty system and
     steps both runs in lockstep. One run applies the new settings at the
     boundary, and the other applies them `delay_s` later. Both runs are carried
     `SETTLE_S` past their own change. The maximum is taken over every displayed
@@ -414,12 +414,12 @@ def _worst_over_agents(manoeuvre_name: str, delay_s: int) -> tuple[float, str]:
 
 
 def _ranked_over_manoeuvres(grid_step_s: int) -> list[tuple[str, float, str]]:
-    """Return the three manoeuvres at one grid step, worst first, with their agents.
+    """Return the three maneuvers at one grid step, worst first, with their agents.
 
     The per-rate table publishes the top two of this ranking and the margin
     between them, so the ordering is part of the measurement, not a convenience.
     `PL-WT07` found `docs/VERIFICATION.md` quoting a margin against the third-placed
-    manoeuvre while the second sat 3% away at 300x.
+    maneuver while the second sat 3% away at 300x.
     """
 
     measured = [
@@ -479,12 +479,12 @@ def test_the_control_resolution_tolerance_table(manoeuvre_name: str) -> None:
 
 @pytest.mark.parametrize("rate", SUPPORTED_PLAYBACK_RATES, ids=lambda rate: f"{rate.multiplier}x")
 def test_the_displacement_per_grid_step_at_each_playback_rate(rate: PlaybackRate) -> None:
-    """Check the per-rate table's cost column over the same three manoeuvres.
+    """Check the per-rate table's cost column over the same three maneuvers.
 
     `PL-NBWP` established that the interface waits longer than one step for a
     control change at its fast rates. A tick takes all of its steps without
     interruption, so the grid is 2, 6 and 30 s at 20x, 60x and 300x. That item
-    disclosed the cost per rate rather than changing the behaviour.
+    disclosed the cost per rate rather than changing the behavior.
     `tests/unit/test_playback.py` checks the grid column of that table against
     the ladder of playback rates. This test checks the column beside it: what one
     grid step of delay actually costs a displayed compartment.
@@ -527,16 +527,16 @@ def test_every_published_displacement_belongs_to_an_offered_rate() -> None:
 
 
 def test_the_ventilator_start_binds_the_per_rate_table_at_every_rate() -> None:
-    """Check the claim that one manoeuvre is the worst case at every rate.
+    """Check the claim that one maneuver is the worst case at every rate.
 
     `docs/VERIFICATION.md` states that "at every rate the worst is the ventilator
     start with desflurane and the second worst is the unperfused load then dial
     off". That is a claim about every rate at once rather than about any one row,
     so no per-rate assertion above can check it. The table would still pass with
-    its own numbers if a different manoeuvre had become the one producing them.
+    its own numbers if a different maneuver had become the one producing them.
 
     `PL-WT07` is why the section now calls that a measured fact rather than a
-    property of the manoeuvre. The margin is 1.03x at 300x, which is inside
+    property of the maneuver. The margin is 1.03x at 300x, which is inside
     `PUBLICATION_RELATIVE_TOLERANCE`. So the published figure would survive a
     reversal, and this is the only assertion in the module that would not.
     """
@@ -557,12 +557,12 @@ def test_the_ventilator_start_binds_the_per_rate_table_at_every_rate() -> None:
 
 @pytest.mark.parametrize("rate", SUPPORTED_PLAYBACK_RATES, ids=lambda rate: f"{rate.multiplier}x")
 def test_the_second_worst_manoeuvre_and_the_margin_above_it(rate: PlaybackRate) -> None:
-    """Check the two columns that `PL-WT07` added, and the manoeuvre they belong to.
+    """Check the two columns that `PL-WT07` added, and the maneuver they belong to.
 
     `docs/VERIFICATION.md` publishes the runner-up beside the bound so that a reader
     can see how much room the bound has. Before `PL-WT07`, the section quoted
     the bound's headroom against the *case opening*. Those figures were correct,
-    but the case opening is the third-placed manoeuvre. The actual runner-up sat
+    but the case opening is the third-placed maneuver. The actual runner-up sat
     1.03x away at 300x, so the section over-stated the margin by about seven
     times, in the reassuring direction.
 
@@ -612,7 +612,7 @@ def test_the_case_opening_stays_milder_than_the_binding_manoeuvre_at_every_rate(
 
     `docs/VERIFICATION.md` presents the per-rate table with the case opening beside it.
     That way a reader knows that the tens of percentage points at 300x belong to
-    an abrupt manoeuvre rather than to changing a dial. The gap narrows as the
+    an abrupt maneuver rather than to changing a dial. The gap narrows as the
     grid coarsens. The ventilator start's transient has largely run its course by
     the time a 30 s grid step has passed, so its displacement saturates while the
     case opening's displacement is still growing. That narrowing is the part that

@@ -209,7 +209,7 @@ def test_the_wash_in_view_says_it_is_modelled_on_its_own_panel(application: QApp
 
     Before the fix the line read "Modelled, not measured", where the readouts,
     the schematic and the agent cost View say "Model outputs — not
-    measurements.", and it was painted on the page's background colour
+    measurements.", and it was painted on the page's background color
     between the Area's header and the View's panel.
     """
 
@@ -287,7 +287,7 @@ def test_the_screen_says_a_control_mark_is_an_input_not_a_measurement(
     ],
 )
 def test_the_end_tidal_check_refuses_each_spelling_and_abbreviation(label: str) -> None:
-    """A readout labelled "ET sevo", or with any other end-tidal spelling, fails (`PL-86VL`)."""
+    """A readout labeled "ET sevo", or with any other end-tidal spelling, fails (`PL-86VL`)."""
 
     assert _UNHEDGED_END_TIDAL.search(label) is not None
 

@@ -57,15 +57,15 @@ the user to choose a View from the chooser above it. Where the View was
 renamed, the notice also offers a button that shows the View under its new
 tag. The button is there because a renamed tag is never mapped silently
 (`PL-R1WQ` Q3). The notice shows no value from any run. The model keeps the
-kind, so the Area's neighbours draw as usual and a later save writes back the
+kind, so the Area's neighbors draw as usual and a later save writes back the
 kind that was read. The notice uses the look that `PL-DB5G` set: a bold title
 in `WARNING` over a body in `INK`, on the panel surface, with no fill, border
 or icon.
 
 **Every Area has a menu, which a right-click on its header opens** (`PL-2KXB`,
 `PL-R5G4`). The menu holds the operations on the Area's place: a split left
-and right or top and bottom, a join with each neighbour, a swap with every
-other Area, and Close Area, which gives the Area's place to a neighbour. The
+and right or top and bottom, a join with each neighbor, a swap with every
+other Area, and Close Area, which gives the Area's place to a neighbor. The
 menu works out each entry by asking the model for the layout that the entry
 would make. When the model or the Area's size rejects an entry, the menu shows
 it disabled, with the reason beside it. So a join that the layout cannot make
@@ -74,12 +74,12 @@ is visibly unavailable, and is never approximated.
 **A user also splits, joins and swaps by dragging** (`PL-30L5`, `PL-RQT1`,
 `PL-R5G4`). Each corner of an Area is a 16 px zone with a cross cursor, and these
 drags start there. A corner drag that stays inside its Area previews a split,
-with the cut running through the pointer. A corner drag into a neighbour
+with the cut running through the pointer. A corner drag into a neighbor
 previews a join. With Ctrl held at the press, a corner drag into any other Area
 previews a swap, as in Blender. The preview is drawn over the Areas, and nothing
 changes until the user releases the drag. A border drag lays the Areas out
 again as it moves. It stops where an Area beside the moved line reaches its
-minimum size, and the stop is drawn in the `WARNING` colour. Holding Shift
+minimum size, and the stop is drawn in the `WARNING` color. Holding Shift
 moves the dragged border alone, and Escape undoes any drag.
 
 **No View is shown in less room than its minimum size, and a View taller
@@ -89,7 +89,7 @@ of the declared width and the least width Qt would hold the View widget to, so
 no View is scrolled sideways. An Area needs that size plus its header.
 `settle`, in `layout/sizing.py`, works out each Area's size from this widget's
 size. Each Area's frame is held at the size it was given, so a border drag
-stops before a neighbour gets less than it needs. An Area shows its View in a
+stops before a neighbor gets less than it needs. An Area shows its View in a
 scroll box (`ViewScroll`). Where the View's content is taller than the Area,
 the user scrolls the View up and down inside the Area. This widget's minimum
 size hint is the sum of every Area's need. So a host that can grow, as the
@@ -312,7 +312,7 @@ _BORDER_WORDS: Final = {
 # Where a split made from the menu falls: halfway across the Area.
 _MENU_SPLIT_AT: Final = 0.5
 
-# How a neighbour's side is said in a menu entry.
+# How a neighbor's side is said in a menu entry.
 _SIDE_WORDS: Final = {
     Side.LEFT: "on the left",
     Side.ABOVE: "above",
@@ -409,7 +409,7 @@ class SplitPreview:
 
 @dataclass(frozen=True, slots=True)
 class JoinPreview:
-    """The preview of a corner drag into a neighbour: which Area keeps its View, which closes.
+    """The preview of a corner drag into a neighbor: which Area keeps its View, which closes.
 
     Attributes:
         keep: The Area the drag started in, which takes the other's place.
@@ -753,7 +753,7 @@ class AreaLayout(QWidget):
         """Map each window that a View asks for to the width of the widest plot showing it.
 
         The caller assembles one frame for each window, sampled at that width.
-        A chord is the straight line between two neighbouring drawn columns.
+        A chord is the straight line between two neighboring drawn columns.
         Sampling at the widest plot's width means that no plot draws a chord
         wider than a pixel (`PL-GS3R`). Because Views at the same window share
         one frame, they also draw the same instants (`PL-9LNF`). The result is
@@ -809,15 +809,15 @@ class AreaLayout(QWidget):
     def operations(self, area_id: AreaId) -> tuple[AreaOperation, ...]:
         """Return the entries of the Area `area_id`'s menu, each with the layout it would make.
 
-        The entries come in this order: the two splits, a join with each neighbour, a swap with
+        The entries come in this order: the two splits, a join with each neighbor, a swap with
         every other Area, and Close Area. A split falls halfway across the
         Area, and the new half shows the same kind of View, built from a copy of
         the source View's state. "Join with" lists every
         Area whose edge meets this one, and the Area keeps its View and takes
-        the other's place. A neighbour that does not share a whole edge with
+        the other's place. A neighbor that does not share a whole edge with
         it is listed and unavailable, so a join the layout cannot make is
         shown as unavailable rather than left out. "Close Area" gives the
-        Area's place to the first neighbour, in the order `neighbours` gives,
+        Area's place to the first neighbor, in the order `neighbours` gives,
         that shares a whole edge with it. Each refused entry says why.
 
         Raises:
@@ -1214,9 +1214,9 @@ class AreaLayout(QWidget):
         return True
 
     def _close_operation(self, area_id: AreaId, neighbours: tuple[Neighbour, ...]) -> AreaOperation:
-        """Return the Close Area entry, which gives the Area's place to a neighbour.
+        """Return the Close Area entry, which gives the Area's place to a neighbor.
 
-        The neighbour is the first one that shares a whole edge with the Area
+        The neighbor is the first one that shares a whole edge with the Area
         and can take its place.
         """
 
@@ -1862,7 +1862,7 @@ class AreaLayout(QWidget):
     def border_moved(self, handle: _AreaHandle, at: QPoint) -> None:
         """Move the dragged border toward the screen position `at`, and lay the Areas out again.
 
-        `PL-RQT1` Q3 decided this behaviour. The Areas follow the pointer live. The
+        `PL-RQT1` Q3 decided this behavior. The Areas follow the pointer live. The
         border goes no further than the place where an Area beside a moved
         line reaches the least size it can be drawn at. Past that place the
         border stops and its line turns WARNING. A move the model refuses
@@ -2145,7 +2145,7 @@ class AreaLayout(QWidget):
 
         Each Area's size is read from `apportion`, which lays out the splitters, at this
         widget's size. So the handles of every split are counted, nested ones included, and
-        so is a neighbour that is held wider than its share (`PL-501T`). Every other Area is
+        so is a neighbor that is held wider than its share (`PL-501T`). Every other Area is
         held at the bound it was given when the Areas were last settled (`Fit.bounds`), as
         the splitters hold it. The Area being measured is given no bound of its own. If it
         were, `apportion` would hold it at its least size whatever its fraction, and the
@@ -2270,7 +2270,7 @@ class ViewChooser(QToolButton):
     Where the header gives the chooser less width than its title takes on one
     line, the title wraps between words, and the chooser grows taller for the
     lines (`PL-BQB6`). The chooser then paints the title itself, with each
-    line at the left, because the style would centre each line on its own.
+    line at the left, because the style would center each line on its own.
     Microsoft's "Typography in Windows", read 2026-11-28, says to "Align left
     by default". A word wider than the chooser ends in an ellipsis
     (`wrapped_lines`). Where even the ellipsis has no room beside the menu
@@ -2373,7 +2373,7 @@ class ViewChooser(QToolButton):
         start, lines, arrow = self._title_place(self.width())
 
         # Where the title fits on one line beside the arrow, the style draws
-        # it, centred as it is at the chooser's full width. So the title does
+        # it, centered as it is at the chooser's full width. So the title does
         # not move as the chooser narrows, until it wraps.
         if arrow and lines == [self.text()]:
             super().paintEvent(event)
@@ -2668,7 +2668,7 @@ class AreaFrame(QFrame):
         outer.addWidget(self.body)
         self.view_scroll = None if isinstance(content, AreaNotice) else ViewScroll(content)
         # A row that the View must keep on screen wherever any of the View is,
-        # such as the wash-in plot's statement that it is modelled, sits above the
+        # such as the wash-in plot's statement that it is modeled, sits above the
         # scroll box rather than in it (`PL-26BZ`).
         self.pinned_row = None if self.view_scroll is None else pinned_row(content)
 
@@ -3111,7 +3111,7 @@ class AreaNotice(QFrame):
     2026-10-11, ratified). The title is bold, in `WARNING`, and the body is
     regular, in `INK`, both at `METRIC_NAME_SIZE` and wrapped to the Area's
     width. They sit at the top left of the panel surface, inset by
-    `PANEL_PADDING`. The notice has no fill colour of its own, no border and no
+    `PANEL_PADDING`. The notice has no fill color of its own, no border and no
     icon. It never shows a value from a run, since a plausible number in a
     failure state could be mistaken for a value that the View drew. Three
     states are built so far: an unknown View kind, a View whose factory failed,
@@ -3556,7 +3556,7 @@ class _CornerZone(QWidget):
 
     It is a square, `AREA_CORNER_ZONE` px wide, inside the corner and on top of the
     View, and it shows the platform's cross cursor. While the pointer is in its
-    Area, it draws a grip of three short strokes in the MUTED colour. Otherwise it
+    Area, it draws a grip of three short strokes in the MUTED color. Otherwise it
     draws nothing. A press starts a drag. `AreaLayout` previews the drag and carries
     out the operation on release, and Escape during the drag cancels it. With Ctrl
     held at the press, the drag swaps two Areas (`PL-R5G4`).
@@ -3584,7 +3584,7 @@ class _CornerZone(QWidget):
         """Name this corner with its Area's name and its place: "Area corner, Wash-in, top left".
 
         The four corners of one Area are not the same control, because a
-        drag from each joins toward different neighbours, so each says where
+        drag from each joins toward different neighbors, so each says where
         it lies.
         """
 
@@ -3841,7 +3841,7 @@ def _attempt(label: str, group: str | None, operation: Callable[[], LayoutModel]
 
 
 def _relative_place(own: Rectangle, other: Rectangle) -> str:
-    """Return where `other` lies from `own`, judged from their centres, in a menu entry's words."""
+    """Return where `other` lies from `own`, judged from their centers, in a menu entry's words."""
 
     across = (other.left + other.right) / 2 - (own.left + own.right) / 2
     down = (other.top + other.bottom) / 2 - (own.top + own.bottom) / 2

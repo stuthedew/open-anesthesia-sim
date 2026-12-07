@@ -1,13 +1,13 @@
 """Every stylesheet a widget under `app/` is given, composed from `app/theme.py`'s values.
 
 A visual decision is made once, here: how a panel's surface is drawn, what a
-selector's popup looks like, which theme colour each state of a control takes.
+selector's popup looks like, which theme color each state of a control takes.
 Each function returns the text that is passed to a `setStyleSheet` call.
 Every such call under `app/` passes the result of one of these functions, and
 `tests/unit/test_stylesheets.py` enforces that. Where a widget's role decides
-its colour, the widget still names the colour, as a caption does with
+its color, the widget still names the color, as a caption does with
 `foreground_stylesheet(MUTED)`. So the method that `tools/contrast_check.py`
-cites for a colour pair is still the place where that pair is chosen.
+cites for a color pair is still the place where that pair is chosen.
 
 **Nothing here imports a toolkit, and nothing needs one** (`PL-Y4YX`; project
 owner, 2026-10-03, ratified, over composing these in `app/theme.py`, and over
@@ -43,10 +43,10 @@ from anesthesia_sim.app.theme import (
 
 
 def foreground_stylesheet(color: str) -> str:
-    """A widget's foreground in one theme colour: a label's text, a check box's, a rule's line.
+    """A widget's foreground in one theme color: a label's text, a check box's, a rule's line.
 
     Args:
-        color: The value of a `theme.py` colour name. The colour reaches the
+        color: The value of a `theme.py` color name. The color reaches the
             widget through this string, never as a literal.
 
     Returns:
@@ -63,7 +63,7 @@ def page_stylesheet(object_name: str) -> str:
 
 
 def scroll_area_stylesheet() -> str:
-    """A scroll area in BACKGROUND, the page's own colour."""
+    """A scroll area in BACKGROUND, the page's own color."""
 
     return f"QScrollArea {{ background-color: {BACKGROUND}; }}"
 
@@ -80,7 +80,7 @@ def clear_scroll_area_stylesheet() -> str:
 
 
 def heading_surface_stylesheet(object_name: str, *, drawn: bool = True) -> str:
-    """The panel's colour with square corners, scoped to one widget, for a heading drawn over rows.
+    """The panel's color with square corners, scoped to one widget, for a heading drawn over rows.
 
     A heading that stays in view while its rows scroll under it covers those
     rows (`app/pinned_heading.py`). Square corners leave no gap through which
@@ -101,13 +101,13 @@ def panel_stylesheet(object_name: str) -> str:
 
 
 def slider_stylesheet() -> str:
-    """The slider's track and thumb in the theme's colours.
+    """The slider's track and thumb in the theme's colors.
 
-    The filled part of the track is `ACCENT`, the colour that `PL-W8DQ`
+    The filled part of the track is `ACCENT`, the color that `PL-W8DQ`
     measures for it. Qt paints a styled sub-page only inside a groove that
     is itself styled, and a styled groove draws no thumb of its own. So
     this stylesheet styles all three parts: the unfilled track in
-    `GRIDLINE`, the colour of the chart's grid lines, and the thumb as a
+    `GRIDLINE`, the color of the chart's grid lines, and the thumb as a
     `PANEL` disc edged in `MUTED`.
     """
 
@@ -126,7 +126,7 @@ def popup_stylesheet() -> str:
     A combo box declares its *closed* surface in a stylesheet. The two view
     controls use `selector_stylesheet`, and the agent selector uses the
     running agent's ISO 5360 pair, `agent_selector_stylesheet`. A stylesheet
-    on a widget makes everything inside the widget take its colours from the
+    on a widget makes everything inside the widget take its colors from the
     application palette rather than from the widget. The popup is a child
     item view, so it drew the host appearance's surface however the selector
     itself was styled. That was the defect in `PL-0NVN`.
@@ -140,9 +140,9 @@ def popup_stylesheet() -> str:
     shipping that way. Reparenting cannot undo a rule, and a rule is Qt's own
     documented idiom for the popup.
 
-    The rule does not change the colour of each item. The three agent rows
+    The rule does not change the color of each item. The three agent rows
     carry their ISO 5360 fill and foreground as `BackgroundRole` and
-    `ForegroundRole`. The item delegate paints those colours from the model
+    `ForegroundRole`. The item delegate paints those colors from the model
     over whatever the view's own background is.
     """
 
@@ -187,7 +187,7 @@ def selector_stylesheet() -> str:
     rather than left to the platform style. `tools/contrast_check.py`
     measures INK on PANEL for the text, and MUTED against each selector's own
     surroundings for the border. Both measurements are valid only because
-    the colours are these.
+    the colors are these.
     """
 
     return (
@@ -205,12 +205,12 @@ def view_chooser_stylesheet() -> str:
     `PL-RBXL` Q1 decided its look. At rest it has no frame and no fill, so the
     title looks like the header's own text, INK on the header's PANEL. Under the
     pointer, and while its menu is open, it is filled in BACKGROUND, the
-    page's colour, with the title still in INK. While it has the keyboard
+    page's color, with the title still in INK. While it has the keyboard
     focus, it has a 1px INK border. At rest the border is 1px and transparent,
     so the title does not move when the focus border appears.
     `tools/contrast_check.py` measures INK on both surfaces.
 
-    The arrow that marks the menu sits in the right padding, centred on the
+    The arrow that marks the menu sits in the right padding, centered on the
     title's line, as Blender's Editor Type selector draws its arrow after the
     icon. When the platform style placed the arrow, it sat at the bottom right
     corner, over the title's last letters (`PL-R5G4`). The arrow's size and gap
@@ -236,7 +236,7 @@ def workspace_tab_stylesheet() -> str:
     `PL-QW1Z` Q2 decided its look. A tab has no fill, so its label sits on the
     page's BACKGROUND. An inactive tab is MUTED and regular, and turns INK
     under the pointer. The active tab is INK and bold, with a 2px PRIMARY line
-    along its lower edge, so weight and shape tell it apart as well as colour.
+    along its lower edge, so weight and shape tell it apart as well as color.
     A tab with the keyboard focus has a 1px INK edge on its other three sides.
     At rest those sides have a transparent edge of the same width, so the
     label does not move when the focus arrives. `tools/contrast_check.py`
@@ -302,7 +302,7 @@ def menu_stylesheet() -> str:
 def transport_button_stylesheet() -> str:
     """Give Start, Pause and Reset a PANEL fill, MUTED edge and INK or MUTED label in both states.
 
-    These colours are declared rather than left to the platform style, because
+    These colors are declared rather than left to the platform style, because
     under macOS Dark that style made the run controls unreadable (`PL-DHBX`). A
     button that sets no foreground takes one from the `ButtonText` role of Qt's
     palette, and that role holds the *host appearance's* value rather than this
@@ -318,7 +318,7 @@ def transport_button_stylesheet() -> str:
     component. On `0.4.26+g22bc6d82` the disabled button was then the
     invisible one: Start while running, and Pause while paused. The reasoning
     behind the 2026-09-16 decision did not account for an invisible button.
-    Under a dark host appearance, the platform's disabled grey is not merely
+    Under a dark host appearance, the platform's disabled gray is not merely
     low in contrast but absent. An exemption from a contrast *minimum* does not
     permit a control to disappear.
 
@@ -335,8 +335,8 @@ def transport_button_stylesheet() -> str:
     low contrast and not an invisible button, so the label meets the minimum
     outright.
 
-    **The enabled and disabled states are not told apart by colour alone.**
-    The colour rules in `.claude/rules/ui-color.md` ask for a second channel
+    **The enabled and disabled states are not told apart by color alone.**
+    The color rules in `.claude/rules/ui-color.md` ask for a second channel
     (judgment 2), and the row already carries one in text. The status text
     beside these three buttons (`_status_text`) says "Running" or "Paused",
     and that state decides which button is unavailable. Both the word and the
@@ -378,8 +378,8 @@ def outlined_button_stylesheet() -> str:
     """The secondary action: INK on PANEL inside an INK border.
 
     `NewCaseDialog`'s discard button is drawn in this style, and
-    `tools/contrast_check.py` measures the style's colours on that button. So
-    the other buttons drawn the same way declare no colour of their own.
+    `tools/contrast_check.py` measures the style's colors on that button. So
+    the other buttons drawn the same way declare no color of their own.
     """
 
     return (
@@ -398,11 +398,11 @@ def filled_button_stylesheet() -> str:
 
 
 def agent_surface_stylesheet(object_name: str, scheme: AgentColorScheme) -> str:
-    """A frame filled in the agent's colour and edged in its foreground.
+    """A frame filled in the agent's color and edged in its foreground.
 
     The edge is what keeps a sevoflurane badge visible at all. The badge's
-    fill is 1.27:1 against the page, so without a border the coloured region
-    that a user is meant to recognise loses its shape (`PL-GNN1`).
+    fill is 1.27:1 against the page, so without a border the colored region
+    that a user is meant to recognize loses its shape (`PL-GNN1`).
     """
 
     return (
@@ -420,10 +420,10 @@ def agent_text_stylesheet(scheme: AgentColorScheme) -> str:
 def agent_selector_stylesheet(scheme: AgentColorScheme) -> str:
     """The agent selector in the running agent's pair, edged in its foreground.
 
-    The popup that the selector opens is not in the agent's colours and does
+    The popup that the selector opens is not in the agent's colors and does
     not change with the agent. It lists all three agents, and each row
     carries its own ISO 5360 fill as item data. So the list's own surface
-    uses the interface's colours (`popup_stylesheet`). The popup rule is
+    uses the interface's colors (`popup_stylesheet`). The popup rule is
     appended here, rather than set once at construction, so that it
     survives the selector being laid out (`PL-0NVN`).
     """

@@ -10,7 +10,7 @@ repository's own `bin/docket`, so what is under test is the whole path a
 session start takes: hook, fetch, command, git.
 
 The fixtures are real git repositories - a bare remote, a shallow clone of it,
-and a remote that has since moved - because the behaviour under test is git's
+and a remote that has since moved - because the behavior under test is git's
 own answer to a question about a clone's shape, and a stub would test the
 stub. They are local `file://` remotes, so nothing here touches a network.
 """

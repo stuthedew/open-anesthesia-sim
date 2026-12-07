@@ -505,7 +505,7 @@ class _FakeController:
 
     The real controller evaluates its run definition at instants it chooses.
     A fake has no definition. Inventing one would make every frame test here
-    check where the sampler placed its columns, rather than the behaviour
+    check where the sampler placed its columns, rather than the behavior
     under test. The fake provides only `snapshot()`, `drawn_window()` and
     `opened_from`, because those are the three things that
     `assemble_chart_frame` asks a run for.
@@ -1452,7 +1452,7 @@ def test_a_refusal_on_a_run_stopped_at_the_limit_is_drawn_as_a_warning() -> None
 
     A dial moved on a run stopped at the supported run length is refused, and
     the stop's banner then states the refusal. What the user asked for was
-    not done, so the banner takes the alert colour, drawn frame or not.
+    not done, so the banner takes the alert color, drawn frame or not.
     """
 
     at_limit = replace(
@@ -1755,7 +1755,7 @@ def test_halt_run_still_treats_an_unrecognised_exception_as_a_failure() -> None:
 
 
 def test_a_settings_raise_outside_the_project_hierarchy_halts_the_run() -> None:
-    """`PL-YK2V`: a `TypeError` from a future refactor stops the run like a modelling failure.
+    """`PL-YK2V`: a `TypeError` from a future refactor stops the run like a modeling failure.
 
     It is recorded with its type. The user is looking at a display that
     can no longer be trusted to describe the run, so the reason must be
@@ -1825,7 +1825,7 @@ def test_the_snapshot_fixture_settings_are_all_distinct() -> None:
     passed every unit test (`PL-5V5F`). Its dial also sat at sevoflurane's
     8.0% vaporizer maximum.
 
-    The flows share litres per minute, and the dial, its maximum and the MAC
+    The flows share liters per minute, and the dial, its maximum and the MAC
     share percent. A swap inside either group is the one a user could not
     see from the unit, so the values inside each group must differ.
     """
@@ -2405,7 +2405,7 @@ def test_an_opening_fresh_gas_flow_off_the_slider_grid_is_refused(
     The run accepts each of these flows, so the core opens the run there. The
     controls refuse the flow when the dashboard builds them, because a slider
     position is a printed value (`PL-25KS`, decision D4). A slider standing
-    at a neighbouring step, beside a rounded readout, would show a flow the
+    at a neighboring step, beside a rounded readout, would show a flow the
     run is not using. The whole sentence is pinned, because the user sees
     it in place of a dashboard.
     """
@@ -3158,7 +3158,7 @@ def test_the_delivered_line_prints_the_dial_in_both_units() -> None:
 def test_the_delivered_line_is_labelled_as_the_vaporizer_setting() -> None:
     """The line says it is the vaporizer's setting, never a bare "Delivered" (`PL-M4WT`).
 
-    Labelled "Delivered 2.50%", a user could take it for a modelled
+    Labeled "Delivered 2.50%", a user could take it for a modeled
     concentration or, at low fresh gas flow, for the inspired one. The
     withheld line keeps the same label.
     """
@@ -3262,7 +3262,7 @@ def test_the_delivered_dial_is_held_in_percent_and_read_as_a_fraction() -> None:
 
 
 def test_refresh_view_reports_valid_agent_accounting() -> None:
-    """Amounts show one decimal of a litre (`PL-TG60`), and the residual shows a power of ten."""
+    """Amounts show one decimal of a liter (`PL-TG60`), and the residual shows a power of ten."""
 
     panel = accounting(_snapshot(passes_validation=True))
 
@@ -3371,7 +3371,7 @@ def test_the_accounting_panel_reports_the_failure_after_an_accounting_halt() -> 
 
 
 def test_the_panel_after_an_accounting_halt_shows_the_rejected_step_s_residuals_in_litres() -> None:
-    """The unaccounted and absolute-error lines show the rejected step's residual in litres.
+    """The unaccounted and absolute-error lines show the rejected step's residual in liters.
 
     The check also records a relative error, which is a ratio and has no unit. In the
     test above, the residual and the relative error lie between the same two powers of
@@ -3433,7 +3433,7 @@ def test_the_withheld_accounting_panel_states_no_verdict_and_no_amount() -> None
 
 
 def test_the_accounting_unit_caption_names_litres_of_agent_gas_and_its_condition() -> None:
-    """Litres of agent *gas* is not the unit anyone consumes agent in (`PL-TG60`).
+    """Liters of agent *gas* is not the unit anyone consumes agent in (`PL-TG60`).
 
     A volume of gas also needs its temperature and pressure (`PL-HQPF`).
     """
@@ -3970,7 +3970,7 @@ def test_a_trace_above_the_fixed_axis_is_reported_rather_than_left_to_look_flat(
     # a problem and leaves the user without the value.
     assert "readouts above" in text
     # The top is named in percent and in MAC, the two units the axes are
-    # labelled in (`PL-DVDY`): 3 x 1.8% is 5.40%, worked by hand.
+    # labeled in (`PL-DVDY`): 3 x 1.8% is 5.40%, worked by hand.
     assert "5.40% (3.00 ×MAC)" in text
     assert text == (
         "Above the top of the plot: Circuit. The axis stops at 5.40% (3.00 ×MAC) and these "
@@ -4498,7 +4498,7 @@ def test_readout_columns_are_the_widest_rung_whose_panels_fit() -> None:
     """Seven columns where seven panels fit, otherwise four, two or one (`PL-8M05`).
 
     The rungs are fixed, but the widths are not. A panel 100 px wide, with
-    10 px between neighbours, needs 760 px for seven, 430 for four and 210
+    10 px between neighbors, needs 760 px for seven, 430 for four and 210
     for two. The count steps down one pixel below each of those widths. The
     minimum is one column, even for a row narrower than a single panel.
     """
@@ -5107,7 +5107,7 @@ def test_the_attributed_standing_words_describe_the_mark_and_not_the_transport()
     So a standing that borrowed one of the transport's own words would state
     what the clock is doing, not where the mark stands. This interface
     already says what the clock is doing a few lines away, in
-    `STATUS_RUNNING_TEXT` and its neighbours, on that run's own panel. The
+    `STATUS_RUNNING_TEXT` and its neighbors, on that run's own panel. The
     entry this test catches is `STILL_RUNNING`. Its attributed form read
     "still running", which contradicted the panel beside it on every paused
     run. It also claimed more than `MarkStanding.STILL_RUNNING` means. That
@@ -5205,7 +5205,7 @@ def test_a_selected_point_that_leaves_the_offer_is_cleared_and_stays_clear() -> 
 
 
 def test_fork_offer_labels_every_keyframe_the_trunk_holds() -> None:
-    """Each instant from `BranchedCase.fork_points_s` is one entry, labelled by `format_elapsed`.
+    """Each instant from `BranchedCase.fork_points_s` is one entry, labeled by `format_elapsed`.
 
     Induction is offered rather than filtered out. A fork at zero is a second
     way of managing the whole case. Dropping it would leave a case that has
@@ -5295,7 +5295,7 @@ def test_the_comparison_lock_names_a_control_the_user_can_press() -> None:
     """`PL-WG73`: "Reset the case to end this one" named no control on screen.
 
     The old assertion checked only the bare word "Reset", and it passed while
-    the sentence pointed at a "case" that nothing on screen is labelled with.
+    the sentence pointed at a "case" that nothing on screen is labeled with.
     A user can act on a run's name and the word on its transport button.
     So the test checks both named controls as the pair in which the screen
     draws them.

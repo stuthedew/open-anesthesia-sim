@@ -2086,9 +2086,9 @@ def test_agreement_is_sensitive_to_ventilation_and_cardiac_output(agent_id: str)
     V_A 4.0 and Q 5.0 are the shipped defaults. Two distinct claims follow,
     and they are asserted separately because they are not equally strong:
 
-    - **Ventilation.** One litre per minute either way puts all three agents
+    - **Ventilation.** One liter per minute either way puts all three agents
       outside their published spread. This is the sharp axis.
-    - **Cardiac output.** One litre per minute either way moves every agent
+    - **Cardiac output.** One liter per minute either way moves every agent
       by more than a published standard deviation. The effect is comparable
       to the ventilation axis, in the opposite direction. But the agents do
       not leave the band in both directions. At 4 L/min all three fall
@@ -2273,7 +2273,7 @@ def test_the_published_data_gate_passes_at_a_stated_perturbation(case: Resolving
     "measurement", PUBLISHED_MEASUREMENTS, ids=[m.label for m in PUBLISHED_MEASUREMENTS]
 )
 def test_five_minute_elimination_ratio_regression_pin(measurement: PublishedMeasurement) -> None:
-    """Compare the modelled 5-minute elimination against all four cohorts.
+    """Compare the modeled 5-minute elimination against all four cohorts.
 
     **This comparison does not agree, and the assertion below is a regression
     pin rather than an agreement claim.** Measured 2026-09-06 at the shipped
@@ -2342,7 +2342,7 @@ def test_the_model_eliminates_more_slowly_than_every_published_cohort(
 
     The regression pin above fixes the magnitude and would fail on a move in
     either direction. This test pins the sign, which is the part a reader of
-    the model needs. The modelled alveolar fraction at five minutes of
+    the model needs. The modeled alveolar fraction at five minutes of
     elimination is higher than every published cohort's. So a user
     watching this simulator's washout sees a slower recovery than these
     volunteers had, not a faster one.
@@ -2369,7 +2369,7 @@ def test_eliminated_agents_are_ordered_by_solubility() -> None:
     That is the prediction the papers were written to test, in the opposite
     direction from the wash-in ordering that
     `test_published_agents_are_ordered_by_solubility` checks. Published:
-    0.14, 0.157, 0.22-0.223. Modelled 2026-09-07: 0.1626, 0.2328, 0.3227.
+    0.14, 0.157, 0.22-0.223. Modeled 2026-09-07: 0.1626, 0.2328, 0.3227.
 
     An ordering survives the apparatus mismatch that the module docstring
     measures, because the rebreathing displaces every ratio upward, all in the

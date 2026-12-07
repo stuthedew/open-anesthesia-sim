@@ -8,7 +8,7 @@ pinning the formatter to the floor and both are covered here. `PL-W4H9` moved
 the hook out of `tools/`, and covering it by directory rather than by name is
 what keeps the next one from arriving unguarded.
 
-`make check` invokes `python3 tools/rules_paths_check.py` and its neighbours with
+`make check` invokes `python3 tools/rules_paths_check.py` and its neighbors with
 whatever bare `python3` is on PATH - no virtualenv, no install step - and CI's
 floor section does the same for `tools/doc_check.py` and more.
 This suite, by contrast, runs under the project virtualenv on the version

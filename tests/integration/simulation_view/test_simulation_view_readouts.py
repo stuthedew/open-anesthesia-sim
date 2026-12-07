@@ -919,7 +919,7 @@ def test_one_run_s_vaporizer_setting_sits_with_its_controls_and_not_under_model_
     """The setting is on the transport row with one run as with two (`PL-M4WT`).
 
     On the heading line it sat beside "Model outputs — not measurements.", so
-    a model input read as an eighth modelled concentration. With two runs it
+    a model input read as an eighth modeled concentration. With two runs it
     already sat on each run's transport row (`PL-QLZ5`). It is now there for
     one run too, so it does not move when a branch is taken.
     """

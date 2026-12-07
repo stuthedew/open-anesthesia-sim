@@ -321,11 +321,11 @@ class RunSettings(RunStatus):
 
     @property
     def delivered_partial_pressure_fraction(self) -> Fraction:
-        """The delivered fraction of an atmosphere, derived from the percent dialled.
+        """The delivered fraction of an atmosphere, derived from the percent dialed.
 
         The snapshot carries the dial as the circuit holds it, which is the
         percent it was set to. So the dial is drawn from the value that was
-        dialled, not from a fraction multiplied back to a percent (`PL-NJPB`).
+        dialed, not from a fraction multiplied back to a percent (`PL-NJPB`).
         """
 
         return fraction_from_percent(self.delivered_concentration_percent)
@@ -420,10 +420,10 @@ class RunRecord(RunSettings):
 
 @dataclass(frozen=True, slots=True)
 class CompartmentAgentAmounts:
-    """The agent that each of the six compartments holds, in litres of vapour.
+    """The agent that each of the six compartments holds, in liters of vapor.
 
     Each amount is $`M_x`$ of `docs/MODEL.md` § "Agent amount". It is the
-    volume that the compartment's agent would take up as pure vapour at
+    volume that the compartment's agent would take up as pure vapor at
     20 °C and 760 mmHg, dry. It describes the amount that the model stores,
     not a volume of gas in the body, because the agent in blood and tissue
     is dissolved. `SimulationController.snapshot()` reads each amount from
@@ -434,7 +434,7 @@ class CompartmentAgentAmounts:
     schematic (`app/compartment_schematic.py`, `PL-RNYV`) looks up its amount
     by the compartment it draws. If the lookup were by position, an edit to
     either the record or the schematic could shift a container onto its
-    neighbour's amount. A correct amount under the wrong compartment's label
+    neighbor's amount. A correct amount under the wrong compartment's label
     is a safety failure. The key protects only the lookup, not the pairing
     behind it. `SimulationController.snapshot()` pairs each key with its
     `core/` compartment by hand, and
@@ -453,7 +453,7 @@ class CompartmentAgentAmounts:
     shows.
 
     Attributes:
-        amounts_l: Each compartment's amount, in litres of vapour, keyed by
+        amounts_l: Each compartment's amount, in liters of vapor, keyed by
             the compartment's `RecordedQuantity`.
     """
 
@@ -489,7 +489,7 @@ class CompartmentAgentAmounts:
         object.__setattr__(self, "amounts_l", MappingProxyType(dict(self.amounts_l)))
 
     def of(self, compartment: RecordedQuantity) -> float:
-        """Return the agent that `compartment` holds, in litres of vapour.
+        """Return the agent that `compartment` holds, in liters of vapor.
 
         Raises:
             SimulationConfigurationError: If `compartment` is not one of the
@@ -534,7 +534,7 @@ class SimulationSnapshot(RunRecord):
     beside `agent_mac_percent` for the reason that field gives. The chart's
     reference band is `fraction_of_mac` times that divisor, so pairing one
     agent's MAC-awake with another agent's MAC would draw a correct number
-    at the wrong height on a labelled axis.
+    at the wrong height on a labeled axis.
 
     The interface reads this value, and `core/` does not. No governing
     equation uses MAC-awake, just as none uses `mac_percent`.
@@ -600,7 +600,7 @@ class SimulationSnapshot(RunRecord):
     """
     delivered_agent_l: float
     agent_vapour_per_liquid: float
-    """The millilitres of the running agent's vapour that one millilitre of its liquid gives.
+    """The milliliters of the running agent's vapor that one milliliter of its liquid gives.
 
     The value is `AgentParameters.vapour_volume_per_liquid_volume`, at the
     model's reference condition of 20 °C and one standard atmosphere
@@ -608,12 +608,12 @@ class SimulationSnapshot(RunRecord):
     by it to show the delivered agent as liquid (`PL-B396`). It travels in the
     snapshot beside the agent and the amount it converts, so that all three
     always belong to the same agent. `agent_mac_percent` is carried for the
-    same reason. Sevoflurane vapour converted with desflurane's ratio would
+    same reason. Sevoflurane vapor converted with desflurane's ratio would
     come out about 13 % too low, under a correct-looking label.
     """
     exhausted_agent_l: float
     compartment_agent_amounts: CompartmentAgentAmounts
-    """The agent that each compartment holds, in litres of vapour.
+    """The agent that each compartment holds, in liters of vapor.
 
     The compartment schematic labels each container with its compartment's
     amount (`app/compartment_schematic.py`, `PL-RNYV`). The schematic
@@ -621,7 +621,7 @@ class SimulationSnapshot(RunRecord):
     (`PL-S79P`, `PL-8PL4`). The amounts sum to `stored_agent_l` exactly.
     """
     stored_agent_l: float
-    """All the agent that the circuit and the patient hold, in litres of vapour.
+    """All the agent that the circuit and the patient hold, in liters of vapor.
 
     It is the same value that the accounting check uses: the one sum of the
     six compartments' amounts, computed in `core/`. It is read here rather
@@ -896,7 +896,7 @@ class SettingPreview:
 
     Attributes:
         control: The control being dragged.
-        value: The slider's current value, in the control's own unit: litres
+        value: The slider's current value, in the control's own unit: liters
             per minute for a flow, and percent of one atmosphere for the dial.
             `SimulationController.preview_settings` builds the checked type
             from it, so a value the core refuses is refused there.
@@ -2263,7 +2263,7 @@ class SimulationController:
         of each tissue group. The comparison covers every field that the two classes' equality
         compares, so a setting added to either class is compared here with no edit to this
         method. The second is the agent's four displayed references, which no equation reads:
-        its name, its MAC, its MAC-awake and its vapour-to-liquid ratio. The MAC is the
+        its name, its MAC, its MAC-awake and its vapor-to-liquid ratio. The MAC is the
         divisor of every MAC multiple on screen. A branch rebuilt under another MAC would show
         one concentration as two different multiples beside its parent. The ratio converts
         the delivered agent to liquid on the agent cost View, so the same holds for it
@@ -2335,7 +2335,7 @@ class SimulationController:
 
         This method writes the run's state and never changes its live
         settings. A reset preserves settings by contract, so `reset()` can use
-        this method. A branch that is reset after its user has dialled
+        this method. A branch that is reset after its user has dialed
         something new therefore returns to the fork state but keeps the new
         settings. A reset trunk does the same with its own initial state.
         `_branch_from` checks the rebuilt settings against the ones it read,
@@ -4243,7 +4243,7 @@ def _with_later_crossings(
 
     Past its first hour, a preview predicts only the grid seconds
     (`SimulationController.preview_window`). Where the ratio is inside the
-    wash-in domain at one of two neighbouring columns and outside it at the
+    wash-in domain at one of two neighboring columns and outside it at the
     other, the seconds between them are predicted one by one, and the second
     that `chart_time_base.wash_in_crossing_seconds` chooses is added. So a
     predicted wash-in stretch ends or starts on the line at every time base,
@@ -4411,7 +4411,7 @@ class BranchedCase:
         Induction is included rather than filtered out. A fork at zero is a
         second management of the whole case, which is a comparison a user
         may legitimately want. It is a strange one to offer under a control
-        labelled "branch here", but that is for the interface to judge, not
+        labeled "branch here", but that is for the interface to judge, not
         for this list to decide in advance.
 
         A **bookmark** is not one of these instants and does not become one

@@ -101,7 +101,7 @@ OVERFLOWING_FLOWS_L_MIN = (5e-324, 1.1125369292536007e-308)
 # zero-flow result, so for each primitive this value is a bound rather than the
 # actual distance. The real-flow test below shows that a real flow exceeds the
 # bound, so the bound is a real claim and not a tolerance that no result comes
-# near. In litres, the bound is a compartment's capacity times this fraction.
+# near. In liters, the bound is a compartment's capacity times this fraction.
 ZERO_FLOW_ROUNDING_FRACTION = ulp(DRIVING_FRACTION)
 
 # The first decade at which every primitive's flow moves more agent over one
@@ -181,7 +181,7 @@ class CompartmentPrimitive:
     loaded to `LOADED_FRACTION`, so that one table drives both the step-size
     test and the zero-flow walk.
 
-    `step` returns the agent that the step moved, in litres, as the
+    `step` returns the agent that the step moved, in liters, as the
     compartment itself reports it. For the two patient compartments, that is
     the signed change in the amount stored. For the circuit, it is the
     external exchange. The two are different quantities, but the same
@@ -199,7 +199,7 @@ class CompartmentPrimitive:
 
     @property
     def zero_flow_rounding_l(self) -> float:
-        """How far the general path may land from the exact branch, in litres."""
+        """How far the general path may land from the exact branch, in liters."""
 
         return self.capacity_l * ZERO_FLOW_ROUNDING_FRACTION
 

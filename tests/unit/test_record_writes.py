@@ -139,7 +139,7 @@ def _alveoli() -> AlveolarCompartment:
 
 
 def _circuit() -> BreathingCircuit:
-    """A circuit dialled to 2% under an 8% maximum, at 2 L/min on a 0.5 to 8 L/min machine."""
+    """A circuit dialed to 2% under an 8% maximum, at 2 L/min on a 0.5 to 8 L/min machine."""
 
     return BreathingCircuit(
         circuit_volume_l=CompartmentVolume(6.0),

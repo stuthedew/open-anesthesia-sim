@@ -249,7 +249,7 @@ def _assert_every_label_matches_its_run(view: SimulationView) -> None:
     Each schematic is named as its run's panel is named. A tension is checked
     against the run's own readout, which is written from the same snapshot by a
     different path. An amount is checked against the run's controller, read at
-    this moment, in millilitres to two significant figures. A share is checked
+    this moment, in milliliters to two significant figures. A share is checked
     against the same six amounts, summed here, and is None while they sum to
     zero. So the check fails for a schematic that still shows a state its run
     has left.
@@ -734,8 +734,8 @@ def test_each_container_is_painted_to_its_tension_and_an_off_scale_one_is_marked
 ) -> None:
     """The painted fill, not only the reading, is the tension's share of the scale.
 
-    The test measures the fill by counting pixels of the compartment's own colour
-    down the container's centre, from the container's top to its bottom, so a
+    The test measures the fill by counting pixels of the compartment's own color
+    down the container's center, from the container's top to its bottom, so a
     share bar under the label is not counted. The outline and the off-scale bar
     cover up to three pixels of the fill. So the count must be within three
     pixels of the reading's share of the container's height.
@@ -825,7 +825,7 @@ def test_each_share_bar_is_painted_to_its_share_on_one_scale_under_its_own_label
 ) -> None:
     """`PL-8PL4`: each bar is filled to its compartment's share, all six on one scale.
 
-    The fill of each bar is counted in pixels of its compartment's colour along
+    The fill of each bar is counted in pixels of its compartment's color along
     the bar's middle row. The fill starts 2 px inside the bar's edge, and its
     last pixel can round either way, so each count must be within one pixel of
     the share multiplied by the length left inside. The share is worked out
@@ -2054,7 +2054,7 @@ def _whole_in(clear: QRect, part: QRectF, reach: float = 0.0, *, across: bool = 
 
 
 def _middle_row(image: QImage, part: QRectF) -> set[int]:
-    """Return the colours along the middle row of `part` in `image`."""
+    """Return the colors along the middle row of `part` in `image`."""
 
     row = int(part.center().y())
 
@@ -2143,8 +2143,8 @@ def test_no_container_label_line_or_share_bar_is_painted_cut_at_any_scroll_posit
     above the scale reaches past its top. Each label line and share bar must be
     painted only while it is whole there. The test then reads the painted
     pixels. A container that is not painted shows none of its compartment's
-    colour down its middle. A label line or a share bar that is not painted is
-    one colour along its middle row. Where the containers are not painted, the
+    color down its middle. A label line or a share bar that is not painted is
+    one color along its middle row. Where the containers are not painted, the
     line that says why may be painted, in the clear part and above the labels.
     """
 
@@ -2317,12 +2317,12 @@ def test_each_compartment_name_stands_over_its_own_container(
     size: tuple[int, int],
     branched: bool,
 ) -> None:
-    """`PL-3NGZ`: each name in a run's heading is centred over the container it names.
+    """`PL-3NGZ`: each name in a run's heading is centered over the container it names.
 
     The names are painted in the heading, and the containers in the canvas
     under it. Each widget divides its own width into six columns, so a name
     stands over its container only while the two widgets are as wide as each
-    other and start at one edge. A container that slid under its neighbour's
+    other and start at one edge. A container that slid under its neighbor's
     name would show its tension under the wrong compartment's name. The test
     checks each column at two widths of the schematic.
     """
@@ -2340,15 +2340,15 @@ def test_each_compartment_name_stands_over_its_own_container(
             assert run.names.painted_strings()[index] == name
             assert cell.left() <= container.left(), name
             assert container.right() <= cell.right(), name
-            # Both centres are computed from one width divided by six, so they
-            # agree to the half pixel by which a rectangle's centre is rounded.
+            # Both centers are computed from one width divided by six, so they
+            # agree to the half pixel by which a rectangle's center is rounded.
             assert abs(cell.center().x() - container.center().x()) <= 0.5, name
 
 
 def _with_text_alone(widget: QWidget, painted: QImage, cell: QRectF, text: str) -> QImage:
     """Return `painted` with `cell` cleared to its background and `text` painted alone in it.
 
-    The text is centred at the top of the cell, in `widget`'s font and in
+    The text is centered at the top of the cell, in `widget`'s font and in
     `INK`, as `widget` paints each string. So the result is what `widget` would
     show if `cell` held `text`. The cell's corner is clear of its text, so its
     pixel is the background.
@@ -2367,7 +2367,7 @@ def _with_text_alone(widget: QWidget, painted: QImage, cell: QRectF, text: str) 
 
 
 def _distance(first: QImage, second: QImage, area: QRect) -> int:
-    """Return the sum, over `area`, of the absolute differences of the two images' colour bytes."""
+    """Return the sum, over `area`, of the absolute differences of the two images' color bytes."""
 
     one = first.copy(area).convertToFormat(QImage.Format.Format_RGB32)
     two = second.copy(area).convertToFormat(QImage.Format.Format_RGB32)

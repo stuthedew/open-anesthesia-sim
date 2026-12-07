@@ -91,7 +91,7 @@ def test_a_second_fork_is_refused_while_two_runs_are_shown(application: QApplica
     assert panel.point_selector.isEnabled() is False
     assert ordinary_spaces(panel.lock_text.text()) == comparing_fork_lock_text(COMPARED)
     assert panel.lock_text.isHidden() is False
-    # The mode is not a warning: this interface has one alarm colour and a
+    # The mode is not a warning: this interface has one alarm color and a
     # comparison in progress is the dashboard working as intended.
     assert panel.notice.notice() is None
 
@@ -326,7 +326,7 @@ def test_the_fork_here_is_refused_with_the_rest_while_two_runs_are_shown(
     A second fork taken through the transient control has to be refused
     exactly as one through the permanent control is. The display is capped at
     two runs, and there is no run selector. So the control goes off the panel
-    rather than staying enabled only to apologise when pressed. The guard
+    rather than staying enabled only to apologize when pressed. The guard
     behind it still applies, for a press that reaches it anyway.
     """
 
@@ -751,7 +751,7 @@ def test_a_mark_set_behind_the_trunk_s_clock_is_offered_and_branched_at(
     The mark was set after the clock had passed it. So no step crossed it,
     the trunk holds no keyframe there, and the trunk is not on a halt. The
     other two ways of taking a branch refuse this case. The mark is offered
-    beside the control events, labelled with its instant. The branch opens at
+    beside the control events, labeled with its instant. The branch opens at
     that instant, and the trunk stays as it was.
     """
 
@@ -822,7 +822,7 @@ def test_a_selected_mark_is_cleared_not_moved_when_the_user_unmarks_it(
     """`PL-J12Z` for marks: an entry the user removes takes the selection with it.
 
     Unmarking is how a mark leaves the list, as a collapsed keyframe is how a
-    control event leaves it. Moving the choice to a neighbour, such as
+    control event leaves it. Moving the choice to a neighbor, such as
     induction or the other mark beside it, would make the next press branch
     somewhere the user did not choose. So the selector is left on nothing,
     and the press says so.

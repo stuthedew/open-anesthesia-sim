@@ -131,7 +131,7 @@ def test_each_inspired_value_the_readout_shows_gives_a_ratio_always_or_never() -
     0.005% up to 0.01% as `0.01%`, and that floor would give it no ratio
     while a larger fraction, also shown as `0.01%`, got one. The grid runs in steps of
     0.00001% from zero to 0.03%, so it crosses three readout steps, and it
-    adds the floor and its neighbour below. The two readout forms with no
+    adds the floor and its neighbor below. The two readout forms with no
     number, `0.00%` and `<0.01%`, must give no ratio, and `0.01%` must give
     one.
     """
@@ -383,7 +383,7 @@ def test_the_rounding_allowance_is_the_only_slack_above_equilibrium() -> None:
 
 
 def _fast_pool_capacity_l(agent: str) -> float:
-    """Return the litres of vapour that the fast pool holds for each unit of gas fraction.
+    """Return the liters of vapor that the fast pool holds for each unit of gas fraction.
 
     The fast pool is the alveolar gas, the venous blood and the vessel-rich group, which holds
     the brain. Each compartment adds its volume times its partition coefficient against gas.

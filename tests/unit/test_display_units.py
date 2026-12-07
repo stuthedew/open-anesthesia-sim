@@ -257,7 +257,7 @@ def test_the_fork_point_entry_is_sized_from_the_clocks_own_format() -> None:
 
 
 def test_the_reference_condition_label_names_the_conversions_temperature_and_pressure() -> None:
-    """The label states the condition at which `core/liquid_agent.py` converts vapour (`PL-RJN9`).
+    """The label states the condition at which `core/liquid_agent.py` converts vapor (`PL-RJN9`).
 
     The expected text is typed from `docs/MODEL.md` § "Agent amount", which states
     every amount at 20 °C and one standard atmosphere. The constants are checked
@@ -274,7 +274,7 @@ def test_the_reference_condition_label_names_the_conversions_temperature_and_pre
 def test_every_agent_amount_unit_names_the_reference_condition() -> None:
     """The accounting panel, the schematic and the agent cost View each name 20 °C and 1 atm.
 
-    An amount of vapour means nothing without its temperature and pressure, and
+    An amount of vapor means nothing without its temperature and pressure, and
     the amounts held in the body are stated at 20 °C though they are at body
     temperature (`PL-HQPF`). The liquid figure names only its temperature, since
     a liquid's volume barely changes with pressure. The accounting panel and

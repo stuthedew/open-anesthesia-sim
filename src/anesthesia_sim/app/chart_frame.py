@@ -35,7 +35,7 @@ run advances a step between drawing one and drawing the other.
 
 **Six compartment traces, and the table that ties each one to what it draws.**
 `COMPARTMENT_TRACES` is the one place where a compartment is paired with its
-colour, its dash pattern, its legend words and the explanatory text its hover
+color, its dash pattern, its legend words and the explanatory text its hover
 shows. Plotting one compartment's values on another's line misstates the run
 as surely as a wrong number does. So the pairing is one record per trace
 rather than parallel lists. `app/qt_chart.py` draws its curves and its legend
@@ -226,20 +226,20 @@ MAX_CHART_CONTROL_MARKS: Final = 24
 #
 # **This cap is the part of `PL-HLD5`'s encoding that the rest depends on, not a
 # nicety.** With six compartments, every line-level channel is already used.
-# Line style shows the compartment across six patterns, colour is its second
+# Line style shows the compartment across six patterns, color is its second
 # cue, and width varies from 2 px to 3 px across the six. So no channel is free
 # to show the run until the cap frees one. Two compartments times two runs is
 # four curves, and the run's two width levels have to tell those four apart.
 #
-# The cap is a colour-capacity limit on the *chart*. It never reduces what the
+# The cap is a color-capacity limit on the *chart*. It never reduces what the
 # display must show. `docs/INTERFACE.md` § "Minimum displayed outputs" requires all
 # six compartment readouts to stay on screen for both runs while comparing, and
 # it names this cap when it says so. The cap removes four curves, and the
 # readouts keep those four values on screen.
 COMPARED_COMPARTMENT_CAP: Final = 2
 
-# The steps the compartment chart's percent axis may be labelled at, before a
-# power of ten. They are the round steps of Heckbert's labelling algorithm, as
+# The steps the compartment chart's percent axis may be labeled at, before a
+# power of ten. They are the round steps of Heckbert's labeling algorithm, as
 # Talbot, Lin and Hanrahan describe it (IEEE InfoVis 2010, section 2). The same
 # section says that round numbers are much easier to work with in mental
 # estimation, citing Reys et al. 1982. That is why the axis does not label the
@@ -247,7 +247,7 @@ COMPARED_COMPARTMENT_CAP: Final = 2
 PERCENT_AXIS_STEP_LADDER: Final = (1, 2, 5)
 
 # Gridlines fall at quarter fractions. Every published wash-in figure uses this
-# ruling, and it is the spacing a user compares against. The axis is labelled
+# ruling, and it is the spacing a user compares against. The axis is labeled
 # at exactly these values rather than at whatever interval the plot would choose
 # for itself. A rule at 0.25 beside a label at 0.2 puts two different scales on
 # one axis, and a user who takes a value off the nearest gridline would take
@@ -261,7 +261,7 @@ WASH_IN_GRID_INTERVAL: Final = 0.25
 # would land on the frame, where a line that stopped and a line the plot cut
 # off look exactly alike. Raising the axis leaves clear space above the ending,
 # so the user can see that the trace itself stopped. 1.15 leaves that space
-# without adding a fifth labelled interval. The ruling and the labels stop at
+# without adding a fifth labeled interval. The ruling and the labels stop at
 # 1.00, which is where the readable scale ends.
 WASH_IN_AXIS_MAXIMUM: Final = 1.15
 
@@ -310,7 +310,7 @@ WASH_IN_RATIO_PLAIN_NAME: Final = plain_text(WASH_IN_RATIO_NAME)
 
 # The second line of the wash-in trace's hover readout, which says what the
 # value is. The parenthesis repeats the caption that `app/wash_in.py` already
-# uses, for the reason given there: F_I is the modelled circuit, not the
+# uses, for the reason given there: F_I is the modeled circuit, not the
 # vaporizer dial. `docs/INTERFACE.md` § "The chart's hover readout: what the tooltip
 # may show" derives the three-line form. The label uses a solidus rather than a
 # division sign, because every non-ASCII character shown to a user must first
@@ -345,7 +345,7 @@ class TraceStyle:
 
     This record keeps together everything that has to agree about a single
     compartment. Before `PL-G59B`, the same trace was described in three
-    places. The colour and dash pattern were where the series was built. The
+    places. The color and dash pattern were where the series was built. The
     compartment it draws was in the Flet chart's series table, which was
     deleted with that chart in `PL-25KS`. The name and line-style words were in
     a legend row six hundred lines away. Keeping them in agreement was left to
@@ -357,14 +357,14 @@ class TraceStyle:
             `DrawnWindow.compartment_fractions` maps it to a state index, so
             this table keeps no second copy of that pairing. The trace's name
             and gloss are read from it too (`label`, `gloss`).
-        color: The colour of the trace's line and of its legend swatch, from
+        color: The color of the trace's line and of its legend swatch, from
             `app/theme.py`.
         stroke_width: Line width in display pixels.
         dash_pattern: Alternating dash and gap lengths in display pixels, or
             `None` for a solid line. The dash pattern is the channel that
             separates the traces, not decoration. `theme.py` records that the
-            four simulated colour-vision models put pairs of these six colours
-            as close as 1.01, far less than the 3:1 that would make colour
+            four simulated color-vision models put pairs of these six colors
+            as close as 1.01, far less than the 3:1 that would make color
             sufficient. `docs/INTERFACE.md` § "The six compartment traces" has the
             table that this pattern is taken from.
         line_style: The dash pattern in words, for the legend. It is kept
@@ -409,15 +409,15 @@ class TraceStyle:
 # The six compartment traces, in the order they are drawn and listed.
 #
 # **The six line styles are all different, because line style is what actually
-# separates these curves.** The colours cannot: the closest pair sits at 1.01
-# for normal colour vision, and no palette reaches 3:1. The circuit and
+# separates these curves.** The colors cannot: the closest pair sits at 1.01
+# for normal color vision, and no palette reaches 3:1. The circuit and
 # vessel-rich traces were both solid until `PL-GVXP`. While they were, only
-# colour separated that pair, so the redundant second channel existed in name
+# color separated that pair, so the redundant second channel existed in name
 # only. A user who takes a value off the wrong curve has misread a clinical
 # quantity, not a decoration.
 #
-# **Which style goes on which trace is decided by the colours, not chosen
-# freely.** The two traces that a user can least separate by colour get the
+# **Which style goes on which trace is decided by the colors, not chosen
+# freely.** The two traces that a user can least separate by color get the
 # two marks that are easiest to separate by shape, and so on outward. The
 # closest pairs are vessel-rich against fat at 1.01, and mixed venous against
 # fat at 1.02 under simulated deuteranopia. So they get an even dash against an
@@ -425,7 +425,7 @@ class TraceStyle:
 # Each style differs from its partner in mark length, in gap length and in
 # rhythm at once. The one genuinely confusable pair of styles in the set is the
 # 2 px dots against the 4 px short dash. That pair is assigned to mixed venous
-# against muscle, the second widest colour separation of any pair of these six
+# against muscle, the second widest color separation of any pair of these six
 # (1.45, after circuit against alveolar at 1.62). `docs/INTERFACE.md`
 # § "The six compartment traces: what separates them" carries the matrix these
 # choices were taken from.
@@ -535,9 +535,9 @@ def run_trace_style(quantity: RecordedQuantity, run_index: int, run_count: int) 
     The whole of the run's visual channel is decided here, in one place, so
     the chart, the legend swatch and any later view read one result rather
     than three. Everything about the compartment comes from `trace_style` and
-    is returned unchanged: its colour, its dash pattern and the words for both.
+    is returned unchanged: its color, its dash pattern and the words for both.
     A compartment's appearance must not change on entering compare mode
-    (`PL-HLD5`). Colour means "compartment" on the single-run chart, and a
+    (`PL-HLD5`). Color means "compartment" on the single-run chart, and a
     channel that meant something different on each side of a mode change
     would invite a misread clinical value.
 
@@ -621,7 +621,7 @@ def preview_trace_style(quantity: RecordedQuantity, run_index: int, run_count: i
     wider than those real curves. The width cue would then make the prediction
     look heavier than a run that happened.
 
-    The colour and the dash pattern stay the compartment's own, deliberately.
+    The color and the dash pattern stay the compartment's own, deliberately.
     They are what tells the six traces apart (`PL-GVXP`), and inside the
     preview they have to do the same work (`PL-5B1N`, project owner,
     2026-09-27, ratified). That decision was chosen over drawing the run solid
@@ -652,7 +652,7 @@ def compared_compartments(
     """Return the compartments a frame draws for this many runs, and how many it cannot draw.
 
     The cap is applied here, in the one place that decides what the chart
-    draws, so that no view can keep a selection the plot is not honouring.
+    draws, so that no view can keep a selection the plot is not honoring.
     `COMPARED_COMPARTMENT_CAP` explains why the cap is what frees the width
     channel for the run.
 
@@ -704,7 +704,7 @@ def chart_columns(plot_width_px: float) -> int:
     what was measured against it.
 
     The width is in logical pixels, as Qt lays the plot out, which is the
-    resolution at which the axis is ruled and labelled. A high-DPI display
+    resolution at which the axis is ruled and labeled. A high-DPI display
     draws each chord across as many device pixels as its device-pixel ratio.
 
     Args:
@@ -785,12 +785,12 @@ class WashInStretch:
 class RunPreview:
     """The trajectory one run would take under a setting the user is trying, as drawn.
 
-    **This is a prediction, a third kind of value beside a modelled state and
+    **This is a prediction, a third kind of value beside a modeled state and
     a measurement** (`docs/INTERFACE.md` § "A preview of an unapplied setting").
     It depends on a setting that the user has not applied and may never
     apply. So everything that draws it marks it as a prediction. It lies in a
     region of its own, which the run that happened never enters. It is
-    labelled in the plot, and it is drawn thinner than the run (`PL-5B1N`).
+    labeled in the plot, and it is drawn thinner than the run (`PL-5B1N`).
     The hover never shows its values, because the hover reads only
     `RunFrame.times_s` and `RunFrame.wash_in`.
 
@@ -807,7 +807,7 @@ class RunPreview:
             first is the run's reach, where the prediction meets the run.
         fractions: Each compartment's predicted value at every instant, as a
             fraction of one atmosphere. Each value is built as a `Fraction`
-            labelled with its compartment's name, as in `RunFrame.fractions`.
+            labeled with its compartment's name, as in `RunFrame.fractions`.
         wash_in: The predicted F_A/F_I stretches, oldest first. They are the
             most recent stretches that fit the pool.
         ventilation_stopped: Whether zero alveolar ventilation is why the
@@ -840,7 +840,7 @@ class RunFrame:
             same name on the chart, in the legend and on its own panel, and a
             view that drew a different subset could not rename it
             (`.claude/rules/ui-areas.md`). `docs/INTERFACE.md` § "Minimum
-            displayed outputs" requires the run to be named in text. Colour
+            displayed outputs" requires the run to be named in text. Color
             is used for the compartment, and position alone fails a user
             who has looked away and back.
         branch_point_s: The instant at which this run forked from the run it
@@ -907,7 +907,7 @@ class RunFrame:
     preview: RunPreview | None = None
 
     def percents(self, quantity: RecordedQuantity) -> tuple[float, ...]:
-        """Return one trace's drawn values in the unit the percent axis is labelled in.
+        """Return one trace's drawn values in the unit the percent axis is labeled in.
 
         This is the one fraction-to-percent conversion the chart makes. It is
         here rather than in the toolkit layer, so that a factor of a hundred
@@ -984,7 +984,7 @@ class ChartFrame:
         undrawn_compartments: How many selected compartments the cap left
             undrawn. It is zero for a single run, which is not capped. The
             display shows this count rather than hiding it. A selection that
-            the chart is not honouring, mentioned nowhere, amounts to a
+            the chart is not honoring, mentioned nowhere, amounts to a
             legend naming a line that is not there.
         runs: One `RunFrame` per run on the chart, in drawing order.
     """
@@ -1054,7 +1054,7 @@ class ChartFrame:
         """The labels on the chart's right axis, as (percent position, MAC text).
 
         The chart rules a gridline at each of these positions, so every
-        gridline is labelled, in MAC.
+        gridline is labeled, in MAC.
         """
 
         return mac_axis_ticks(self.axis_top_percent, self.mac_percent)
@@ -1399,7 +1399,7 @@ def _run_preview(
 
     The prediction comes from `SimulationController.preview_window`. That
     method reads the run without changing it, at the run's own model and
-    version. The prediction's values are built as `Fraction`s labelled with
+    version. The prediction's values are built as `Fraction`s labeled with
     each compartment's name, as the run's own values are (`_run_frame`). Its
     wash-in stretches come from `_drawn_wash_in`, the same function that
     produces the run's own stretches. So the two plots cannot disagree about
@@ -1729,7 +1729,7 @@ def format_trace_hover(
     the chart library's own formatter. So each number appears at the
     resolution the readouts derive, with the below-resolution forms intact.
     The order carries the safety argument. The qualifiers come before the
-    number, so a user reaches the number through "modelled" and through
+    number, so a user reaches the number through "modeled" and through
     the compartment it belongs to, rather than meeting them afterwards.
 
     Args:
@@ -1765,7 +1765,7 @@ def latest_values_lines(frame: ChartFrame) -> tuple[str, ...]:
 
     A screen reader reads these sentences in place of the traces, as the
     chart's long description (`PL-T9RB`). Each opens with the hover's
-    qualifiers, "Modelled" and the agent, then the run while more than one is
+    qualifiers, "Modeled" and the agent, then the run while more than one is
     drawn, then the instant of the run's last drawn point. That instant is the
     right edge of a held window rather than the run's own instant, so a
     sentence never states a value the chart does not show. Each value is in
@@ -1808,7 +1808,7 @@ def latest_wash_in_lines(frame: ChartFrame) -> tuple[str, ...]:
     A screen reader reads these sentences in place of the trace, as the
     wash-in plot's long description (`PL-R1M6`). Each is built as
     `latest_values_lines` builds the concentration chart's: the hover's
-    qualifiers, "Modelled" and the agent, then the run while more than one is
+    qualifiers, "Modeled" and the agent, then the run while more than one is
     drawn, then the instant of the run's last drawn point. That instant is the
     right edge of a held window, or the end of a stretch that stopped, rather
     than the run's own instant, so a sentence never states a value the plot
@@ -1909,7 +1909,7 @@ def _wash_in_hover_value(ratio: float) -> str:
 
 
 def _hover_context(run: RunFrame, time_s: float, run_count: RunCount) -> str:
-    """Return a hover's first line: the modelled marker, the agent, the run and the instant.
+    """Return a hover's first line: the modeled marker, the agent, the run and the instant.
 
     The run is named while more than one run is drawn, and omitted while only
     one is (project owner, 2026-09-17, ratified, over giving the run a fourth
@@ -1964,7 +1964,7 @@ def format_compared_trace_hover(
 
     **There are two forms, and the first is exactly what it always was.** When
     every reading is of one compartment, the form is the three-line one with
-    its third line repeated: the modelled marker and the agent, then the
+    its third line repeated: the modeled marker and the agent, then the
     compartment, then one line per run. `PL-0RZ0` measured this case at
     54.3-99.5% of hovers. When the readings span compartments, one heading
     cannot stand for them all, so the heading is dropped. Each value line
@@ -2103,7 +2103,7 @@ def format_compared_wash_in_hover(answering: Sequence[tuple[RunFrame, WashInStre
 
 
 def _hover_agent(run: RunFrame) -> str:
-    """Return the modelled marker and the agent, which every hover form opens with."""
+    """Return the modeled marker and the agent, which every hover form opens with."""
 
     return f"{_HOVER_MODELLED_MARKER} {run.agent_display_name.lower()}"
 
@@ -2239,7 +2239,7 @@ class HoverTarget:
     two winning points are a median of 0.9 px apart. Only the words and the
     numbers change. At that separation there is no aim to respect, which is
     `PL-QYBW`'s own second consequence. So a rule that picked one compartment
-    would be picking arbitrarily rather than honouring the user's aim.
+    would be picking arbitrarily rather than honoring the user's aim.
 
     Attributes:
         quantities: Every trace within reach, in the frame's drawing order,
@@ -2298,7 +2298,7 @@ def nearest_trace_point(
     instant is inside the radius is reported. So every compartment of one
     run is reported at one instant. A hand movement up or down the percent
     axis can change what is in reach, but never the instant a value is
-    labelled with. The earlier rule took each trace's nearest point in both
+    labeled with. The earlier rule took each trace's nearest point in both
     dimensions instead, which let the pointer's height choose the column on
     a sloped trace. On the single-run chart, 70.1% of the boxes that held two
     or more of one run's readings showed two instants. Those instants were up
@@ -2479,7 +2479,7 @@ def _nearest_column(times_s: Sequence[float], time_s: float) -> int | None:
     of the run. Otherwise, a pointer moving at sixty events a second over two
     runs would cost a comparison per drawn point per event. A tie goes to the
     earlier column, so the result depends only on the instant, not on which
-    neighbour a search happened to reach first.
+    neighbor a search happened to reach first.
     """
 
     after = bisect_left(times_s, time_s)

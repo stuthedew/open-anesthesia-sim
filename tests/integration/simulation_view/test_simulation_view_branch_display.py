@@ -587,7 +587,7 @@ def test_the_sidebar_panels_name_the_run_they_record(application: QApplication) 
     unconditional region's record column stacks two control-change panels
     (`PL-NWTM`). Before that change, one column stacked all four, and nothing
     on any of them said which run it recorded. Both kinds of panel carry a
-    claim about one run. One is a mass-balance status with litres of
+    claim about one run. One is a mass-balance status with liters of
     equivalent pure agent gas. The other is a list of settings under the
     words "What was changed during this run". If the second were read as the
     other run's, it would say that the trunk received an intervention it

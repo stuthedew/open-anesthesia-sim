@@ -261,7 +261,7 @@ def _opening_state(fraction: float) -> tuple[float, ...]:
 
 
 def _stored_agent_l(corner: Corner, state: tuple[float, ...]) -> float:
-    """Return the agent held in the compartments, in litres of gas, from the state and the corner.
+    """Return the agent held in the compartments, in liters of gas, from the state and the corner.
 
     Each gas compartment holds its volume times its fraction. The venous pool
     holds its volume times the blood:gas coefficient times its fraction. Each
@@ -420,7 +420,7 @@ def _system(
 
 
 def _held_amounts_l(system: AgentUptakeSystem) -> tuple[float, ...]:
-    """Return the agent each compartment of the system holds, in litres of gas."""
+    """Return the agent each compartment of the system holds, in liters of gas."""
 
     return (
         system.circuit.agent_amount_l,

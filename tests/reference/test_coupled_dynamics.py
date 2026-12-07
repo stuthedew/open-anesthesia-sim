@@ -232,7 +232,7 @@ def _envelope_corner(agent_id: str) -> OperatingPoint:
 def _ventilator_start(agent_id: str) -> tuple[Phase, ...]:
     """Prime the circuit with the ventilator off, then start ventilating.
 
-    This is a manoeuvre that the interface offers and a user performs. The
+    This is a maneuver that the interface offers and a user performs. The
     vaporizer is open and fresh gas is running while alveolar ventilation is
     still zero. So the circuit fills to the dial setting while the lungs cannot
     take up any of it. Starting ventilation then presents the largest
@@ -418,7 +418,7 @@ ALL_GATE_TRAJECTORIES = (
 )
 
 
-# These are the randomised trajectories (`PL-ZLNN`). Every gate trajectory above was
+# These are the randomized trajectories (`PL-ZLNN`). Every gate trajectory above was
 # written by hand: the settings either never change or change once, at a moment and to
 # values that somebody chose. A user moves four sliders repeatedly, in combinations that
 # nobody listed. These trajectories stand in for that user.
@@ -437,7 +437,7 @@ ALL_GATE_TRAJECTORIES = (
 # first time a failure here needs shrinking to be understood.
 RANDOMISED_TRAJECTORY_SEEDS = (20260903, 20261101, 7919)
 
-# This is the longest time a randomised phase holds its settings, counted in shipped steps
+# This is the longest time a randomized phase holds its settings, counted in shipped steps
 # of one second. Each phase's length is drawn uniformly from one step to this many. So the
 # controls move every 10.5 s on average, and sometimes on consecutive steps. The hand-written
 # trajectories never test that case: two changes with only one step between them. Until
@@ -863,7 +863,7 @@ MAX_INVERTED_GAP_IN_DISPLAY_COUNTS = (
 #
 # `SimulationState` combines the system under test with the step count from which its elapsed
 # time is computed. `test_randomised_control_trajectories_keep_every_invariant` is the only test
-# that drives `SimulationState`. It does so that the randomised runs go through the same
+# that drives `SimulationState`. It does so that the randomized runs go through the same
 # `advance` that the application calls. The oracle never calls `SimulationState`.
 #
 # `simulation_step` declares the one step that the system under test takes
@@ -1432,7 +1432,7 @@ def test_exact_step_matches_the_independent_solution_on_randomised_trajectories(
     """The exact step agrees with the oracle on trajectories nobody wrote by hand.
 
     Conservation checks cannot detect a wrong transfer rate, as this module's docstring
-    explains. So the randomised trajectories are also compared with the same oracle, at the
+    explains. So the randomized trajectories are also compared with the same oracle, at the
     same tolerance, as the five gate trajectories. Suppose a rate is wrong only for some
     combination of settings that no hand-written trajectory covers. This test would fail.
 

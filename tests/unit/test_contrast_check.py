@@ -4,7 +4,7 @@ Two jobs, tested separately.
 
 The **arithmetic** is a published formula, so it is validated against published
 values rather than against itself: black on white is exactly 21:1 by
-construction, and `#767676` and `#949494` on white are the greys the WCAG
+construction, and `#767676` and `#949494` on white are the grays the WCAG
 literature names as sitting on the 4.5:1 and 3:1 thresholds. A contrast
 implementation that agrees only with its own author is the failure mode here -
 every number this tool prints about the interface is downstream of these three.
@@ -327,7 +327,7 @@ def test_a_shortfall_naming_no_declared_requirement_is_an_error(tmp_path: Path, 
     assert "0 known shortfalls" in output, "a stale entry is not a gap"
 
 
-# --- an entry cannot arrive with the colour it excuses (PL-VJFQ) ------------
+# --- an entry cannot arrive with the color it excuses (PL-VJFQ) ------------
 
 
 def _git(root: Path, *args: str) -> None:
@@ -396,7 +396,7 @@ def test_an_entry_added_with_the_colour_it_excuses_fails(
 ) -> None:
     """The use `.claude/rules/ui-color.md` forbids: a change makes a pair fail and lists it.
 
-    Either colour of the pair counts, the surface as much as the foreground,
+    Either color of the pair counts, the surface as much as the foreground,
     and the entry is the run's only error - the pair itself is excused, which
     is exactly what the entry was added to do.
     """
@@ -422,7 +422,7 @@ def test_an_entry_for_a_colour_the_change_leaves_alone_passes(tmp_path: Path, de
     """`#187`'s shape, and the one time the list has grown.
 
     That change declared `ACCENT` as text for the first time, found it failing
-    and listed it against the item that fixed it, touching neither colour.
+    and listed it against the item that fixed it, touching neither color.
     Refusing it would refuse the ledger's own purpose, so it passes - and stays
     visible, as every excused gap does.
     """
@@ -441,7 +441,7 @@ def test_an_entry_for_a_colour_the_change_leaves_alone_passes(tmp_path: Path, de
 
 
 def test_a_change_adding_no_entry_prints_nothing_about_the_base(tmp_path: Path, declare) -> None:
-    """A new colour that meets its minimum needs no entry, and the comparison stays silent."""
+    """A new color that meets its minimum needs no entry, and the comparison stays silent."""
     root = _based(tmp_path)
     (root / contrast_check.THEME).write_text(
         THEME_SOURCE + 'NEW_BADGE = "#243B53"\n', encoding="utf-8"
@@ -457,7 +457,7 @@ def test_a_change_adding_no_entry_prints_nothing_about_the_base(tmp_path: Path, 
 def test_an_entry_the_base_already_has_is_not_added_by_a_partial_fix(
     tmp_path: Path, declare
 ) -> None:
-    """A tracked shortfall whose colour improves without clearing keeps its entry.
+    """A tracked shortfall whose color improves without clearing keeps its entry.
 
     The entry is the base's, so the change did not add it. This is also what
     shows the base's keys were read at all: read as empty, every entry is new.
@@ -645,7 +645,7 @@ def test_an_exempt_name_the_palette_does_not_hold_is_an_error(tmp_path: Path, de
     """The table cannot rot: a renamed constant, or a surface that is not one, is loud.
 
     Both names of a use are checked, because an exemption on a surface nothing
-    draws describes nothing on screen exactly as one for a colour nothing
+    draws describes nothing on screen exactly as one for a color nothing
     declares does. Neither is counted as exempt: the verdict line counts what
     the palette resolves, as it counts shortfalls from what was measured.
     """
@@ -694,7 +694,7 @@ def test_every_channel_of_a_disjunction_counts_as_required(tmp_path: Path, decla
 
 
 def test_an_exemption_on_another_surface_is_not_a_collision(tmp_path: Path, declare) -> None:
-    """A pair is a colour and a surface: INK required on the panel says nothing of INK elsewhere."""
+    """A pair is a color and a surface: INK required on the panel says nothing of INK elsewhere."""
     declare(
         (_requirement("INK", "PANEL", contrast_check.AA_TEXT),),
         exempt={"INK": (_exemption("FAINT"),)},
@@ -1025,9 +1025,9 @@ def test_every_known_shortfall_names_an_item_that_exists() -> None:
 
 
 def test_the_shipped_gridline_is_exempt_in_each_of_its_four_uses() -> None:
-    """The gridline grey is the one exempt colour, in each of its four uses (`PL-HKTB`).
+    """The gridline gray is the one exempt color, in each of its four uses (`PL-HKTB`).
 
-    The exemption records a colour that the criterion would otherwise fail: it is less than 3:1
+    The exemption records a color that the criterion would otherwise fail: it is less than 3:1
     on the panel it is drawn on. Each of the four uses is named once, so nothing the constant
     draws is left where it was. The rule under each Area's header became a use with `PL-50PZ`.
     The rule between the sections of the page stopped being one with `PL-9YPR`, which removed
@@ -1054,13 +1054,13 @@ def test_the_shipped_gridline_is_exempt_in_each_of_its_four_uses() -> None:
 
 
 def test_the_neutral_axis_survives_every_dichromacy_simulation() -> None:
-    """Brettel's reduced surface contains the neutral axis, so greys are fixed.
+    """Brettel's reduced surface contains the neutral axis, so grays are fixed.
 
     The one property of the projection that is exact rather than approximate,
     which makes it the right thing to hold the transcribed coefficients to: a
     mistyped digit anywhere in the nine of a matrix, or a swapped row, moves a
-    grey off itself. Asserted across the range rather than at one value
-    because the two half-planes meet at this axis, so a grey also exercises
+    gray off itself. Asserted across the range rather than at one value
+    because the two half-planes meet at this axis, so a gray also exercises
     the plane-selection branch on its boundary.
     """
     for level in range(0, 256, 5):
@@ -1082,7 +1082,7 @@ def test_the_red_green_axis_collapses_for_a_protanope_and_a_deuteranope(
     pigments, so the red-green opponent signal is gone and both primaries
     project onto the yellow-blue axis the remaining pigments still carry. In
     sRGB that reads as a near-equal red and green channel over a much smaller
-    blue one. This is the behaviour the simulation exists to model, so a
+    blue one. This is the behavior the simulation exists to model, so a
     transform that left red red would be wrong in the way that matters here
     even if it were arithmetically self-consistent.
     """
@@ -1118,7 +1118,7 @@ def test_every_trace_contrast_clears_the_floor_in_all_four_vision_models() -> No
     `ALVEOLAR_COLOR` failed as displayed, at 2.93:1. `MUSCLE_COLOR` passed as
     displayed, at 3.19:1, and failed at 2.98:1 simulated for deuteranopia -
     which is the case that argues for measuring four models rather than one,
-    because nothing about the shipped colour said it was close.
+    because nothing about the shipped color said it was close.
     """
     palette = contrast_check.read_palette(REPO_ROOT)
 
@@ -1139,7 +1139,7 @@ def test_a_trace_below_the_floor_in_one_model_alone_is_an_error(
 
     A trace that clears the floor as displayed and misses it under one
     simulated dichromacy has to fail, or the extra three models are decoration.
-    `#D97706` is the muscle colour this item replaced, at 3.19:1 as displayed
+    `#D97706` is the muscle color this item replaced, at 3.19:1 as displayed
     and 2.98:1 for a deuteranope.
     """
     declare(())
@@ -1172,7 +1172,7 @@ def test_a_run_failing_on_a_trace_alone_says_so_in_its_header(
 
     `below_trace_floor` was added to `Report.errors` and not to the count the
     header printed, so this run exited 1 under a line reading `0 errors`. The
-    colour is in the theme rather than the view, so the trace is the run's only
+    color is in the theme rather than the view, so the trace is the run's only
     error and a header counting anything else would read 0.
     """
     declare(())
@@ -1219,7 +1219,7 @@ def test_the_worst_trace_contrast_pair_is_the_one_docs_model_records() -> None:
 
     The whole of `docs/INTERFACE.md` § "The six compartment traces: what separates them"
     argues from the closest pair. Pinning it here means a
-    colour edit that changes which pair is closest fails the suite instead of
+    color edit that changes which pair is closest fails the suite instead of
     leaving the document asserting a pair that is no longer the worst.
     """
     palette = contrast_check.read_palette(REPO_ROOT)
@@ -1262,7 +1262,7 @@ def test_an_opacity_outside_zero_to_one_is_refused(opacity: float) -> None:
 
 
 def test_the_palette_derives_the_band_composite_from_the_theme(tmp_path: Path) -> None:
-    """The composite comes from the band colour, its opacity and the panel, so none is copied."""
+    """The composite comes from the band color, its opacity and the panel, so none is copied."""
     root = _repo(
         tmp_path,
         theme=THEME_SOURCE + "\nMAC_AWAKE_BAND_COLOR = INK\nMAC_AWAKE_BAND_FILL_OPACITY = 0.14\n",
@@ -1336,7 +1336,7 @@ def test_a_requirement_held_in_every_model_fails_on_a_dichromacy_alone(
 def test_the_palette_derives_the_preview_composites_from_the_theme(tmp_path: Path) -> None:
     """The preview fill over the panel, and the darker of its two stackings with the band.
 
-    Each channel is the lower colour's * (1 - opacity) + the fill's * opacity,
+    Each channel is the lower color's * (1 - opacity) + the fill's * opacity,
     rounded. `#59728A` at 10% over white is `#EEF1F3`. Over the band
     composite `#E0E4E7` it is 224 * 0.9 + 89 * 0.1 = 210.5, which Python
     rounds to the even 210, then 216.6 and 221.7: `#D2D9DE`. `INK` at 14% over
@@ -1381,9 +1381,9 @@ def test_every_trace_clears_the_floor_inside_the_shipped_band() -> None:
 
 @pytest.mark.parametrize("reference", ["ONE_MAC_LINE_COLOR", "MAC_AWAKE_BAND_COLOR"])
 def test_each_chart_reference_is_held_apart_from_the_fat_trace(reference: str) -> None:
-    """`PL-6W49`: each pair is declared in every model, and fat colours that fail it are refused.
+    """`PL-6W49`: each pair is declared in every model, and fat colors that fail it are refused.
 
-    The old grey fat trace failed against the 1 MAC line, and the first ochre
+    The old gray fat trace failed against the 1 MAC line, and the first ochre
     chosen for it, `#5D4710`, failed against the band's `INK` edges.
     """
     (requirement,) = (
@@ -1415,7 +1415,7 @@ def test_the_separation_ceiling_falls_once_every_trace_must_clear_the_panel() ->
 
     Holding a trace to 3:1 against a white panel caps its luminance at 0.30,
     which shortens the axis six traces spread along: 1.84 unconstrained, 1.48
-    with the floor. The direction is the point - the floor makes colour a
+    with the floor. The direction is the point - the floor makes color a
     *weaker* channel, not a stronger one.
     """
     unconstrained = contrast_check.separation_ceiling(6)
@@ -1526,10 +1526,10 @@ def test_the_shipped_view_declares_no_color() -> None:
 def test_a_color_declared_in_any_other_app_module_is_measured(tmp_path: Path, declare) -> None:
     """`PL-JRS3`'s probe D1, which passed with `0 errors` when only two paths were read.
 
-    A new chart-panel module declaring a selection colour at about 1.1:1 on
+    A new chart-panel module declaring a selection color at about 1.1:1 on
     the panel. It has to be *measured* - the requirement naming it is
     evaluated and found short - and refused for being outside the theme,
-    which is the same colour reported twice for two different reasons.
+    which is the same color reported twice for two different reasons.
     """
     declare((_requirement("SELECTION", "PANEL", 3.0),))
     root = _repo(tmp_path, chart_panel='SELECTION = "#F4F4F4"\n')
@@ -1557,11 +1557,11 @@ def test_a_symbol_defined_in_any_other_app_module_resolves(tmp_path: Path, decla
 
 
 def test_the_theme_is_read_first_whatever_its_name_sorts_as(tmp_path: Path) -> None:
-    """An alias of a theme name in a module that sorts before `theme.py` is still a colour.
+    """An alias of a theme name in a module that sorts before `theme.py` is still a color.
 
     `STRAY = INK` resolves only against a palette that already holds `INK`, so
     reading modules in bare path order would let a module named `aaa.py`
-    alias a theme colour unseen. The theme goes first, deliberately.
+    alias a theme color unseen. The theme goes first, deliberately.
     """
     root = _repo(tmp_path, aaa="from anesthesia_sim.app.theme import INK\nSTRAY = INK\n")
 
@@ -1615,11 +1615,11 @@ def test_the_report_says_how_many_modules_it_read(tmp_path: Path, declare) -> No
 
 
 def test_a_disabled_rule_no_requirement_cites_is_an_error(tmp_path: Path) -> None:
-    """`PL-NGF7`: an authored disabled colour that nothing measures is still refused.
+    """`PL-NGF7`: an authored disabled color that nothing measures is still refused.
 
-    The scope decision says every disabled colour is the platform style's
+    The scope decision says every disabled color is the platform style's
     *unless* this project declares one, in which case it owes a constant and a
-    requirement. `SHEET` is cited by no requirement, so the colour it writes is
+    requirement. `SHEET` is cited by no requirement, so the color it writes is
     measured by nothing and the guard names what is owed.
     """
     root = _repo(tmp_path, qt_widgets='SHEET = "QPushButton:disabled { color: #BEBEBE; }"\n')
@@ -1651,7 +1651,7 @@ def test_a_disabled_rule_a_requirement_cites_is_admitted(tmp_path: Path) -> None
 
 
 def test_set_palette_is_an_error(tmp_path: Path) -> None:
-    """`PL-NGF7`: the other way to take the disabled colours back from the style."""
+    """`PL-NGF7`: the other way to take the disabled colors back from the style."""
     root = _repo(
         tmp_path, qt_widgets="def build(widget, palette):\n    widget.setPalette(palette)\n"
     )
@@ -1663,7 +1663,7 @@ def test_set_palette_is_an_error(tmp_path: Path) -> None:
 
 
 def test_an_ordinary_enabled_stylesheet_is_not_a_disabled_rule(tmp_path: Path) -> None:
-    """The guard is quiet where no disabled colour is authored at all.
+    """The guard is quiet where no disabled color is authored at all.
 
     Without this the tests above would pass against a check that fired on
     everything, and `make check` would be red for the wrong reason.

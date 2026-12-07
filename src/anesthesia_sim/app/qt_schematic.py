@@ -3,10 +3,10 @@
 `SchematicCanvas` paints six containers and the lines that join them, from
 the readings that `app/compartment_schematic.py` computes. The canvas computes
 no value of its own. Each container fills from its bottom to the reading's
-`fill`, in the colour of its compartment's chart trace. So a user who moves
-between the schematic and the chart finds each compartment in one colour. The
+`fill`, in the color of its compartment's chart trace. So a user who moves
+between the schematic and the chart finds each compartment in one color. The
 compartment's tension, amount and share of all the agent are painted under its
-container, in text, so no value is carried by colour or height alone
+container, in text, so no value is carried by color or height alone
 (`docs/INTERFACE.md` § "The compartment schematic: what its heights, amounts
 and share bar assert"). Its name is painted over its column in the run's
 heading (`ContainerNames`), which stays in view while any of the run's
@@ -43,7 +43,7 @@ under the label that names it. The containers' heights are tensions, so fat's
 container stays nearly empty even while fat comes to hold a fifth of the agent.
 Fat's bar is where the user sees that growing share.
 
-Every size and colour choice here is a placeholder while the interface is being
+Every size and color choice here is a placeholder while the interface is being
 built (project owner, 2026-10-18). The parallel drawing of the tissues is not a
 placeholder, because it is what the model asserts.
 """
@@ -110,13 +110,13 @@ _OFF_SCALE_WIDTH: Final = 4.0
 _SHARE_BAR_HEIGHT: Final = 8
 _SHARE_BAR_GAP: Final = 4
 # How far inside a share bar's edge its fill starts: past the 1 px outline and
-# one pixel of the canvas's ground. Fat's and venous blood's colours are dark,
+# one pixel of the canvas's ground. Fat's and venous blood's colors are dark,
 # so a small share drawn against the outline looked like a thicker outline.
 _SHARE_FILL_INSET: Final = 2.0
 # How far each mark reaches in from a container's side. It leaves the middle of
 # the container clear, so the fill is seen whole between the marks.
 _MARK_LENGTH: Final = 8.0
-# Where in its column a container stands: at the column's centre, half of the
+# Where in its column a container stands: at the column's center, half of the
 # column's width from its left edge.
 _COLUMN_CENTRE: Final = 0.5
 # Half a pixel, by which a share bar's 1 px outline is inset so that it is drawn
@@ -151,7 +151,7 @@ class CanvasParts:
 
 
 class SchematicCanvas(DescribedGraphic):
-    """One run's six containers, joined as the circulation joins them, each labelled in text.
+    """One run's six containers, joined as the circulation joins them, each labeled in text.
 
     `show_schematic` gives the canvas what one run's schematic shows for one snapshot,
     with the run's name. The canvas paints exactly those readings, and its
@@ -354,7 +354,7 @@ class SchematicCanvas(DescribedGraphic):
         Every bar has one length: the width of the widest label that a column
         reserves room for. So the six bars compare the shares on one scale, and
         each share is read as the length of its fill from the bar's left end.
-        The bar is centred in its container's column, under the label that
+        The bar is centered in its container's column, under the label that
         names it. Its edges fall on whole pixels. `paintEvent` paints each bar
         here, so a test that measures a bar measures what the user sees.
 
@@ -606,7 +606,7 @@ class SchematicCanvas(DescribedGraphic):
 
 
 class ContainerNames(QWidget):
-    """The compartments' names, each centred over its own container's column.
+    """The compartments' names, each centered over its own container's column.
 
     The run's heading holds this row, so the names stay in view with the
     heading while the Area scrolls. A tension, an amount or a share in view

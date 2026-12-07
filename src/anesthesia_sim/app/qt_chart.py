@@ -19,7 +19,7 @@ which costs nothing per frame.
 
 **Both axes have gridlines exactly where they have labels, by construction.**
 Each axis is given its ticks explicitly, from the frame, and the gridlines
-are drawn at the same ticks that the axis is labelled at. So the gridlines and
+are drawn at the same ticks that the axis is labeled at. So the gridlines and
 the labels cannot describe two different scales (`PL-Q4VH`).
 
 **The hover shows a readout whenever the pointer is over a drawn point,
@@ -42,7 +42,7 @@ and every curve is drawn with `skipFiniteCheck`. That flag is safe only because
 `PL-TCNT`). `_plot_coordinates` is the one place that builds those arrays, and
 `_draw_curve` is the one place that sets that flag.
 
-**Every colour comes from `app/theme.py`.** This module declares no colour of
+**Every color comes from `app/theme.py`.** This module declares no color of
 its own, so the palette that `tools/contrast_check.py` measures stays the
 palette that is drawn.
 """
@@ -330,7 +330,7 @@ def trace_pen(style: TraceStyle) -> QPen:
         style: The trace.
 
     Returns:
-        A pen in the trace's colour, width and dash pattern.
+        A pen in the trace's color, width and dash pattern.
     """
 
     return dashed_pen(style.color, style.stroke_width, style.dash_pattern)
@@ -350,12 +350,12 @@ def dashed_pen(color: str, stroke_width: float, dash_pattern: Sequence[int] | No
     dash by half the pen's width at each end. So a 3 px pen with a 10/4 pattern
     paints 13 px on and 1 px off, and the dashed compartment traces look almost
     solid. The dash is the only thing that tells some compartments apart for a
-    user with a colour-vision deficiency (`PL-88MK`). `pg.mkPen` sets a round
+    user with a color-vision deficiency (`PL-88MK`). `pg.mkPen` sets a round
     cap only on pens wider than 4 px, so on these pens it leaves Qt's default
     square cap in place.
 
     Args:
-        color: Hexadecimal line colour.
+        color: Hexadecimal line color.
         stroke_width: Line width in display pixels.
         dash_pattern: Alternating dash and gap lengths in display pixels,
             or `None` for a solid line.
@@ -422,7 +422,7 @@ def on_screen(pen: QPen, device_pixel_ratio: float) -> QPen:
 def _set_drawn_pen(item: Any, pen: QPen) -> None:
     """Give one pyqtgraph item a pen, through whichever setter its type has.
 
-    An axis's `setPen` also sets its title's colour to the pen's colour, and the
+    An axis's `setPen` also sets its title's color to the pen's color, and the
     title is drawn in `MUTED` while the axis line is drawn in `GRIDLINE`. So the
     title's style is put back after the pen is set.
     """
@@ -526,7 +526,7 @@ def run_trace_pen(quantity: RecordedQuantity, run_index: RunIndex, run_count: Ru
         run_count: How many runs are on the chart.
 
     Returns:
-        The pen, in the compartment's colour and dash pattern at the run's
+        The pen, in the compartment's color and dash pattern at the run's
         width.
     """
 
@@ -542,7 +542,7 @@ def preview_trace_pen(quantity: RecordedQuantity, run_index: RunIndex, run_count
         run_count: How many runs are on the chart.
 
     Returns:
-        The pen, in the compartment's colour and dash pattern at the preview's
+        The pen, in the compartment's color and dash pattern at the preview's
         width.
     """
 
@@ -554,8 +554,8 @@ def _branch_point_pen() -> QPen:
 
     Both marks name an instant and both are vertical. So the dash pattern and
     the words in the legend are what separate them. Those are two channels,
-    and neither of them is colour. The pen reuses the control mark's colour on
-    purpose rather than declaring a new one. That colour has already been
+    and neither of them is color. The pen reuses the control mark's color on
+    purpose rather than declaring a new one. That color has already been
     measured against the panel, and a mark that a user must not take for a
     control change should not depend on a hue at all.
     """
@@ -580,7 +580,7 @@ def _wash_in_pen(
     legend swatch cannot describe a line the plot is not drawing.
 
     **The width that tells runs apart applies to this plot too.** This plot
-    draws one trace per run, in one colour and one dash pattern. So two runs
+    draws one trace per run, in one color and one dash pattern. So two runs
     here are not merely hard to tell apart: they are identical except for
     their values. That is the failure that the compartment chart's cap and
     width levels exist to prevent. The same width step separates the runs
@@ -652,7 +652,7 @@ def _plot(background: str) -> tuple[Any, _ScreenPens]:
 
     A user cannot pan, zoom or open a menu on the plot. The time base sets
     the window and the axis sets the range. A plot that a user could drag
-    off its labelled range would show a slope that meant something different
+    off its labeled range would show a slope that meant something different
     from the slope on the plot beside it.
 
     So no key does anything on the plot either, and the plot is not a Tab
@@ -670,21 +670,21 @@ def _plot(background: str) -> tuple[Any, _ScreenPens]:
     item.setMouseEnabled(x=False, y=False)
     item.disableAutoRange()
 
-    # Axis lines are drawn in the gridline colour, and labels in the
-    # interface's label colour, which `tools/contrast_check.py` measures as
+    # Axis lines are drawn in the gridline color, and labels in the
+    # interface's label color, which `tools/contrast_check.py` measures as
     # text. pyqtgraph's own grid is deliberately left off. The axis item
     # paints that grid *over* the plot. At full opacity, a gridline erases the
     # pixel row of every trace and reference it crosses. This was measured on
     # 2026-09-14, when the 1 MAC line vanished under the 2% gridline it sits
     # on. At partial opacity, the grid tints those traces and references
     # instead. So `_GridLines` draws the gridlines from underneath the plot,
-    # at exactly the ticks at which each axis is labelled.
+    # at exactly the ticks at which each axis is labeled.
     for name in ("left", "bottom", "right"):
         axis = item.getAxis(name)
         pens.hold(axis, pg.mkPen(GRIDLINE))
         axis.setTextPen(pg.mkPen(MUTED))
 
-    # Each axis's range ends at a labelled tick, and a label is centred on its
+    # Each axis's range ends at a labeled tick, and a label is centered on its
     # tick. With pyqtgraph's 1 px top margin, the top label's upper half fell
     # outside the widget and was cut off, so a "6" could read as a "0"
     # (`PL-571L`). Half a line of the plot's font above the plot keeps it whole.
@@ -723,7 +723,7 @@ def _hover_items() -> tuple[Any, Any]:
 class _GridLines:
     """The plot's gridlines, drawn under everything at the ticks its axes carry.
 
-    The lines stand at ticks that an axis is labelled from: the time axis's,
+    The lines stand at ticks that an axis is labeled from: the time axis's,
     and on the compartment chart the MAC axis's. So the gridlines and the
     labels cannot describe two different scales (`PL-Q4VH`). The pools of
     lines grow to fit the widest window drawn, and they never shrink. An
@@ -779,7 +779,7 @@ class _PointerMoves(QObject):
     Leaving the widget sends no move to it, only a `Leave` event. So a
     position kept from moves alone outlived the pointer. The box stayed up at
     the last point, and each later frame showed a readout for that point
-    again. While a run played, each frame gave a new instant, so a modelled
+    again. While a run played, each frame gave a new instant, so a modeled
     value climbed with the run for a pointer that had gone. The `Leave` event
     also drops any move still waiting out the cooldown. Otherwise that move
     would put the box back up when the cooldown ended.
@@ -1230,9 +1230,9 @@ def _control_mark_pool(item: Any, pens: _ScreenPens) -> list[Any]:
 
     Being vertical is what identifies the mark, because no trace or
     reference on either plot is vertical. So the orientation survives
-    greyscale and every colour-vision deficiency. The only other vertical
+    grayscale and every color-vision deficiency. The only other vertical
     lines are the gridlines and the fork mark, which is solid where a control
-    mark is dashed. The mark also takes no colour from a palette that six
+    mark is dashed. The mark also takes no color from a palette that six
     traces have already used up. The marks are full height by
     construction, because the time a mark shows has to be readable against
     every trace.
@@ -1264,7 +1264,7 @@ def _place_marks(marks: Sequence[Any], times_s: Sequence[float]) -> None:
 
 
 def _set_time_axis(item: Any, frame: ChartFrame) -> None:
-    """Set the range and the labelled ticks of the bottom axis for the window the frame draws.
+    """Set the range and the labeled ticks of the bottom axis for the window the frame draws.
 
     The tick positions come from `chart_time_base.tick_times`, and their
     wording from `formatting.format_chart_time_label`. Both are settled in
@@ -1359,7 +1359,7 @@ class ConcentrationChart(DescribedGraphic):
         # multiples of its 1 MAC. That is exactly what keeps the *scale*
         # still: at the top the user chose, a MAC multiple is drawn at the
         # same height whichever agent is running. Each gridline stands at a
-        # label of the right, MAC, axis. The left axis is labelled at round
+        # label of the right, MAC, axis. The left axis is labeled at round
         # percentages, each at its own tick mark, and draws no gridline
         # (`PL-BNMZ`).
         item.setYRange(0.0, frame.axis_top_percent, padding=0)
@@ -1604,7 +1604,7 @@ class ConcentrationChart(DescribedGraphic):
         return float(self._one_mac_line.value())
 
     def axis_ticks(self, name: str) -> tuple[tuple[float, str], ...]:
-        """The ticks one axis is labelled at, as (position, label)."""
+        """The ticks one axis is labeled at, as (position, label)."""
 
         return _axis_ticks(self._plot.getPlotItem().getAxis(name))
 
@@ -1647,7 +1647,7 @@ class ConcentrationChart(DescribedGraphic):
 
     @property
     def time_axis_title_offset_px(self) -> float:
-        """How far the title's centre is from the time axis's centre, in px."""
+        """How far the title's center is from the time axis's center, in px."""
 
         return self._time_title.offset_px
 
@@ -1753,7 +1753,7 @@ class _WashInRunItems:
             self.stretches.append(stretch)
 
         # One scatter item holds every terminus dot of the run, in the trace's
-        # own colour. A dot says that the series ends here rather than
+        # own color. A dot says that the series ends here rather than
         # continuing out of view, and only a stretch that *stopped* gets one
         # for that reason. A stretch of one point gets one too, because a
         # line needs two points (`WashInStretch.has_end_dot`).
@@ -1831,7 +1831,7 @@ class WashInChart(DescribedGraphic):
         item = self._plot.getPlotItem()
         item.setLabel("left", WASH_IN_RATIO_NAME, color=MUTED)
         self._time_title = _TimeAxisTitle(item, self._plot)
-        # The axis is fixed rather than fitted to the data. It is labelled at
+        # The axis is fixed rather than fitted to the data. It is labeled at
         # its own gridlines, at its own resolution, as `docs/INTERFACE.md`
         # § "F_A/F_I as a displayed ratio" specifies.
         item.setYRange(0.0, WASH_IN_AXIS_MAXIMUM, padding=0)
@@ -2092,7 +2092,7 @@ class WashInChart(DescribedGraphic):
         return float(self._equilibrium_line.value())
 
     def axis_ticks(self, name: str) -> tuple[tuple[float, str], ...]:
-        """The ticks one axis is labelled at, as (position, label)."""
+        """The ticks one axis is labeled at, as (position, label)."""
 
         return _axis_ticks(self._plot.getPlotItem().getAxis(name))
 
@@ -2130,7 +2130,7 @@ class WashInChart(DescribedGraphic):
 
     @property
     def time_axis_title_offset_px(self) -> float:
-        """How far the title's centre is from the time axis's centre, in px."""
+        """How far the title's center is from the time axis's center, in px."""
 
         return self._time_title.offset_px
 
@@ -2268,7 +2268,7 @@ class _TimeAxisTitle:
 
     @property
     def offset_px(self) -> float:
-        """How far the title's centre is from the axis's centre, in px."""
+        """How far the title's center is from the axis's center, in px."""
 
         label = self._axis.label
         centre = label.pos().x() + label.boundingRect().width() / 2
@@ -2307,7 +2307,7 @@ class _TimeAxisTitle:
         self._lines = tuple(clause_lines(self._words, QFontMetrics(label.font()), room))
         title = "<br>".join(escape(line) for line in self._lines)
         self._item.setLabel("bottom", title, color=MUTED)
-        # pyqtgraph centres the title only when the axis is resized, and a new
+        # pyqtgraph centers the title only when the axis is resized, and a new
         # title with as many lines as the old one does not resize it. The
         # axis's own resize handler places the title again.
         self._axis.resizeEvent()
@@ -2596,7 +2596,7 @@ class _PooledEntry:
 
 
 def legend_caption(text: str) -> QLabel:
-    """A legend row's caption, in the muted colour that every row's caption uses.
+    """A legend row's caption, in the muted color that every row's caption uses.
 
     The caption has its own constructor because a row that has to hide its
     caption needs to keep the widget, rather than find it again in the
@@ -2771,7 +2771,7 @@ class TraceLegend(QWidget):
     An entry stays on screen when its trace is off, and it keeps the words
     that describe its line style (`PL-YTX9`). The unchecked box and the empty
     swatch already say that the line is not drawn. Those are two channels,
-    and neither of them is colour. The words describe what switching the
+    and neither of them is color. The words describe what switching the
     trace on will draw.
     """
 
@@ -2801,7 +2801,7 @@ class TraceLegend(QWidget):
             box = QCheckBox(trace_legend_label(style))
             box.setChecked(True)
             box.setStyleSheet(foreground_stylesheet(INK))
-            # The stylesheet sets the label's colour. The *indicator* is drawn
+            # The stylesheet sets the label's color. The *indicator* is drawn
             # from the palette's `Base` and `Text` roles, which the stylesheet
             # does not affect. So under a dark host appearance, the box was a
             # dark square, and its tick was INK on near-black at a contrast of
@@ -2878,7 +2878,7 @@ class TraceLegend(QWidget):
         ]
         layout.addLayout(self._compared_row)
         # A third row, because a control mark is neither of the two kinds
-        # above it. A compartment trace is a modelled quantity, and a
+        # above it. A compartment trace is a modeled quantity, and a
         # clinical reference is a published constant. A control mark is a
         # record of something the *user* did.
         self._branch_swatch = _LineSwatch(
@@ -3093,7 +3093,7 @@ class TraceLegend(QWidget):
         Args:
             one_mac: The 1 MAC line's value, as `mac_reference_caption` writes
                 it, such as "1 MAC sevoflurane (age 40) = 1.8%".
-            mac_awake: The band's fraction, centre and edges, as
+            mac_awake: The band's fraction, center and edges, as
                 `mac_awake_caption` writes them.
         """
 
@@ -3224,7 +3224,7 @@ class WashInLegend(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         row = _legend_row(None, entries)
-        # This plot draws one trace per run, in one colour and one dash
+        # This plot draws one trace per run, in one color and one dash
         # pattern. So the run's width is the only thing that separates two of
         # them, and the row has to say which width is which. A fork entry
         # joins the row for the same reason it joins the chart's legend

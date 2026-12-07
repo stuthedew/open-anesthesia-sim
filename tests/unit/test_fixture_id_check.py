@@ -14,7 +14,7 @@ that a correct tree stays quiet. A checker that fires on correct work gets
 switched off, which is the same as not having it - and the three false-positive
 sources this tool has are all regressions below: an f-string's format spec
 (`PL-K{n:03d}` mints a four-character id, not a two-character one), the
-`GPL-3.0` in a licence string, and prose naming the prefix (`PL-VH5V`).
+`GPL-3.0` in a license string, and prose naming the prefix (`PL-VH5V`).
 
 **This file is inside the tool's own scan**, so every deliberately malformed
 fixture below is a named constant carrying the `not-an-id` marker the tool
@@ -349,7 +349,7 @@ def test_a_span_with_no_marker_anywhere_is_still_reported(tmp_path: Path) -> Non
     assert _tokens(tmp_path) == [UNMINTABLE[1]]
 
 
-# --- the licence false positive ---------------------------------------------
+# --- the license false positive ---------------------------------------------
 
 
 def test_a_licence_identifier_is_not_an_id(tmp_path: Path) -> None:
@@ -461,7 +461,7 @@ def test_the_prose_token_pl_prefixed_is_not_read_as_an_id(tmp_path: Path) -> Non
 
     An id is written as `PL-` and one whole word of capitals and digits, and
     that shape - not the prefix - is what makes a token an attempted id
-    (`PL-GPJ7`'s rule that a hard gate recognises by explicit syntax). So
+    (`PL-GPJ7`'s rule that a hard gate recognizes by explicit syntax). So
     prose naming the prefix reads as prose, in a `.claude/` document and in a
     Python message both, where the prefix rule refused each.
     """
@@ -475,7 +475,7 @@ def test_the_prose_token_pl_prefixed_is_not_read_as_an_id(tmp_path: Path) -> Non
 def test_the_shape_still_reads_a_malformed_id_beside_the_prose(tmp_path: Path) -> None:
     """The shape narrows what is read as an id, and nothing the grammar judges.
 
-    Recognising only what `ID_RE` passes would switch the check off, since
+    Recognizing only what `ID_RE` passes would switch the check off, since
     `malformed()` could then never yield - the trap `PL-VH5V`'s triage named.
     Every unmintable literal is still an id-shaped word, so one standing in
     the same sentence as the prose is still found.

@@ -48,7 +48,7 @@ def test_the_reference_molar_volume_is_codatas_at_0_celsius_scaled_to_20_celsius
 
 
 def test_one_millilitre_of_liquid_gives_its_moles_times_the_molar_volume() -> None:
-    """At 1.5 g/mL and 200 g/mol, 1 mL of liquid is 0.0075 mol, about 180.4 mL of vapour."""
+    """At 1.5 g/mL and 200 g/mol, 1 mL of liquid is 0.0075 mol, about 180.4 mL of vapor."""
 
     expected_ml = 1.5 / 200.0 * _molar_volume_at_20_celsius_l_mol() * 1000.0
 
@@ -63,8 +63,8 @@ def test_one_millilitre_of_liquid_gives_its_moles_times_the_molar_volume() -> No
 @pytest.mark.parametrize(
     ("vapour_volume_l", "vapour_per_liquid", "expected_ml"),
     [
-        # 2 % at 2 L/min for 60 min delivers 2.4 L of vapour. At 182.8 mL of
-        # vapour per mL of liquid, that is 2400 / 182.8 mL of liquid.
+        # 2 % at 2 L/min for 60 min delivers 2.4 L of vapor. At 182.8 mL of
+        # vapor per mL of liquid, that is 2400 / 182.8 mL of liquid.
         (2.4, 182.8, 2400.0 / 182.8),
         (0.0, 182.8, 0.0),
         (1.0, 200.0, 5.0),
@@ -213,10 +213,10 @@ def test_the_ratio_refuses_inputs_whose_ratio_is_not_a_positive_finite_number(
 
 
 def test_the_ratio_accepts_a_ratio_below_one() -> None:
-    """A ratio of vapour volume to liquid volume below 1 is accepted.
+    """A ratio of vapor volume to liquid volume below 1 is accepted.
 
     Only a ratio that is not a positive finite number is rejected. With a liquid density of
-    0.001 g/mL and a molar mass of 200 g/mol, 1 mL of liquid becomes about 0.12 mL of vapour.
+    0.001 g/mL and a molar mass of 200 g/mol, 1 mL of liquid becomes about 0.12 mL of vapor.
     No agent has such a density, but nothing physical forbids the ratio.
     """
 

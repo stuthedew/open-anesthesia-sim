@@ -1,10 +1,10 @@
 """Test what the agent cost View shows for one run, and its cost, against independent values.
 
-`app/agent_cost.py` turns a snapshot into the delivered agent in millilitres
-of liquid equivalent and in litres of vapour (`PL-B396`). The expected values
+`app/agent_cost.py` turns a snapshot into the delivered agent in milliliters
+of liquid equivalent and in liters of vapor (`PL-B396`). The expected values
 here come from a closed form and from transcribed constants, never from the
-conversion under test. The delivered vapour is the dial times the fresh gas
-flow times the time. The tests work out the vapour-to-liquid factor for each
+conversion under test. The delivered vapor is the dial times the fresh gas
+flow times the time. The tests work out the vapor-to-liquid factor for each
 agent from three values. Two are the agent's liquid density at 20 °C and its
 molar mass, as `docs/PARAMETERS.md` § "Agent amount" tabulates them (Laster, Fang
 and Eger's densities, and formula masses). The third is the ideal-gas molar
@@ -57,7 +57,7 @@ from anesthesia_sim.core.supported_ranges import FreshGasFlow
 
 #: Each agent's liquid density at 20 °C in g/mL and molar mass in g/mol,
 #: transcribed from `docs/PARAMETERS.md` § "Agent amount", the table under "Three
-#: reasons favour a 20 °C reference condition". The densities are Laster, Fang and
+#: reasons favor a 20 °C reference condition". The densities are Laster, Fang and
 #: Eger's.
 _DENSITY_AND_MOLAR_MASS = {
     "sevoflurane": (1.5203, 200.05),
@@ -71,7 +71,7 @@ _R = 8.314462618
 _KELVIN_AT_20_C = 293.15
 _ONE_ATM_PA = 101_325.0
 
-#: Gas Man's millilitres of vapour from 1 mL of liquid, for each agent, at
+#: Gas Man's milliliters of vapor from 1 mL of liquid, for each agent, at
 #: 20 °C. Gas Man prints 183, 196 and 209 (Philip JH, *Workbook for Gas Man*,
 #: chapter 10, printed pp. 103-105).
 _GAS_MAN_VAPOUR_PER_LIQUID = {"sevoflurane": 183.0, "isoflurane": 196.0, "desflurane": 209.0}
@@ -81,7 +81,7 @@ _SRC = Path(__file__).resolve().parents[2] / "src" / "anesthesia_sim"
 
 
 def _vapour_ml_per_liquid_ml(agent_id: str) -> float:
-    """Work out the millilitres of vapour from 1 mL of liquid, apart from the code under test."""
+    """Work out the milliliters of vapor from 1 mL of liquid, apart from the code under test."""
 
     density_g_ml, molar_mass_g_mol = _DENSITY_AND_MOLAR_MASS[agent_id]
     molar_volume_ml = _R * _KELVIN_AT_20_C / _ONE_ATM_PA * 1.0e6
@@ -124,7 +124,7 @@ def test_the_test_s_own_factor_agrees_with_gas_man_s_published_constants() -> No
 def test_the_delivered_agent_is_the_dial_times_the_flow_times_the_time_in_liquid(
     agent_id: str, dial_percent: float, flow_l_min: float, minutes: float
 ) -> None:
-    """The liquid figure is the delivered vapour divided by the agent's own factor.
+    """The liquid figure is the delivered vapor divided by the agent's own factor.
 
     The test uses three agents, so a factor taken from the wrong agent cannot
     pass. The two nearest factors differ by 6 %, far more than the 1e-9
@@ -144,9 +144,9 @@ def test_the_delivered_agent_is_the_dial_times_the_flow_times_the_time_in_liquid
 
 
 def test_sevoflurane_at_2_percent_and_4_l_min_for_an_hour_is_26_ml_of_liquid() -> None:
-    """A worked case: 4.8 L of vapour is 4800 / 182.8 = 26.3 mL of liquid sevoflurane.
+    """A worked case: 4.8 L of vapor is 4800 / 182.8 = 26.3 mL of liquid sevoflurane.
 
-    The View shows it as 26 mL, in whole millilitres.
+    The View shows it as 26 mL, in whole milliliters.
     """
 
     shown = delivered_shown(_run("sevoflurane", 2.0, 4.0, 60.0))
@@ -241,7 +241,7 @@ def test_only_the_agent_cost_module_converts_vapour_to_liquid() -> None:
     module reads both from one snapshot, and converts only the delivered
     agent, which the conversion gives exactly (`PL-B396`). A second caller
     could convert the agent held in a compartment, which comes out 5.8 % too
-    high, or pair one agent's vapour with another's ratio. This test makes that
+    high, or pair one agent's vapor with another's ratio. This test makes that
     caller fail here first. It reads names, attributes and imported names, so
     an import under another name is found too. The module that defines the
     function is left out.
@@ -288,7 +288,7 @@ def test_only_the_agent_cost_module_converts_vapour_to_liquid() -> None:
 def test_the_delivered_agent_is_shown_at_its_derived_precision_with_its_unit_named(
     amount: float, unit: AgentAmountUnit, expected: str
 ) -> None:
-    """Show whole millilitres of liquid and tenths of a litre of vapour.
+    """Show whole milliliters of liquid and tenths of a liter of vapor.
 
     These are the precisions that `docs/INTERFACE.md` § "Displayed precision"
     derives for the delivered agent in each unit.
@@ -338,7 +338,7 @@ def _shown_with_liquid(liquid_ml: float | None) -> DeliveredShown:
 
 
 def test_the_cost_is_the_delivered_liquid_times_the_bottle_price_over_the_bottle_volume() -> None:
-    """In Gas Man's Exercise 14-1, 2 % isoflurane at 8 L/min delivers 2.08 L of vapour by 13 min.
+    """In Gas Man's Exercise 14-1, 2 % isoflurane at 8 L/min delivers 2.08 L of vapor by 13 min.
 
     The cost worked out here is 2080 / 195.8 x 20.47 / 100 = USD 2.17, which
     is the book's printed $2.17 (printed p. 133). The readout shows the
@@ -363,7 +363,7 @@ def test_the_cost_is_computed_from_the_unrounded_figures_not_the_ones_shown() ->
     """Run `docs/INTERFACE.md`'s desflurane case: 6 % at 1 L/min for 60 min, USD 115.13 per 240 mL.
 
     The case is in § "A cost at the user's price". The cost is 3600 mL of
-    vapour divided by desflurane's unrounded vapour-to-liquid ratio, about
+    vapor divided by desflurane's unrounded vapor-to-liquid ratio, about
     209.7, times 115.13 / 240, which is USD 8.23. The figures shown beside it,
     17 mL and USD 0.4797 per mL, multiply to USD 8.15. So the readout says that
     the figures are rounded.
@@ -496,7 +496,7 @@ def test_a_cost_too_large_and_a_cost_too_small_each_say_which() -> None:
 def test_the_largest_cost_shown_depends_on_its_own_currency() -> None:
     """A yen cost is shown where the same figure in dollars could not be held to the cent.
 
-    2^50 yen lies where neighbouring floats are 2^-2 apart: within half a yen,
+    2^50 yen lies where neighboring floats are 2^-2 apart: within half a yen,
     but not within half a cent. So the readout shows it in JPY and refuses it in
     USD. Branch audit of `PL-7R8S` found no test that told the two currencies
     apart here.

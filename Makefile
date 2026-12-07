@@ -274,6 +274,11 @@ check: sync
 # decays, and this is what stops the next session
 # writing a section citation in a form that says nothing to its reader.
 	uv run python tools/possessive_section_check.py
+# The project writes US spelling, and nothing refused a British form in new
+# prose: four commits on `main` added 22 in two days after the docstrings and
+# documents had moved to US spelling (`PL-FPGG`). Under `uv run` because it
+# reads `src/` and `tests/` with `ast`, as the tools below do.
+	uv run python tools/us_spelling_check.py
 # The tools on the `uv run python` lines at the end of this note run under
 # `uv run`, like the two lines above, for a reason about the *input* rather
 # than about the tool. These read `app/`, `tests/` and

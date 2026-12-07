@@ -698,7 +698,7 @@ def test_a_join_of_areas_that_do_not_share_a_whole_edge_is_refused() -> None:
     with pytest.raises(LayoutRefused, match="only where they sit next to each other"):
         partial.join(AreaId(1), AreaId(2))
 
-    # The two Areas have neighbouring places in two different splits. Area 1 is
+    # The two Areas have neighboring places in two different splits. Area 1 is
     # the root's first child, and Area 3 is the column's second child. So what
     # keeps them apart is the split, not their place in it.
     with pytest.raises(LayoutRefused, match="only where they sit next to each other"):
@@ -723,7 +723,7 @@ def test_where_four_areas_meet_a_join_is_taken_whichever_cut_came_first() -> Non
     join the Area beside it in one tree and the Area below it in the other.
     Now each join of two Areas that share an edge succeeds in both trees, in
     either order. It gives the rectangles worked out here from the grid's
-    quarters. The two pairs that meet only at the centre share no edge, and
+    quarters. The two pairs that meet only at the center share no edge, and
     both trees refuse them.
     """
 
@@ -1141,7 +1141,7 @@ def test_a_drag_moves_only_the_borders_on_its_line() -> None:
     line, so it stays at 0.75. Area 2 takes all the width that the drag
     gives, and Area 4 keeps its quarter of the window. Blender's
     `area_move_apply_do` moves only the vertices on the dragged line, and the
-    project owner chose that behaviour. The row's sizes are worked out again,
+    project owner chose that behavior. The row's sizes are worked out again,
     as fractions of its new width. The same applies with that border at
     0.625, where the row comes out halved, and with a third Area in the row.
     Area 3, below, has its left edge on the line, so it widens with the
@@ -1547,7 +1547,7 @@ def test_a_border_cannot_move_onto_or_past_a_neighbouring_border() -> None:
 
     On a line, the tightest of the line's handles decides. The two rows'
     borders at one half are one line. The upper row's border could go
-    anywhere, but the lower row's border meets its neighbour at a quarter. So
+    anywhere, but the lower row's border meets its neighbor at a quarter. So
     moving the line to 0.2 would leave no room for Area 4, which is the Area
     that the refusal names.
     """
@@ -1970,7 +1970,7 @@ def test_two_borders_exactly_the_alignment_tolerance_apart_are_one_line() -> Non
     difference between the two is exactly 1e-9, the tolerance. So the two
     borders are one line, and `borders()` returns both handles. Area 1, above
     the left cut, and Area 4, below the right cut, then meet only at a point
-    on that line, so neither is a neighbour of the other. The other tests of
+    on that line, so neither is a neighbor of the other. The other tests of
     the tolerance use distances clearly inside it or clearly outside it.
     """
 
@@ -2280,16 +2280,16 @@ def test_a_nested_border_across_the_window_lies_at_a_fraction_of_the_windows_hei
     assert model.span(Handle(0, (1, 1), 0)) == (placed[3][1], placed[4][3]) == (0.5, 1.0)
 
 
-# --- The order of neighbours --------------------------------------------------------
+# --- The order of neighbors --------------------------------------------------------
 
 
 def test_neighbours_on_one_side_are_ordered_along_that_side() -> None:
-    """Neighbours on a left or right side run from the top, and on the top or bottom from the left.
+    """Neighbors on a left or right side run from the top, and on the top or bottom from the left.
 
-    The order follows where each neighbour meets the side, not where its far
-    edge lies. In the first layout, Area 4's neighbours on its left are
+    The order follows where each neighbor meets the side, not where its far
+    edge lies. In the first layout, Area 4's neighbors on its left are
     Area 2 above and Area 3 below, and Area 3 reaches further left than
-    Area 2. In the second, Area 4's neighbours above it are Area 2 on the left
+    Area 2. In the second, Area 4's neighbors above it are Area 2 on the left
     and Area 3 on the right, and Area 3 reaches higher than Area 2. In the
     2x2 grid, Area 1 meets Area 4 only at a corner and comes first in reading
     order. It is passed over, and the Areas after it are still listed.

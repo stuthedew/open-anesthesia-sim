@@ -717,7 +717,7 @@ def test_resetting_a_branch_taken_at_a_bookmark_returns_it_to_the_bookmark() -> 
 def test_a_branch_reset_under_new_settings_is_drawn_from_where_it_stands() -> None:
     """`reset()` preserves settings, and the definition has to follow.
 
-    A branch reset after its user has dialled something new is at the fork
+    A branch reset after its user has dialed something new is at the fork
     state under the new settings. A definition still opening at the parent's
     earlier keyframe would propagate that keyframe forward under settings the
     parent never used. It would draw the branch from a state the branch is not

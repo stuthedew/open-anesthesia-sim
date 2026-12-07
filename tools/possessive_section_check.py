@@ -34,6 +34,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import check_support
 import doc_check
 
 #: The possessive citation, in the two spellings this project writes. Its gaps
@@ -98,12 +99,7 @@ def main(argv: list[str] | None = None) -> int:
     declined: list[str] = []
     found = sites(root, declined)
     print("\n".join(found) if found else "possessive citations: none names a section")
-    if declined:
-        # A decline is not a finding, so it does not fail the run - the same
-        # split `doc_check.Report.declined` keeps: nothing was read, so
-        # nothing is claimed either way.
-        print(f"Not checked ({len(declined)}; this run cannot answer, and nothing is claimed):")
-        print("\n".join(f"  {line}" for line in declined))
+    check_support.print_declined(declined)
     return 1 if found else 0
 
 

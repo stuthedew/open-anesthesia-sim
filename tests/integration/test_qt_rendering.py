@@ -6,7 +6,7 @@ advanced several simulated minutes, under the `offscreen` platform that
 `tests/conftest.py` selects. Without them, a session in the web container
 could not review a presentation change at all (`PL-YCWZ`, closing
 `PL-2QMK`). Each dashboard here is built as `main()` in
-`src/anesthesia_sim/app/main.py` builds it: the application's colours are
+`src/anesthesia_sim/app/main.py` builds it: the application's colors are
 declared first, and the view is built over a `BranchedCase`, so its Branch
 section is on the page (`PL-SGRS`). The grab that a test reads is therefore
 the screenshot that `.claude/skills/run-the-app/SKILL.md` tells a session how
@@ -15,7 +15,7 @@ to take.
 The assertions are chosen to last rather than to match pixels exactly. They
 check that:
 
-- the agent badge is filled in the agent's own colour;
+- the agent badge is filled in the agent's own color;
 - the 1 MAC line is painted on the row to which the axis maps its value;
 - the alveolar trace stays inside the plot;
 - no readout is clipped by its panel;
@@ -90,7 +90,7 @@ _AGENT_ID = "sevoflurane"
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 #: The run that the hover-box test uses to reach the plot's edges. Sevoflurane
-#: is dialled to 7.2%, four times its 1.80% MAC, for twenty minutes, and the
+#: is dialed to 7.2%, four times its 1.80% MAC, for twenty minutes, and the
 #: run is drawn in the 15-minute width. A chosen width follows the run, so its
 #: newest points sit at the right edge. At 4 MAC the circuit and alveolar
 #: traces climb to the top of the 3 MAC axis, where there is no room above a
@@ -123,7 +123,7 @@ _LEAST_HEIGHT_POINT_STRIDE = 20
 #: of the axis top.
 _TALL_CHART_HEIGHT_PX = 700
 
-#: How far inside the box's edge its colours are read: past the one-pixel
+#: How far inside the box's edge its colors are read: past the one-pixel
 #: border and the anti-aliasing either side of it.
 _BOX_BORDER_INSET_PX = 2
 
@@ -153,7 +153,7 @@ _HOVER_WAIT_MS = 5000
 
 @pytest.fixture(scope="module")
 def application() -> Iterator[QApplication]:
-    """Yield the application with its colours declared as `main()` declares them.
+    """Yield the application with its colors declared as `main()` declares them.
 
     The palette it had before is put back afterwards, so that no other module
     run in the same process is drawn under this one's declaration.
@@ -455,7 +455,7 @@ def test_the_one_mac_line_is_painted_where_the_axis_says(dashboard: SimulationVi
     for row in (y - 1, y, y + 1):
         along.update(image.pixelColor(x, row).name() for x in range(left_x + 2, right_x - 2))
 
-    # A dash pattern leaves gaps, so the test requires the bar's colour along a
+    # A dash pattern leaves gaps, so the test requires the bar's color along a
     # quarter of the row rather than all of it. A single anti-aliased crossing
     # would not reach that count.
     assert along[ONE_MAC_LINE_COLOR.lower()] >= (right_x - left_x) // 4, along
@@ -509,7 +509,7 @@ def _accounting_panels(dashboard: SimulationView) -> list[AccountingPanel]:
 def test_no_readout_value_is_clipped_once_a_run_is_going(dashboard: SimulationView) -> None:
     """The agent-accounting panel gets its whole height once a run is going (`PL-TZNM`).
 
-    A running case writes the lines of the litres readout into the panel. A
+    A running case writes the lines of the liters readout into the panel. A
     panel laid out from a size hint taken before those lines arrived would
     cut off its last line. The expected heights are the panel's and the
     readout's own size hints, not values read from the layout under test.

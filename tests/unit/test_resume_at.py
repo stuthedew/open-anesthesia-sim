@@ -17,7 +17,7 @@ way.**
 - *The mass-balance accounting continues the case rather than restarting it.*
   The two cumulative totals that a stored state carries belong to the case: they
   are what the patient has actually received. A branch that restarted them at
-  zero would report a litre count that is correct about the branch and wrong
+  zero would report a liter count that is correct about the branch and wrong
   about the patient. `CLAUDE.md`'s safety-critical standard counts that as a
   presentation failure, not as a lesser kind of error. The accounting anchor
   is carried for the same reason. The measurement in
@@ -71,7 +71,7 @@ FRACTION_STATES: tuple[int, ...] = (
     VENOUS_FRACTION,
     *range(FIRST_TISSUE_FRACTION, FIRST_TISSUE_FRACTION + 3),
 )
-"""The six modelled fractions, leaving out the two accumulators and the constant.
+"""The six modeled fractions, leaving out the two accumulators and the constant.
 
 `state_vector()` reports the agent delivered and exhausted in each step alone,
 while a keyframe carries the case's cumulative totals. So the two differ in
@@ -139,10 +139,10 @@ def _like(parent: AgentUptakeSystem) -> AgentUptakeSystem:
     volumes and coefficients come from the same data files as the parent's,
     and only the four live controls are written here.
 
-    **The controls are read off the compartments, in the litres per minute
+    **The controls are read off the compartments, in the liters per minute
     that the compartments store.** A `RunSegment` has stored the same values
     since `PL-SM5V`, so it is now an equally sound source. Before that, a
-    segment stored litres per second. Multiplying back by sixty rebuilt a
+    segment stored liters per second. Multiplying back by sixty rebuilt a
     different settings object for 7 of the 101 cardiac outputs on a 0.1 L/min
     grid. A branch built that way solved a matrix that differed from its
     parent's by one unit in the last place. The difference was inside every
@@ -258,7 +258,7 @@ def test_two_systems_resumed_at_one_state_step_identically() -> None:
 
 
 def test_a_resumed_system_continues_the_case_s_cumulative_totals() -> None:
-    """The litres reported are the patient's, not the branch's.
+    """The liters reported are the patient's, not the branch's.
 
     A keyframe's two accumulators count from the start of the case, not from
     the start of the run that holds the keyframe. That is why a branch has

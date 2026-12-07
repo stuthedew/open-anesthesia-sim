@@ -1460,7 +1460,7 @@ def test_a_chart_views_least_width_holds_every_row_above_its_plot(
 def test_the_wash_in_view_never_scrolls_modelled_away_from_a_whole_plot(
     application: QApplication,
 ) -> None:
-    """`PL-CBYS`: the line saying the plot is modelled never scrolls in the box above the plot.
+    """`PL-CBYS`: the line saying the plot is modeled never scrolls in the box above the plot.
 
     The safety standard requires those three words beside the plot
     (`PL-F9TQ`). The box above a chart's plot is squeezed before the plot is,
@@ -1493,7 +1493,7 @@ def test_the_wash_in_view_never_scrolls_modelled_away_from_a_whole_plot(
 def test_the_wash_in_curve_is_never_on_screen_without_modelled(
     application: QApplication, workspace: str, width_px: int, height_px: int
 ) -> None:
-    """`PL-26BZ`: wherever the wash-in plot is in view, the line saying it is modelled is too.
+    """`PL-26BZ`: wherever the wash-in plot is in view, the line saying it is modeled is too.
 
     The safety standard requires a predicted value to be told apart from a
     measurement on screen, and the F_A/F_I curve is a prediction
@@ -1532,7 +1532,7 @@ def test_the_wash_in_curve_is_never_on_screen_without_modelled(
 
 
 def _modelled_line(view: SimulationView) -> QLabel:
-    """The line that says the one shown wash-in View's values are modelled."""
+    """The line that says the one shown wash-in View's values are modeled."""
 
     (wash_in,) = (wash_in for wash_in in view.findChildren(WashInView) if wash_in.isVisible())
 

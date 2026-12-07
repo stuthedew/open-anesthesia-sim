@@ -294,7 +294,7 @@ _UNCHECKED: dict[str, Callable[..., Any]] = {}
 def float_spacing(value: float) -> float:
     """Return the distance from `value` to the nearest other floating-point number.
 
-    It is the smaller of the two gaps to the neighbours, as in Error Prone. At
+    It is the smaller of the two gaps to the neighbors, as in Error Prone. At
     a power of two the gap below is half the gap above, so `math.ulp`, which
     gives the gap above a positive value, would overstate it there.
     """
@@ -307,7 +307,7 @@ def _admits_no_difference(expected: float, tolerance: float) -> bool:
     """Return whether a nonzero tolerance is too small to admit any number but `expected`.
 
     A comparison passes when the difference is at most the tolerance. A
-    tolerance equal to the spacing still admits a neighbour, so only one
+    tolerance equal to the spacing still admits a neighbor, so only one
     strictly below it is refused. A tolerance of zero is an exact check written
     on purpose. A negative or NaN tolerance is left for the comparison itself to
     refuse, as pytest and `math.isclose` both do.

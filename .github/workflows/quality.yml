@@ -382,6 +382,10 @@ jobs:
       # `PL-MB3F`).
       - run: uv run python tools/doc_check.py check
       - run: uv run python tools/possessive_section_check.py
+      # Refuses a British spelling in docstrings, comments and the
+      # specification documents (`PL-FPGG`). It reads source with `ast`, so it
+      # runs here and not at the floor.
+      - run: uv run python tools/us_spelling_check.py
       # The tools on the `uv run python` lines below are deliberately absent from
       # the floor section above, for a reason about the *input* rather than
       # about the tool. That section runs the tools under the 3.11 floor to

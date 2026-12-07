@@ -68,14 +68,14 @@ def test_application_launcher_opens_a_sized_window_and_runs_the_event_loop(
     path builds a case, rather than a dashboard that only a test can hand a
     second run.
 
-    **And it declares this interface's colours before it builds anything**
+    **And it declares this interface's colors before it builds anything**
     (`PL-KRZW`). Qt's application palette follows the host appearance, so a
     widget constructed before the declaration is laid out with a dark host's
-    surface colours. `tests/integration/test_dark_appearance.py` checks what
+    surface colors. `tests/integration/test_dark_appearance.py` checks what
     the declaration *contains*. The ordering is the half that belongs to
     `main()`. The order is recorded as a timeline rather than as two separate
     assertions, because either assertion alone passes with the call in the
-    wrong place. The light colour scheme is asked for before the palette is
+    wrong place. The light color scheme is asked for before the palette is
     set, because Qt rereads the platform's palette when the scheme changes
     (`PL-YZ9L`). Before either, `main()` installs `InterfaceStyle` where the
     platform's style is Fusion, so that the first widget is drawn in it
@@ -106,7 +106,7 @@ def test_application_launcher_opens_a_sized_window_and_runs_the_event_loop(
     platform_style = QStyleFactory.create(FUSION_STYLE_NAME)
 
     class _RecordingStyleHints:
-        """Record the colour scheme asked for, so no test changes the shared application's."""
+        """Record the color scheme asked for, so no test changes the shared application's."""
 
         def setColorScheme(self, scheme: Qt.ColorScheme) -> None:  # Qt spells this in camelCase.
             timeline.append(f"asked for {scheme.name}")

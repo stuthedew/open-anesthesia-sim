@@ -563,7 +563,7 @@ def test_each_button_and_box_is_named_starting_with_the_words_it_shows(
     WCAG 2.2 SC 2.5.3 (Label in Name) asks that a control's name contain the
     words that label it on screen, and its Understanding document calls it
     best practice for the name to start with them. `qt_widgets.label_control`
-    refuses such a name for a control labelled by a separate label. A button
+    refuses such a name for a control labeled by a separate label. A button
     or a box shows its own words, and nothing refused a name for it that left
     them out. So the concentration chart's legend boxes showed "Circuit
     (solid)" and were named "Draw the Circuit compartment on the chart"
@@ -1171,7 +1171,7 @@ def test_a_plot_is_not_a_tab_stop(dashboard: SimulationView) -> None:
 
 
 def _left_edge(control: QWidget) -> list[QColor]:
-    """Return the colours of the ring's columns at the middle of the control's left edge."""
+    """Return the colors of the ring's columns at the middle of the control's left edge."""
 
     image: QImage = control.grab().toImage()
 
@@ -1252,7 +1252,7 @@ def test_no_scroll_bar_lies_under_a_scroll_box_s_focus_ring(
 
     A scroll box's ring runs along its outer edge, where Qt draws the scroll
     bars. Over a bar's handle the focus changed the ring's pixels by too
-    little to see, and under the pointer the handle took the ring's colour
+    little to see, and under the pointer the handle took the ring's color
     (`PL-W5J2`). Each box here shows both its bars, so a bar that is hidden
     at this size is still placed.
     """

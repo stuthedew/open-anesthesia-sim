@@ -664,7 +664,7 @@ def settle(
     width. The second pass measures each floor at the width at which the first
     pass drew its Area. A wider Area, such as one in a column as wide as the
     window, then has a lower floor. That can leave enough room for a
-    neighbouring Area to keep its View.
+    neighboring Area to keep its View.
 
     The second pass's fit is used only where it is safe, which needs two
     conditions. First, every width that the second fit gives must be the width

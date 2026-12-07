@@ -49,7 +49,7 @@ placeholders while the structure is built.
 
 **Both menus end with the three entries that keep or undo a session's
 changes** (`PL-DWHG`). A separator sets them apart. `PL-WV9K` § "Answers
-2026-09-27" decided them, modelled on Blender's Save Startup File and Load
+2026-09-27" decided them, modeled on Blender's Save Startup File and Load
 Factory Settings. The three entries are these.
 
 - "Save as default" writes every Workspace, their order and the current one
@@ -563,7 +563,7 @@ class WorkspaceQuestionDialog(QDialog):
         proceed_button: Applies the entry. Its `clicked` signal runs
             `accept()`.
         keep_button: Leaves everything as it was, and is the default. It is
-            labelled with the question's `keep_label`.
+            labeled with the question's `keep_label`.
     """
 
     def __init__(self, question: WorkspaceQuestion, parent: QWidget | None = None) -> None:
@@ -639,7 +639,7 @@ class WorkspaceTab(QToolButton):
 
     A click makes it current. A double-click or F2 renames it. The Menu key,
     Shift+F10 or a right-click opens its menu. Left and Right move the keyboard
-    focus to the neighbouring tab. The strip carries out each of these actions.
+    focus to the neighboring tab. The strip carries out each of these actions.
 
     Attributes:
         index: The Workspace's position in the set the strip was drawn from.
@@ -1079,7 +1079,7 @@ class WorkspaceTabs(QWidget):
         )
 
     def show_notice(self, text: str, *, warning: bool) -> None:
-        """Show `text` on the line under the tabs, in the warning colour if `warning` is true."""
+        """Show `text` on the line under the tabs, in the warning color if `warning` is true."""
 
         style_label(
             self.notice_label,

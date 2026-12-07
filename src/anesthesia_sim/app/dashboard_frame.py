@@ -392,7 +392,7 @@ SUPPORTED_LIMIT_NOTICE_TEMPLATE: Final = (
     "are the last completed step, inside the supported span. {exit}"
 )
 #: The banner a run shows in the last stretch before the supported run length. It is
-#: drawn in the muted colour, as the stop it announces is, because nothing is wrong
+#: drawn in the muted color, as the stop it announces is, because nothing is wrong
 #: with the run (`PL-H2K2`, `PL-0889`).
 APPROACHING_LIMIT_NOTICE_TEMPLATE: Final = (
     "This run stops in {remaining} of simulated time, at the supported run length of {run_length}."
@@ -797,7 +797,7 @@ MARK_STILL_RUNNING_TEXT: Final = "not yet"
 MARK_STANDING_COMPARED_TEXT: Final[Mapping[MarkStanding, str]] = MappingProxyType(
     {**MARK_STANDING_TEXT, MarkStanding.STILL_RUNNING: MARK_STILL_RUNNING_TEXT}
 )
-# One run's answer, labelled with the run it belongs to. The run's name comes
+# One run's answer, labeled with the run it belongs to. The run's name comes
 # first, because a user scans a row of disagreeing answers down its run
 # names.
 MARK_ATTRIBUTION_TEMPLATE: Final = "{run} {said}"
@@ -829,7 +829,7 @@ NO_CASE_TO_BRANCH_TEXT: Final = "These runs belong to no case, so no branch can 
 #
 # **It is a template, because the way out is a button and a user finds a
 # button by the words on it** (`PL-WG73`). The text used to say "Reset the
-# case", but the only Reset in `app/` is labelled `RESET_LABEL` and nothing on
+# case", but the only Reset in `app/` is labeled `RESET_LABEL` and nothing on
 # screen says "case". So the way out named a control that this interface does
 # not have. A comparison draws two Reset buttons, one per run, and they do
 # opposite things. The trunk's Reset rebuilds the case. The branch's Reset
@@ -885,7 +885,7 @@ FORK_NOTHING_SELECTED_TEXT: Final = "Select an instant to branch at"
 # The fork where the paused trunk stands. It is a second control rather than
 # a row in the selector above. A user who pauses can branch there, and that
 # is the default action (project owner, 2026-10-12: "if I pause I should be
-# able to branch from there too"), because it is the one control labelled with
+# able to branch from there too"), because it is the one control labeled with
 # the instant the user is looking at. The selector remains the way to
 # branch anywhere else. The fork is a button rather than an entry selected by
 # default (project owner, 2026-10-12, ratified, over a row at the top of the
@@ -916,7 +916,7 @@ HERE_FORK_LABEL_TEMPLATE: Final = f"{HERE_FORK_NAME}: {{instant}}"
 # (`SimulationController.resumed_here`). The label therefore attaches its
 # instant to "Branch here", which is what this control will do. It applies
 # "stopped on your mark" to the halt rather than to the number, so it never
-# states where a mark is. Labelling the control with the marked instant
+# states where a mark is. Labeling the control with the marked instant
 # instead would put the wrong label on a correct value, which `CLAUDE.md`'s
 # safety-critical standard counts as a failure of the value.
 #
@@ -1115,14 +1115,14 @@ def height_entry_maximum_mac(reachable_mac: float) -> float:
 
 
 # Names the substance that the six readouts belong to (`PL-TCD1`). It is a
-# label rather than a sentence. It says "Modelled" rather than giving a bare
+# label rather than a sentence. It says "Modeled" rather than giving a bare
 # agent name, because the hazard on this row is a user comparing these
 # values with a monitor.
 COMPARTMENT_SUBSTANCE_TEMPLATE: Final = "Modeled concentrations: {agent}"
 
 # The delivered dial's setting on the transport row, in the two units that the
 # dial prints it in. It says that the value is the vaporizer's setting, so a
-# user cannot read it as a modelled concentration, or as the inspired one
+# user cannot read it as a modeled concentration, or as the inspired one
 # at low fresh gas flow (`PL-NWTM`, `PL-M4WT`).
 DELIVERED_LINE_TEMPLATE: Final = f"{VAPORIZER_LABEL} {{value}} ({{secondary}})"
 
@@ -1169,8 +1169,8 @@ TRUNK_RESET_DISCARD_TEMPLATE: Final = "{reset} and discard {branches}"
 KEEP_BRANCHES_TEMPLATE: Final = "Keep {branches}"
 
 # While a run is going, the agent selector is *replaced* by a chip rather than
-# greyed out. A disabled control would repaint the agent's identity colour in
-# a theme grey, at the one moment when every number beside it depends on the
+# grayed out. A disabled control would repaint the agent's identity color in
+# a theme gray, at the one moment when every number beside it depends on the
 # agent (`PL-61WW`). The caption says "running" rather than "this case",
 # because that is what is true: the selector returns on Pause.
 RUNNING_AGENT_LOCK_TEXT: Final = "Locked while running"
@@ -1188,7 +1188,7 @@ RUNNING_AGENT_LOCK_TEXT: Final = "Locked while running"
 BRANCH_AGENT_LOCK_TEXT: Final = "Locked to the case"
 COMPARING_AGENT_LOCK_TEXT: Final = "Locked while comparing"
 
-# The agent-accounting panel. The amounts are litres of equivalent pure agent
+# The agent-accounting panel. The amounts are liters of equivalent pure agent
 # gas, which is not the unit in which anyone consumes agent, so the caption
 # says so (`PL-TG60`). The residual line prints only the power of ten that the
 # value is less than. An order of magnitude is the whole purpose of that line,
@@ -1312,7 +1312,7 @@ EARLIER_WINDOW_NAME: Final = "Show an earlier part of the run"
 LATER_WINDOW_NAME: Final = "Show a later part of the run"
 FOLLOW_RUN_TEXT: Final = "Follow the run"
 
-# The wash-in section. It says that its values are modelled with
+# The wash-in section. It says that its values are modeled with
 # `INTERPRETATION_DISCLAIMER_TEXT`, on a line of its own rather than at the end
 # of a paragraph, where nobody reads it (`PL-F9TQ`, `PL-T8DF`).
 WASH_IN_HEADING: Final = (
@@ -1366,8 +1366,8 @@ MAC_AWAKE_BAND_LEGEND_NAME: Final = "MAC-awake"
 #: above it, or the two would describe one curve differently.
 TRACE_LEGEND_LABEL_TEMPLATE: Final = "{label} ({line_style})"
 #: What a run is called in text. `docs/INTERFACE.md` § "Minimum displayed outputs"
-#: requires the run to be named in text, not shown only by colour or by
-#: position. Colour is already used for the compartment, and position alone
+#: requires the run to be named in text, not shown only by color or by
+#: position. Color is already used for the compartment, and position alone
 #: fails a user who has looked away and back.
 #:
 #: Runs are numbered by their identity rather than by where they are drawn
@@ -1574,13 +1574,13 @@ def chart_ceiling_line(preferences: Preferences, *, unsaved: bool, file_unused: 
 
 
 class Emphasis(StrEnum):
-    """How a status word is drawn: its colour role, named without naming a colour.
+    """How a status word is drawn: its color role, named without naming a color.
 
     The widget layer maps `MUTED` to `theme.MUTED`, `ACCENT` to
     `theme.ACCENT_TEXT` and `WARNING` to `theme.WARNING`. Naming only the role
-    here keeps every colour token in `theme.py`. `WARNING` is used for a
+    here keeps every color token in `theme.py`. `WARNING` is used for a
     failure, and deliberately not for the stop at the supported limit.
-    Colouring a correct model's declared boundary as a fault teaches a user
+    Coloring a correct model's declared boundary as a fault teaches a user
     to distrust a sound number. It also uses up the one signal this interface
     has for a real fault.
     """
@@ -1660,7 +1660,7 @@ class ReadoutPanel:
 
     @property
     def name(self) -> str:
-        """The modelled quantity, in the model's own terms, or the clock's name."""
+        """The modeled quantity, in the model's own terms, or the clock's name."""
 
         quantity = self.quantity
         return CLOCK_PANEL_NAME if quantity is None else COMPARTMENT_NAMES[quantity]
@@ -1770,7 +1770,7 @@ class Readout:
             1x, so a user never has to take a blank line to mean real time
             (`PL-SN2C`).
         panel: The panel these lines are drawn on, which says whether they
-            are modelled.
+            are modeled.
     """
 
     name: str
@@ -1788,7 +1788,7 @@ class Readout:
 
 #: How a compartment's reading is named for assistive technology. A screen
 #: reader that reads one line of a panel on its own then still says which
-#: compartment it belongs to and that it is modelled (`PL-N5JB`). A panel's
+#: compartment it belongs to and that it is modeled (`PL-N5JB`). A panel's
 #: gloss, such as "inspired" for the circuit, follows its name, because it says
 #: which measured value the reading corresponds to.
 SPOKEN_MODELLED_READING_TEMPLATE: Final = "{name}, modeled: {reading}"
@@ -1803,7 +1803,7 @@ def spoken_reading(readout: Readout, reading: str, run_name: str | None) -> str:
 
     A screen reader can reach a panel's value or its second line on its own,
     away from the panel's name above it. So each line is named with the
-    panel's name and gloss, whether it is modelled and, while runs are
+    panel's name and gloss, whether it is modeled and, while runs are
     compared, the run, all taken from the strings the panel shows
     (`PL-N5JB`). A withheld reading, which the screen shows as a dash, is
     said in words (`SPOKEN_WITHHELD_READINGS`).
@@ -1815,7 +1815,7 @@ def spoken_reading(readout: Readout, reading: str, run_name: str | None) -> str:
             run (`dashboard_frame.run_label`).
 
     Returns:
-        The name, such as "Alveolar, end-tidal-equivalent, modelled: 1.20%".
+        The name, such as "Alveolar, end-tidal-equivalent, modeled: 1.20%".
     """
 
     template = SPOKEN_MODELLED_READING_TEMPLATE if readout.modelled else SPOKEN_READING_TEMPLATE
@@ -2028,7 +2028,7 @@ class ParameterControl:
         qualifier: Words that tell the setting apart from a different quantity
             that the name alone would suggest, or None where the name is
             unambiguous. Fresh gas flow has the qualifier "common gas outlet".
-            "Fresh gas flow" alone is how a flowmeter bank is labelled, and a
+            "Fresh gas flow" alone is how a flowmeter bank is labeled, and a
             flowmeter reads only the carrier gas. In the model's mass balance,
             this setting is the whole stream leaving the vaporizer. The two
             differ by 22% at desflurane's 18% dial setting. That difference
@@ -2088,7 +2088,7 @@ def _setting_words(
 
     Args:
         control: The control.
-        value: The setting, in the control's own unit: litres per minute for
+        value: The setting, in the control's own unit: liters per minute for
             a flow, and percent of one atmosphere for the dial.
         agent_display_name: The running agent, which names the dial.
 
@@ -2114,7 +2114,7 @@ def setting_value_text(control: ControlInput, value: float) -> str:
 
     Args:
         control: The setting.
-        value: The setting, in the control's own unit: litres per minute for
+        value: The setting, in the control's own unit: liters per minute for
             a flow, and percent of one atmosphere for the dial.
 
     Returns:
@@ -2966,8 +2966,8 @@ def report_fault_text(issues_url: str | None, *, link_colour: str) -> str:
 
     Args:
         issues_url: The issue page, or None where the build kept no metadata.
-        link_colour: The colour the link is drawn in. Qt otherwise draws a
-            link in the palette's link colour, which the host appearance
+        link_colour: The color the link is drawn in. Qt otherwise draws a
+            link in the palette's link color, which the host appearance
             chooses, so the widget that shows the line passes its own.
     """
 
@@ -3308,7 +3308,7 @@ class Notice:
     A run failing, or a setting being refused, is drawn as a warning. A stop
     at the supported run length, and the banner that announces it, are drawn
     muted, as the status word for that stop is. Nothing is wrong with a run
-    that reaches its declared span, and drawing it in the warning colour
+    that reaches its declared span, and drawing it in the warning color
     would spend the interface's one signal for a real fault (`PL-0889`).
 
     Attributes:
@@ -3522,7 +3522,7 @@ def halt_disposition(error: BaseException) -> tuple[HaltDisposition, str]:
     """Return how a raised exception stops the run, and the reason recorded for it.
 
     Every exception stops the run. A `TypeError` from a future refactor
-    kills a timer slot exactly as silently as a modelling failure does. The
+    kills a timer slot exactly as silently as a modeling failure does. The
     exception's type decides only what the user is told, and only one type
     is treated differently. `SimulationDomainLimitError` means the run reached
     the end of the supported domain. The core refused the next step before
@@ -3531,7 +3531,7 @@ def halt_disposition(error: BaseException) -> tuple[HaltDisposition, str]:
     `docs/INTERFACE.md` § "What happens when a run reaches the limit" says it must
     (`PL-Y5WR`, `PL-V6M0`). Every other exception, known or not, is a failure.
     Only the narrow case is named, so
-    an unrecognised exception falls through to the more cautious branch.
+    an unrecognized exception falls through to the more cautious branch.
 
     Args:
         error: What was raised.
@@ -3636,7 +3636,7 @@ def rejected_step_accounting(rejected: AgentSimulationValidationResult) -> Accou
 def _accounting_amounts(
     *, delivered_l: float, exhausted_l: float, stored_l: float, unaccounted_l: float
 ) -> str:
-    """The accounting panel's four amount lines, from one step's totals, in litres."""
+    """The accounting panel's four amount lines, from one step's totals, in liters."""
 
     amounts = (
         format_agent_volume(delivered_l),
@@ -4102,7 +4102,7 @@ class ForkPoint:
     that is not the instant the user typed (`MarkForkPoint`). A caller
     taking the entry passes `mark` back to `BranchedCase.fork_at_mark`, which
     finds that step itself. So there is no float here for a caller to get
-    wrong. The entry is labelled and ordered by `instant_s`, but a mark's
+    wrong. The entry is labeled and ordered by `instant_s`, but a mark's
     branch is never requested at that instant.
 
     Attributes:
@@ -4145,7 +4145,7 @@ class ForkOffer:
             string while the control is offered. It is a state caption rather
             than a warning. A mode that a user can leave by pressing Reset
             is not the same kind of thing as a refusal. This interface has one
-            alarm colour (`.claude/rules/ui-reader.md`), and it keeps its
+            alarm color (`.claude/rules/ui-reader.md`), and it keeps its
             value only if it is used sparingly.
         here_offered: Whether the second control, the fork where the paused
             trunk stands, is on screen this tick. It appears when the trunk
@@ -4325,7 +4325,7 @@ def fork_offer(
             says it, and while nothing is offered.
 
     Returns:
-        The points to offer, each labelled and carrying the method through
+        The points to offer, each labeled and carrying the method through
         which it is taken. Also whether the branch at the paused point is
         offered and what its control says, or the reason that none of it is
         offered.
@@ -4479,7 +4479,7 @@ class RunStatement:
 
     Attributes:
         agent_id: The running agent. `RunView._apply_agent_color_scheme`
-            writes its ISO 5360 colour pair, and the selector shows its
+            writes its ISO 5360 color pair, and the selector shows its
             entry.
         agent_name: The running agent's name, on the chip that replaces the
             selector.
@@ -4580,7 +4580,7 @@ def held_window_notice(frame: ChartFrame) -> str | None:
     how far the readouts have moved past the plot. With two runs on the
     chart it names each run, because a branch and its trunk stand at
     different instants. It is left out
-    during a preview, whose window is centred on the run's reach rather than
+    during a preview, whose window is centered on the run's reach rather than
     the held one.
 
     Args:
@@ -4682,7 +4682,7 @@ def concentration_chart_description(frame: ChartFrame | None) -> str:
     """Return the concentration chart's long description, for a screen reader.
 
     The W3C example of a chart's text alternative pairs a short name with a
-    longer description that names the type of chart and summarises its data
+    longer description that names the type of chart and summarizes its data
     (Understanding WCAG 2.2 SC 1.1.1, `PL-T9RB`). This one names the type,
     then gives the latest drawn value of each trace shown
     (`chart_frame.latest_values_lines`). While a drag draws a preview, the
@@ -4944,7 +4944,7 @@ def wash_in_plot_description(frame: ChartFrame | None) -> str:
     """Return the wash-in plot's long description, for a screen reader.
 
     It follows `concentration_chart_description` (`PL-R1M6`). It names the
-    type of chart and says that the values are modelled. Then it gives the
+    type of chart and says that the values are modeled. Then it gives the
     last point each run's trace draws, with its instant
     (`chart_frame.latest_wash_in_lines`), and the label of a preview that a
     drag draws (`chart_frame.preview_label_lines`, `PL-MP1X`). Last comes the
@@ -5205,7 +5205,7 @@ def compared_panel_heading(heading: str, run: str | None) -> str:
     stacks four panels: accounting, control changes, accounting, control
     changes. Nothing on any of them used to say which run it belonged to.
     Both panels make a claim about one run. The accounting panel gives a
-    mass-balance status and litres of equivalent pure agent gas. The
+    mass-balance status and liters of equivalent pure agent gas. The
     control-change panel gives a list of settings under the words "What was
     changed during this run". Read as the other run's, that list says the
     trunk received an intervention it never got. That inverts the comparison
@@ -5469,7 +5469,7 @@ def readout_row_width(columns: int, panel_widths_px: Sequence[float], spacing_px
     Args:
         columns: How many panels stand side by side. At least one.
         panel_widths_px: The width each panel reserves, in row order.
-        spacing_px: The gap between neighbouring columns, in logical pixels.
+        spacing_px: The gap between neighboring columns, in logical pixels.
 
     Raises:
         ValueError: If `columns` is less than one, because a row cannot fit
@@ -5501,7 +5501,7 @@ def readout_columns(width_px: float, panel_widths_px: Sequence[float], spacing_p
         width_px: The readout row's width, in logical pixels.
         panel_widths_px: The width each panel reserves, in row order, in
             logical pixels.
-        spacing_px: The gap between neighbouring columns, in logical pixels.
+        spacing_px: The gap between neighboring columns, in logical pixels.
 
     Returns:
         The column count: 7, 4, 2 or 1.

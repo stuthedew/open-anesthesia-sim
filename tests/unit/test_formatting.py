@@ -359,7 +359,7 @@ def test_the_subtitle_carries_the_build_identifier_when_there_is_one() -> None:
 
 
 def test_format_delivered_label_names_the_agent_being_delivered() -> None:
-    """The vaporizer control must name the agent it is dialling.
+    """The vaporizer control must name the agent it is dialing.
 
     A delivered concentration is meaningless without its agent. 2% is a third
     of a MAC of desflurane and a full MAC of sevoflurane. The label therefore
@@ -1080,7 +1080,7 @@ def test_the_mac_awake_band_arguments_are_keyword_only() -> None:
 
     The mean and its standard deviation are two dimensionless numbers of the
     same magnitude and the same type. If they were positional, swapping them
-    would draw a band centred on the spread rather than the mean, with no
+    would draw a band centered on the spread rather than the mean, with no
     error anywhere.
     """
 
@@ -1775,7 +1775,7 @@ _RUN_TOTALS = (AgentAmount.DELIVERED, AgentAmount.EXHAUSTED, AgentAmount.STORED)
 
 
 def test_agent_amounts_precision() -> None:
-    """Pin the `PL-TG60` decision: one decimal of a litre, and the below-resolution form.
+    """Pin the `PL-TG60` decision: one decimal of a liter, and the below-resolution form.
 
     The earlier Flet panel printed six decimals of an exhausted total. One SD of
     a partition coefficient moves that total by 0.026-0.089 L after an hour at
@@ -1786,7 +1786,7 @@ def test_agent_amounts_precision() -> None:
     share the count, so the accounting panel shows them on one scale. A
     positive amount that rounds to zero is shown as below the resolution,
     rather than as zero, which would suggest an empty circuit. The delivered
-    total in millilitres of liquid has no decimals (`PL-SP6H`), and
+    total in milliliters of liquid has no decimals (`PL-SP6H`), and
     `test_the_delivered_total_in_millilitres_of_liquid_is_shown_in_whole_millilitres`
     derives that count.
     """
@@ -1806,23 +1806,23 @@ def test_agent_amounts_precision() -> None:
 
 
 def test_the_exhausted_total_in_millilitres_of_liquid_claims_no_more_than_in_litres() -> None:
-    """Derive the exhausted total's precision in liquid from its precision in litres.
+    """Derive the exhausted total's precision in liquid from its precision in liters.
 
     The test does this for every agent. The exhausted total carries the
     partition coefficients' uncertainty, so in liquid it must not claim a finer
-    resolution than in litres of vapour (`PL-0S0V`). So the step of the liquid
+    resolution than in liters of vapor (`PL-0S0V`). So the step of the liquid
     display is the finest power of ten that is no finer than one step of the
-    litre display. That step is 0.1 L of vapour, converted into liquid. This
+    liter display. That step is 0.1 L of vapor, converted into liquid. This
     test does that conversion from each agent's stored molar mass and density,
-    not from the formatter. At the 20 °C reference, 0.1 L of vapour is about
+    not from the formatter. At the 20 °C reference, 0.1 L of vapor is about
     0.55 mL of sevoflurane, 0.51 mL of isoflurane and 0.48 mL of desflurane
     liquid. So 1 mL is the finest power of ten at or above all three. A step of
-    0.1 mL would claim five times the resolution that the litre display claims
+    0.1 mL would claim five times the resolution that the liter display claims
     for the same amount.
 
     The parameter spread does not argue for a finer step. At 1 MAC with the
     reference adult's flows, one published SD of a partition coefficient moves
-    the exhausted total at 24 h by 0.61 L of sevoflurane vapour, 0.62 L of
+    the exhausted total at 24 h by 0.61 L of sevoflurane vapor, 0.62 L of
     isoflurane and 0.68 L of desflurane
     (`tests/integration/test_parameter_uncertainty.py`). Those are about 3.3,
     3.2 and 3.2 mL of liquid, so one step of 1 mL is about a third of an SD.
@@ -1840,7 +1840,7 @@ def test_the_exhausted_total_in_millilitres_of_liquid_claims_no_more_than_in_lit
     }
     coarsest_supported_ml = max(one_litre_count_in_ml_of_liquid.values())
 
-    # 100 mL of vapour over the 182.8 mL of vapour each mL of liquid gives.
+    # 100 mL of vapor over the 182.8 mL of vapor each mL of liquid gives.
     assert one_litre_count_in_ml_of_liquid["sevoflurane"] == pytest.approx(0.547, abs=0.001)
     assert liquid.resolution >= coarsest_supported_ml, (
         "the liquid figure resolves finer than the same amount in litres of vapour"
@@ -1860,10 +1860,10 @@ def test_the_delivered_total_in_millilitres_of_liquid_is_shown_in_whole_millilit
     test computes that total and its SD from the stored data, not from the
     formatter. A step of 1 mL is then about 0.3 SD for sevoflurane and
     desflurane and 0.7 SD for isoflurane, never finer than the seventh of an SD
-    that the choice of whole millilitres accepted (`PL-SP6H`).
+    that the choice of whole milliliters accepted (`PL-SP6H`).
     """
 
-    # The finest step that the choice of whole millilitres accepted, a seventh
+    # The finest step that the choice of whole milliliters accepted, a seventh
     # of the density's SD (PL-SP6H; docs/INTERFACE.md § "Displayed precision").
     finest_step_in_sds = 1.0 / 7.0
     liquid = agent_amount_display_precision(
@@ -1964,11 +1964,11 @@ def test_a_unit_with_no_derived_precision_is_refused() -> None:
     amount's precision was derived as two significant figures (`PL-2881`). A
     precision stored as a count of decimals cannot express significant figures,
     so `format_compartment_amount` applies the two significant figures itself.
-    The table must not give a compartment's amount the precision in litres that
+    The table must not give a compartment's amount the precision in liters that
     the run totals use. At a resolution of 0.1 L, the amount of agent in venous
     blood would stay less than one display step for a whole hour at 1 MAC. So
     would the amount of agent in the alveoli, for sevoflurane and isoflurane.
-    The table has no entry for the stored total in millilitres of liquid,
+    The table has no entry for the stored total in milliliters of liquid,
     because converting the stored total to liquid gives a figure 5.8% too high
     (`docs/MODEL.md` § "Units and symbols"). When the stored total is 17 mL of
     liquid, that error is already one whole display step of 1 mL.
@@ -2015,7 +2015,7 @@ def test_format_agent_volume_rounds_rather_than_truncates() -> None:
 
 
 def test_format_agent_volume_marks_a_value_below_the_resolution() -> None:
-    """In the first minute of a run, the exhaust is real and less than a tenth of a litre."""
+    """In the first minute of a run, the exhaust is real and less than a tenth of a liter."""
 
     assert format_agent_volume(1e-8) == "<0.1 L"
     assert format_agent_volume(0.04) == "<0.1 L"
@@ -2228,7 +2228,7 @@ def test_a_compartment_s_amount_is_shown_to_two_figures_and_no_finer_than_0_01_m
 
 
 def test_no_agent_amount_is_printed_with_a_bare_millilitre_unit() -> None:
-    """Every compartment amount names vapour, since 1 mL of liquid gives about 180 to 210 mL."""
+    """Every compartment amount names vapor, since 1 mL of liquid gives about 180 to 210 mL."""
 
     for litres in (0.0, 0.000001, 0.00042, 0.0071, 0.093, 0.81, 4.4):
         assert format_compartment_amount(litres).endswith(" mL vapor")
@@ -2486,7 +2486,7 @@ def test_a_cost_that_is_not_a_number_is_refused() -> None:
 def test_a_cost_too_large_to_show_to_its_minor_unit_is_refused(cost: float, currency: str) -> None:
     """A float's spacing past half a minor unit would make the last digits noise.
 
-    At 2^44 two neighbouring floats are 2^-8 apart, under half a cent. At 2^45
+    At 2^44 two neighboring floats are 2^-8 apart, under half a cent. At 2^45
     they are 2^-7, or 0.0078, over it. Blind review of `PL-7R8S` found that 1e26
     raised the decimal module's InvalidOperation instead of a refusal.
     """

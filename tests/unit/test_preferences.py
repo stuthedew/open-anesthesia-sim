@@ -175,7 +175,7 @@ def test_a_unit_is_read_in_the_file_s_spelling_and_the_interface_s(
 ) -> None:
     """A unit saved before the interface moved to US spelling still reads (`PL-KXRB`).
 
-    Builds up to v0.6.24 wrote "millilitres of liquid" and "litres of vapour",
+    Builds up to v0.6.24 wrote "milliliters of liquid" and "liters of vapor",
     and the file keeps those words, so a build from before the change can read
     a file this one saves. A unit typed as the interface now spells it, which is
     how a refusal notice lists the choices, reads as the same unit. Either way

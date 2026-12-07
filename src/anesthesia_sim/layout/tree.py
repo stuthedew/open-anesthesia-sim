@@ -81,7 +81,7 @@ __all__ = [
 # The largest value an Area id can have: 2**53 - 1. RFC 8259 section 6 names
 # this as the top of the range of integers on which every JSON implementation
 # agrees exactly. A saved file is read back by its ids, so a value that a
-# reader could round to its neighbour cannot serve as an id. The maximum also
+# reader could round to its neighbor cannot serve as an id. The maximum also
 # bounds the layout's counter. The counter is always greater than every id in
 # use, and it cannot pass the maximum. So the last id that the layout allocates
 # is 2**53 - 2, and no Area ever has the maximum itself as its id. Allocation

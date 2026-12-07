@@ -1,7 +1,7 @@
 """What the interface draws when the host is set to a dark appearance.
 
-Every colour this interface declares is a light-theme value. Qt's palette
-follows the host, so where the two disagree, the interface's colour is used
+Every color this interface declares is a light-theme value. Qt's palette
+follows the host, so where the two disagree, the interface's color is used
 only where something declares it. `PL-DHBX` was three transport buttons that
 took their labels from the palette's `ButtonText`. `PL-RKRY`, `PL-7W9N` and
 `PL-0NVN` are the controls that no stylesheet applies to at all: an entry's
@@ -12,7 +12,7 @@ near-black boxes.
 
 **This module sets the host appearance on the `QApplication`, deliberately,
 while `tests/integration/test_qt_widgets.py` sets it on one widget.** That
-module tests a control that declares its colours in a *stylesheet*. A
+module tests a control that declares its colors in a *stylesheet*. A
 stylesheet wins whatever the palette says, so giving that widget a dark palette
 is a fair stand-in for a dark host. It cannot be the stand-in here, because the
 declaration under test *is* a palette: setting a palette on the widget would
@@ -22,7 +22,7 @@ restores it afterwards, because every test module in this tree shares one
 `QApplication`.
 
 **Every test carries a vacuity guard**, in the same shape as `PL-DHBX`'s test.
-The guard builds the same kind of control, with no colours declared, under the
+The guard builds the same kind of control, with no colors declared, under the
 same host, and shows that it comes out *differently*. Without the guard, a
 platform plugin that ignored the palette would leave every assertion here
 passing while measuring nothing. The chrome tests have no undeclared
@@ -31,12 +31,12 @@ instead measures the same control *before* the declaration and shows that it
 comes out differently after it.
 
 **The chrome is asserted too, since `PL-KRZW`.** The project owner chose to
-declare this interface's colours on the `QApplication` itself (2026-09-20,
+declare this interface's colors on the `QApplication` itself (2026-09-20,
 ratified). As a result, the page's scroll bars, which no stylesheet and no
 widget palette applies to, resolve to the theme rather than to the host. Two
 things still resolve to the host, both by rule rather than by omission. A
-*disabled* widget that declares no colour of its own draws from the `Disabled`
-colour group, which this project leaves to the platform. A tooltip draws from
+*disabled* widget that declares no color of its own draws from the `Disabled`
+color group, which this project leaves to the platform. A tooltip draws from
 `ToolTipBase` and `ToolTipText`, which are outside the declared role set and
 which this interface does not use anywhere today.
 """
@@ -92,7 +92,7 @@ from tests.integration.simulation_view.simulation_view_support import (
 )
 
 #: The palette Qt reports on a host set to a dark appearance: a dark window, a
-#: near-black entry `Base` under a near-white `Text`, and a mid-grey
+#: near-black entry `Base` under a near-white `Text`, and a mid-gray
 #: `PlaceholderText`. The values stand in for what macOS supplies in Dark
 #: appearance, where every instance of this defect has been reported. The
 #: bevel roles are given too, because a host supplies them and leaving them
@@ -117,7 +117,7 @@ _HOST_DARK: dict[QPalette.ColorRole, str] = {
 
 #: The widget kinds that paint a surface from a palette role rather than from
 #: anything a stylesheet in this interface sets. Everything else on the
-#: dashboard - a label, a panel, a transport button - declares its own colours.
+#: dashboard - a label, a panel, a transport button - declares its own colors.
 _PALETTE_PAINTED = (QLineEdit, QAbstractSpinBox, QAbstractItemView, QCheckBox, QComboBox)
 
 _AGENT_ID = "sevoflurane"
@@ -248,12 +248,12 @@ def _commonest(colours: list[str]) -> str:
 
 
 def _dark_share(widget: QWidget, application: QApplication) -> float:
-    """Return the fraction of a rendered widget's pixels that are darker than mid-grey.
+    """Return the fraction of a rendered widget's pixels that are darker than mid-gray.
 
     The chrome is *shaded* from the palette rather than painted in it. Fusion
     derives a scroll bar's groove, its handle and both its edges from
     `Button`, so no pixel of the bar is ever exactly PANEL. Asserting a named
-    colour would therefore assert one style's arithmetic. The difference
+    color would therefore assert one style's arithmetic. The difference
     between a light host and a dark one survives that derivation, so that
     difference is what this function measures.
 
@@ -295,12 +295,12 @@ def _page_scroll_area() -> QScrollArea:
 def test_declaring_a_widget_leaves_its_disabled_colours_to_the_platform(
     dark_host: QApplication,
 ) -> None:
-    """Declaring a widget's colours leaves its disabled colours to the platform style.
+    """Declaring a widget's colors leaves its disabled colors to the platform style.
 
     `tools/contrast_check.py` used to enforce this guarantee by refusing
     `setPalette` outright. The guarantee has moved here, where it can be
     checked exactly rather than approximated. `.claude/rules/ui-color.md`
-    keeps every disabled colour the platform's, with one declared exception:
+    keeps every disabled color the platform's, with one declared exception:
     the unavailable transport button's MUTED label, which is measured. A
     palette assigned wholesale would quietly add a second exception for every
     role at once.
@@ -330,7 +330,7 @@ def test_the_chrome_draws_the_theme_rather_than_the_host_palette(dark_host: QApp
     """The page's scroll bars, which no stylesheet or widget palette applies to, draw the theme.
 
     This is `PL-KRZW`'s regression test. A scroll bar inside an ancestor that
-    has a stylesheet resolves its colours from the *application* palette,
+    has a stylesheet resolves its colors from the *application* palette,
     however the ancestor was declared. Under a dark host, the page's bars were
     therefore dark rails down a light window, and no per-widget declaration
     could have changed them. The fix is the application palette, which is
@@ -345,11 +345,11 @@ def test_the_chrome_draws_the_theme_rather_than_the_host_palette(dark_host: QApp
     the test calls `processEvents` below. Qt updates an existing widget by
     posting `ApplicationPaletteChange`, not by resolving its palette again
     inside the call, so without that call the test would read the palette the
-    bar still had. `main()` declares the colours before the first widget
+    bar still had. `main()` declares the colors before the first widget
     exists, so it never depends on the posted event.
 
-    The measure is the share of pixels darker than mid-grey rather than a
-    named colour, for the reason that `_dark_share` gives.
+    The measure is the share of pixels darker than mid-gray rather than a
+    named color, for the reason that `_dark_share` gives.
     """
 
     bar = _shown(_page_scroll_area(), dark_host).verticalScrollBar()
@@ -367,10 +367,10 @@ def test_the_chrome_draws_the_theme_rather_than_the_host_palette(dark_host: QApp
 def test_declaring_the_application_asks_for_the_light_colour_scheme_before_its_palette(
     dark_host: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The application asks Qt for the Light colour scheme, then sets its palette.
+    """The application asks Qt for the Light color scheme, then sets its palette.
 
     On a Mac set to Dark, Qt draws each letter with a white fill, and macOS
-    thickens the strokes by the fill colour, so the interface's dark lettering
+    thickens the strokes by the fill color, so the interface's dark lettering
     on its light surfaces was drawn heavier than under Light (`PL-YZ9L`).
     Asking for the Light scheme sets the application's macOS appearance to
     Aqua, and Qt then draws the letters as it does under Light. The request
@@ -407,18 +407,18 @@ def test_declaring_the_application_asks_for_the_light_colour_scheme_before_its_p
 def test_declaring_the_application_leaves_its_disabled_colours_to_the_platform(
     dark_host: QApplication,
 ) -> None:
-    """Declaring the application's colours leaves its disabled colours to the platform style.
+    """Declaring the application's colors leaves its disabled colors to the platform style.
 
     `test_declaring_a_widget_leaves_its_disabled_colours_to_the_platform`
     checks this guarantee for one widget. This test checks it for the palette
     that every widget falls back to, where it matters more. A `Disabled` group
     written into the application palette would be a second authored disabled
-    colour for every role in the interface at once. `.claude/rules/ui-color.md` makes that a
+    color for every role in the interface at once. `.claude/rules/ui-color.md` makes that a
     decision rather than a style choice, and `tools/contrast_check.py`
     refuses it.
 
     The test asserts the visible consequence rather than leaving it as a
-    claim. A disabled surface that declares no colour of its own draws from
+    claim. A disabled surface that declares no color of its own draws from
     the group left to the platform, so it keeps the host's surface after the
     declaration. That result is the rule working, not the declaration
     failing. Until `PL-W9P6`, the splitter handles were such a surface. They
@@ -490,7 +490,7 @@ def test_the_marks_editor_draws_the_theme_rather_than_the_host_palette(
 
     The placeholder is checked separately because it is the role that a
     half-fix makes *worse*. Declaring a light fill without declaring
-    `PlaceholderText` leaves the host's light-grey hint on white, which takes
+    `PlaceholderText` leaves the host's light-gray hint on white, which takes
     "Optional" from poorly legible to invisible.
     """
 
@@ -520,7 +520,7 @@ def test_the_new_case_dialog_declares_its_surface_as_a_palette(dark_host: QAppli
     The dialog kept its surface before `PL-RKRY` too, through a one-rule
     stylesheet. That rule is what cut off palette inheritance for everything
     inside the dialog. A control added to the dialog later would therefore
-    have painted the host's colours, however the dialog's own surface was set.
+    have painted the host's colors, however the dialog's own surface was set.
     Nothing inside the dialog paints from a palette today, which is exactly
     why this test checks the mechanism rather than a symptom.
     """
@@ -576,7 +576,7 @@ def test_a_legend_checkbox_draws_its_indicator_in_the_theme(
 
     # Check the indicator's pixels alone. A bare box draws its label in the
     # host's `WindowText`, which is the same white as PANEL. Wherever a glyph
-    # covers a whole pixel, the label supplies the colour that this assertion
+    # covers a whole pixel, the label supplies the color that this assertion
     # looks for: 29 pixels of `bare` under Inter, 1 under DejaVu Sans, and none
     # of them inside the indicator (`PL-K9Z5`).
     assert box.palette().color(QPalette.ColorRole.Base).name().upper() == PANEL.upper()
@@ -657,12 +657,12 @@ def test_a_selector_popup_draws_the_theme_rather_than_the_host_palette(
 
 
 def test_the_agent_popup_keeps_its_iso_5360_row_colours(dark_host: QApplication) -> None:
-    """Declaring the popup's surface does not take the agent colours off its rows.
+    """Declaring the popup's surface does not take the agent colors off its rows.
 
     The agent selector's three rows carry their ISO 5360 fill and foreground as
     item data, and `PL-0NVN` gave the *view* a PANEL background. The delegate
     paints an item's own background from the model, over whatever background
-    the view has, so the identification colours survive. This test checks
+    the view has, so the identification colors survive. This test checks
     that, because a popup rule that flattened them would be an agent-identity
     defect rather than a styling one (`app/theme.py`, ISO 5360 Table 2
     footnote b).
@@ -707,7 +707,7 @@ def test_no_content_widget_in_the_interface_paints_from_the_host_palette(
     new widget declared nothing. This test walks the whole rendered tree: the
     dashboard and every dialog the interface defines, each opened as a user
     opens it (`PL-VHBW`). It fails on any widget that paints a surface from a
-    palette role and does not resolve to this interface's colours.
+    palette role and does not resolve to this interface's colors.
 
     A control that declares its own `background-color` is exempt, which is how
     the agent selector's ISO 5360 fill passes. Chrome is out of scope here by

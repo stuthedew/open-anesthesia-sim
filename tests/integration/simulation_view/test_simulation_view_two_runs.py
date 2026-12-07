@@ -186,7 +186,7 @@ def test_two_runs_cap_the_chart_at_two_compartments_and_say_so(application: QApp
 
     _set_trace_shown(application, view, RecordedQuantity.FAT, True)
 
-    # The third check is honoured and the oldest selection makes room for it,
+    # The third check is honored and the oldest selection makes room for it,
     # so the boxes never name more curves than the plot draws.
     assert len(_concentration(view).legend.shown) == COMPARED_COMPARTMENT_CAP
     assert RecordedQuantity.FAT in _concentration(view).legend.shown

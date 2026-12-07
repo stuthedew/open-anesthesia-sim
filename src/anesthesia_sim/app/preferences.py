@@ -10,10 +10,10 @@ code that reads and writes the file. Nothing in it imports Qt.
 - At most one `AgentPrice` for each shipped agent. `docs/INTERFACE.md` § "A cost
   at the user's price" specifies its fields and what is refused. The user
   enters a price per bottle, as a bottle price and a bottle volume in
-  millilitres of liquid. The price per millilitre is never stored, so it
+  milliliters of liquid. The price per milliliter is never stored, so it
   cannot disagree with the two figures it comes from.
-- The unit in which the agent cost View shows the delivered agent: millilitres
-  of liquid, the default, or litres of vapour (`ROADMAP.md` § "v0.7.0 - the
+- The unit in which the agent cost View shows the delivered agent: milliliters
+  of liquid, the default, or liters of vapor (`ROADMAP.md` § "v0.7.0 - the
   schematic", entry 8). The unit is stored as an `AgentAmountUnit` member.
   `app/formatting.py` keys its precision table by the same members, so a
   stored unit and a formatted value cannot name a unit in two different ways.
@@ -41,8 +41,8 @@ unit and the standard top.
   every cost and every price, where the user sees it.
 - A bottle volume is refused unless it is a positive finite number. It is not
   also limited to the sizes in which the agents are sold, because no source
-  gives such a limit. A volume typed in litres or as a count of bottles,
-  instead of in millilitres, makes the price per millilitre 100 to 1000 times
+  gives such a limit. A volume typed in liters or as a count of bottles,
+  instead of in milliliters, makes the price per milliliter 100 to 1000 times
   too high. The readout prints that price beside every cost (`docs/INTERFACE.md`
   § "A cost at the user's price").
 
@@ -233,7 +233,7 @@ class AgentPrice:
         agent_id: The agent the price is for, a key of
             `core.parameters.AGENT_DATA_FILENAMES`.
         bottle_price: The price of one bottle, in `currency`.
-        bottle_volume_ml: The volume of that bottle, in millilitres of liquid
+        bottle_volume_ml: The volume of that bottle, in milliliters of liquid
             agent.
         currency: The ISO 4217 alphabetic code of the price's currency, such
             as `USD`.
@@ -296,10 +296,10 @@ class AgentPrice:
 
     @property
     def price_per_liquid_ml(self) -> float:
-        """Return the price of one millilitre of liquid agent, in `currency`.
+        """Return the price of one milliliter of liquid agent, in `currency`.
 
         This property is the only place that computes the price per
-        millilitre. The store never holds the price per millilitre, so it
+        milliliter. The store never holds the price per milliliter, so it
         cannot disagree with the bottle price and volume that it comes from
         (`docs/INTERFACE.md` § "A cost at the user's price"). Both figures are
         positive and finite, but the quotient of two such floats can still be
