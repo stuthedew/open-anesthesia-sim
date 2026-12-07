@@ -7366,7 +7366,7 @@ are in `tests/integration/test_qt_widgets.py`
 and `test_every_move_of_the_focus_by_the_program_is_one_the_user_asked_for`).
 `test_a_typed_flow_whose_area_hides_its_view_is_dropped_and_reported`, in
 `tests/integration/test_area_header_page_scroll.py`, holds item 6's drop
-through an Area that hides its View. The behaviour is also held in
+through an Area that hides its View. The behavior is also held in
 `tests/integration/simulation_view/test_simulation_view_controls.py`
 (`test_a_flow_typed_in_its_box_previews_in_both_plots_until_return_applies_it`,
 `test_a_flow_left_in_its_box_as_text_that_is_not_a_step_is_reported_in_the_banner`,
