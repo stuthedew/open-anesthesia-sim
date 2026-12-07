@@ -35,6 +35,7 @@ from pathlib import Path
 import pytest
 
 from anesthesia_sim.core.parameters import load_agent_parameters, load_reference_adult_parameters
+from anesthesia_sim.core.units import SECONDS_PER_HOUR, SECONDS_PER_MINUTE
 
 # The modes are computed by the oracle that the coupled-dynamics test builds.
 # Its directory is put on the path, as pytest does when it collects that
@@ -46,9 +47,6 @@ from test_supported_input_range_figures import DOCS, _one, _section
 
 MODEL_PATH = DOCS / "MODEL.md"
 SECTION_HEADING = "### Time constants"
-
-SECONDS_PER_MINUTE = 60.0
-SECONDS_PER_HOUR = 3600.0
 
 #: The words in the table's first column that name each set of flows, with the
 #: name `test_coupled_dynamics._modal_point` gives the same flows.
@@ -217,6 +215,11 @@ def test_the_slowest_terms_and_the_isolated_ones_are_those_printed() -> None:
     vessel-rich groups, and the two terms nearest the vessel-rich group's,
     which lies between them. The isolated time constants are arithmetic on the
     stored parameters, written out here.
+
+    The bullet opens with the claim that every group changes more slowly than
+    its isolated time constant. So the two slowest terms are held longer than
+    the muscle and fat groups' isolated time constants, as well as equal to
+    their printed figures.
     """
 
     agent_id, slower_minutes, slowest_hours = _printed(
@@ -243,10 +246,12 @@ def test_the_slowest_terms_and_the_isolated_ones_are_those_printed() -> None:
         return volume * tissue_gas / (flow * blood_gas)
 
     vessel_rich = isolated_minutes("vessel_rich")
+    muscle = isolated_minutes("muscle")
+    fat = isolated_minutes("fat")
 
     _assert_as_printed(time_constants[4] / SECONDS_PER_MINUTE, slower_minutes, "tau_5 in min")
     _assert_as_printed(time_constants[5] / SECONDS_PER_HOUR, slowest_hours, "tau_6 in h")
-    _assert_as_printed(isolated_minutes("fat") / 60.0, fat_hours, "fat's isolated tau in h")
+    _assert_as_printed(fat / 60.0, fat_hours, "fat's isolated tau in h")
     _assert_as_printed(vessel_rich, vessel_rich_minutes, "the vessel-rich isolated tau in min")
     _assert_as_printed(time_constants[2] / SECONDS_PER_MINUTE, below_minutes, "tau_3 in min")
     _assert_as_printed(time_constants[3] / SECONDS_PER_MINUTE, above_minutes, "tau_4 in min")
@@ -255,6 +260,14 @@ def test_the_slowest_terms_and_the_isolated_ones_are_those_printed() -> None:
         < vessel_rich
         < (time_constants[3] / SECONDS_PER_MINUTE)
     ), f"the vessel-rich group's {vessel_rich!r} min is not between tau_3 and tau_4"
+    assert time_constants[4] / SECONDS_PER_MINUTE > muscle, (
+        f"tau_5 of {time_constants[4] / SECONDS_PER_MINUTE!r} min is not slower than the "
+        f"muscle group's isolated {muscle!r} min"
+    )
+    assert time_constants[5] / SECONDS_PER_MINUTE > fat, (
+        f"tau_6 of {time_constants[5] / SECONDS_PER_MINUTE!r} min is not slower than the "
+        f"fat group's isolated {fat!r} min"
+    )
 
 
 def test_the_oscillation_is_in_the_rows_and_of_the_periods_printed() -> None:

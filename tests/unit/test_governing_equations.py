@@ -19,7 +19,7 @@ import io
 import pickle
 import re
 from dataclasses import fields
-from math import inf, nan, nextafter
+from math import exp, inf, nan, nextafter
 from pathlib import Path
 from types import SimpleNamespace
 from typing import NamedTuple
@@ -53,6 +53,7 @@ from anesthesia_sim.core.parameters import (
     require_perfusion_fractions_sum_to_one,
 )
 from anesthesia_sim.core.rounding import FLOW_FRACTION_TOLERANCE
+from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
 from anesthesia_sim.core.supported_ranges import (
     MAXIMUM_ALVEOLAR_VENTILATION_L_MIN,
     MAXIMUM_CARDIAC_OUTPUT_L_MIN,
@@ -1199,6 +1200,12 @@ def test_the_fastest_time_constant_is_the_one_the_model_document_prints() -> Non
     search along cardiac output within one grid spacing of the grid's fastest point. The
     figures are compared at the precision the document prints them, so no tolerance is
     chosen.
+
+    `docs/VERIFICATION.md` restates the time constant in two places. Its control-timing
+    section derives from it the fraction of the remaining gap that the fastest process
+    closes in one step, as a decimal, as a percentage and as "about a sixth". Its section
+    on the alveolar gas equation names the figure that the search gives. Each of these is
+    read too, so a change to the model cannot leave either document behind.
     """
 
     found = []
@@ -1241,19 +1248,14 @@ def test_the_fastest_time_constant_is_the_one_the_model_document_prints() -> Non
     cardiac_output = (low + high) / 2
     fastest_s = _fastest_time_constant_s(system, fresh_gas, ventilation, cardiac_output)
 
-    model_text = " ".join(
-        (Path(__file__).resolve().parents[2] / "docs" / "MODEL.md")
-        .read_text(encoding="utf-8")
-        .split()
+    # The one sentence of the model document that states the fastest setting.
+    printed_agent, printed_s, printed_fresh_gas, printed_ventilation, printed_output = (
+        _printed_once(
+            "MODEL.md",
+            r"The fastest at any supported setting is (\w+)'s (\d+\.\d+) s, at (\d+) L/min of "
+            r"fresh gas, (\d+) L/min of ventilation and about (\d+\.\d) L/min of cardiac output",
+        )
     )
-    # regex: the one sentence that states the fastest setting, read from free prose.
-    printed = re.findall(
-        r"The fastest at any supported setting is (\w+)'s (\d+\.\d+) s, at (\d+) L/min of fresh "
-        r"gas, (\d+) L/min of ventilation and about (\d+\.\d) L/min of cardiac output",
-        model_text,
-    )
-    assert len(printed) == 1, f"expected one such sentence in docs/MODEL.md, found {printed}"
-    printed_agent, printed_s, printed_fresh_gas, printed_ventilation, printed_output = printed[0]
 
     assert (agent_id, fresh_gas, ventilation) == (
         printed_agent,
@@ -1262,3 +1264,42 @@ def test_the_fastest_time_constant_is_the_one_the_model_document_prints() -> Non
     )
     assert round(cardiac_output, 1) == float(printed_output)
     assert round(fastest_s, 2) == float(printed_s)
+
+    # The sentences of the verification document that restate the figure and derive from it.
+    step_fraction = 1.0 - exp(-SIMULATION_STEP_S / fastest_s)
+    fraction_word, timing_s, percent = _printed_once(
+        "VERIFICATION.md",
+        r"The step is about a (\w+) of the fastest process in the model\.\*\* That process has "
+        r"a time constant of (\d+\.\d+) s, .* In one step, the fastest process closes about "
+        r"(\d+)% of its remaining gap",
+    )
+    formula_percent, formula_s, formula_fraction = _printed_once(
+        "VERIFICATION.md", r"The (\d+)% per step is \$`1 - e\^\{-1/(\d+\.\d+)\} = (0\.\d+)`\$"
+    )
+    (search_s,) = _printed_once("VERIFICATION.md", r"The (\d+\.\d+) s figure comes from a search")
+    assert {timing_s, formula_s, search_s} == {printed_s}
+    assert fraction_word == ORDINALS[round(fastest_s / SIMULATION_STEP_S)]
+    assert percent == formula_percent == str(round(100 * step_fraction))
+    assert float(formula_fraction) == round(step_fraction, 3)
+
+
+#: How `docs/VERIFICATION.md` names a fraction of one over a whole number in words.
+ORDINALS = {4: "quarter", 5: "fifth", 6: "sixth", 7: "seventh", 8: "eighth"}
+
+
+def _printed_once(document: str, pattern: str) -> tuple[str, ...]:
+    """Return the figures of the one passage in `docs/<document>` that `pattern` matches.
+
+    Line breaks in the document are read as single spaces, so a sentence matches however
+    it is wrapped. A passage that is missing, or printed twice, fails the test.
+    """
+
+    text = " ".join(
+        (Path(__file__).resolve().parents[2] / "docs" / document)
+        .read_text(encoding="utf-8")
+        .split()
+    )
+    # regex: each pattern finds one sentence in free prose, which has no structure to parse.
+    found = re.findall(pattern, text)
+    assert len(found) == 1, f"expected one passage in docs/{document} to match, found {found}"
+    return found[0] if isinstance(found[0], tuple) else (found[0],)

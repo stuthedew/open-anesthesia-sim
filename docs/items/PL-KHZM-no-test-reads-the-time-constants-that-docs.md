@@ -72,3 +72,19 @@ Files checked for statements this change makes false: `docs/MODEL.md`
 beside `test_modal_time_constants_are_the_pinned_ones`, and that test's docstring,
 whose failure message still says to change the document's table, which is
 still true.
+
+The two blind review passes, on 2026-12-07, found two gaps, and both are
+fixed. Both passes found that the third bullet opens with an ordering, that
+every group changes more slowly than its isolated time constant, and that the
+test held each figure but not the ordering. It now asserts that the two
+slowest terms are longer than the muscle and fat groups' isolated time
+constants. The first pass found that `docs/VERIFICATION.md` restates 5.83 s
+in its control-timing section, with "about a sixth", "about 16%" and
+$1 - e^{-1/5.83} = 0.158$, and names the figure again under the alveolar gas
+equation. Before this change the unit test's literal 5.83 bound those copies
+to the model. Reading the figure from `docs/MODEL.md` alone would have let
+them fall behind. The unit test now reads all five and derives the fraction,
+the percentage and the ordinal from the computed time constant and
+`SIMULATION_STEP_S`. An edit to each of 0.158, "sixth", 16% and the second
+5.83 failed it. The new reference module also takes its unit constants from
+`core/units.py` rather than defining its own.
