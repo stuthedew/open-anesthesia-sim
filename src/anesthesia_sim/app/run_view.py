@@ -357,6 +357,9 @@ class RunView(QWidget):
             dashboard draws one at once unless it drew one for an input less
             than `INPUT_FRAME_INTERVAL_MS` ago (`SimulationView.present_input`,
             `PL-2WVC`, `PL-NKFD`).
+        failure_details_toggled: Emitted when the user shows or hides the
+            failure details under this run's banner, which change the height
+            the Areas have (`failure_details_shown`).
         case_restarted: Emitted when this run has started over from
             induction, after a Reset or an accepted change of agent. On a
             trunk run, that starts a new case, so no branch taken from the old
@@ -367,6 +370,7 @@ class RunView(QWidget):
 
     presentation_requested = Signal(bool)
     input_presentation_requested = Signal()
+    failure_details_toggled = Signal(bool)
     case_restarted = Signal()
 
     def __init__(
@@ -519,6 +523,7 @@ class RunView(QWidget):
         )
         self._notice_text = NoticeLabel(self)
         self._failure_details = FailureDetails(self)
+        self._failure_details.toggle.toggled.connect(self._failure_details_toggled)
         # The banner and the details under it are placed as one, so the
         # details always sit beneath the banner they belong to (`PL-XWCH`).
         self._halt_banner = QWidget(self)
@@ -743,6 +748,17 @@ class RunView(QWidget):
         """Whether this run is advancing."""
 
         return self.controller.is_running
+
+    @halt_gate
+    def _failure_details_toggled(self, shown: bool) -> None:
+        """Tell the dashboard that the user showed or hid this run's failure details."""
+
+        self.failure_details_toggled.emit(shown)
+
+    def failure_details_shown(self) -> bool:
+        """Whether the failure details under this run's banner are open (`FailureDetails.shown`)."""
+
+        return self._failure_details.shown()
 
     @property
     def asks_a_question(self) -> bool:

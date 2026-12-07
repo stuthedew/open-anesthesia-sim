@@ -22,6 +22,7 @@ from anesthesia_sim.app.view_registry import (
     CONCENTRATION_CHART,
     PARAMETER_CONTROLS,
     REGISTERED,
+    too_small_title,
 )
 from anesthesia_sim.app.views import (
     AccountingView,
@@ -1028,6 +1029,8 @@ def test_the_run_s_banner_moves_each_lesson_no_further_than_its_own_height(
     shown = _show_the_banner(application, view, banner, monkeypatch)
     found = _lesson_widgets(view)
 
+    assert set(found) == _LESSONS[workspace], f"the lesson is gone in {workspace}: {found}"
+
     if (workspace, width_px, height_px) not in _BANNER_SCROLLS_THE_LESSON_PX:
         for name, widget in found.items():
             assert _wholly_in_view(view, widget), (
@@ -1066,10 +1069,11 @@ def test_a_halted_run_s_open_details_move_each_lesson_no_further_than_the_banner
     its Area by no more than the banner's height and the page's spacing.
     Where the schematic's Area is left too short to show a whole row of
     containers, the Area shows its too-small notice in place of the schematic
-    (`PL-GWTR`). Where the Area is taller than a row of containers but
-    shorter than the whole lesson, the user scrolls the Area through the
-    lesson. Which sizes do which depends on the font, so the test checks each
-    size for one of these, rather than a list of sizes.
+    (`PL-GWTR`), and the notice names hiding the details first. Where the
+    schematic's Area is taller than a row of containers but shorter than the
+    whole lesson, the user scrolls the Area to the lesson's foot. Which sizes
+    do which depends on the font, so the test checks each size for one of
+    these, rather than a list of sizes.
     """
 
     view = _shipped_view_at(application, workspace, width_px, height_px)
@@ -1091,9 +1095,14 @@ def test_a_halted_run_s_open_details_move_each_lesson_no_further_than_the_banner
             for frame in view.findChildren(area_layout.AreaFrame)
             if frame.too_small_notice is not None and frame.too_small_notice.isVisible()
         ]
-        assert workspace == "Maintenance" and notices, (
-            f"no lesson and no too-small notice in {workspace} at {width_px} by {height_px}"
+        schematic = REGISTERED[COMPARTMENT_SCHEMATIC].title
+        assert workspace == "Maintenance" and [notice.title_label.text() for notice in notices] == [
+            too_small_title(schematic)
+        ], (
+            f"no lesson and no schematic too-small notice in {workspace} "
+            f"at {width_px} by {height_px}"
         )
+        assert "Hide the failure details, " in notices[0].body_label.text()
 
         # Closing the details gives the schematic back.
         details.toggle.click()
@@ -1101,8 +1110,12 @@ def test_a_halted_run_s_open_details_move_each_lesson_no_further_than_the_banner
         view.present(False)
         _settle(application)
 
-        assert _lesson_widgets(view), f"the lesson stays hidden in {workspace}"
+        assert set(_lesson_widgets(view)) == _LESSONS[workspace], (
+            f"the lesson stays hidden in {workspace}"
+        )
         return
+
+    assert set(found) == _LESSONS[workspace], f"part of the lesson is gone in {workspace}"
 
     if all(_wholly_in_view(view, widget) for widget in found.values()):
         return
@@ -1114,7 +1127,19 @@ def test_a_halted_run_s_open_details_move_each_lesson_no_further_than_the_banner
     # Where the lesson is taller than its Area's view, the user scrolls the
     # Area through it, and a container the edge cuts is not drawn (`PL-GWTR`).
     if max(feet) - min(tops) > scroll.viewport().height():
-        assert scroll.verticalScrollBar().maximum() > 0
+        assert workspace == "Maintenance", f"the {workspace} lesson is taller than its Area"
+        bar = scroll.verticalScrollBar()
+        bar.setValue(bar.maximum())
+        _settle(application)
+        foot = max(
+            widget.mapTo(scroll.viewport(), QPoint(0, widget.height())).y()
+            for widget in found.values()
+        )
+
+        assert bar.maximum() > 0 and foot <= scroll.viewport().height(), (
+            f"scrolling the schematic's Area to its end leaves its foot {foot} px down "
+            f"a view {scroll.viewport().height()} px tall"
+        )
         return
 
     below = _scrolled_to_the_lesson(application, view, found)

@@ -3200,11 +3200,16 @@ lesson then scrolls inside its Area at more of the sizes, by no more than the
 banner's height and spacing. Where the schematic's Area is left shorter than
 the whole lesson, the user scrolls the Area through it. Where the Area is left
 too short for a whole row of containers, it shows its too-small notice until
-the details are closed. Which of these happens at 1366 by 768 depends on the
-font. With two runs compared, the lesson does not fit whole at these sizes
-even with no banner: the wash-in plot scrolls in its Area, and the
-Maintenance schematic scrolls or shows its too-small notice (`PL-CBYS`). Each
-run's banner then makes the Areas shorter still. The banner is not drawn over
+the details are closed. While any run's details are open, every too-small
+notice names hiding them as the first way to make room, such as "Hide the failure
+details, make the window taller, or choose a smaller View from the menu
+above." Which of these happens at 1366 by 768 depends on the font. With two
+runs compared, the lesson does not fit whole at these sizes even with no
+banner: the wash-in plot scrolls in its Area, and the Maintenance schematic
+scrolls or shows its too-small notice (`PL-CBYS`). Each run's banner then
+makes the Areas shorter still. How far two runs' banners move the lesson, and
+whether the Areas stay usable with both runs' details open, has not been
+measured. The banner is not drawn over
 the Areas instead,
 because it would then hide the top of a View, and a banner stays until the
 next applied setting clears it.
@@ -3212,7 +3217,9 @@ next applied setting clears it.
 in `tests/integration/simulation_view/test_simulation_view_page.py` checks
 each size for both banners, and fails if one of the two sizes comes to fit.
 `test_a_halted_run_s_open_details_move_each_lesson_no_further_than_the_banner_s_height`
-checks each size with the details open.
+checks each size with the details open, and that a too-small notice then names
+hiding them (`too_small_text` in `app/view_registry.py`,
+`AreaLayout.show_run_details` in `app/area_layout.py`).
 
 **An area's header and its view's pinned row stay in view while the page
 scrolls the area** (`PL-DKQ5`). The header names the view and any run the
