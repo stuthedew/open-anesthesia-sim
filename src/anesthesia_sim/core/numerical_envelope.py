@@ -52,16 +52,20 @@ of 1e-2 L, but a day holds a tenth as many steps, so the error after 24 hours
 is a tenth of the refused floor's. It is twice the 2.5e-5 that the 0.1 s step
 left at this corner (`PL-SZ6G`).
 
-The step is never refused. Its 22 squarings are 10 fewer than the cap of 32.
-So the fastest rate could grow by a factor of 2**10 before the step needed
-more. A long interval can be refused. At the stiffest corner, one stretch of
+The matrix exponential never refuses the step. Its 22 squarings are 10 fewer
+than the cap of 32, so the fastest rate could grow by a factor of 2**10 before
+the step needed more. The agent balance refuses a step that needs more than 22
+(`MOST_STEP_SQUARINGS`), because its limit was derived for at most that many.
+A long interval can be refused. At the stiffest corner, one stretch of
 unchanged settings longer than about 1,610 s needs more than 32 squarings. So
 `matrix_exponential` refuses that stretch rather than return a propagator for
-it. A run stepped at the stiffest corners is halted sooner, by the mass-balance
-check. There, the rounding from step after step passes the check's tolerance
-of one part in 10**9 within seconds to minutes. `docs/VERIFICATION.md`
-§ "The numerical envelope" gives the measurement against a 70-digit evaluation
-and the measured halt times.
+it. No calculation of a run spans a stretch that long. A run takes one-second
+steps, and a preview past its first hour forms one propagator for each chart
+column, the widest of which is 579 s. A run at the stiffest corners completes
+24 hours, because the mass-balance check's limit widens by what each step's
+squarings add (`PL-TLKY`). `docs/VERIFICATION.md` § "The numerical envelope"
+gives the measurement against a 70-digit evaluation, and § "The mass-balance
+check at the hardest corners" gives those runs.
 
 **The tissue:blood coefficient is a partition coefficient too, and is checked
 where it is formed.** It is the quotient of the tissue:gas and blood:gas
@@ -123,6 +127,15 @@ MINIMUM_PARTITION_COEFFICIENT = 1e-3
 # 140 times above the largest shipped coefficient, isoflurane's fat:gas
 # coefficient of 70.0.
 MAXIMUM_PARTITION_COEFFICIENT = 1e4
+
+# The most squarings that the one-second step's propagator needs inside the envelope.
+#
+# The module docstring gives the measurement, taken at every corner. The agent
+# balance's limit widens by what each step's squarings add, and the largest
+# widening a run can carry is derived from this count (`MOST_SQUARING_ALLOWANCE`
+# in `core/rounding.py`). So `AgentSimulationValidator.record_step_squarings`
+# refuses a step that needs more (`PL-TLKY`).
+MOST_STEP_SQUARINGS = 22
 
 _ENVELOPE_SECTION = '(docs/VERIFICATION.md, "The numerical envelope")'
 

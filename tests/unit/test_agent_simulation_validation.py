@@ -801,6 +801,12 @@ def test_a_residual_just_inside_the_widened_limit_passes_and_just_outside_it_hal
         (1.0, TypeError, "squarings must be an int, not a float"),
         (-1, SimulationConfigurationError, "squarings must be at least zero, and -1 is not"),
         (33, SimulationConfigurationError, "squarings must be at most 32, and 33 is not"),
+        (
+            23,
+            SimulationConfigurationError,
+            "a step's squarings must be at most 22, the most that the one-second step "
+            "needs inside the numerical envelope, and 23 is not",
+        ),
     ],
 )
 def test_a_count_of_squarings_the_propagator_cannot_take_is_refused_and_changes_nothing(
@@ -829,6 +835,86 @@ def test_a_squaring_allowance_that_is_negative_or_not_finite_is_refused_where_it
             validator.squaring_allowance = value
 
     assert validator.squaring_allowance == 0.0
+
+
+# 86 400 steps of 22 squarings, worked out here as `STIFFEST_STEP_WIDENING` is:
+# about 8.05e-4. The cap in core also allows for the rounding of the sum, less
+# than 2e-11 of it, so 1% above this is above the cap.
+LARGEST_DAY_WIDENING = 86_400 * STIFFEST_STEP_WIDENING
+ALLOWANCE_ABOVE_ANY_RUN = r"^squaring_allowance must be at most 0\.000804662\d+, what 86400 steps"
+
+
+def test_a_squaring_allowance_no_supported_run_reaches_is_refused_where_it_is_written() -> None:
+    """A write, a restore and a pickle each refuse an allowance above a day of the stiffest steps.
+
+    The allowance widens the agent balance's limit, so an allowance of 0.1
+    would let a tenth of the agent handled go missing without a halt. Each way
+    an allowance reaches the validator refuses it and changes nothing
+    (`PL-TLKY`).
+    """
+
+    validator = AgentSimulationValidator(initial_agent_l=1.0)
+    validator.record_step_squarings(3)
+    held = astuple(validator)
+
+    for value in (0.1, 1.01 * LARGEST_DAY_WIDENING):
+        with pytest.raises(SimulationConfigurationError, match=ALLOWANCE_ABOVE_ANY_RUN):
+            validator.squaring_allowance = value
+
+        with pytest.raises(SimulationConfigurationError, match=ALLOWANCE_ABOVE_ANY_RUN):
+            validator.restore_state(replace(validator.capture_state(), squaring_allowance=value))
+
+        smuggled = copy.copy(validator)
+        object.__setattr__(smuggled, "squaring_allowance", value)
+
+        with pytest.raises(SimulationConfigurationError, match=ALLOWANCE_ABOVE_ANY_RUN):
+            pickle.loads(pickle.dumps(smuggled))
+
+    assert astuple(validator) == held
+
+
+def test_each_refusal_of_the_squarings_names_the_limit_and_the_value() -> None:
+    """The two refusals that keep the limit derived, compared whole.
+
+    The cap is 86 400 times 10 times (2**22 - 1) times 2**-52, times
+    1 + 86 400 times 2**-52 for the rounding of the sum, printed in full.
+    """
+
+    validator = AgentSimulationValidator(initial_agent_l=1.0)
+
+    with pytest.raises(SimulationConfigurationError) as too_many:
+        validator.record_step_squarings(23)
+
+    assert str(too_many.value) == (
+        "a step's squarings must be at most 22, the most that the one-second step needs "
+        'inside the numerical envelope, and 23 is not (docs/VERIFICATION.md, "The numerical '
+        'envelope")'
+    )
+
+    with pytest.raises(SimulationConfigurationError) as too_wide:
+        validator.squaring_allowance = 0.1
+
+    assert str(too_wide.value) == (
+        "squaring_allowance must be at most 0.000804662512636672, what 86400 steps of 22 "
+        "squarings add, and 0.1 is not; no run of the supported length reaches it "
+        "(MOST_SQUARING_ALLOWANCE in core/rounding.py)"
+    )
+
+
+def test_a_day_of_the_stiffest_steps_stays_inside_the_largest_allowance() -> None:
+    """86 400 steps of 22 squarings, summed one at a time as a run sums them, are accepted.
+
+    The sum rounds at each addition, so it can end a little above 86 400 times
+    one step's widening. The cap allows for that, and a correct run at the
+    stiffest corner for the supported length is not refused.
+    """
+
+    validator = AgentSimulationValidator(initial_agent_l=1.0)
+
+    for _ in range(MAXIMUM_STEP_COUNT):
+        validator.record_step_squarings(22)
+
+    assert validator.squaring_allowance == pytest.approx(LARGEST_DAY_WIDENING, rel=1e-10)
 
 
 def test_the_scale_floor_carries_the_relative_error_before_anything_is_delivered() -> None:

@@ -129,9 +129,15 @@ def _venous_blood() -> VenousBloodCompartment:
 
 
 def _agent_simulation_validator() -> AgentSimulationValidator:
-    return AgentSimulationValidator(
+    validator = AgentSimulationValidator(
         initial_agent_l=0.31, delivered_agent_l=0.79, exhausted_agent_l=0.17
     )
+    # A squaring allowance of zero would be perturbed to 1, which is above any
+    # allowance a run can reach and so is refused (`PL-TLKY`). One step of 22
+    # squarings gives it a value that halving keeps inside its limit.
+    validator.record_step_squarings(22)
+
+    return validator
 
 
 COMPARTMENTS = (

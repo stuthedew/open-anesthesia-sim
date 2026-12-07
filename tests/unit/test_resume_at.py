@@ -634,6 +634,47 @@ def test_a_squaring_allowance_that_is_negative_or_not_finite_cannot_be_built(
         TotalsCompensation(delivered_l=0.0, exhausted_l=0.0, squaring_allowance=allowance)
 
 
+# The most that 86 400 one-second steps of 22 squarings each can add to the agent
+# balance's limit: 86 400 times 10 times (2**22 - 1) times 2**-52, about 8.05e-4.
+# It is worked out here from the bound on one propagator's rounding
+# (`PL-TLKY`). The cap in core also allows for the rounding of the sum, which is
+# less than 2e-11 of it, so a value 1% above this is above the cap.
+LARGEST_DAY_WIDENING = 86_400 * 10.0 * (2.0**22 - 1.0) * 2.0**-52
+
+
+@pytest.mark.parametrize("allowance", [0.1, 1.01 * LARGEST_DAY_WIDENING])
+def test_a_squaring_allowance_no_supported_run_reaches_cannot_resume_a_system(
+    allowance: float,
+) -> None:
+    """An allowance above what a day of the stiffest steps adds is refused before a branch opens.
+
+    The allowance widens the agent balance's limit. A branch handed 0.1 would
+    let a tenth of the agent handled go missing without a halt, so the record
+    refuses it when it is built, and the system resumes at nothing (`PL-TLKY`).
+    """
+
+    with pytest.raises(
+        SimulationConfigurationError,
+        match=r"^squaring_allowance must be at most 0\.000804662\d+, what 86400 steps of 22 "
+        r"squarings add, and [^ ]+ is not; ",
+    ):
+        TotalsCompensation(delivered_l=0.0, exhausted_l=0.0, squaring_allowance=allowance)
+
+
+def test_the_allowance_of_a_day_of_the_stiffest_steps_can_resume_a_system() -> None:
+    """The largest allowance that a supported run can reach is accepted when a branch opens."""
+
+    system_parent, opening = _run()
+    system = _like(system_parent)
+    terms = TotalsCompensation(
+        delivered_l=0.0, exhausted_l=0.0, squaring_allowance=LARGEST_DAY_WIDENING
+    )
+
+    system.resume_at(opening.state, initial_agent_l=0.0, compensation=terms)
+
+    assert system.agent_simulation_validator.squaring_allowance == LARGEST_DAY_WIDENING
+
+
 # --- The cached propagator ---------------------------------------------------
 
 

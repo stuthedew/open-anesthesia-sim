@@ -55,7 +55,8 @@ from typing import Final
 
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.matrix_exponential import MAXIMUM_SQUARINGS
-from anesthesia_sim.core.supported_ranges import StepCount, require_step_count
+from anesthesia_sim.core.numerical_envelope import MOST_STEP_SQUARINGS
+from anesthesia_sim.core.supported_ranges import MAXIMUM_STEP_COUNT, StepCount, require_step_count
 
 MACHINE_EPSILON: Final = sys.float_info.epsilon
 """The spacing of 64-bit floats just above 1, which is 2**-52, about 2.2e-16.
@@ -269,6 +270,34 @@ def _require_squarings(squarings: int) -> None:
         )
 
 
+MOST_SQUARING_ALLOWANCE: Final = (
+    MAXIMUM_STEP_COUNT
+    * squaring_allowance(MOST_STEP_SQUARINGS)
+    * (1.0 + MAXIMUM_STEP_COUNT * MACHINE_EPSILON)
+)
+"""The largest squaring allowance that the agent balance can carry, about 8.0e-4.
+
+The allowance is the sum of `squaring_allowance` over the steps checked in an
+accounting period. A period holds at most `MAXIMUM_STEP_COUNT` steps, because a
+run takes no step past the supported run length. The agent balance refuses a
+step of more than `MOST_STEP_SQUARINGS` squarings, the most that the one-second
+step needs inside the numerical envelope. So the exact sum is at most
+`MAXIMUM_STEP_COUNT` times `squaring_allowance(MOST_STEP_SQUARINGS)`.
+
+The validator adds one step's share at a time, and each addition rounds once.
+All the shares are nonnegative, so the computed sum of n of them is at most
+the exact sum times (1 + g), where g = (n - 1) u / (1 - (n - 1) u) and
+u = 2**-53 (Higham and Mary, Lemma 2.2, cited under
+`PROPAGATOR_ROUNDING_UNITS`). The last factor, 1 + n `MACHINE_EPSILON`, is
+larger than 1 + g for every n up to the supported run length.
+
+The validator refuses an allowance above this one wherever it is written
+(`AgentSimulationValidator.__setattr__`, `TotalsCompensation`). So an
+allowance that no supported run could reach, handed to a branch or a restore,
+cannot widen the limit until a real loss of agent passes (`PL-TLKY`).
+"""
+
+
 # The fixed allowances. Each belongs to one kind of comparison.
 
 AGENT_ACCOUNTING_RELATIVE_TOLERANCE: Final = 1e-9
@@ -294,7 +323,8 @@ envelope a step needs 22 squarings, and the limit grows by 9.3e-9 a step.
 One propagator's bound is then 9.3e-9, above the fixed share alone, which
 halted such a run on its first step although nothing was wrong with its
 accounting (`PL-D88N`). An imbalance larger than the widened limit still
-halts the run.
+halts the run. The widening is never more than `MOST_SQUARING_ALLOWANCE`, about
+8.0e-4, the most that a day of the stiffest steps adds.
 
 The widening leaves out the rounding that a step carries without squarings,
 which `run_rounding` counts. Until `PL-SZ6G` a run could step by 1 ms, and

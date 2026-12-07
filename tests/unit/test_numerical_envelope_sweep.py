@@ -32,7 +32,7 @@ from math import inf, isfinite, nextafter
 from typing import NamedTuple
 
 import pytest
-from test_numerical_envelope import MOST_SQUARINGS, _squarings
+from test_numerical_envelope import _squarings
 
 from anesthesia_sim.core.agent_simulation_validation import AgentSimulationValidator
 from anesthesia_sim.core.alveolar import AlveolarCompartment
@@ -57,6 +57,7 @@ from anesthesia_sim.core.numerical_envelope import (
     MAXIMUM_VOLUME_L,
     MINIMUM_PARTITION_COEFFICIENT,
     MINIMUM_VOLUME_L,
+    MOST_STEP_SQUARINGS,
     CompartmentVolume,
     PartitionCoefficient,
 )
@@ -471,7 +472,7 @@ def _require_the_system(corner: Corner) -> None:
     at the largest number of squarings that any corner's step needs.
     """
 
-    largest_fraction = CEILING * (1.0 + propagator_rounding(MOST_SQUARINGS))
+    largest_fraction = CEILING * (1.0 + propagator_rounding(MOST_STEP_SQUARINGS))
 
     for flows, (fraction, dial_percent), perfusion_fractions in itertools.product(
         FLOW_CORNERS, OPENINGS_AND_DIALS, (PERFUSION_FRACTIONS, LOPSIDED_PERFUSION_FRACTIONS)

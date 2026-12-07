@@ -1083,6 +1083,20 @@ is near these corners. The test at the end of this section fails on the day a sh
 step needs more than three squarings.
 <!-- provenance: core/supported_ranges.py MAXIMUM_ELAPSED_SIMULATION_TIME_S = 86400 -->
 
+**The limit widens no further than a day of the stiffest steps.** The check refuses a step that
+needs more than 22 squarings (`MOST_STEP_SQUARINGS` in `core/numerical_envelope.py`), the most
+that any corner's step needs, because the limit was derived for no more. A run takes at most
+86 400 steps, so the widening is at most 86 400 times what one step of 22 squarings adds. That
+is 8.0e-4 (`MOST_SQUARING_ALLOWANCE` in `core/rounding.py`, which also allows for the rounding
+of the sum). The check refuses a larger widening wherever one is written, so a branch or a
+restored state handed one cannot loosen it (`PL-TLKY`).
+`test_a_squaring_allowance_no_supported_run_reaches_is_refused_where_it_is_written` in
+`tests/unit/test_agent_simulation_validation.py` holds the refusal, and
+`test_a_day_of_the_stiffest_steps_stays_inside_the_largest_allowance` beside it holds that a
+correct day of such steps is accepted.
+<!-- provenance: core/numerical_envelope.py MOST_STEP_SQUARINGS = 22 -->
+<!-- provenance: core/supported_ranges.py MAXIMUM_ELAPSED_SIMULATION_TIME_S = 86400 -->
+
 Inside the envelope, a run matches the high-precision calculation to the limits in the earlier
 table with the "After 24 h" column, or is refused with an error. That column shows one step's
 calculation repeated 86 400 times.

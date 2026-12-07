@@ -6,7 +6,7 @@ effort: M
 status: ready
 classes: safety
 feature: floating-point-domain
-touches: src/anesthesia_sim/core/rounding.py, src/anesthesia_sim/core/agent_simulation_validation.py, src/anesthesia_sim/core/uptake_system.py, src/anesthesia_sim/core/matrix_exponential.py, src/anesthesia_sim/core/stored_states.py, docs/MODEL.md, docs/VERIFICATION.md, docs/INTERFACE.md, docs/ARCHITECTURE.md, .claude/rules/run-is-its-definition.md, tests/unit/test_numerical_envelope_sweep.py, tests/unit/test_agent_simulation_validation.py, tests/unit/test_bare_numbers.py, tests/unit/test_generated_runs.py, tests/unit/test_matrix_exponential.py, tests/unit/test_record_writes.py, tests/unit/test_resume_at.py, tests/unit/test_rounding.py, tests/unit/test_state_capture.py, tests/unit/test_stored_states.py
+touches: src/anesthesia_sim/core/rounding.py, src/anesthesia_sim/core/agent_simulation_validation.py, src/anesthesia_sim/core/uptake_system.py, src/anesthesia_sim/core/matrix_exponential.py, src/anesthesia_sim/core/stored_states.py, src/anesthesia_sim/core/numerical_envelope.py, tests/integration/approved_interface_strings.json, tests/unit/test_numerical_envelope.py, docs/MODEL.md, docs/VERIFICATION.md, docs/INTERFACE.md, docs/ARCHITECTURE.md, .claude/rules/run-is-its-definition.md, tests/unit/test_numerical_envelope_sweep.py, tests/unit/test_agent_simulation_validation.py, tests/unit/test_bare_numbers.py, tests/unit/test_generated_runs.py, tests/unit/test_matrix_exponential.py, tests/unit/test_record_writes.py, tests/unit/test_resume_at.py, tests/unit/test_rounding.py, tests/unit/test_state_capture.py, tests/unit/test_stored_states.py
 deferred-from: v0.7.0 - not live: checked 2026-11-22 at d4e8200c: the fixed limit refuses only at the envelope's stiffest corners (alveolar volume 0.01 L, blood:gas coefficient 10 000), which no shipped agent or patient file reaches; a shipped agent's step needs at most three squarings and its 24-hour residual was at most 9.8e-12, and the limit errs only toward a halt, so no user can see a wrong value now
 added: 2026-11-21
 payoff: The check that halts a run whose agent does not add up neither halts a correct run nor lets a real accounting error pass, at every step a run can take.
@@ -128,3 +128,46 @@ supported length fits in memory" (size updated) and its branch paragraph
 (unchanged, still true). `docs/ARCHITECTURE.md` on stored states (updated)
 and on `resumed_at` (unchanged, still true). `.claude/rules/run-is-its-definition.md`
 (updated). `README.md` and `docs/PARAMETERS.md` state no figure for the limit.
+
+**Review fold 2026-12-07.** Two blind review passes reported the same two
+findings, and both are fixed.
+
+1. Should fix: nothing bounded the squaring allowance from above, so a branch
+   or a restored state handed a large one, such as 0.1, would have let a tenth
+   of the agent handled go missing without a halt. `core/numerical_envelope.py`
+   now states `MOST_STEP_SQUARINGS = 22`, the most squarings the one-second step
+   needs at any envelope corner, and the envelope tests read it rather than a
+   copy. `core/rounding.py` derives `MOST_SQUARING_ALLOWANCE` from it: 86 400
+   steps of 22 squarings, times 1 + 86 400 `MACHINE_EPSILON` for the rounding
+   of the sum (Higham and Mary, Lemma 2.2, as cited in that module), about
+   8.05e-4. `AgentSimulationValidator.record_step_squarings` refuses a step of
+   more than 22 squarings, and `_require_squaring_allowance` refuses an
+   allowance above the cap in `TotalsCompensation`, in the validator's
+   `__setattr__`, and so in a restore, a copy and a pickle. A step of more
+   than 22 squarings would halt a run. No supported setting makes one: the
+   corner measurement of 2026-11-21 found 22 at most, and the matrix
+   exponential's own cap is 32.
+2. Optional: `core/numerical_envelope.py`'s docstring said that a run at the
+   stiffest corners halts sooner than 24 h. It now says the run completes 24 h
+   because the limit widens, and points at the two `docs/VERIFICATION.md`
+   sections that hold the measurements.
+
+**Failing first, for the fold.** With the source files put back to the commit
+before the fold (`git stash push -- src/`),
+`pytest -q -p no:randomly` on the three new refusal tests and the new case
+of `test_a_count_of_squarings_the_propagator_cannot_take_is_refused_and_changes_nothing`
+gave 4 failed, each `Failed: DID NOT RAISE SimulationConfigurationError`.
+`test_a_day_of_the_stiffest_steps_stays_inside_the_largest_allowance` passed
+there and passes now, as an acceptance test should.
+
+**The halt message's wording.** The message now names the widened limit it
+compared against ("against a relative limit of ..."), so the approved
+interface wording list was rewritten for it. The change adds the compared
+limit that the refusal-message rule asks for and changes nothing a user is
+told to do, so it needs no read by the owner.
+
+**Docs checked, for the fold.** `docs/VERIFICATION.md` § "The mass-balance
+check at the hardest corners" gains a paragraph on the cap. `docs/MODEL.md`
+§ "Conservation of agent" states no figure that the cap changes.
+`docs/INTERFACE.md` states no squaring count. `README.md` and
+`docs/PARAMETERS.md` state no figure for the limit.

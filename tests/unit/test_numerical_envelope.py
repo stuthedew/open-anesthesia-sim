@@ -45,6 +45,7 @@ from anesthesia_sim.core.numerical_envelope import (
     MAXIMUM_VOLUME_L,
     MINIMUM_PARTITION_COEFFICIENT,
     MINIMUM_VOLUME_L,
+    MOST_STEP_SQUARINGS,
     CompartmentVolume,
     PartitionCoefficient,
     require_compartment_volume,
@@ -67,13 +68,6 @@ from anesthesia_sim.core.supported_ranges import (
 )
 from anesthesia_sim.core.tissue import TissueGroup
 from anesthesia_sim.core.uptake_system import AgentUptakeSystem
-
-MOST_SQUARINGS = 22
-"""The most squarings that the one-second step needs at any envelope corner, measured on 2026-11-21.
-
-The 0.1 s step that a run took until `PL-SZ6G` needed 19 there.
-`docs/VERIFICATION.md` § "The numerical envelope" states the count.
-"""
 
 SHIPPED_DAY_SQUARINGS = 19
 """The squarings that one propagator over the 24-hour horizon needs for shipped sevoflurane.
@@ -496,7 +490,7 @@ def test_the_step_needs_at_most_22_squarings_at_any_envelope_corner() -> None:
     # Each tissue:blood edge pairs with one blood:gas edge, so 8 of 64 tissue
     # combinations survive at each blood:gas edge: 8 volumes x 2 x 8.
     assert len(corners) == 128
-    assert (most, shipped_day) == (MOST_SQUARINGS, SHIPPED_DAY_SQUARINGS)
+    assert (most, shipped_day) == (MOST_STEP_SQUARINGS, SHIPPED_DAY_SQUARINGS)
 
 
 def _decimal_exponential(matrix: Matrix, interval_s: str) -> list[list[Decimal]]:
@@ -557,11 +551,11 @@ def test_the_step_at_the_stiffest_corner_agrees_with_a_high_precision_evaluation
     )
     matrix = build_system_matrix(stiffest)
 
-    assert _squarings(matrix, SIMULATION_STEP_S) == MOST_SQUARINGS
+    assert _squarings(matrix, SIMULATION_STEP_S) == MOST_STEP_SQUARINGS
 
     propagator = matrix_exponential(matrix, SIMULATION_STEP_S)
     exact = _decimal_exponential(matrix, str(SIMULATION_STEP_S))
-    bound = 3 * 2.0**MOST_SQUARINGS * 2.0**-52
+    bound = 3 * 2.0**MOST_STEP_SQUARINGS * 2.0**-52
 
     worst = max(
         float(abs(Decimal(propagator[i][j]) - exact[i][j]) / exact[i][j])

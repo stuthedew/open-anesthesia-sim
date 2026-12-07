@@ -18,11 +18,14 @@ from anesthesia_sim.core.exceptions import (
     AgentSimulationValidationError,
     SimulationConfigurationError,
 )
+from anesthesia_sim.core.numerical_envelope import MOST_STEP_SQUARINGS
 from anesthesia_sim.core.rounding import (
     AGENT_ACCOUNTING_ABSOLUTE_TOLERANCE_L,
     AGENT_ACCOUNTING_RELATIVE_TOLERANCE,
+    MOST_SQUARING_ALLOWANCE,
     squaring_allowance,
 )
+from anesthesia_sim.core.supported_ranges import MAXIMUM_STEP_COUNT
 from anesthesia_sim.core.validation import require_nonnegative_finite
 
 MINIMUM_RELATIVE_SCALE_L = 1e-15
@@ -33,15 +36,13 @@ zero, and this floor keeps the relative error from being 0/0. It is not an
 allowance for rounding, so it is defined here and not in `core/rounding.py`.
 """
 
-#: The three totals and the squaring allowance, which
-#: `AgentSimulationValidator.__setattr__` requires to be nonnegative and finite.
-_NONNEGATIVE_FIELDS = frozenset(
-    {"initial_agent_l", "delivered_agent_l", "exhausted_agent_l", "squaring_allowance"}
-)
+#: The three totals, which `AgentSimulationValidator.__setattr__` requires to
+#: be nonnegative and finite.
+_NONNEGATIVE_FIELDS = frozenset({"initial_agent_l", "delivered_agent_l", "exhausted_agent_l"})
 
 #: The compensation terms of the two running totals. `__setattr__` requires
-#: each to be finite. A term may be negative. With `_NONNEGATIVE_FIELDS`, these
-#: are all of the validator's fields.
+#: each to be finite. A term may be negative. With `_NONNEGATIVE_FIELDS` and the
+#: squaring allowance, these are all of the validator's fields.
 _COMPENSATION_TERMS = frozenset({"delivered_compensation_l", "exhausted_compensation_l"})
 
 
@@ -76,7 +77,8 @@ class TotalsCompensation:
     Raises:
         TypeError: a value is not an `int` or a `float`.
         SimulationConfigurationError: a term is not finite, or the squaring
-            allowance is negative or not finite.
+            allowance is negative, not finite, or above
+            `MOST_SQUARING_ALLOWANCE` (`core/rounding.py`).
     """
 
     delivered_l: float
@@ -93,7 +95,32 @@ class TotalsCompensation:
                     f"the compensation term {name} must be finite, and {shown(term)} is not"
                 )
 
-        require_nonnegative_finite("squaring_allowance", self.squaring_allowance)
+        _require_squaring_allowance(self.squaring_allowance)
+
+
+def _require_squaring_allowance(allowance: float) -> None:
+    """Require a squaring allowance that a run of the supported length could have reached.
+
+    The allowance widens the agent balance's limit. One above
+    `MOST_SQUARING_ALLOWANCE` (`core/rounding.py`) would let a loss or a gain
+    of agent pass that rounding does not explain, so it is refused wherever it
+    is written (`PL-TLKY`).
+
+    Raises:
+        TypeError: `allowance` is not an `int` or a `float`.
+        SimulationConfigurationError: `allowance` is negative, not finite, or
+            above `MOST_SQUARING_ALLOWANCE`.
+    """
+
+    require_nonnegative_finite("squaring_allowance", allowance)
+
+    if allowance > MOST_SQUARING_ALLOWANCE:
+        raise SimulationConfigurationError(
+            f"squaring_allowance must be at most {shown(MOST_SQUARING_ALLOWANCE)}, what "
+            f"{MAXIMUM_STEP_COUNT} steps of {MOST_STEP_SQUARINGS} squarings add, and "
+            f"{shown(allowance)} is not; no run of the supported length reaches it "
+            "(MOST_SQUARING_ALLOWANCE in core/rounding.py)"
+        )
 
 
 UNCOMPENSATED = TotalsCompensation(delivered_l=0.0, exhausted_l=0.0, squaring_allowance=0.0)
@@ -268,9 +295,9 @@ class AgentSimulationValidator:
             TypeError: `state` is not a dict holding exactly this validator's
                 field names (`require_state_by_name`), or a value is not an
                 `int` or a `float`.
-            SimulationConfigurationError: a total or the squaring allowance
-                is negative or not finite, or a compensation term is not
-                finite.
+            SimulationConfigurationError: a total is negative or not finite,
+                a compensation term is not finite, or the squaring allowance
+                is refused by `_require_squaring_allowance`.
         """
 
         by_name = require_state_by_name(self, state, [item.name for item in fields(self)])
@@ -305,18 +332,22 @@ class AgentSimulationValidator:
             identity. A compensation term may be negative, but it must be finite.
             Otherwise the next sum that it corrects would not be finite either.
             The squaring allowance is a share of the agent handled, so it is
-            nonnegative and finite as a total is.
+            nonnegative and finite as a total is, and it is no larger than a run
+            of the supported length can reach (`MOST_SQUARING_ALLOWANCE`).
 
             Raises:
                 TypeError: `value` is not an `int` or a `float`
                     (`require_a_number`).
-                SimulationConfigurationError: a total or the squaring
-                    allowance is negative or not finite, or a compensation
-                    term is not finite.
+                SimulationConfigurationError: a total is negative or not
+                    finite, a compensation term is not finite, or the
+                    squaring allowance is refused by
+                    `_require_squaring_allowance`.
             """
 
             if name in _NONNEGATIVE_FIELDS:
                 require_nonnegative_finite(name, value)
+            elif name == "squaring_allowance":
+                _require_squaring_allowance(value)
             elif name in _COMPENSATION_TERMS:
                 require_a_number(name, value)
 
@@ -367,13 +398,25 @@ class AgentSimulationValidator:
         step's accounting is checked. It adds `squaring_allowance(squarings)`
         to the `squaring_allowance` field, which `reset()` clears.
 
+        A step of more than `MOST_STEP_SQUARINGS` squarings is outside what
+        `MOST_SQUARING_ALLOWANCE` was derived for, so it is refused.
+
         Raises:
             TypeError: `squarings` is not an `int`.
             SimulationConfigurationError: `squarings` is negative or above
-                `MAXIMUM_SQUARINGS` (`core/matrix_exponential.py`).
+                `MOST_STEP_SQUARINGS` (`core/numerical_envelope.py`).
         """
 
-        self.squaring_allowance = self.squaring_allowance + squaring_allowance(squarings)
+        widening = squaring_allowance(squarings)
+
+        if squarings > MOST_STEP_SQUARINGS:
+            raise SimulationConfigurationError(
+                f"a step's squarings must be at most {MOST_STEP_SQUARINGS}, the most that "
+                f"the one-second step needs inside the numerical envelope, and {squarings} "
+                'is not (docs/VERIFICATION.md, "The numerical envelope")'
+            )
+
+        self.squaring_allowance = self.squaring_allowance + widening
 
     @property
     def relative_limit(self) -> float:
