@@ -157,7 +157,7 @@ def test_a_step_says_which_version_it_reads_and_what_it_loses() -> None:
 def test_a_schema_version_is_checked_once_and_a_step_builds_through_it() -> None:
     """`PL-8JV2`: `SchemaVersion` checks the version rule once, and builds each step's version.
 
-    Before `SchemaVersion` existed, `Migration`, the reader's `_check_version`
+    Before `SchemaVersion` existed, `Migration`, the user's `_check_version`
     and `oldest_readable` each had their own copy of the rule, or no check at
     all, and a bare `int` reached the store.
     """

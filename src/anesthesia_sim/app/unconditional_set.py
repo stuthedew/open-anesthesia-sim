@@ -3,7 +3,7 @@
 `docs/INTERFACE.md` § "Minimum displayed outputs" -> "What this list requires
 once the layout is the user's" divides the required display in three.
 `docs/INTERFACE.md` § "The unconditional values" defines the unconditional
-part as the set of values without which a reader could misread the run's
+part as the set of values without which a user could misread the run's
 other displayed numbers. It sits outside the area system, so no split, join,
 close or Workspace switch can take it off the screen. This module
 states that set in code, so the region that holds it and the tests that
@@ -174,13 +174,13 @@ class SubstanceInstance:
     """The per-substance tier for one kind of modelled substance.
 
     `docs/INTERFACE.md` § "The unconditional values" states the tier as a
-    test, not as a list: a value belongs to it when a reader could misread the
+    test, not as a list: a value belongs to it when a user could misread the
     run's other numbers without it.
     Each substance model applies that test once, where its own model is
     specified, and this value is the result.
 
     Attributes:
-        substance_model: What the run models, in words a reader would use.
+        substance_model: What the run models, in words a user would use.
         values: The values the test selects for it, in the order the region
             draws them.
 

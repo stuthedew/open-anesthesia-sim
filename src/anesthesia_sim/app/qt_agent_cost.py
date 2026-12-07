@@ -1,8 +1,8 @@
-"""Draw one run's agent cost panel: the agent it has delivered, and its cost at the reader's price.
+"""Draw one run's agent cost panel: the agent it has delivered, and its cost at the user's price.
 
 `app/agent_cost.py` computes every text this module shows (`PL-B396`,
 `PL-1P15`). This module only lays the texts out and shows the ones for the
-reader's unit and prices. The amount is printed large, with its unit on it,
+user's unit and prices. The amount is printed large, with its unit on it,
 and the caption under it says what the unit measures. The cost readout
 follows. It shows the figures that were multiplied to give the cost, and where
 the price came from. Every visual choice here, from the sizes to the order of
@@ -35,13 +35,13 @@ class RunAgentCost(QWidget):
     """One run's agent cost panel, showing its instant, the delivered amount and its cost.
 
     The agent cost View builds one for each displayed run, and writes it on
-    every tick from that run's `RunPresentation` and the reader's preferences
+    every tick from that run's `RunPresentation` and the user's preferences
     (`app/views.py`, `app/run_presentation.py`). The presentation holds the
     delivered agent, the run's name and the run's readouts together. So the
     panel shows the same step as the readouts, and it is withheld whenever
     they are (`PL-B396`, `PL-RF2S`). Every agent cost View is given the same
     preferences, so every panel shows the same unit, and prices the run at
-    the reader's price for the run's own agent. Each write recomputes the
+    the user's price for the run's own agent. Each write recomputes the
     cost from the delivered agent and the preferences that the panel holds
     at that moment. So no cost from an earlier instant, agent or price stays
     on screen.

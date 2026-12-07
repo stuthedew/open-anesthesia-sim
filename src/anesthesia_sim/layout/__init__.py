@@ -13,7 +13,7 @@ layout value (`PL-W9P6`).
   that could not be valid. The module also defines the rule that gives each
   tree a single form: no split has a child split of its own orientation.
 - `model.py` defines `LayoutModel`, which holds every window's tree. It also
-  defines the operations a reader performs on the layout, and the
+  defines the operations a user performs on the layout, and the
   `borders()` query that a drag uses.
 - `serialization.py` writes and reads the layout as JSON. It handles both the
   layout inside a saved Workspace and a versioned document that contains a
@@ -23,5 +23,5 @@ layout value (`PL-W9P6`).
 - `run_identity.py` defines `RunId`, which names a run independently of
   where the run is drawn. A Workspace pins a run by this id (`PL-7Z84`).
 - `shipped.py` reads the Workspaces shipped under `data/workspaces/`. It uses
-  the same function that reads the reader's own saved file (`PL-KXTL`).
+  the same function that reads the user's own saved file (`PL-KXTL`).
 """

@@ -179,7 +179,7 @@ def _checked_label(label: str | None) -> str | None:
         SimulationConfigurationError: If `label` is empty or only whitespace.
             A blank name is not the same as no name. A label of `None` makes
             the row show the mark's own value. A blank label would show an
-            empty row, which a reader cannot tell apart from a rendering
+            empty row, which a user cannot tell apart from a rendering
             failure.
     """
 
@@ -770,7 +770,7 @@ class BookmarkSet:
         """Where each of these marks stands on one run.
 
         Every mark gets a standing, so a panel drawing this set can show one
-        beside every row. The reader is then not left to infer from silence
+        beside every row. The user is then not left to infer from silence
         that nothing has happened. That silence is the "run stopping silently
         at the cap" that this mechanism was built to replace.
 
@@ -1028,7 +1028,7 @@ def _refuse_repeats[Mark: (TimeBookmark, MacTarget)](
         stated: The mark's instant or height in the words the marks list
             shows, for the message.
         what: The kind of mark, for the message.
-        each: What is marked once, in the reader's words, for the message.
+        each: What is marked once, in the user's words, for the message.
 
     Raises:
         SimulationConfigurationError: If any key repeats. The message names

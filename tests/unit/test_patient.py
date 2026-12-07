@@ -259,7 +259,7 @@ def test_a_perfusion_fraction_written_on_a_built_patient_is_refused() -> None:
     with pytest.raises(SimulationConfigurationError) as raised:
         vessel_rich.perfusion_fraction = PerfusionFraction(0.5)
 
-    # The whole message, so that the place it sends a reader to for the reason
+    # The whole message, so that the place it sends a user to for the reason
     # is checked too (`PL-XXXJ`).
     assert str(raised.value) == (
         "the vessel_rich tissue group's perfusion fraction of 0.76 cannot be written again, as "
@@ -380,7 +380,7 @@ def test_a_tissue_blood_quotient_outside_the_envelope_is_refused_where_the_patie
     with pytest.raises(SimulationConfigurationError) as raised:
         patient.fat.tissue_gas_partition_coefficient = PartitionCoefficient(1e4)
 
-    # The whole message, so that the section it sends a reader to for the
+    # The whole message, so that the section it sends a user to for the
     # reason is checked too (`PL-XXXJ`).
     assert str(raised.value) == (
         "the fat tissue group's tissue:gas partition coefficient of 34.0 cannot be written "

@@ -326,7 +326,7 @@ class SchematicCanvas(DescribedGraphic):
 
         `paintEvent` paints each of these strings, read through
         `ContainerReading.label_lines`, so a test that reads them reads what the
-        reader sees (`PL-0G2P`). A line is
+        user sees (`PL-0G2P`). A line is
         listed at every scroll position, though it is painted only while it is
         whole in the clear part (`shown_parts`), as a widget scrolled out of
         view still counts as seen. The containers' names are painted in the
@@ -356,7 +356,7 @@ class SchematicCanvas(DescribedGraphic):
         each share is read as the length of its fill from the bar's left end.
         The bar is centred in its container's column, under the label that
         names it. Its edges fall on whole pixels. `paintEvent` paints each bar
-        here, so a test that measures a bar measures what the reader sees.
+        here, so a test that measures a bar measures what the user sees.
 
         Raises:
             IndexError: If `index` does not name one of the containers.
@@ -378,7 +378,7 @@ class SchematicCanvas(DescribedGraphic):
         """Return the outline of container `index`, in the canvas's pixels.
 
         `paintEvent` fills and outlines each container here, so a test that
-        finds a container finds what the reader sees.
+        finds a container finds what the user sees.
 
         Raises:
             IndexError: If `index` does not name one of the containers.
@@ -401,7 +401,7 @@ class SchematicCanvas(DescribedGraphic):
         `ContainerReading.label_lines` gives them: the tension, the amount and
         the share. Each line is as wide as its container's column. `paintEvent`
         paints each line here, so a test that finds a line finds what the
-        reader sees.
+        user sees.
 
         Raises:
             IndexError: If `index` does not name one of the containers, or
@@ -637,7 +637,7 @@ class ContainerNames(QWidget):
         """Every name painted now, in the containers' order.
 
         `paintEvent` paints exactly these strings, so a test that reads them
-        reads what the reader sees (`PL-0G2P`).
+        reads what the user sees (`PL-0G2P`).
         """
 
         return self._names
@@ -646,7 +646,7 @@ class ContainerNames(QWidget):
         """Return where container `index`'s name is painted, in the row's pixels.
 
         The cell is as wide as the container's column. `paintEvent` paints each
-        name here, so a test that finds a name finds what the reader sees.
+        name here, so a test that finds a name finds what the user sees.
 
         Raises:
             IndexError: If `index` does not name one of the containers.
@@ -824,7 +824,7 @@ class RunSchematic(PinnedHeadingSection):
         """Every string painted without a label: each container's name, tension, amount and share.
 
         They come in the containers' order, the name first, which is the
-        order a reader takes them in down each column. `CUT_CONTAINERS_TEXT`
+        order a user takes them in down each column. `CUT_CONTAINERS_TEXT`
         comes last. The canvas paints it in place of the containers while any
         is cut off, and it is listed at every scroll position, as the labels
         are, so the interface's wording test reads it (`PL-GWTR`).
@@ -864,7 +864,7 @@ class RunSchematic(PinnedHeadingSection):
         them, so a box up to 12 px shorter shows the containers whole at a
         few scroll positions 12 px or less from there. A mouse wheel moves the
         box 60 px a notch (Qt's step of 20 px, three steps a notch), so a
-        reader would rarely stop at one of them, and the height leaves none
+        user would rarely stop at one of them, and the height leaves none
         of them out (`CompartmentSchematicView.legible_height`, `PL-GWTR`).
 
         The heading's height is taken at the width it is drawn, because its

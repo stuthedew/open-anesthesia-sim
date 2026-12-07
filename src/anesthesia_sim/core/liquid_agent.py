@@ -3,7 +3,7 @@
 The model represents every amount of agent as a volume of pure agent vapour at
 one reference condition: dry gas at 20 °C and one standard atmosphere
 (`docs/MODEL.md` § "Agent amount"). A vaporizer is filled with liquid, and an
-agent is bought by the bottle of liquid. So a figure that a reader acts on,
+agent is bought by the bottle of liquid. So a figure that a user acts on,
 such as what the delivered agent cost, needs the vapour converted into
 liquid.
 

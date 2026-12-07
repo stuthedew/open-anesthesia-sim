@@ -1,6 +1,6 @@
-"""Read and write the file that holds the reader's agent prices, units and axis top.
+"""Read and write the file that holds the user's agent prices, units and axis top.
 
-A preference belongs to the reader, not to a layout. So preferences are kept
+A preference belongs to the user, not to a layout. So preferences are kept
 in `preferences.json`, beside the Workspaces' `workspaces.json` in the same
 directory but never inside it (`PL-MQHN`, `PL-93B3`). This module is the only
 code that reads and writes the file. Nothing in it imports Qt.
@@ -8,7 +8,7 @@ code that reads and writes the file. Nothing in it imports Qt.
 **What is stored.** Three kinds of preference are stored, and nothing else:
 
 - At most one `AgentPrice` for each shipped agent. `docs/INTERFACE.md` § "A cost
-  at the user's price" specifies its fields and what is refused. The reader
+  at the user's price" specifies its fields and what is refused. The user
   enters a price per bottle, as a bottle price and a bottle volume in
   millilitres of liquid. The price per millilitre is never stored, so it
   cannot disagree with the two figures it comes from.
@@ -26,7 +26,7 @@ code that reads and writes the file. Nothing in it imports Qt.
   3.0. Version 1 of the document had no top, so a version 1 file opens at the
   standard top, without a notice, and its next save writes version 2.
 
-The project ships no price. A reader with no file has no prices, the default
+The project ships no price. A user with no file has no prices, the default
 unit and the standard top.
 
 **Two choices that `docs/INTERFACE.md` § "Setting a price" left to this module**
@@ -38,7 +38,7 @@ unit and the standard top.
   its own provenance, and a copy that fell out of date would refuse a real
   currency. The three-letter code exists to remove an ambiguous "$", and any
   three letters remove it. A mistyped code, such as `UDS`, is printed beside
-  every cost and every price, where the reader sees it.
+  every cost and every price, where the user sees it.
 - A bottle volume is refused unless it is a positive finite number. It is not
   also limited to the sizes in which the agents are sold, because no source
   gives such a limit. A volume typed in litres or as a count of bottles,
@@ -48,32 +48,32 @@ unit and the standard top.
 
 **What a launch finds, and what it does.** `PreferencesStore.load` returns a
 `LoadedPreferences`, which says whether saving is allowed and carries any
-notice for the reader. No problem with the file passes without a notice:
+notice for the user. No problem with the file passes without a notice:
 
 - *No file.* The session has no prices, the default unit and the standard
   top, and there is no notice. Saving is on.
 - *A file that this build can read.* Each price, the unit and the top are
   checked one by one. A refused price is not used, and it is never replaced by
-  a default. The reader is told which price was refused and why, and that
+  a default. The user is told which price was refused and why, and that
   agent then has no valid price. When the unit is refused, the default unit is
   used, with a notice. When the top is refused, the standard top is used, and
   every chart and schematic says so (`chart_ceiling_notice`). Each refused
   entry is kept exactly as it was written and is written back on the next
-  save. That stops when the reader sets a new value in its place, or discards
+  save. That stops when the user sets a new value in its place, or discards
   the refused prices and unit (`Preferences.without_refused_entries`). So a
-  save never deletes something the reader wrote without the reader asking.
+  save never deletes something the user wrote without the user asking.
 - *A file that a newer build wrote.* It is not read. Saving is off for the
   session, so the file is never overwritten. The notice names the file, its
-  version and this build's version, and says what the reader can do. The
+  version and this build's version, and says what the user can do. The
   Workspaces file follows the same rule (`PL-SSQW`).
 - *A file that cannot be read, or cannot be checked entry by entry.* It is
   handled in the same way as a file from a newer build. This covers a file
   that is not UTF-8 JSON, and one with a duplicated key, a missing or unknown
   key, a container of the wrong kind, two prices for one agent, or a number
   too large for a float. An example of the last is 1e400, which could not be
-  written back. Saving is off, so the file stays as it is for the reader to
+  written back. Saving is off, so the file stays as it is for the user to
   repair or remove. The notice says what is wrong with the file, in the
-  words the agent cost View uses, and what the reader can do (`PL-W312`).
+  words the agent cost View uses, and what the user can do (`PL-W312`).
 
 **How the file is written.** `save` uses `user_files`, which the Workspaces
 store uses as well. It writes the whole document to `preferences.json.tmp`,
@@ -183,7 +183,7 @@ _PRICE_KEYS: Final = frozenset(
 )
 
 # regex: a date must be an ISO 8601 calendar date in its extended form, such as 2008-03-05.
-# `date.fromisoformat` also accepts the basic form, 20080305, which a reader could take
+# `date.fromisoformat` also accepts the basic form, 20080305, which a user could take
 # for another number. So the pattern is checked before `date.fromisoformat` runs.
 _DATE_PATTERN: Final = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
@@ -221,12 +221,12 @@ def _require_above_zero(name: str, value: object) -> None:
 
 @dataclass(frozen=True, slots=True)
 class AgentPrice:
-    """The reader's price for one agent, with the fields that `docs/INTERFACE.md` specifies.
+    """The user's price for one agent, with the fields that `docs/INTERFACE.md` specifies.
 
     § "A cost at the user's price" lists the fields and what is refused.
 
     Every check runs when the price is built, so a price that exists is
-    valid. The same checks apply when a reader enters a price and when the
+    valid. The same checks apply when a user enters a price and when the
     file is read, because both build this class.
 
     Attributes:
@@ -333,10 +333,10 @@ class RefusedEntry:
 
 @dataclass(frozen=True, slots=True)
 class Preferences:
-    """Hold the reader's settings: a price per agent, the agent cost View's unit, and the axis top.
+    """Hold the user's settings: a price per agent, the agent cost View's unit, and the axis top.
 
     It is immutable. Each `with_` method returns a new record. Setting a
-    value drops any refused entry that the value replaces, because the reader
+    value drops any refused entry that the value replaces, because the user
     has now said what they want there.
 
     Attributes:
@@ -390,7 +390,7 @@ class Preferences:
         object.__setattr__(self, "agent_prices", MappingProxyType(dict(self.agent_prices)))
 
     def price_for(self, agent_id: str) -> AgentPrice | None:
-        """Return the reader's valid price for `agent_id`, or `None` when it has none."""
+        """Return the user's valid price for `agent_id`, or `None` when it has none."""
 
         return self.agent_prices.get(agent_id)
 
@@ -441,8 +441,8 @@ class Preferences:
         """Return these preferences with every refused price and the refused unit discarded.
 
         The agent cost View offers this beside the notice that names the
-        refused entries, and asks the reader to confirm it (`PL-7KXN`). It lets
-        the reader clear a refused entry that no new value replaces, such as a
+        refused entries, and asks the user to confirm it (`PL-7KXN`). It lets
+        the user clear a refused entry that no new value replaces, such as a
         price entry that names no agent. Without it, such an entry would be
         written back at every save and named in the notice at every launch.
         A refused top is kept. A top picked on any chart or schematic replaces
@@ -480,7 +480,7 @@ class LoadedPreferences:
         writable: `False` when saving is off for the session, because the file
             was written by a newer build or could not be checked. `save`
             refuses to write while it is `False`.
-        notice: The sentence to show the reader, naming the file and what was
+        notice: The sentence to show the user, naming the file and what was
             done, or `None` when nothing needs saying.
     """
 
@@ -495,7 +495,7 @@ UNUSABLE_PREFERENCES_FILE_EFFECT: Final = (
     "None of your saved settings is in use, and the application does not save changes you "
     "make now, so the file stays as it is."
 )
-#: What a reader can do about a file that cannot be used at all. Preferences
+#: What a user can do about a file that cannot be used at all. Preferences
 #: are read only at launch, so each way out ends in a restart. Moving the file
 #: away starts the application with no saved settings, so it is named apart
 #: from correcting the file, as `NEWER_PREFERENCES_FILE_NEXT_STEP` names it.
@@ -503,7 +503,7 @@ UNUSABLE_PREFERENCES_FILE_NEXT_STEP: Final = (
     "To use your saved settings again, correct the file, then restart the application. To "
     "start again without them, move the file out of its folder, then restart the application."
 )
-#: What a reader can do about a file that a newer version of the application
+#: What a user can do about a file that a newer version of the application
 #: saved. This version cannot read it, so correcting it is not a way out.
 NEWER_PREFERENCES_FILE_NEXT_STEP: Final = (
     "To use your saved settings, open the newer version of the application. To start again "
@@ -512,7 +512,7 @@ NEWER_PREFERENCES_FILE_NEXT_STEP: Final = (
 
 
 class PreferencesStore:
-    """The reader's preferences file in one directory, read at launch and written on request."""
+    """The user's preferences file in one directory, read at launch and written on request."""
 
     def __init__(self, directory: Path) -> None:
         """Keep the directory that holds `preferences.json`. Nothing is read or written yet."""
@@ -642,7 +642,7 @@ class PreferencesStore:
         """Return the defaults, with saving off, for a file that cannot be used at all.
 
         The notice says what went wrong, then what that means for the
-        session, then what the reader can do, as `refusals_notice` does. The
+        session, then what the user can do, as `refusals_notice` does. The
         file's path comes last, as Microsoft's Windows error-message guidelines
         ask for a full path (`PL-W312`, which records the sources).
         """
@@ -661,7 +661,7 @@ def refusals_notice(path: Path, preferences: Preferences) -> str | None:
     """Return the notice naming each refused entry that `preferences` still keeps, or None.
 
     A launch shows this notice for the entries refused when the file at `path`
-    was read. After a save, the dashboard calls this again, because the reader
+    was read. After a save, the dashboard calls this again, because the user
     may have replaced a refused entry by then, and that entry's reason no
     longer applies.
 
@@ -670,7 +670,7 @@ def refusals_notice(path: Path, preferences: Preferences) -> str | None:
     System's error summary lists each error. Microsoft's Windows error-message
     guidelines ask for a problem stated "in terms of user actions or goals" and
     for a full file path to stay out of the main instruction, so the path comes
-    last. The notice says what the reader can do, as a refusal a user reads
+    last. The notice says what the user can do, as a refusal a user reads
     must (NUREG-0700 Rev. 3, guideline 2.7.3-1). `PL-VT87` records the sources. The agent cost View
     shows it, with the form that sets a price and the offer to discard the
     refused entries under it.
@@ -692,7 +692,7 @@ def refusals_notice(path: Path, preferences: Preferences) -> str | None:
     )
 
 
-#: What a reader can do about a refused preference, which the notice that names
+#: What a user can do about a refused preference, which the notice that names
 #: them ends with. The form and the offer to discard are both under the notice
 #: in the agent cost View.
 REFUSED_PREFERENCES_NEXT_STEP: Final = (
@@ -704,7 +704,7 @@ def chart_ceiling_notice(preferences: Preferences) -> str | None:
     """Return the notice that every chart and schematic shows for a refused top, or None.
 
     The notice is shown under each View's axis top control, which is where the
-    reader picks a top to replace the refused one.
+    user picks a top to replace the refused one.
     """
 
     refused = preferences.refused_chart_ceiling
@@ -713,7 +713,7 @@ def chart_ceiling_notice(preferences: Preferences) -> str | None:
 
 
 def unsaved_preferences_notice(error: PreferencesFileError) -> str:
-    """Return what the reader is told when a change of preference could not be saved.
+    """Return what the user is told when a change of preference could not be saved.
 
     The change still applies until the application closes. The wording is a
     placeholder.
@@ -793,11 +793,11 @@ def _whole_number(literal: str) -> int:
 
 
 def _undecodable(text: str, error: json.JSONDecodeError) -> str:
-    """Return why the file's text is not JSON, by where the first fault is, in the reader's words.
+    """Return why the file's text is not JSON, by where the first fault is, in the user's words.
 
     The decoder's own message, such as "Expecting value", names a part of the
-    JSON grammar, which the reader does not know. The line and column lead the
-    reader to the fault in any text editor.
+    JSON grammar, which the user does not know. The line and column lead the
+    user to the fault in any text editor.
     """
 
     if not text.strip():
@@ -918,7 +918,7 @@ def _from_document(document: object) -> Preferences:
             price = _price_from_entry(raw)
         except (SimulationConfigurationError, TypeError, ValueError) as error:
             # Name the price by its agent where the entry gives one, as the
-            # reader set it in the View, and otherwise by its place in the file.
+            # user set it in the View, and otherwise by its place in the file.
             name = (
                 f"Your {agent_id} price"
                 if agent_id is not None

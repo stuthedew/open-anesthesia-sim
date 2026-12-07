@@ -9,7 +9,7 @@ and puts each Area's View into it. It is the only module that imports
 else (`PL-L8RN`). So no View can see a splitter, save a splitter's state or
 store its own geometry.
 
-**A drag changes the model, and the widgets follow the model.** When a reader
+**A drag changes the model, and the widgets follow the model.** When a user
 drags a handle, Qt reports the new position as a fraction of the one splitter
 that was dragged. This module turns that fraction into a position in the
 window and asks `LayoutModel.resize()` for the layout that results. It then
@@ -45,7 +45,7 @@ name one kind each get their own View. This module is the only caller of the
 View contract's members (`app/view_contract.py`). It hands every View each
 frame's `ViewTick`, with the frame for the window that View asks for. It asks
 each View which window it draws and the plot width that its frame must be
-sampled for. It saves a View's state when the reader replaces that View
+sampled for. It saves a View's state when the user replaces that View
 through the chooser. When that kind returns to that Area, its View is built
 from the saved state. A View that the layout still draws in the same Area
 keeps its instance across a rebuild. An Area whose kind is not registered
@@ -53,7 +53,7 @@ draws a notice instead of a View, and no factory is called for it. An Area
 whose factory raises, or returns something that is not a View, draws a notice
 that names the error, and the other Areas are built as usual. The
 missing-kind notice names the saved kind, says what became of it, and tells
-the reader to choose a View from the chooser above it. Where the View was
+the user to choose a View from the chooser above it. Where the View was
 renamed, the notice also offers a button that shows the View under its new
 tag. The button is there because a renamed tag is never mapped silently
 (`PL-R1WQ` Q3). The notice shows no value from any run. The model keeps the
@@ -71,13 +71,13 @@ would make. When the model or the Area's size rejects an entry, the menu shows
 it disabled, with the reason beside it. So a join that the layout cannot make
 is visibly unavailable, and is never approximated.
 
-**A reader also splits, joins and swaps by dragging** (`PL-30L5`, `PL-RQT1`,
+**A user also splits, joins and swaps by dragging** (`PL-30L5`, `PL-RQT1`,
 `PL-R5G4`). Each corner of an Area is a 16 px zone with a cross cursor, and these
 drags start there. A corner drag that stays inside its Area previews a split,
 with the cut running through the pointer. A corner drag into a neighbour
 previews a join. With Ctrl held at the press, a corner drag into any other Area
 previews a swap, as in Blender. The preview is drawn over the Areas, and nothing
-changes until the reader releases the drag. A border drag lays the Areas out
+changes until the user releases the drag. A border drag lays the Areas out
 again as it moves. It stops where an Area beside the moved line reaches its
 minimum size, and the stop is drawn in the `WARNING` colour. Holding Shift
 moves the dragged border alone, and Escape undoes any drag.
@@ -91,7 +91,7 @@ no View is scrolled sideways. An Area needs that size plus its header.
 size. Each Area's frame is held at the size it was given, so a border drag
 stops before a neighbour gets less than it needs. An Area shows its View in a
 scroll box (`ViewScroll`). Where the View's content is taller than the Area,
-the reader scrolls the View up and down inside the Area. This widget's minimum
+the user scrolls the View up and down inside the Area. This widget's minimum
 size hint is the sum of every Area's need. So a host that can grow, as the
 dashboard's scrolling page does, always shows every View. The needs are small,
 so the page grows past its window only where the window is too small for
@@ -290,7 +290,7 @@ _HEADER_MARGIN_PX: Final = AREA_CORNER_ZONE
 
 # The Area menu and its entries (`PL-MS34` Q2, `PL-2KXB`). The wording is a
 # placeholder until the visual pass, planned-milestone item 33. A split's label
-# names where the two halves lie, because readers take "horizontal" and
+# names where the two halves lie, because users take "horizontal" and
 # "vertical" in both senses.
 AREA_MENU_LABEL: Final = "Area"
 SPLIT_SIDE_BY_SIDE_LABEL: Final = "Split left and right"
@@ -321,7 +321,7 @@ _SIDE_WORDS: Final = {
 }
 
 # Why an operation is unavailable, shown beside its entry. A refusal names no
-# Area id, since a reader never sees one.
+# Area id, since a user never sees one.
 _ONLY_AREA_TEXT: Final = "Not available: this is the only Area."
 _NO_WHOLE_EDGE_TEXT: Final = (
     "Not available: the two Areas do not share a whole edge, so together they would not "
@@ -344,7 +344,7 @@ class AreaOperation:
     The layout is worked out by asking the model for it, which is how the
     model says whether an operation is available (`layout/model.py`). Where
     the model or the Area's size refuses it, `result` is None and `refusal`
-    says why in the reader's words.
+    says why in the user's words.
 
     Attributes:
         label: The entry's text.
@@ -457,7 +457,7 @@ class AreaLayout(QWidget):
     """The main window's Areas, laid out in splitters built from a `LayoutModel`.
 
     Attributes:
-        layout_changed: Emitted with the new `LayoutModel` after a reader's
+        layout_changed: Emitted with the new `LayoutModel` after a user's
             drag has changed it. `set_model` does not emit it, because the
             caller already holds the layout it passed.
         views_changed: Emitted once the Areas are built again, after a View
@@ -514,7 +514,7 @@ class AreaLayout(QWidget):
         self._root: QWidget | None = None
         # Each Area's View, with the kind it was built for, in reading order.
         self._views: dict[AreaId, tuple[ViewKind, View]] = {}
-        # The state of each View the reader replaced, by its Area and kind.
+        # The state of each View the user replaced, by its Area and kind.
         self._saved: dict[tuple[AreaId, ViewKind], SavedState] = _flattened(states or {})
         self._notices: list[AreaNotice] = []
         # This notice is never shown. Each `Floor` that `_floor` returns lays out the
@@ -566,7 +566,7 @@ class AreaLayout(QWidget):
 
     @property
     def model(self) -> LayoutModel:
-        """The layout drawn now, after every drag the reader has made."""
+        """The layout drawn now, after every drag the user has made."""
 
         return self._model
 
@@ -581,7 +581,7 @@ class AreaLayout(QWidget):
         Each Area comes in reading order. Its View chooser comes first, then
         the controls inside the Area in the order `focusable` lists them. The
         Area borders and any other widget of the Areas come last, so that a
-        reader who tabs to an Area reaches its View's controls next
+        user who tabs to an Area reaches its View's controls next
         (`PL-B45W`). The caller passes the window's focusable widgets in the
         order the widget tree holds them. A widget outside the Areas is left
         out.
@@ -774,7 +774,7 @@ class AreaLayout(QWidget):
         """The text every View paints without a label or a button, in reading order.
 
         Each string comes with the View that paints it, so that a caller can
-        ask whether the reader can see that View now.
+        ask whether the user can see that View now.
         """
 
         return tuple(
@@ -793,7 +793,7 @@ class AreaLayout(QWidget):
         return self._frames[area_id]
 
     def choose_view(self, area_id: AreaId, view: ViewKind) -> None:
-        """Show `view` in the Area `area_id`, as its chooser does when the reader picks it.
+        """Show `view` in the Area `area_id`, as its chooser does when the user picks it.
 
         Choosing the kind the Area already shows changes nothing. Otherwise
         the model's `set_view` gives the new layout, the widgets are built
@@ -934,7 +934,7 @@ class AreaLayout(QWidget):
 
         When the new layout cannot give every Area its View's size, `settle`
         shrinks these Areas to their smallest size last. So an Area that the
-        reader did not touch keeps its View (`PL-K285`).
+        user did not touch keeps its View (`PL-K285`).
         """
 
         held = {area.id: area.view for area in moved.areas()}
@@ -950,7 +950,7 @@ class AreaLayout(QWidget):
         """Give each Area that a split makes in `moved` a copy of its source View's state.
 
         `PL-TH35` Q10 has the new half of a split start from the settings of
-        the View it was cut from, so a reader who splits a chart gets two
+        the View it was cut from, so a user who splits a chart gets two
         identical charts. `LayoutModel.split` gives the new Area the part
         after the cut and the same kind of View, so in reading order it comes
         straight after the Area it was cut from.
@@ -1295,8 +1295,8 @@ class AreaLayout(QWidget):
         """Return each View's state, keyed by its Area and kind, as a Workspace keeps it.
 
         The result holds the state of every View drawn now. It also holds the
-        kept state of each View that the reader replaced with another, in an
-        Area that the layout still holds. So when the reader leaves a Workspace
+        kept state of each View that the user replaced with another, in an
+        Area that the layout still holds. So when the user leaves a Workspace
         and comes back to it, each View shows as it was left (`PL-2KXB`).
         """
 
@@ -1785,7 +1785,7 @@ class AreaLayout(QWidget):
 
         Its height is the minimum height that the View's registry entry
         declares (`app/view_registry.py`). An Area with that height shows its
-        View, and the reader scrolls the View up and down where its content is
+        View, and the user scrolls the View up and down where its content is
         taller than the Area (`ViewScroll`). Where the entry carries `whole`,
         the height is instead the larger of that minimum and the least height
         of the View's content, so the View never scrolls up and down
@@ -1848,7 +1848,7 @@ class AreaLayout(QWidget):
 
         The drag keeps the layout it started from, so every move is worked
         out from that layout and Escape can return to it. When `alone` is
-        true, the reader held Shift, and only this border moves, not the rest
+        true, the user held Shift, and only this border moves, not the rest
         of its line (`LayoutModel.resize`).
         """
 
@@ -1935,7 +1935,7 @@ class AreaLayout(QWidget):
         left or up. The border stops where a drag would stop. That is where an
         Area beside a moved line reaches its minimum drawable size, or where the
         model refuses the move. The border's line is then drawn in WARNING. When
-        `alone` is true, the reader held Shift. Then only this border moves, not
+        `alone` is true, the user held Shift. Then only this border moves, not
         the rest of its line, as in a drag with Shift.
         """
 
@@ -2281,7 +2281,7 @@ class ViewChooser(QToolButton):
     Args:
         area: The Area whose header holds this chooser.
         registered: The View kinds the menu lists.
-        choose: Called with the Area's id and the kind the reader chose.
+        choose: Called with the Area's id and the kind the user chose.
     """
 
     def __init__(
@@ -2422,7 +2422,7 @@ class AreaMenu(QMenu):
     `PL-2KXB` builds its entries. It holds the two splits, a "Join with" submenu, a
     "Swap with" submenu and Close Area. It works out its entries each time it
     opens, from the layout drawn at that moment. An unavailable entry is still
-    shown, but disabled, with the reason as its tooltip. So the reader sees an
+    shown, but disabled, with the reason as its tooltip. So the user sees an
     operation that the layout cannot make, rather than not finding it at all.
 
     **The header carries no button for it** (`PL-R5G4`; project owner,
@@ -2432,7 +2432,7 @@ class AreaMenu(QMenu):
     "Header"; "Areas", section "Area Options"; read 2026-10-19). So a
     right-click anywhere on the header opens this menu. The Menu key and
     Shift+F10 open it while the header's View chooser has the keyboard focus,
-    so a keyboard reader still reaches every entry (`PL-M352`).
+    so a keyboard user still reaches every entry (`PL-M352`).
 
     A "Resize" submenu sits before Close Area. It lists each border of the
     Area. Choosing a border gives it the keyboard focus, so that the arrow keys
@@ -2557,7 +2557,7 @@ class AreaFrame(QFrame):
 
     **A View sits in a scroll box of its own** (`PL-CBYS`). The box is a
     `ViewScroll`. Where the Area is shorter than the View's content, the
-    reader scrolls the View inside the Area, and the page does not grow. A
+    user scrolls the View inside the Area, and the page does not grow. A
     notice is not put in a scroll box.
 
     **An Area too small for its View shows a notice in its place** (`PL-K285`,
@@ -2566,7 +2566,7 @@ class AreaFrame(QFrame):
     stays over the notice wherever the Area has room for both (`_restate`,
     `PL-4XNT`). The notice states the size the View needs and the size the
     Area has below its header. The notice is updated whenever the Area is
-    resized, so a reader who drags a border sees it disappear as soon as the
+    resized, so a user who drags a border sees it disappear as soon as the
     Area is large enough. It shows no value from any run. The same notice is
     shown where the layout gives the Area its need but its box is shorter than
     the View's legible height, in which a scroll would show the View's
@@ -2956,8 +2956,8 @@ class AreaFrame(QFrame):
     def _show_grips(self, shown: bool) -> None:
         """Draw the corners' grips while the pointer is in this Area, and only then.
 
-        `PL-30L5` Q1 decided this. An Area that the reader is handling shows
-        that its corners can be dragged, and an Area that the reader is only
+        `PL-30L5` Q1 decided this. An Area that the user is handling shows
+        that its corners can be dragged, and an Area that the user is only
         reading shows nothing.
         """
 
@@ -3107,7 +3107,7 @@ class AreaNotice(QFrame):
     """What an Area shows in place of a View it cannot draw: a title and a body, and nothing else.
 
     `PL-DB5G` decided that every state in which an Area shows no View uses
-    the same notice, so a reader learns its look once (project owner,
+    the same notice, so a user learns its look once (project owner,
     2026-10-11, ratified). The title is bold, in `WARNING`, and the body is
     regular, in `INK`, both at `METRIC_NAME_SIZE` and wrapped to the Area's
     width. They sit at the top left of the panel surface, inset by
@@ -3356,7 +3356,7 @@ _FOCUS_KEPT = (Qt.FocusReason.ActiveWindowFocusReason, Qt.FocusReason.PopupFocus
 
 
 class _AreaHandle(QSplitterHandle):
-    """A border between Areas that a reader can drag.
+    """A border between Areas that a user can drag.
 
     `PL-RQT1` decided the look. At rest the handle is a gap that draws
     nothing, so the page shows through between two Areas. The handle draws a
@@ -3552,7 +3552,7 @@ class _Corner(Enum):
 
 
 class _CornerZone(QWidget):
-    """A corner of an Area that a reader drags to split or join it (`PL-30L5` Q1).
+    """A corner of an Area that a user drags to split or join it (`PL-30L5` Q1).
 
     It is a square, `AREA_CORNER_ZONE` px wide, inside the corner and on top of the
     View, and it shows the platform's cross cursor. While the pointer is in its
@@ -3928,7 +3928,7 @@ def _structural_minimum(frame: AreaFrame) -> tuple[int, int]:
     `AreaLayout._floor` works that floor out so that `PL-K285`'s too-small notice fits
     (`PL-Y65Q`). A split is refused where a half would be smaller than that floor. A split
     is allowed where a half is only too small for its View, because the too-small notice
-    then tells the reader so.
+    then tells the user so.
     """
 
     title_font = QFont(frame.font())

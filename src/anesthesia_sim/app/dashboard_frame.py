@@ -5,7 +5,7 @@ plots: the status word, the notice banner, the seven readouts, the four
 setting controls, the transport enablement, the agent-accounting panel, the
 control-change list, the two bookmark listings, the chart captions and the
 new-case question. Each is a pure function of a `SimulationSnapshot`, or of
-the `ChartFrame` that the same tick assembled. So every string a reader sees,
+the `ChartFrame` that the same tick assembled. So every string a user sees,
 and every precedence rule that chooses between two strings, can be read and
 tested without a display. `tests/unit/test_dashboard_frame.py` tests them that
 way. The PySide6 widgets in `qt_widgets.py`, `run_view.py` and
@@ -169,7 +169,7 @@ SIMULATION_TICK_INTERVAL_MS: Final = 100
 # values. `test_a_frame_is_two_ticks` checks the relation with the tick.
 RENDER_INTERVAL_S: Final = 0.2
 # The shortest time, in milliseconds of real time, between the starts of two
-# frames drawn for a dial that the reader is moving. Nielsen Norman Group gives
+# frames drawn for a dial that the user is moving. Nielsen Norman Group gives
 # 0.1 s as the limit for a user to feel that they are directly manipulating
 # what is on screen ("Response Times: The 3 Important Limits", nngroup.com).
 # The render tick stays slower, because a chart that follows a playing run
@@ -261,7 +261,7 @@ STATUS_SUPPORTED_LIMIT_TEXT: Final = "Stopped — supported run length reached"
 # Both failure wordings end with `{exit}`, which names the way out. Normally
 # that is `RESET_EXIT_TEXT`, because Reset is the only way out of a stopped
 # run. When Reset itself was refused, `refused_reset_exit` names the other way
-# out instead. Sending a reader back to the control that was just refused
+# out instead. Sending a user back to the control that was just refused
 # would give an instruction that the screen already knows cannot be followed
 # (`PL-M4M0`). The run-length wording ends with `{exit}` too. A refused Reset
 # halts the run as a failure, and a failure outranks the limit, so the
@@ -372,7 +372,7 @@ STARTED_OVER_UNDRAWN_FAILURE_NOTICE_TEMPLATE: Final = (
 )
 # The failure banner for a halt when no frame has been drawn for the runs the
 # charts show now, although the run itself has not started over. A branch was
-# taken, the reader chose a Workspace that shows other runs, no frame has been
+# taken, the user chose a Workspace that shows other runs, no frame has been
 # drawn at all, or the last frame showed the preview of a dial held at the
 # halt. The readouts are still the run's last frame, but
 # each chart withholds its frame, because that frame drew another set of runs
@@ -540,7 +540,7 @@ REFUSED_SETTING_NOTICE_TEMPLATE: Final = (
 # and each of its dials starts at what it was set to at that instant
 # (`_branch_from`). A failure is a fault, so Reset stays its way out. Reset keeps
 # every setting (`SimulationController.reset`), and the banner says so, because a
-# reader could expect Reset to restore the defaults. When Reset itself was refused,
+# user could expect Reset to restore the defaults. When Reset itself was refused,
 # the banner already names closing the application, which is the only way out left.
 # So the refusal follows that exit and adds no other. A refusal made while the run
 # was still going is kept until a setting is accepted, as on a running run, so it
@@ -550,7 +550,7 @@ REFUSED_SETTING_NOTICE_TEMPLATE: Final = (
 # The banner names a branch only while a branch can be taken from this run. No
 # branch can be taken while two runs are compared, because the branch control is
 # locked then (`fork_offer`). Nor can one be taken from a run whose `fork_refusal`
-# gives a reason. Naming the branch there would send the reader to a control that
+# gives a reason. Naming the branch there would send the user to a control that
 # the screen has replaced with its lock caption. So the run at the supported run
 # length then names only Reset, as a failed run does (blind review of `PL-3B34`).
 STOPPED_RUN_SETTING_EXIT_TEMPLATE: Final = "{refused}. {way_out}"
@@ -607,7 +607,7 @@ REFUSED_RESET_WAY_OUT_TEXT: Final = (
     "Then close and reopen the application to start a new run."
 )
 
-# What the chart says when a reader has unchecked every compartment. A plot
+# What the chart says when a user has unchecked every compartment. A plot
 # with all six missing is a blank panel. A blank panel looks like a display
 # that has failed, not like one showing what it was asked to show.
 NO_TRACES_SHOWN_TEXT: Final = (
@@ -615,7 +615,7 @@ NO_TRACES_SHOWN_TEXT: Final = (
     "the readouts and the run itself are unaffected."
 )
 
-#: Where a notice in a chart's Area sends the reader for a compartment's value.
+#: Where a notice in a chart's Area sends the user for a compartment's value.
 #: This build draws one window, and the compartment readouts are in the region
 #: above every Area of it, however the Areas are laid out. So both notices that
 #: name the readouts use this one phrase (`PL-4246`). A second window would
@@ -658,7 +658,7 @@ NO_CONTROL_CHANGES_TEXT: Final = "No settings changed yet in this run."
 # kept it. That change's commit message, its item and its documents say what
 # the limit does, but not why it is 12 (traced for `PL-N8G4`). The panel lists
 # the newest changes and counts the rest. So raising the limit lists more
-# changes for the reader to scroll through. The panel sits in the record
+# changes for the user to scroll through. The panel sits in the record
 # column of the part of the page that is always on screen, outside the Areas.
 # That column is held as tall as the run rows beside it, and each run's list
 # scrolls inside its own panel (`PL-HF1B`). Lowering the limit moves more
@@ -681,15 +681,15 @@ UNMARKED_CHANGES_TEMPLATE: Final = "{count} control change(s) in this window not
 
 # The bookmark panel. It has two headings and two empty-list lines rather than
 # one of each, because the two collections are listed separately (`PL-LPLD`).
-# A shared "nothing marked yet" would leave a reader working out which of the
+# A shared "nothing marked yet" would leave a user working out which of the
 # two collections it was about.
 #
 # The panel lists the oldest mark first. That is the opposite of the
 # control-change list above, and it is not an inconsistency. The control-change
 # list is a record of what has happened, and the newest entry is the one a
-# reader is looking for. This panel is a set of open questions that a reader
+# user is looking for. This panel is a set of open questions that a user
 # adds to and scans. An entry that moves when another is added is one the
-# reader has to find again.
+# user has to find again.
 #
 # **The headings name the two kinds and say nothing else.** A caption here
 # would explain the domain to a clinician, which `.claude/rules/ui-reader.md`
@@ -707,7 +707,7 @@ MARK_LABEL_JOINER: Final = " – "
 # (`PL-CTD7`). This is conditional text rather than standing text, which is
 # the distinction `.claude/rules/ui-reader.md` draws. A row for a mark that the
 # run can still reach says nothing at all. So the words appear on exactly the
-# rows whose state a reader would otherwise have to infer from silence.
+# rows whose state a user would otherwise have to infer from silence.
 #
 # **The three negative answers are worded differently on purpose.** "Not
 # reached" alone would be true of all three. It would tell a user that a
@@ -721,7 +721,7 @@ MARK_LABEL_JOINER: Final = " – "
 # **The failed run's words name the failure, for the same reason that the
 # cap's words name the cap** (`PL-N3N5`). Each says what the mark went
 # unreached *within* or *before*. So the row says why nothing more will happen
-# to the mark, rather than leaving a reader to find the reason on the run's
+# to the mark, rather than leaving a user to find the reason on the run's
 # own panel. The words also reuse that panel's phrase. So a screen read at one
 # instant says "Stopped - simulation error" above and "not reached before the
 # simulation error" beside the mark, instead of giving two accounts of one
@@ -763,7 +763,7 @@ MARK_STANDING_TEXT: Final[Mapping[MarkStanding, str]] = MappingProxyType(
 # mark on the one run whose answer the row states. Beside a named run that has
 # something to say, silence would look as if the second run had no answer,
 # rather than as if its answer were "not yet". The row would then leave a
-# reader to infer from an absence exactly what `.claude/rules/ui-reader.md`
+# user to infer from an absence exactly what `.claude/rules/ui-reader.md`
 # reserves conditional text for. The word costs nothing on the rows that stay
 # unattributed, because those rows never use this table.
 #
@@ -789,13 +789,13 @@ MARK_STANDING_COMPARED_TEXT: Final[Mapping[MarkStanding, str]] = MappingProxyTyp
     {**MARK_STANDING_TEXT, MarkStanding.STILL_RUNNING: MARK_STILL_RUNNING_TEXT}
 )
 # One run's answer, labelled with the run it belongs to. The run's name comes
-# first, because a reader scans a row of disagreeing answers down its run
+# first, because a user scans a row of disagreeing answers down its run
 # names.
 MARK_ATTRIBUTION_TEMPLATE: Final = "{run} {said}"
 
 # The marks editor's own words. They are field labels rather than
 # sentences, which is the form in which `.claude/rules/ui-reader.md` asks a
-# specialist reader's screen to carry its meaning. "Compartment" and "Height"
+# specialist user's screen to carry its meaning. "Compartment" and "Height"
 # say what the control sets. What a height on a given compartment does and
 # does not assert is stated in `docs/INTERFACE.md` § "MAC multiples as a display
 # unit", not in a paragraph beside the form.
@@ -818,7 +818,7 @@ NO_CASE_TO_BRANCH_TEXT: Final = "These runs belong to no case, so no branch can 
 # v0.5.0"). So a second branch would have to replace the shown one silently,
 # while the first branch stayed live inside `BranchedCase`.
 #
-# **It is a template, because the way out is a button and a reader finds a
+# **It is a template, because the way out is a button and a user finds a
 # button by the words on it** (`PL-WG73`). The text used to say "Reset the
 # case", but the only Reset in `app/` is labelled `RESET_LABEL` and nothing on
 # screen says "case". So the way out named a control that this interface does
@@ -846,7 +846,7 @@ COMPARING_FORK_LOCK_TEMPLATE: Final = (
 # 2.2 Success Criterion 4.1.3 calls a status message. Nothing announces it to
 # a screen reader yet: screen-reader support is planned and not yet built
 # (`docs/INTERFACE.md`), so the caption meets the criterion's intent for a
-# sighted reader only. The dashboard does not switch to another Workspace
+# sighted user only. The dashboard does not switch to another Workspace
 # instead. Pressing "Branch" asks for a branch, not for a different
 # Workspace, and the WCAG Understanding document for Success Criterion 3.2.2
 # holds a change of context appropriate "only when it is clear that such a
@@ -861,7 +861,7 @@ COMPARISON_PINNED_AWAY_TEMPLATE: Final = (
 # reports the pin after the press, once the one comparison slot is filled. A
 # branch cannot be undone short of the trunk's Reset, which starts the case
 # over, so the Branch View also says it before the press, while only one run is
-# open. Telling a reader what an action will do before they act is what
+# open. Telling a user what an action will do before they act is what
 # Vermeulen et al. (CHI 2013, doi:10.1145/2470654.2466255) call feedforward,
 # and the Nielsen Norman Group's "Preventing User Errors: Avoiding Conscious
 # Mistakes" asks for a preview of the result "wherever possible". It is a
@@ -887,11 +887,11 @@ FORK_NOTHING_SELECTED_TEXT: Final = "Select an instant to branch at"
 # The two offers last for different lengths of time. An entry in the selector
 # stays available for a branch until the case itself changes. This button is
 # valid only while the trunk stays where it stopped. A row that appeared and
-# then disappeared would change the selector's contents under a reader who had
+# then disappeared would change the selector's contents under a user who had
 # looked away. That is the stale-state case that
-# `.claude/rules/expert-review.md` names, and a reader could detect it only by
+# `.claude/rules/expert-review.md` names, and a user could detect it only by
 # comparing against a remembered list. A default selection that jumped to the
-# row would also move a choice the reader had made. A control that is either
+# row would also move a choice the user had made. A control that is either
 # there or not can be noticed on sight.
 #
 # The instant shown is the clock's, which is where the branch opens. The clock
@@ -1012,7 +1012,7 @@ def widest_fork_point_label(advance_px: Callable[[str], int]) -> str:
 
 
 # The headings of the marks editor's two forms. Each names the one action
-# its form does, so a reader does not take a form for a second copy of the
+# its form does, so a user does not take a form for a second copy of the
 # list above it (`PL-G1JM`). The wording is a placeholder (`PL-CHX0`).
 TIME_MARK_KIND: Final = "time bookmark"
 TARGET_MARK_KIND: Final = "MAC target"
@@ -1064,7 +1064,7 @@ MARK_NAME_PLACEHOLDER: Final = "Optional"
 # The unit is seconds rather than the compound form the clock shows, because a
 # spin box states one unit and the compound form has three. The editor
 # restates the entered value in the compound form beside the control, so no
-# reader has to convert between them. The entry is a whole number of seconds,
+# user has to convert between them. The entry is a whole number of seconds,
 # because a run stands only on whole seconds (`core/simulation_step.py`).
 INSTANT_ENTRY_SUFFIX: Final = " s"
 # The upper bound of the height control before an agent has been named. Every
@@ -1107,7 +1107,7 @@ def height_entry_maximum_mac(reachable_mac: float) -> float:
 
 # Names the substance that the six readouts belong to (`PL-TCD1`). It is a
 # label rather than a sentence. It says "Modelled" rather than giving a bare
-# agent name, because the hazard on this row is a reader comparing these
+# agent name, because the hazard on this row is a user comparing these
 # values with a monitor.
 COMPARTMENT_SUBSTANCE_TEMPLATE: Final = "Modeled concentrations: {agent}"
 
@@ -1118,13 +1118,13 @@ COMPARTMENT_SUBSTANCE_TEMPLATE: Final = "Modeled concentrations: {agent}"
 DELIVERED_LINE_TEMPLATE: Final = f"{VAPORIZER_LABEL} {{value}} ({{secondary}})"
 
 # What the confirmation says before a new case replaces a recorded one, in
-# the order a reader meets it: why this is a new case at all, what is about
+# the order a user meets it: why this is a new case at all, what is about
 # to be lost (`formatting.format_case_discard_warning`, per case), and what
 # survives. `NEW_CASE_CARRYOVER_TEMPLATE` is a claim about
 # `SimulationController.set_agent`, and it has to stay true as that method
 # changes. It deliberately names only three of the four settings that carry
 # over (`PL-0Q1T`). The circuit volume carries over too, but it is not a
-# setting the reader chose. Listed among the sliders, it looked like a slider
+# setting the user chose. Listed among the sliders, it looked like a slider
 # that had gone missing.
 NEW_CASE_TITLE_TEMPLATE: Final = "Start a new {agent} case?"
 NEW_CASE_IS_NOT_A_VIEW_TEXT: Final = (
@@ -1137,7 +1137,7 @@ NEW_CASE_CARRYOVER_TEMPLATE: Final = (
 )
 # Both buttons name their outcome rather than answering yes or no. The button
 # that declines is the *default*: it is filled, and it comes last. So the
-# press a reader makes without reading is the one that keeps their case.
+# press a user makes without reading is the one that keeps their case.
 KEEP_CURRENT_CASE_TEMPLATE: Final = "Keep the {agent} case"
 START_NEW_CASE_TEMPLATE: Final = "Discard and start {agent}"
 
@@ -1280,14 +1280,14 @@ CHOSEN_TIME_AXIS_CAPTION_TEMPLATE: Final = "{span} shown"
 # shows neither the whole run nor the newest stretch, so the caption says what
 # it does show (`PL-5B1N`).
 PREVIEW_TIME_AXIS_CAPTION_TEMPLATE: Final = "{span} shown, centered on now during the preview"
-# A window the reader moved back holds still while the run goes on
+# A window the user moved back holds still while the run goes on
 # (`chart_time_base.held_window`). It then shows the past while every readout
 # shows the present, so the axis title says it is not following the run, and
 # a line above the plot says how far the run has gone past it (`PL-Z7LY`).
 HELD_TIME_AXIS_CAPTION_TEMPLATE: Final = "{span} shown, held: not following the run"
 # With one run on the chart, the line gives that run's time. With more, it
 # names each run's time, because the runs stand at different instants and
-# one time would be read as the run the reader is watching.
+# one time would be read as the run the user is watching.
 HELD_WINDOW_NOTICE_TEMPLATE: Final = "Showing {start} to {stop}. {now}"
 HELD_ONE_RUN_NOW_TEMPLATE: Final = "The run is now at {now}."
 HELD_RUNS_NOW_TEMPLATE: Final = "Now: {runs}."
@@ -1359,12 +1359,12 @@ TRACE_LEGEND_LABEL_TEMPLATE: Final = "{label} ({line_style})"
 #: What a run is called in text. `docs/INTERFACE.md` § "Minimum displayed outputs"
 #: requires the run to be named in text, not shown only by colour or by
 #: position. Colour is already used for the compartment, and position alone
-#: fails a reader who has looked away and back.
+#: fails a user who has looked away and back.
 #:
 #: Runs are numbered by their identity rather than by where they are drawn
 #: (`PL-7Z84`). A session numbers its runs in the order it places them and
 #: never gives out a number twice. So a branch taken after an earlier branch
-#: was dropped is "Run 3", never a second "Run 2". The reader must also be able
+#: was dropped is "Run 3", never a second "Run 2". The user must also be able
 #: to find what the name refers to. A legend entry reading "Run 2" is only an
 #: attribution if something else on screen also says "Run 2". That something
 #: is the panel holding the settings that produced the run.
@@ -1383,13 +1383,13 @@ COMPARED_TRACE_LEGEND_TEMPLATE: Final = "{trace}, {run}"
 COMPARED_TRACE_LEGEND_CAPTION: Final = "Drawn traces:"
 #: One run's line in a column that the runs share, while more than one run is
 #: drawn: the run's name, then the line. The run comes first here but last in
-#: `COMPARED_TRACE_LEGEND_TEMPLATE`, and the difference matches what the reader
+#: `COMPARED_TRACE_LEGEND_TEMPLATE`, and the difference matches what the user
 #: is scanning for. A legend is read by curve, so the compartment comes first
 #: there and the run tells two entries for one compartment apart. These
 #: columns stack one line per run, and each line opens with the same words,
 #: such as "Above the top of the plot" or "Now: F_A/F_I". So the run is the
 #: only thing that distinguishes the lines. A distinguishing word at the end of
-#: a wrapped sentence is one the reader has to go looking for.
+#: a wrapped sentence is one the user has to go looking for.
 COMPARED_RUN_LINE_TEMPLATE: Final = "{run} — {line}"
 #: One run's banner in the notice column that the runs share, while more than
 #: one run is drawn. It uses a colon where `COMPARED_RUN_LINE_TEMPLATE` uses an
@@ -1408,11 +1408,11 @@ COMPARED_RUN_NOTICE_TEMPLATE: Final = "{run}: {notice}"
 #: words, then the run's. The run comes last here but first in
 #: `COMPARED_RUN_LINE_TEMPLATE`, and the two choices do not conflict. This is
 #: the legend's case, not the shared-line case. The sidebar stacks whole
-#: panels, and a reader finds each one by the kind of record it holds. So the
+#: panels, and a user finds each one by the kind of record it holds. So the
 #: kind comes first, exactly as the compartment does in
 #: `COMPARED_TRACE_LEGEND_TEMPLATE`, and the run tells two panels of one kind
 #: apart. The argument for putting the run first on a shared line depends on a
-#: wrapped sentence whose end a reader has to go looking for. A heading is one
+#: wrapped sentence whose end a user has to go looking for. A heading is one
 #: short bold line, and both its ends are read at once.
 #:
 #: It uses an em dash rather than the colon that
@@ -1426,7 +1426,7 @@ COMPARED_PANEL_HEADING_TEMPLATE: Final = "{heading} — {run}"
 #: looking at the plot.
 BRANCH_POINT_LEGEND_LABEL: Final = "Branch point (vertical, solid)"
 #: The word that opens a preview's label in the plot (`preview_label`). It
-#: names the kind of value first, so a reader who sees only the start of the
+#: names the kind of value first, so a user who sees only the start of the
 #: label still knows the curves beside it did not happen (`PL-5B1N`).
 PREVIEW_LABEL_SUBJECT: Final = "Preview"
 #: Shown while the two-compartment cap is keeping traces off the chart. It
@@ -1434,7 +1434,7 @@ PREVIEW_LABEL_SUBJECT: Final = "Preview"
 #: be read. The last part matters because
 #: `docs/INTERFACE.md` § "Minimum displayed outputs" makes the readouts what keeps
 #: a capped compartment on the display.
-#: A reader told only that a trace is gone has been told half of the story.
+#: A user told only that a trace is gone has been told half of the story.
 COMPARED_CAP_NOTICE_TEMPLATE: Final = (
     "Two runs are shown, so the chart draws at most {cap} compartments at once. "
     "Every compartment's value is in " + READOUTS_PLACE_TEXT + ", for both runs."
@@ -1442,7 +1442,7 @@ COMPARED_CAP_NOTICE_TEMPLATE: Final = (
 # What the wash-in plot is showing at this instant. A trace that stops has
 # to say which condition stopped it: an inspired concentration too low to
 # divide by, alveolar ventilation at zero, or an alveolar concentration above
-# the inspired. A reader shown only an empty plot could not tell them apart.
+# the inspired. A user shown only an empty plot could not tell them apart.
 # Each sentence names the condition and not a cause, and all three use one
 # construction, the condition and then "so" and the verdict (NUREG-0700 Rev. 3,
 # guideline 2.7.1-2, p. 2-85, `PL-8R2Y`). The inspired
@@ -1493,7 +1493,7 @@ WASH_IN_PREVIEW_VENTILATION_STOPPED_TEXT: Final = (
 # The two standing statements. The first says what the tool is *for*. The
 # second, placed beside the readouts themselves, says how to read a number on
 # it (`PL-2K1R`). The compartments this simulator exists to display are the
-# ones no monitor shows. So a reader has no measured value to check a trace
+# ones no monitor shows. So a user has no measured value to check a trace
 # against, and the polish of the display suggests more accuracy than there
 # is. The first is drawn once, as a line across the foot of the window,
 # because a repeated disclaimer stops being read. The second is drawn on the
@@ -1571,7 +1571,7 @@ class Emphasis(StrEnum):
     `theme.ACCENT_TEXT` and `WARNING` to `theme.WARNING`. Naming only the role
     here keeps every colour token in `theme.py`. `WARNING` is used for a
     failure, and deliberately not for the stop at the supported limit.
-    Colouring a correct model's declared boundary as a fault teaches a reader
+    Colouring a correct model's declared boundary as a fault teaches a user
     to distrust a sound number. It also uses up the one signal this interface
     has for a real fault.
     """
@@ -1758,7 +1758,7 @@ class Readout:
             On the clock panel it is the playback rate. Both units are shown
             at once rather than behind a selector, because a selector would
             make the unit a mode. The rate is drawn at every rate, including
-            1x, so a reader never has to take a blank line to mean real time
+            1x, so a user never has to take a blank line to mean real time
             (`PL-SN2C`).
         panel: The panel these lines are drawn on, which says whether they
             are modelled.
@@ -2163,7 +2163,7 @@ class SettingReadout:
     """One setting control as drawn this tick: its range, its value and its text.
 
     Every slider is set from the snapshot on every tick, not left where the
-    reader dragged it. A refused setting must not leave a control showing one
+    user dragged it. A refused setting must not leave a control showing one
     value while the simulation runs at another, because the control displays
     model state as much as it accepts input. On a halt, the slider is set from
     `SimulationController.record()` first, for the same reason, because no
@@ -2185,7 +2185,7 @@ class SettingReadout:
         value_text: The setting as the readout above the slider prints it.
         secondary: The same setting in the second display unit, or the empty
             string for a setting with one unit. For the delivered dial it is
-            the setting as a multiple of the agent's 1 MAC. That lets a reader
+            the setting as a multiple of the agent's 1 MAC. That lets a user
             compare the one control they set with the traces it produces.
     """
 
@@ -2706,7 +2706,7 @@ def offered_range(minimum: float, maximum: float, decimals: int) -> tuple[float,
 
 @dataclass(frozen=True, slots=True)
 class Transport:
-    """Which transport controls a reader may use this tick.
+    """Which transport controls a user may use this tick.
 
     Attributes:
         start_enabled: False while running. Also false for a run that has
@@ -2723,7 +2723,7 @@ class Transport:
         selector_lock_reason: What the chip says about why the selector is
             gone, or the empty string while the selector is shown. The reason
             is chosen here rather than in the widget layer. So the three
-            reasons are written in one place, and a reader is never told
+            reasons are written in one place, and a user is never told
             "running" about a lock that a Pause will not lift.
     """
 
@@ -2738,10 +2738,10 @@ def transport(status: RunStatus, *, is_branch: bool = False, comparing: bool = F
     """Return the transport enablement for one snapshot, and why its selector is locked.
 
     The three locks are ranked by how long they last, longest first. The chip
-    has room for one reason, and a reader acts on that reason. A branch's
+    has room for one reason, and a user acts on that reason. A branch's
     selector never returns. A comparison's selector returns on Reset. A
     running run's selector returns on Pause. Naming the shortest-lasting lock
-    that happens to apply would send a reader to Pause for a lock that Pause
+    that happens to apply would send a user to Pause for a lock that Pause
     cannot lift.
 
     Args:
@@ -3016,7 +3016,7 @@ def refused_reset_exit(error: BaseException, *, recorded_failure_reason: str | N
 
     Every failure wording ends by naming Reset, the only way out of a stopped
     run. When Reset is the control that was just refused, that line would
-    send the reader back to it. So this exit says that Reset was refused, that
+    send the user back to it. So this exit says that Reset was refused, that
     no setting can repair the refusal, and that closing and reopening the
     application starts a new run. `REFUSED_RESET_WAY_OUT_TEXT` holds those
     words, and its comment says why no setting can repair the refusal.
@@ -3251,7 +3251,7 @@ def run_notice(
 
     The text is `notice`'s, and it outranks everything else. Below it, a run
     within `APPROACHING_LIMIT_NOTICE_S` of the supported run length says how
-    much simulated time it has left before it stops (`PL-H2K2`). So a reader
+    much simulated time it has left before it stops (`PL-H2K2`). So a user
     learns of the stop before it arrives, and the stop does not read as a
     fault when it comes. A refused setting stays on screen until the next
     accepted setting, so a refusal made hours earlier can still hold the
@@ -3353,7 +3353,7 @@ def _stopped_emphasis(
 
     A failure outranks the supported run length, as in `status_word`. A
     banner that states a refused setting or a refused Reset is drawn as a
-    warning, because what the reader asked for was not done. That holds on a
+    warning, because what the user asked for was not done. That holds on a
     run stopped at the supported run length too, whose banner then states
     the refusal. Only the stop itself, with nothing refused, is muted.
     """
@@ -3432,7 +3432,7 @@ def halt_disposition(error: BaseException) -> tuple[HaltDisposition, str]:
 
     Every exception stops the run. A `TypeError` from a future refactor
     kills a timer slot exactly as silently as a modelling failure does. The
-    exception's type decides only what the reader is told, and only one type
+    exception's type decides only what the user is told, and only one type
     is treated differently. `SimulationDomainLimitError` means the run reached
     the end of the supported domain. The core refused the next step before
     taking it, and nothing was miscalculated. Reporting it as a failure would
@@ -3663,7 +3663,7 @@ class BookmarkPanel:
 
     There are two listings, not one, which is the design that `PL-LPLD` was
     scoped on. A single list with a column for the kind of mark would make a
-    reader sort the rows before reading either collection.
+    user sort the rows before reading either collection.
 
     Attributes:
         times: The marked instants.
@@ -3788,7 +3788,7 @@ def _stated_time_bookmark(bookmark: TimeBookmark) -> str:
 
     Every drawn row puts the time first and the name after it. The time is
     what the row asserts, and the name is what the user chose to call it.
-    A reader comparing two rows reads down their first column. The time is
+    A user comparing two rows reads down their first column. The time is
     rendered by `format_elapsed`, so a bookmark and the run clock beside it
     state one quantity in one way.
     """
@@ -4052,7 +4052,7 @@ class ForkOffer:
             comparison is already on the chart.
         lock_reason: The text shown in place of the control, or the empty
             string while the control is offered. It is a state caption rather
-            than a warning. A mode that a reader can leave by pressing Reset
+            than a warning. A mode that a user can leave by pressing Reset
             is not the same kind of thing as a refusal. This interface has one
             alarm colour (`.claude/rules/ui-reader.md`), and it keeps its
             value only if it is used sparingly.
@@ -4071,7 +4071,7 @@ class ForkOffer:
         refusal: Why the most recently requested branch was not taken, for
             the notice banner, or None. It is never set while `locked`. The
             control that produced the refusal is gone, so the message would
-            be about something the reader can no longer see.
+            be about something the user can no longer see.
         pinned_notice: What the panel says above its controls while the
             current Workspace is pinned to one run and a branch is still
             offered, or the empty string. A branch taken there would not be
@@ -4112,10 +4112,10 @@ def comparing_fork_lock_text(runs: ComparedRuns) -> str:
     """Return the caption shown in place of the branch control, naming the way out of the lock.
 
     The caption is filled from the runs' names and `RESET_LABEL` rather than
-    written out. The way out is a button, and a reader finds a button by the
+    written out. The way out is a button, and a user finds a button by the
     words on it. A comparison draws two Reset buttons, one per run, each in a
     transport row that starts with that run's name. So a sentence that names
-    neither leaves the reader to guess which one to press (`PL-WG73`, and
+    neither leaves the user to guess which one to press (`PL-WG73`, and
     `COMPARING_FORK_LOCK_TEMPLATE` for what that guess cost).
 
     The lock applies only while a second run is drawn, which is `fork_offer`'s
@@ -4178,7 +4178,7 @@ def fork_offer(
     case changes. So the marks belong in the selector. The paused point ends
     when the trunk starts, so it stays a control of its own. A row that
     appeared and disappeared as the run moved would change the selector's
-    contents under a reader who had looked away. The comment on
+    contents under a user who had looked away. The comment on
     `HERE_FORK_LABEL_TEMPLATE` records both decisions. `docs/ARCHITECTURE.md`
     § "Where a branch may be taken" explains why the model keeps the paused
     point apart from the keyframes. Pausing records no keyframe, so the paused
@@ -4225,7 +4225,7 @@ def fork_offer(
             could not say.
         refusal: Why the most recently requested branch was not taken, or
             None. It is dropped while the control is locked, because it
-            describes a press of a control that the reader can no longer see.
+            describes a press of a control that the user can no longer see.
         pinned_to: The name of the run that the current Workspace is pinned
             to, or None while it is not pinned. The dashboard reads it as it
             reads `ComparedRuns.pinned_away`, so the sentence before a branch
@@ -4457,7 +4457,7 @@ def run_statement(
 
 
 def time_axis_caption(frame: ChartFrame) -> str:
-    """Return the span of the run that the chart shows, and what set it: reader, hold or run.
+    """Return the span of the run that the chart shows, and what set it: user, hold or run.
 
     Args:
         frame: The frame drawn this tick.
@@ -4483,9 +4483,9 @@ def time_axis_caption(frame: ChartFrame) -> str:
 def held_window_notice(frame: ChartFrame) -> str | None:
     """Return the line that says what a held window shows and where the run is now, or None.
 
-    The line appears only while the reader holds the window back from the
+    The line appears only while the user holds the window back from the
     run (`ChartFrame.held`). It names the window's edges as the axis labels
-    them, and each run's instant as the clock states it, so a reader can see
+    them, and each run's instant as the clock states it, so a user can see
     how far the readouts have moved past the plot. With two runs on the
     chart it names each run, because a branch and its trunk stand at
     different instants. It is left out
@@ -4545,7 +4545,7 @@ def mac_awake_caption(frame: ChartFrame) -> str:
     This text names the published fraction, and the band's legend entry
     shows it. The divisor, the agent's 1 MAC in percent, is in the 1 MAC
     line's entry beside it (`mac_reference_caption`, `PL-K4CZ`).
-    So both free parameters are on screen, and a reader who disagrees with
+    So both free parameters are on screen, and a user who disagrees with
     either one can see which one it is (`PL-F52R`).
 
     The values are read from the frame that drew the band, as the 1 MAC line's
@@ -4605,7 +4605,7 @@ def concentration_chart_description(frame: ChartFrame | None) -> str:
     reader that reads the description as one passage then pauses between them,
     because JAWS, NVDA and VoiceOver pause at a full stop, while NVDA reads
     through a parenthesis without a pause (Bohman, "Why Don't Screen Readers
-    Always Read What's on the Screen? Part 1", Deque, 2014). Where the reader
+    Always Read What's on the Screen? Part 1", Deque, 2014). Where the user
     has unchecked every compartment, or no frame could be drawn, it says what
     the screen says instead. A window in which no run has a drawn point gives
     no values.
@@ -4722,7 +4722,7 @@ def off_scale_notice(frame: ChartFrame, run_index: int) -> str | None:
             if _above_the_axis(frame, run.preview.percents(quantity))
         ]
     )
-    # The top is named in both of the axis's units, so a reader working from
+    # The top is named in both of the axis's units, so a user working from
     # either axis learns where the plot stops without converting (`PL-DVDY`).
     top_fraction = fraction_from_percent(frame.axis_top_percent)
     top = f"{format_percent(top_fraction)} ({format_mac_multiple(top_fraction, frame.mac_percent)})"
@@ -4747,7 +4747,7 @@ def above_the_axis_top(percent: float, axis_top_percent: float) -> bool:
     A display step is the smallest change that the readouts print. This is the
     one test of "off the scale", and both the chart's off-scale notice and the
     compartment schematic's off-scale mark use it (`PL-RNYV`). Both pass the
-    top that the reader chose for every chart and schematic (`PL-7LZ7`), so
+    top that the user chose for every chart and schematic (`PL-7LZ7`), so
     the two agree about every tension. The margin of one display step is
     needed because of binary rounding. For example, desflurane's top of 3 x 6.6
     is 19.799999999999997 in binary. A value that the readouts print as the top
@@ -4910,7 +4910,7 @@ def run_label(run: RunId) -> str:
 
     This is the only place where a run is named, so the legend entry, the
     run's own panel heading and any later view all use the same word. A name
-    is only an attribution if the reader can find what it refers to. What it
+    is only an attribution if the user can find what it refers to. What it
     refers to is the panel carrying that run's settings.
 
     The name is the run's number alone. The identity also holds the session,
@@ -4993,7 +4993,7 @@ def compared_run_line(line: str, frame: ChartFrame, run_index: int) -> str:
 
     The wash-in state line and the off-scale notice both sit in the chart
     column rather than on the run's own panel, one line per run. Both carry a
-    clinical value. The first is an F_A/F_I that the reader compares with the
+    clinical value. The first is an F_A/F_I that the user compares with the
     other run's. The second states that a compartment's trace is clipped.
     Neither line used to say which run it belonged to, and stacking order is
     not an attribution. The order is explained nowhere on screen, and the run
@@ -5130,7 +5130,7 @@ def compared_panel_heading(heading: str, run: str | None) -> str:
     The function works for any heading and does not know which panel it is
     naming, for two reasons. Every main view will need a heading for each of
     its areas (`.claude/rules/ui-areas.md`). And a heading that moves with its
-    own panel still works when a reader rearranges the column, where one group
+    own panel still works when a user rearranges the column, where one group
     heading above both panels would not.
 
     Args:
@@ -5156,7 +5156,7 @@ def compartment_cap_notice(frame: ChartFrame) -> str | None:
 
     This is conditional text. It appears only in the state it explains, and
     costs nothing otherwise (`.claude/rules/ui-reader.md`). It earns a
-    sentence because it explains two things that a reader would otherwise
+    sentence because it explains two things that a user would otherwise
     have to guess. One is why four traces left the chart when the second run
     arrived. The other is why checking a third box unchecks the box that has
     been checked longest (`CompartmentSelection.with_compartment`). Neither
@@ -5166,7 +5166,7 @@ def compartment_cap_notice(frame: ChartFrame) -> str | None:
     removed traces. The dashboard keeps its compartment selection within the
     cap from the moment the second run appears
     (`CompartmentSelection.with_run_count`). So by the time a frame is
-    assembled, the count of removed traces is zero, yet the reader has still
+    assembled, the count of removed traces is zero, yet the user has still
     lost four curves.
 
     Args:
@@ -5183,7 +5183,7 @@ def compartment_cap_notice(frame: ChartFrame) -> str | None:
 
 
 def no_traces_shown(frame: ChartFrame) -> bool:
-    """Whether the reader has unchecked every compartment, so the chart must say so.
+    """Whether the user has unchecked every compartment, so the chart must say so.
 
     Args:
         frame: The frame drawn this tick.
@@ -5204,15 +5204,15 @@ class NewCaseQuestion:
     (`trunk_reset_question`). Both start the case over.
 
     Attributes:
-        title: Names what the reader would start, or the runs a Reset ends.
-        body: Three statements in the order a reader meets them: why this
+        title: Names what the user would start, or the runs a Reset ends.
+        body: Three statements in the order a user meets them: why this
             is a new case at all, what is about to be lost, and what
             survives. They are three statements rather than one paragraph,
-            because they answer three different questions, and a reader stops
+            because they answer three different questions, and a user stops
             at the first one that satisfies them.
         discard_label: The destructive action, drawn first and outlined.
         keep_label: The safe action, drawn last and filled. It is the
-            default, so the press a reader makes without reading keeps their
+            default, so the press a user makes without reading keeps their
             case.
     """
 
@@ -5229,8 +5229,8 @@ def new_case_question(
 
     Args:
         snapshot: The run that would be discarded.
-        new_agent_display_name: The agent the reader selected, named as the
-            reader sees it.
+        new_agent_display_name: The agent the user selected, named as the
+            user sees it.
         adjustment_count: How many control changes the run holds. They are
             counted through the same grouping that the panel beside the chart
             uses to list them. So the count of what is about to be lost and
@@ -5287,9 +5287,9 @@ def branch_at_stake(
     """Return whether a trunk's Reset would discard work in this branch, and what work.
 
     A branch holding nothing is not at stake, as judged by
-    `has_recorded_run`. The same test spares the reader the new-case
+    `has_recorded_run`. The same test spares the user the new-case
     question. If the question were asked when nothing would be lost, the
-    reader would be answering it without reading by the time something
+    user would be answering it without reading by the time something
     would be. A branch
     whose snapshot raises on a value is at stake, because what it holds cannot
     be read. Discarding unread work without asking is the outcome this
@@ -5403,7 +5403,7 @@ def readout_columns(width_px: float, panel_widths_px: Sequence[float], spacing_p
     somewhere. Each panel's width is the width that the widget measured and
     reserved: the widest value its column can show, in the rendering font
     (`PL-3355`). So the row steps down exactly where a panel would otherwise
-    be clipped, at whatever width that is on the reader's display
+    be clipped, at whatever width that is on the user's display
     (`PL-8M05`).
 
     Args:
@@ -5432,7 +5432,7 @@ def input_frame_wait_ms(frame_cost_ms: float) -> int:
     Group's 0.1 s limit. A frame that takes longer than half the interval,
     such as one that draws a preview over a long run, leaves the thread free
     for at least as long as it drew, so a moving dial never takes more than
-    half of the time in which the run's steps and the reader's inputs are
+    half of the time in which the run's steps and the user's inputs are
     handled (`PL-NKFD`). The result is rounded up to a whole millisecond,
     because that is what a timer takes.
 

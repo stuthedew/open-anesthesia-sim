@@ -3,7 +3,7 @@
 A run used to be named by its position in the dashboard's drawing order, so
 "the second run" meant whichever run was second at the time (`PL-7Z84`). A
 Workspace that pins a run (`PL-WV9K` Q6) would then point at whatever run took
-that place, and show it as the run it remembers. The reader would see the
+that place, and show it as the run it remembers. The user would see the
 correct number under the wrong patient context, which `docs/INTERFACE.md` § "What
 this list requires once the layout is the user's" treats as a display
 failure.

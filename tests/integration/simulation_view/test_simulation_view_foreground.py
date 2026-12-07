@@ -463,7 +463,7 @@ def test_every_selector_in_every_view_draws_its_own_arrow(application: QApplicat
 
     The selector style sheets stop the platform drawing a drop-down button,
     and `SelectorComboBox` draws the arrow instead (`PL-9389`). A plain combo
-    box given one of those sheets would show no arrow at all, so a reader
+    box given one of those sheets would show no arrow at all, so a user
     could not tell that it opens a list. A `SelectorComboBox` without one of
     those sheets would draw its arrow over the platform's, and show two. The
     walk covers every registered View and the run controls above the Areas.

@@ -64,7 +64,7 @@ def test_a_setting_change_opens_a_segment_where_the_run_saw_it() -> None:
     """The run definition's segments and the timeline's entries describe one run.
 
     They are separate records on purpose. One is what the model integrated,
-    and the other is what a reader is shown. So the test checks that they
+    and the other is what a user is shown. So the test checks that they
     agree about when the run changed.
     """
 
@@ -737,7 +737,7 @@ def test_a_control_change_is_drawn_at_every_time_base_the_reader_can_select() ->
     the dial was turned down, the kink was a local maximum and was drawn.
     When the dial was turned up mid-rise, the trace kept rising and the kink
     fell inside a bucket. The polyline then went straight through the one
-    instant a reader was looking for. Re-measured on 2026-09-08 at the shipped
+    instant a user was looking for. Re-measured on 2026-09-08 at the shipped
     time bases, the error reached 0.65 pp on the alveolar trace at the 12 h
     base, which is 0.32 MAC.
 

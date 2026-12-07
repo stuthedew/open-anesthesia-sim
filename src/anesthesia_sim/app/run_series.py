@@ -186,7 +186,7 @@ COMPARTMENT_STATE_INDEX: Final[Mapping[RecordedQuantity, int]] = MappingProxyTyp
 #: same six quantities when a step writes them (`PL-SPN6`). The interface builds
 #: a checked `Fraction` for the snapshot's fractions, the MAC multiples and a
 #: drawn column. A value rejected there is named as the step that computed it
-#: would have named it. So a reader of the halted-run notice learns which
+#: would have named it. So a user who reads the halted-run notice learns which
 #: compartment failed, whichever of the two rejected it. `WASH_IN_RATIO` is
 #: absent for the reason given above: it is a quotient of two of these, and the
 #: interface builds no `Fraction` of it.
@@ -240,7 +240,7 @@ class DrawnWindow:
     that the readout showed at that second (`PL-MH9J`).
 
     `SimulationController.preview_window` returns one too. Its states are
-    predicted, for a setting that the reader is trying, and no run stored
+    predicted, for a setting that the user is trying, and no run stored
     them. They are drawn as a preview and used for nothing else.
 
     Attributes:

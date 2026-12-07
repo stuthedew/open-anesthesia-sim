@@ -3,7 +3,7 @@
 `style_trial.py` draws one push button as a style sheet and as a custom Qt
 style. Its timings need judgment and are not asserted here. These tests cover
 what does not: that the custom style takes nothing from the host appearance,
-that each arm draws five states a reader can tell apart, that the two arms
+that each arm draws five states a user can tell apart, that the two arms
 draw the same button, and that the custom style draws a check box's tick
 with no image file.
 
@@ -223,7 +223,7 @@ def test_the_window_reports_the_same_pixels_across_a_change_of_host(
 ) -> None:
     """The line the owner reads on a real host is right on a simulated one.
 
-    The test names the two appearances it records under, as the reader
+    The test names the two appearances it records under, as the user
     does with the window's two buttons. Between them the host palette turns dark.
     """
 

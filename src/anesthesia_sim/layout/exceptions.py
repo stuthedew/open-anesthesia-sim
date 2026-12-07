@@ -25,7 +25,7 @@ that difference:
   split whose sizes do not sum to one.
 - `LayoutFormatError` - a serialized layout that does not describe a valid
   layout. `PL-SSQW` Q5 decided how this case is handled. The message names the
-  invariant that failed and where it failed, and the reader's file is set aside
+  invariant that failed and where it failed, and the user's file is set aside
   rather than repaired.
 - `UnsupportedSchemaVersion` - a serialized layout written in a schema version
   newer than this build can read. It is not a `LayoutFormatError`, because
@@ -42,7 +42,7 @@ that difference:
   asked for the write can then report both at the place where it was invoked.
 - `ShippedWorkspaceError` - a Workspace file shipped under `data/workspaces/`
   is not a valid Workspace. That is a defect of this build and never the
-  reader's doing, so nothing sets the file aside or falls back from it.
+  user's doing, so nothing sets the file aside or falls back from it.
 """
 
 from __future__ import annotations
@@ -107,7 +107,7 @@ class LayoutFormatError(LayoutError):
 class UnsupportedSchemaVersion(LayoutError):
     """Raised when a serialized layout was written by a newer build.
 
-    A newer file is the reader's own work, so it is rejected and left
+    A newer file is the user's own work, so it is rejected and left
     untouched, and the session that opened it saves nothing. `PL-SSQW` Q5
     decided this (project owner, 2026-09-27, ratified, over setting the file
     aside and starting fresh).
@@ -134,7 +134,7 @@ class LastWorkspace(LayoutRefused):
     `PL-WV9K` Q2 (project owner, 2026-09-27, ratified) puts that rule in the
     type. The set is a value, so a rejected removal leaves it unchanged. The
     interface also disables the remove action when only one Workspace is
-    left, so this error is never the first sign a reader gets that the last
+    left, so this error is never the first sign a user gets that the last
     Workspace cannot be removed.
     """
 
@@ -147,7 +147,7 @@ class WorkspaceFileError(LayoutError):
     """Raised when the store could not write, copy or set aside a file.
 
     `PL-SSQW` Q6 decided that a failed save is reported at the place where
-    the reader asked for the save. The report gives the path and the
+    the user asked for the save. The report gives the path and the
     operating system's reason, and the session continues. The original
     operating-system error is kept as `error`.
     """

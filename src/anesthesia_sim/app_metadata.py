@@ -13,7 +13,7 @@ APP_AUTHOR = "Open Anesthesia Simulator contributors"
 #: named sentinel rather than a literal repeated at each site, because the
 #: interface must be able to *ask* whether the running build is identified. If
 #: "unknown" were rendered verbatim into a provenance line, it would look like a
-#: version string. A reader would take it as a version rather than as the
+#: version string. A user would take it as a version rather than as the
 #: absence of one (`PL-KCWD`).
 UNKNOWN_VERSION = "unknown"
 
@@ -67,12 +67,12 @@ def labelled_url(lines: Iterable[object], label: str) -> str | None:
     return None
 
 
-#: The page where a reader reports a fault, or None where the build kept no
+#: The page where a user reports a fault, or None where the build kept no
 #: metadata. A failure's details link to it (`PL-XWCH`).
 APP_ISSUES_URL = project_url(ISSUES_URL_LABEL)
 
 #: Whether the running build could be identified at all. This module keeps the
-#: fact, next to the metadata it is read from. The words a reader sees on screen
+#: fact, next to the metadata it is read from. The words a user sees on screen
 #: come from `app/formatting.py`. So the one on-screen statement of provenance
 #: is composed in the module that owns presentation, rather than built from a
 #: sentinel that leaked into that module.
@@ -182,7 +182,7 @@ APP_BUILD = build_identifier(
 
 #: The version string that the interface shows. A release build shows the bare
 #: version, and any other build shows the version plus the commit. The string
-#: uses PEP 440 local-version syntax (`0.4.10+g8d46af8`), so a reader takes it
+#: uses PEP 440 local-version syntax (`0.4.10+g8d46af8`), so a user takes it
 #: as a version rather than as debug output.
 #:
 #: **A bare version means "the release, or a build that cannot be identified",
@@ -191,18 +191,18 @@ APP_BUILD = build_identifier(
 #: these cases apart would mean printing "unknown build" on every installed
 #: copy. That would be noise on the shipped product to serve a development
 #: need, and an installed wheel genuinely has nothing better to say. This
-#: comment states the ambiguity so that a reader does not take a bare version
+#: comment states the ambiguity so that a user does not take a bare version
 #: as proof of a release build.
 APP_BUILD_VERSION = APP_VERSION if APP_BUILD is None else f"{APP_VERSION}+{APP_BUILD}"
 
 APP_BUNDLE_ID = "org.openanesthesia.simulator"
 
-#: The organization name that `main()` gives Qt. Qt files the reader's data
+#: The organization name that `main()` gives Qt. Qt files the user's data
 #: under this name and under `APP_DISPLAY_NAME`. On Linux the saved Workspaces
 #: are in `~/.local/share/OpenAnesthesia/Open Anesthesia Simulator/`, and on
 #: macOS in `~/Library/Application Support/OpenAnesthesia/Open Anesthesia
 #: Simulator/` (`PL-RH43`). It is the
 #: organization part of `APP_BUNDLE_ID`. Changing either name moves that
-#: directory, so a reader's saved Workspaces would no longer be found
+#: directory, so a user's saved Workspaces would no longer be found
 #: (`PL-DWHG`).
 APP_ORGANIZATION_NAME = "OpenAnesthesia"

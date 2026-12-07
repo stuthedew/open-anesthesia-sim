@@ -71,7 +71,7 @@ def test_what_a_screen_reader_alone_is_told_is_held_but_not_seen(application: QA
 
     A screen reader reads the description, and the screen does not show it.
     So the wording test and the checks of what is never said read its lines,
-    and a check that a reader is told something cannot pass on them alone
+    and a check that a user is told something cannot pass on them alone
     (`PL-96MX`). Some lines repeat a label the screen shows, so the test asks
     only that the description has a line the screen does not show.
     """

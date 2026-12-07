@@ -1,6 +1,6 @@
-"""Write a reader's file to disk atomically: the steps that every such store shares.
+"""Write a user's file to disk atomically: the steps that every such store shares.
 
-Two stores keep a file in the reader's data directory: the Workspaces
+Two stores keep a file in the user's data directory: the Workspaces
 (`layout/store.py`) and the preferences (`app/preferences.py`). Both write a
 file the same way. They write the whole text to a temporary file beside the
 target and `fsync` it, replace the target with `os.replace`, and then make a

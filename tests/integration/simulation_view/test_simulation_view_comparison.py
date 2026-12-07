@@ -399,7 +399,7 @@ def test_the_run_does_not_advance_while_a_reset_question_is_open(
 ) -> None:
     """Every run holds while the trunk's Reset question is open, and resumes as it was (`PL-TPBH`).
 
-    The question is window-modal, so the reader cannot press Pause while it
+    The question is window-modal, so the user cannot press Pause while it
     is open. The project owner decided on 2026-10-31 that the runs hold and
     then carry on as they were. The branch is running throughout. The trunk
     is running in one case and paused in the other. After Keep, each run is
@@ -505,7 +505,7 @@ def test_editing_a_mark_while_a_run_plays_opens_no_window(application: QApplicat
     The marks editor was a window. While a run played it could cover the
     delivered concentration and four of the six compartment readouts, and on
     Wayland the application could neither place it nor find out where the
-    reader had dragged it (`PL-CHX0`). The editor's fields are now in the
+    user had dragged it (`PL-CHX0`). The editor's fields are now in the
     Bookmarks View, inside an Area. So the only window on screen after the
     edits is the dashboard's own, and the run goes on and can be paused, as it
     could while the old editor was open (`PL-TPBH` blind review).
@@ -635,9 +635,9 @@ def test_taking_a_branch_leaves_the_concentration_chart_in_view(
 def test_the_page_stops_holding_the_chart_once_the_reader_scrolls(
     application: QApplication,
 ) -> None:
-    """The scroll a branch makes is the dashboard's until the reader scrolls the page themselves.
+    """The scroll a branch makes is the dashboard's until the user scrolls the page themselves.
 
-    After that the reader owns the page. So a later change of layout does not
+    After that the user owns the page. So a later change of layout does not
     scroll the page back. Here that change is a shorter window, which moves
     the chart. Since `PL-CBYS` the page scrolls only where the window is too
     small for the Areas' least heights, so the test opens a 700 px window.
@@ -664,10 +664,10 @@ def test_the_comparison_lock_names_the_run_whose_reset_ends_it(application: QApp
     `test_the_comparison_lock_names_a_control_the_user_can_press` checks
     the sentence against what `run_label` and `RESET_LABEL` say. This test
     checks that the runs those names refer to are the ones drawn, and that
-    each carries its name where a reader meets its Reset. It also checks that
-    the Reset the sentence sends the reader to is the one that lifts the
+    each carries its name where a user meets its Reset. It also checks that
+    the Reset the sentence sends the user to is the one that lifts the
     lock. Neither half is worth anything alone, because a name attributes a
-    control only if the reader can find what it refers to.
+    control only if the user can find what it refers to.
     """
 
     view = _case_view(application, _branched_case())
@@ -687,7 +687,7 @@ def test_the_comparison_lock_names_the_run_whose_reset_ends_it(application: QApp
     # Find the run that the way out is about by reading the sentence as a
     # user reads it, not by looking it up by position. A lock that named
     # both runs correctly but paired each with the other's outcome would pass
-    # every assertion above. It would still send the reader to the button
+    # every assertion above. It would still send the user to the button
     # that keeps the mode.
     way_out, _, _ = lock.partition(";")
     named = [run for run in view.runs if run._run_name_text.text() in way_out]
@@ -825,7 +825,7 @@ def test_resetting_a_case_less_dashboards_first_run_keeps_the_others(
     accepts them, and the two-trunk tests build them. So the first run
     starting over says nothing about the second. Dropping the second would
     destroy a recorded run over an input to another one, through the action
-    a reader uses to start a single run again.
+    a user uses to start a single run again.
     """
 
     other = _paused_run_with_history()

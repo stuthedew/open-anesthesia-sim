@@ -12,7 +12,7 @@ per-tick claim without a toolkit, and `tests/unit/test_dashboard_frame.py`
 tests that half. These tests cover the other half, against real
 `SimulationController`s, under the `offscreen` platform that
 `tests/conftest.py` selects. They check that the widgets say what the frame
-said, and that a control a reader moves changes the run it belongs to and no
+said, and that a control a user moves changes the run it belongs to and no
 other. They check that the two timer slots keep the stepping and the drawing
 separate. They also check that a refusal is shown as a notice, while an
 exception raised by the run halts it.
@@ -723,13 +723,13 @@ def _hold_thumb(control: ParameterSlider, value: float, decimals: int) -> None:
 
 
 def _drag(control: ParameterSlider, value: float, decimals: int) -> None:
-    """Move a slider the way a reader's drag moves it, through the QSlider itself.
+    """Move a slider the way a user's drag moves it, through the QSlider itself.
 
     The move goes through the control that the run actually holds and the
     signal it actually wired. So the tests check the wiring as well as the
     effect. A handler bound to the wrong run is exactly the mistake that a
     comparison of two runs has to guard against. The thumb is pressed, moved
-    and released, so the value is applied at the release as a reader's drag
+    and released, so the value is applied at the release as a user's drag
     applies it (`PL-5B1N`).
     """
 
@@ -771,7 +771,7 @@ def _select_time_base(view: SimulationView, key: str) -> None:
 def _set_trace_shown(
     application: QApplication, view: SimulationView, quantity: RecordedQuantity, shown: bool
 ) -> None:
-    """Check or uncheck one compartment in the legend, as a reader clicking would.
+    """Check or uncheck one compartment in the legend, as a user clicking would.
 
     The change goes through the box, which is the route a click takes. The
     legend makes a request, and the dashboard's decision is what both the
@@ -847,7 +847,7 @@ def _take_fork(view: SimulationView, instant_s: float) -> None:
 
 
 def _select_fork_entry(view: SimulationView, label: str) -> None:
-    """Choose the branch control's entry that reads `label`, as a reader picks it by its words."""
+    """Choose the branch control's entry that reads `label`, as a user picks it by its words."""
 
     selector = _fork_panel(view).point_selector
     index = selector.findText(label)
@@ -950,7 +950,7 @@ def _select_agent(run: RunView, agent_id: str) -> None:
 
     if index == combo.currentIndex():
         # A combo reports no change when the same item is chosen again. A
-        # reader who opens and closes it on the running agent still triggers
+        # user who opens and closes it on the running agent still triggers
         # the handler, so the helper calls the handler directly.
         run._handle_agent_change(index)
     else:
@@ -989,7 +989,7 @@ def _interface_strings(view: SimulationView) -> set[str]:
 
 
 def _visible_strings(view: SimulationView) -> set[str]:
-    """The strings a reader can see now, to check what the reader is told (`PL-904Y`)."""
+    """The strings a user can see now, to check what the user is told (`PL-904Y`)."""
 
     return set(view.visible_strings())
 
@@ -1019,7 +1019,7 @@ def _strings_between(
 
     Walks the layout of the widget that holds `before`, recursing into
     nested layouts and into any widget that contains a boundary, so the
-    result is what a reader passes between the two on screen.
+    result is what a user passes between the two on screen.
     """
 
     column = before.parentWidget()
@@ -1217,7 +1217,7 @@ def _widget_attributes(run: RunView) -> dict[str, QWidget]:
 
 
 def _widget_state(widget: QWidget) -> tuple[object, ...]:
-    """What a reader can see of one widget, its children apart.
+    """What a user can see of one widget, its children apart.
 
     It reads whether the widget is hidden and enabled, its style sheet, the
     text of a label, button, entry or spin box, whether a check box is ticked,
@@ -1325,7 +1325,7 @@ _CARDIAC_OUTPUT_REFUSED_ON_A_STOPPED_RUN: Final = _REFUSED_ON_A_STOPPED_RUN_TEMP
 # --------------------------------------------------------------- bookmarks
 #
 # These tests cover the editing path end to end: a form filled in, a mark
-# reaching both runs, and the listing a reader sees.
+# reaching both runs, and the listing a user sees.
 # `tests/unit/test_bookmarks.py` tests what a mark refuses, and
 # `tests/unit/test_dashboard_frame.py` tests what a row says. These tests
 # check that the editor is wired to every run rather than to one (`PL-LPLD`).

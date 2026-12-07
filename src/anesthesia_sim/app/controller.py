@@ -201,7 +201,7 @@ class RunStatus:
     This field is separate from `failure_reason` because the interface must
     not present the two states alike. If the simulator stopped exactly where
     `docs/INTERFACE.md` § "What happens when a run reaches the limit" says it should,
-    telling a reader that it broke would misrepresent a correct model as a
+    telling a user that it broke would misrepresent a correct model as a
     defective one. The reverse mistake would be worse. Both fields are `None`
     for a run that is merely paused.
     """
@@ -297,7 +297,7 @@ class RunSettings(RunStatus):
     agent_mac_age_years: int
     """The age, in years, that `agent_mac_percent` is the MAC for.
 
-    MAC falls with age, so a MAC printed without its age leaves a reader
+    MAC falls with age, so a MAC printed without its age leaves a user
     unable to tell which patient the divisor describes. The `1 MAC` reference
     beside the chart prints it (`formatting.format_mac_reference`). It is 40
     on every run, because the reference adult records no age and the simulator
@@ -563,7 +563,7 @@ class SimulationSnapshot(RunRecord):
     # These values travel with `agent_id` and `agent_display_name` above, for
     # the same reason that `agent_mac_percent` does.
     # `dashboard_frame.substance_heading` labels the readout row with the
-    # substance, and `run_view` places that label, so a reader does not have to
+    # substance, and `run_view` places that label, so a user does not have to
     # remember the substance from the agent selector.
     #
     # When the model holds N substances present at the same time (`ROADMAP.md`
@@ -649,7 +649,7 @@ class SimulationSnapshot(RunRecord):
     """The marks the run is halted on, or `None` if it is not halted on any.
 
     It is set on the step that crossed the marks and cleared by the run's
-    next step, so a reader sees it exactly while the run stands on the
+    next step, so a user sees it exactly while the run stands on the
     crossing. `is_running` is `False` alongside it, and the state is an
     ordinary pause. Start resumes the run, and resuming does not count the
     crossing it halted on again (`MacTarget.crossed_between`).
@@ -867,7 +867,7 @@ class HereForkPoint:
 
     `SimulationController.here_fork_point` returns this (`PL-Y2SL`). The
     instant is the clock's, and the clock stands on whole steps. So the
-    instant shown to a reader and the instant at which `resumed_here` forks
+    instant shown to a user and the instant at which `resumed_here` forks
     are the same number. Nothing here is a typed value that a caller could
     get wrong.
 
@@ -885,7 +885,7 @@ class HereForkPoint:
 
 @dataclass(frozen=True, slots=True)
 class SettingPreview:
-    """A setting a reader is trying on one control, while the run keeps its current setting.
+    """A setting a user is trying on one control, while the run keeps its current setting.
 
     A pointer drag on a slider creates one, and releasing the drag ends it
     (`PL-5B1N`). It asks a question and changes nothing. Nothing records it,
@@ -1727,7 +1727,7 @@ class SimulationController:
         """The stretches of constant settings this run has had, oldest first.
 
         This is the run's own record, as opposed to `snapshot().control_timeline`,
-        which records what a *reader* is shown. This record carries the
+        which records what a *user* is shown. This record carries the
         settings the equations were assembled from. The timeline carries the
         actions a user took, in the units the interface displays. The two agree
         about when the run changed and, deliberately, about nothing else.
@@ -2256,7 +2256,7 @@ class SimulationController:
         this method names every value that came out different, with both of its values, and
         does not name a cause. A data file edited between the
         two builds fails the check even though the settings were read correctly. A message
-        that blamed the settings would send its reader into the one part that worked
+        that blamed the settings would send its user into the one part that worked
         (`PL-NC62`).
 
         Two groups are compared. The first is the equation settings: every field of them and
@@ -3274,7 +3274,7 @@ class SimulationController:
         returned for anything else.
 
         Args:
-            preview: The control and the value the reader is trying.
+            preview: The control and the value the user is trying.
 
         Returns:
             The settings record the run would continue under.
@@ -3386,7 +3386,7 @@ class SimulationController:
         window that computing it again would give.
 
         Args:
-            preview: The control and the value the reader is trying.
+            preview: The control and the value the user is trying.
             start_s: Left edge of the axis, in simulated seconds.
             stop_s: Right edge of the axis, in simulated seconds.
             columns: The number of grid columns the axis is divided into, as
@@ -3662,7 +3662,7 @@ class SimulationController:
 
         # Update the run definition first, because it records the settings
         # that the run steps under. The timeline
-        # records the actions a reader sees, and every conditional in
+        # records the actions a user sees, and every conditional in
         # `_record_in_timeline` is about how those actions are grouped and
         # displayed. Both records are updated here rather than in the four
         # setters, because this is the one place that means "the core accepted
@@ -4329,7 +4329,7 @@ class BranchedCase:
     **A case computes nothing and advances nothing.** Running, pausing,
     settings and stepping stay on the controllers, one per run. This class
     holds which runs there are and how they are related, so a view can loop
-    over them and a reader can attribute a curve to one of them. It does not
+    over them and a user can attribute a curve to one of them. It does not
     depend on Qt, for the same reason that the rest of `app/` outside the view
     does not.
     """
@@ -4384,7 +4384,7 @@ class BranchedCase:
         """Every run of this case: the trunk first, then `branches`.
 
         A view loops over this tuple. The trunk comes first because it is the
-        run that happened, and every branch departs from it. So a reader who
+        run that happened, and every branch departs from it. So a user who
         goes through the list in order meets the case before its alternatives.
         """
 

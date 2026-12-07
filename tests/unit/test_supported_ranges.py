@@ -741,7 +741,7 @@ def test_the_run_length_refusal_says_what_was_reached_and_why() -> None:
 def test_the_run_length_refusal_is_not_a_configuration_error() -> None:
     """Nothing handed in was wrong, so "correct it and carry on" is not offered.
 
-    The interface uses the exception's type to decide whether to tell a reader
+    The interface uses the exception's type to decide whether to tell a user
     that the simulator broke. So the type is part of the displayed output
     rather than an implementation detail (`docs/INTERFACE.md`, "Supported run
     length").
@@ -818,7 +818,7 @@ def test_the_step_count_and_the_case_instant_bound_the_same_span(steps_past_the_
 def test_the_step_count_refusal_names_the_count_the_step_and_the_limit() -> None:
     """The refusal gives the count handed in beside the largest count allowed.
 
-    It names the one-second step, so a reader knows what each count measures.
+    It names the one-second step, so a user knows what each count measures.
     The limit is read from its constant, which
     `test_the_supported_run_length_is_twenty_four_hours` pins.
     """
@@ -1303,7 +1303,7 @@ def test_another_quantity_handed_in_as_a_count_is_refused_as_a_swapped_argument(
 
 
 def test_machine_deliverable_flow_range_is_separate_from_model_envelope() -> None:
-    """Each limit refuses in its own name, so a reader can tell which limit applied.
+    """Each limit refuses in its own name, so a user can tell which limit applied.
 
     The safety property is the second assertion rather than the first. A
     machine whose flowmeter runs past the envelope must not widen the domain
