@@ -3,14 +3,17 @@ id: PL-XMJ8
 title: A screen reader that moves the focus out of a setting's box drops the typed step, where a Tab out of the box applies it
 priority: P2
 effort: S
-status: ready
+status: done
 classes: defect, ux
 feature: presentation-safety
 touches: src/anesthesia_sim/app/qt_widgets.py, tests/integration/test_qt_widgets.py, docs/INTERFACE.md, docs/VERIFICATION.md
 deferred-from: v0.7.0 - captured after the freeze, and not safety or science
 added: 2026-12-07
+closed: 2026-12-07
+pr: 2398
 filed-pr: 2393
 payoff: a screen-reader user's typed setting is applied when they move on, as a keyboard user's is, instead of being dropped
+tests: tests/integration/test_qt_widgets.py::test_a_screen_reader_that_moves_the_focus_out_of_the_box_applies_the_typed_step_once, tests/integration/test_qt_widgets.py::test_a_screen_reader_that_moves_the_focus_out_of_the_box_reports_text_that_is_not_a_step, tests/integration/test_area_header_page_scroll.py::test_a_typed_flow_whose_area_hides_its_view_is_dropped_and_reported, tests/integration/test_qt_widgets.py::test_every_move_of_the_focus_by_the_program_is_one_the_user_asked_for
 ---
 
 **Problem.** A user types 6.5 in the flow box and then moves on with the screen reader's own navigation rather than with Tab, such as VoiceOver's cursor when it moves the keyboard focus, or a Windows screen reader that moves the focus through UI Automation. The box drops 6.5 and the run's banner says "Setting not applied". The same user pressing Tab would have had 6.5 applied. Nothing is applied without a word, so no setting is wrong, but the two routes out of the box behave differently, and a screen-reader user has to retype the value.
@@ -38,3 +41,5 @@ payoff: a screen-reader user's typed setting is applied when they move on, as a 
 **Generator check.** One-off. The fact misread is who moved the focus, read from Qt's focus reason, which gives one reason for the program and for assistive technology. No head's `misread:` names it (`bin/docket generators --misread`, read 2026-12-07).
 
 **How it was found.** The first blind review pass of `PL-YXBZ`, 2026-12-07, rated optional. `docs/INTERFACE.md` § "A preview of an unapplied setting", item 6, now states the behaviour.
+
+**Docs checked 2026-12-07.** `docs/INTERFACE.md` § "A preview of an unapplied setting" (item 6 and its note for developers, which names the new tests) and § "Color contrast, and the standard this interface is held to" (the paragraph "A setting slider tells assistive technology the setting, with its unit", whose hint for the box stays true), `docs/VERIFICATION.md`'s hazard table (the row for a dropped typed setting), and `README.md` and `docs/ARCHITECTURE.md`, which say nothing about how a box ends.
