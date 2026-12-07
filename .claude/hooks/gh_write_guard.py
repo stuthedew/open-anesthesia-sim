@@ -1,14 +1,30 @@
-"""PreToolUse hook on Bash: refuse a `gh` call that could change anything on GitHub.
+"""PreToolUse hook on Bash: let a `gh` call change GitHub only where its text was screened.
 
 **Why** (`PL-3986`, `PL-1ZZ0`). `gh` is installed in the cloud container with
 `GH_TOKEN` set, so `gh pr create --body` and `gh api` can publish text that
-the email guard never screens, because that guard reads MCP calls only.
-Teaching it `gh`'s commands would add one more reader of a grammar GitHub
-owns and extends, which is how the guards came to judge a request by its
-spelling. So a session changes GitHub through the GitHub MCP tools alone,
-where the email guard reads every call, and this hook refuses each `gh` call
-it cannot show to be a read. The harness hands a session `gh` for searching
-only.
+the MCP email guard never screens. Teaching this hook every `gh` command would
+add one more reader of a grammar GitHub owns and extends, which is how the
+guards came to judge a request by its spelling. So this hook refuses each
+`gh` call it cannot show to be a read, with one exception below.
+
+**The one write it lets through** (`PL-WBL6`). The harness retired the GitHub
+MCP tools for this organization and gave sessions `gh api` with REST as the
+route to GitHub. Without a write route, no session could retitle, mark ready,
+arm or merge a pull request. So a `gh api` write goes through when all of
+these hold:
+
+1. Its endpoint is this repository's pull requests, `repos/<owner>/<name>/pulls`,
+   or a path under it. `open_pull_requests.repo_slug` names the repository.
+   Anything else, such as an issue, a comment on one, a ref or a release, is
+   still refused.
+2. No word of the call is one the shell expands, so the words this hook reads
+   are the words `gh` sends.
+3. Each file it sends, by `-F key=@path` or `--input path`, is named by an
+   absolute path that this hook can read. Standard input is refused.
+4. `tools/email_screen.py`'s `addresses` finds no address in its words or in
+   those files.
+
+The call is refused where any of them fails, and the refusal says which.
 
 **It warns early, and GitHub is what refuses a merge or a forced update**
 (`PL-39Y1`). `main`'s branch protection and the repository's rulesets refuse
@@ -51,6 +67,9 @@ Standard library only, beside the shell reader the Bash guards share.
 """
 
 from __future__ import annotations
+
+from pathlib import Path
+from typing import NamedTuple
 
 import hook_input
 
@@ -116,30 +135,56 @@ API_BODY_OPTIONS = frozenset({"-f", "--raw-field", "-F", "--field", "--input"})
 #: The methods of `gh api` that read.
 READ_METHODS = frozenset({"GET", "HEAD"})
 
+#: The options of `gh api` that read a field's value from a file where it
+#: starts with `FROM_FILE`. `-f` and `--raw-field` send the value as written.
+FILE_FIELD_OPTIONS = frozenset({"-F", "--field"})
+
+#: What starts a field's value that `gh` reads from a file (`gh help api`).
+FROM_FILE = "@"
+
+#: The collection under a repository that a `gh api` write may change (`PL-WBL6`).
+PULLS = "pulls"
+
 #: The characters that end a word in a command's text, for a call this hook
 #: could not read: a separator, a pipe, a subshell, a substitution or a quote.
 WORD_ENDS = str.maketrans({character: " " for character in ";|&()`$'\"<>"})
 
 REMEDY = (
-    "This repository sends every change to GitHub through the GitHub MCP tools, where the "
-    "email guard screens every field for an email address. That guard reads no Bash call, "
-    "so `gh` is kept to reads (`PL-3986`). "
-    "Use the MCP tool that does the same thing, such as `merge_pull_request`, "
-    "`create_pull_request`, `update_pull_request` or `add_issue_comment`. Reads stay open: "
-    "`gh search`, `gh pr view`, `gh run list`, and `gh api` with GET, such as "
-    "`gh api -X GET search/code -f q='<terms>'`."
+    "A session writes to GitHub only with `gh api`, and only to this repository's pull "
+    "requests, so that every word it sends is first screened for an email address "
+    "(`PL-3986`, `PL-WBL6`). Use the endpoint under `repos/<owner>/<name>/pulls` that does "
+    "the same thing: `-X PATCH .../pulls/<n>` with `-f title=...` or "
+    "`-F body=@/absolute/path` to rewrite a pull request, `-X PUT .../pulls/<n>/update-branch`, "
+    "`-X PUT .../pulls/<n>/merge`, or the proxy's `-X POST .../pulls/<n>/ccr/ready_for_review` "
+    "and `-X PUT .../pulls/<n>/ccr/auto_merge`. Write long text to a file and send it with "
+    "`-F key=@/absolute/path`, because the shell's quoting and substitutions hide text from "
+    "this hook. Reads stay open: `gh search`, `gh pr view`, `gh run list`, and `gh api` with "
+    "GET, such as `gh api -X GET search/code -f q='<terms>'`."
 )
 
 
-def _api_reads(arguments: list[str], under_xargs: bool) -> bool:
-    """Whether `gh api` with `arguments` only reads, as the module docstring says."""
-    import shell_split
+class ApiCall(NamedTuple):
+    """What one `gh api` call sends, as this hook reads its words."""
 
-    if under_xargs:
-        return False
+    #: The HTTP method, as written or as `gh` infers it.
+    method: str
+    #: The endpoint, as written, or `None` where the call names none.
+    endpoint: str | None
+    #: Each file whose text `gh` sends: a `-F key=@path` value, or `--input path`.
+    files: tuple[str, ...]
+
+
+def api_call(arguments: list[str]) -> ApiCall:
+    """Read the method, the endpoint and the files of a `gh api` call from its `arguments`.
+
+    `arguments` are the words after `api`. A call with no `--method` is a GET
+    unless it sends a field or an input file, which makes it a POST, as `gh`
+    2.89.0 decides.
+    """
     method: str | None = None
     sends_body = False
     endpoint: str | None = None
+    files: list[str] = []
     at = 0
     while at < len(arguments):
         word = arguments[at]
@@ -157,12 +202,92 @@ def _api_reads(arguments: list[str], under_xargs: bool) -> bool:
             method = value
         if name in API_BODY_OPTIONS:
             sends_body = True
+        given = value.partition("=")[2]
+        if name in FILE_FIELD_OPTIONS and given.startswith(FROM_FILE):
+            files.append(given.removeprefix(FROM_FILE))
+        if name == "--input":
+            files.append(value)
         at += 1
     if method is None:
         method = "POST" if sends_body else "GET"
-    if endpoint is None or endpoint == "graphql" or shell_split.expands(method):
+    return ApiCall(method, endpoint, tuple(files))
+
+
+def _api_reads(arguments: list[str], under_xargs: bool) -> bool:
+    """Whether `gh api` with `arguments` only reads, as the module docstring says."""
+    import shell_split
+
+    if under_xargs:
         return False
-    return method.upper() in READ_METHODS
+    call = api_call(arguments)
+    if call.endpoint is None or call.endpoint == "graphql" or shell_split.expands(call.method):
+        return False
+    return call.method.upper() in READ_METHODS
+
+
+def repository() -> str | None:
+    """`owner/name` of the checkout this hook guards, or `None` where git cannot name it."""
+    import open_pull_requests
+
+    return open_pull_requests.repo_slug(hook_input.project_root())
+
+
+def pull_request_endpoint(endpoint: str, slug: str) -> bool:
+    """Whether `endpoint` is `slug`'s pull requests, `repos/<slug>/pulls`, or a path under it.
+
+    The owner and the name are compared without regard to case, as GitHub
+    compares them. A path with an empty, `.` or `..` part, or a `%`, is not
+    one, because a server may resolve it to a path outside the pull requests.
+    """
+    path = endpoint.removeprefix("/").partition("?")[0]
+    parts = path.split("/")
+    if "%" in path or any(part in ("", ".", "..") for part in parts):
+        return False
+    return [part.lower() for part in parts[:4]] == ["repos", *slug.lower().split("/"), PULLS]
+
+
+def write_refusal(arguments: list[str]) -> str | None:
+    """Why the `gh api` write `arguments` may not go, or `None` where it may (`PL-WBL6`).
+
+    The module docstring lists the four conditions. The result names the
+    condition the call failed.
+    """
+    import email_screen
+
+    import shell_split
+
+    expanded = [word for word in arguments if shell_split.expands(word)]
+    if expanded:
+        return (
+            f"The shell expands `{expanded[0]}` before `gh` sees it, so this hook cannot read "
+            "what GitHub would receive."
+        )
+    call = api_call(arguments)
+    slug = repository()
+    if slug is None:
+        return "Git could not name the GitHub repository of this checkout."
+    if call.endpoint is None or not pull_request_endpoint(call.endpoint, slug):
+        return f"Its endpoint is not under `repos/{slug}/{PULLS}`."
+    texts = list(arguments)
+    for name in call.files:
+        if not Path(name).is_absolute():
+            return f"It sends the file `{name}`, which is not named by an absolute path."
+        try:
+            texts.append(Path(name).read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError) as error:
+            return (
+                f"It sends the file `{name}`, which this hook could not read: {error}. "
+                "The hook reads the file before the command runs, so write it in an earlier call."
+            )
+    found = email_screen.addresses("\n".join(texts))
+    if found:
+        return (
+            "It holds the email address(es) "
+            + ", ".join(f"`{address}`" for address in found)
+            + ". "
+            + email_screen.WHY_NO_ADDRESS
+        )
+    return None
 
 
 def reads(words: list[str], under_xargs: bool = False) -> bool:
@@ -183,8 +308,21 @@ def reads(words: list[str], under_xargs: bool = False) -> bool:
     return len(arguments) > 1 and arguments[1] in actions
 
 
+def refusal(words: list[str], under_xargs: bool = False) -> str | None:
+    """Why the `gh` call `words` may not run, or `None` where it may.
+
+    A read may run, and so may a `gh api` write that `write_refusal` admits.
+    `words` start from the program's own name.
+    """
+    if reads(words, under_xargs):
+        return None
+    if len(words) > 1 and words[1] == "api" and not under_xargs:
+        return write_refusal(words[2:])
+    return "It may change something on GitHub, and only a `gh api` write is screened."
+
+
 def judge(payload: str) -> str | None:
-    """The refusal for a Bash call that runs a `gh` command that could write, or `None`."""
+    """The refusal for a Bash call that runs a `gh` command that `refusal` refuses, or `None`."""
     import shell_split  # here, so a reader that fails to load is caught as an error
 
     # isort: split
@@ -194,14 +332,15 @@ def judge(payload: str) -> str | None:
     if call is None:
         return None
     refused = [
-        command
+        (command, why)
         for command in shell_split.commands(call.command)
-        if basename(command[0]) == "gh" and not reads(list(command), "xargs" in command.wrappers)
+        if basename(command[0]) == "gh"
+        and (why := refusal(list(command), "xargs" in command.wrappers)) is not None
     ]
     if not refused:
         return None
-    shown = "; ".join("`" + " ".join(command) + "`" for command in refused)
-    reason = f"Refused: {shown} may change something on GitHub.\n\n{REMEDY}"
+    shown = "\n".join(f"- `{' '.join(command)}`: {why}" for command, why in refused)
+    reason = f"Refused:\n{shown}\n\n{REMEDY}"
     return hook_input.deny(GH_GUARD, "gh-write", reason, payload)
 
 

@@ -288,11 +288,12 @@ def decide(payload: str) -> str:
     read. `.claude/rules/apparatus-standard.md` § "The floor" has the rule, in
     its paragraph on a guard keyed on names that another system owns.
 
-    Text sent to GitHub another way is screened where it is sent. `gh` in Bash
-    is kept to reads by `.claude/hooks/gh_write_guard.py`, so its writes come
-    back to an MCP call (`PL-3986`). A commit reaches GitHub by `git push`, and
-    the `pre-push` hook in `.claude/hooks/git/` screens a session's new
-    commits with `screen_push` (`PL-1ZZ0`).
+    Text sent to GitHub another way is screened where it is sent. In Bash,
+    `.claude/hooks/gh_write_guard.py` lets through only a `gh api` write to
+    this repository's pull requests, and only once `addresses` finds nothing in
+    its words and the files it sends (`PL-3986`, `PL-WBL6`). A commit reaches
+    GitHub by `git push`, and the `pre-push` hook in `.claude/hooks/git/`
+    screens a session's new commits with `screen_push` (`PL-1ZZ0`).
 
     A payload `screen` cannot read is let through, since a false refusal
     blocks correct work.
