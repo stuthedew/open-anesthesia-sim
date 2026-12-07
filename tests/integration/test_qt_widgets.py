@@ -16,9 +16,11 @@ themselves:
 The widgets render on Qt's `offscreen` platform, which `tests/conftest.py` selects.
 """
 
+import ast
 import dataclasses
 import math
 from collections.abc import Callable, Iterator
+from pathlib import Path
 
 import pytest
 import shiboken6
@@ -2076,6 +2078,76 @@ def test_a_screen_reader_that_moves_the_focus_out_of_the_box_reports_text_that_i
         )
     ]
     assert not typing.card.entry.isVisible()
+
+
+# Every place in the interface that moves the keyboard focus itself, by module
+# and function, with the number of calls. A setting's box that loses the focus
+# while it stays shown applies its typed step, because Qt gives a screen
+# reader's move and a move by the program the same reason (`PL-XMJ8`). So no
+# move by the program may take the focus out of a shown box unless the user
+# asked for it. Each entry says why it cannot.
+_PROGRAM_FOCUS_MOVES = {
+    # The user chose a menu entry, which closed the box before this runs.
+    ("area_layout.py", "perform"): 1,
+    ("area_layout.py", "focus_border"): 1,
+    # The Area is about to hide its View, box and all. The box drops the
+    # typed value (test_a_typed_flow_whose_area_hides_its_view_is_dropped_and_reported).
+    ("area_layout.py", "_move_focus_out_of"): 1,
+    # Runs only while the View chooser has the focus.
+    ("area_layout.py", "_give_focus_back"): 1,
+    # The user pressed a border or a corner with the mouse.
+    ("area_layout.py", "mousePressEvent"): 2,
+    # The user pressed the offer to discard a price.
+    ("qt_agent_price.py", "_ask"): 1,
+    # The box itself takes the focus when it opens, or gives it to its slider
+    # as it closes.
+    ("qt_widgets.py", "open_entry"): 1,
+    ("qt_widgets.py", "_end_entry"): 1,
+    # Once, when the dashboard is first shown, before any box can be open.
+    ("simulation_view.py", "_focus_first_control"): 1,
+    # Runs only while one of the plot's own buttons has the focus.
+    ("views.py", "_show_steps"): 1,
+    # The user renamed a Workspace or moved between its tabs.
+    ("workspace_tabs.py", "rename"): 1,
+    ("workspace_tabs.py", "finish_rename"): 1,
+    ("workspace_tabs.py", "cancel_rename"): 1,
+    ("workspace_tabs.py", "focus_beside"): 1,
+}
+
+
+def test_every_move_of_the_focus_by_the_program_is_one_the_user_asked_for() -> None:
+    """`PL-XMJ8`: a new place that moves the focus must be checked against a typed step.
+
+    A box applies its typed step when the focus leaves it while it stays
+    shown. A move by the program that runs with no action of the user's, such
+    as one on a timer, would apply a value still being typed: "1" on the way
+    to "10". This test fails on a call to `setFocus` that is not in
+    `_PROGRAM_FOCUS_MOVES`, so that whoever adds one decides whether it can do
+    that.
+    """
+
+    app = Path(qt_widgets.__file__).parent
+    found: dict[tuple[str, str], int] = {}
+
+    for module in sorted(app.glob("*.py")):
+        tree = ast.parse(module.read_text(encoding="utf-8"))
+
+        for function in ast.walk(tree):
+            if not isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef):
+                continue
+
+            calls = sum(
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "setFocus"
+                for node in ast.walk(function)
+            )
+
+            if calls:
+                key = (module.name, function.name)
+                found[key] = found.get(key, 0) + calls
+
+    assert found == _PROGRAM_FOCUS_MOVES
 
 
 def test_a_box_the_program_closes_on_the_setting_in_force_reports_nothing(

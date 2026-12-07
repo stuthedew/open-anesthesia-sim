@@ -3181,18 +3181,21 @@ accounting view. None of the Workspaces supplied with the simulator includes the
 accounting view, so the chooser is how a user reaches it.
 
 **The run's notice banner takes its height from the Areas while it shows**
-(`PL-11K6`). The banner sits in the always-shown region above the readouts.
-An empty banner takes no room, so a banner that opens makes the Areas below it
+(`PL-11K6`). The banner sits in the always-shown region above the readouts. An
+empty banner takes no room, so a banner that opens makes the Areas below it
 shorter by its own height and the page's spacing under it. A refused setting's
 banner is two lines tall at a laptop screen's width. In the Induction
 Workspace at 1440 by 900, and in the Maintenance Workspace at 1366 by 768,
 that moves the foot of the lesson, the wash-in plot or the row of containers,
 below the edge of its Area. The lesson's Area then scrolls, and scrolling that
 Area alone, by no more than the banner's height and spacing, shows the lesson
-whole. A container that the Area's edge cuts is not drawn, as at any other
-scroll (§ "The compartment schematic: what its heights, amounts and share bar
-assert"). At the other sizes that `PL-D5J4` checks, the lesson stays whole
-while the banner shows. The banner is not drawn over the Areas instead,
+whole. A container, label line or share bar that the Area's edge cuts is not
+drawn, as at any other scroll (§ "The compartment schematic: what its heights,
+amounts and share bar assert"). At the other screen sizes at which each
+Workspace must show its lesson whole (`PL-D5J4`), the lesson stays whole while
+one run shows a refused setting's banner. A halted run's banner, with its
+failure details under it, and the banners of two compared runs can be taller,
+and have not been measured. The banner is not drawn over the Areas instead,
 because it would then hide the top of a View, and a banner stays until the
 next applied setting clears it.
 `test_the_run_s_banner_moves_each_lesson_no_further_than_its_own_height`
@@ -7358,8 +7361,12 @@ are in `tests/integration/test_qt_widgets.py`
 `test_a_label_s_shortcut_out_of_the_box_applies_the_typed_step_once`,
 `test_a_screen_reader_that_moves_the_focus_out_of_the_box_applies_the_typed_step_once`,
 `test_a_screen_reader_that_moves_the_focus_out_of_the_box_reports_text_that_is_not_a_step`,
-`test_the_window_losing_the_focus_to_another_application_keeps_the_typed_value`
-and `test_a_start_over_drops_a_typed_value_and_emits_nothing`), and in
+`test_the_window_losing_the_focus_to_another_application_keeps_the_typed_value`,
+`test_a_start_over_drops_a_typed_value_and_emits_nothing`
+and `test_every_move_of_the_focus_by_the_program_is_one_the_user_asked_for`).
+`test_a_typed_flow_whose_area_hides_its_view_is_dropped_and_reported`, in
+`tests/integration/test_area_header_page_scroll.py`, holds item 6's drop
+through an Area that hides its View. The behaviour is also held in
 `tests/integration/simulation_view/test_simulation_view_controls.py`
 (`test_a_flow_typed_in_its_box_previews_in_both_plots_until_return_applies_it`,
 `test_a_flow_left_in_its_box_as_text_that_is_not_a_step_is_reported_in_the_banner`,

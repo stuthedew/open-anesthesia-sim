@@ -3030,7 +3030,10 @@ class ParameterSlider(QWidget):
         as at a Tab. The one move of the focus by the program out of a shown
         box is an Area's, and the Area hides the box in the same call
         (`AreaFrame._move_focus_out_of`). Any other such move is a screen
-        reader's, or one the user asked for through a menu. Qt's own spin box,
+        reader's, or one the user asked for through a menu. A test lists every
+        place that moves the focus, so a new one is checked against this
+        (`test_every_move_of_the_focus_by_the_program_is_one_the_user_asked_for`).
+        Qt's own spin box,
         GTK's spin button and the HTML standard's change event each end an
         entry when it loses the focus, whatever moved it (`PL-XMJ8`).
 
