@@ -90,7 +90,7 @@ def test_a_dashboard_refuses_more_runs_than_may_be_displayed() -> None:
     """`ROADMAP.md` limits the comparison to two runs, for the reason below.
 
     With three runs, no visual channel is left to tell one run from another.
-    Colour and line style carry the compartment, and line width has only two
+    Color and line style carry the compartment, and line width has only two
     levels. A third curve would be drawn with nothing to identify it.
     """
 
@@ -125,16 +125,16 @@ def test_a_dashboard_refuses_two_runs_on_different_agents() -> None:
 
 
 def test_every_transport_button_declares_its_own_foreground(application: QApplication) -> None:
-    """None of the three is left to take its label colour from the host palette.
+    """None of the three is left to take its label color from the host palette.
 
-    `PL-DHBX`: a button that declares no foreground is drawn in the colour of
+    `PL-DHBX`: a button that declares no foreground is drawn in the color of
     Qt's palette `ButtonText` role. That role follows the host appearance
     rather than this interface. Under macOS Dark it went near-white, while
-    every surface around it kept this light theme's colours. Both states are
+    every surface around it kept this light theme's colors. Both states are
     checked because the defect arrived twice. Declaring `:enabled` alone still
     left the *unavailable* button invisible on the project owner's screen.
 
-    `transport_button_stylesheet` carries the colours. This test checks that
+    `transport_button_stylesheet` carries the colors. This test checks that
     `RunView` applies them, which a test of the helper alone would not catch.
     """
 
@@ -181,7 +181,7 @@ def test_start_pause_reset_handlers_drive_the_real_controller(application: QAppl
 
 
 def test_the_status_word_is_drawn_in_its_own_emphasis(application: QApplication) -> None:
-    """Running is drawn in the accent colour and Paused in muted, so word and colour agree."""
+    """Running is drawn in the accent color and Paused in muted, so word and color agree."""
 
     controller = SimulationController()
     view = _shown_view(application, controller)
@@ -826,7 +826,7 @@ def _style_slider(slider: QSlider, platform: _Platform) -> None:
 
 
 def _handle_rect(slider: QSlider) -> tuple[int, int, int]:
-    """The handle's left edge, centre and right edge, in the slider's pixels."""
+    """The handle's left edge, center and right edge, in the slider's pixels."""
 
     options = QStyleOptionSlider()
     slider.initStyleOption(options)
@@ -878,7 +878,7 @@ def test_a_click_on_a_slider_s_track_applies_at_once_and_draws_no_preview(
     macOS a left click, and under Fusion a middle click, moves the handle to
     the pointer, which is the slider's maximum of 10.0 L/min
     (`MAXIMUM_FRESH_GAS_FLOW_L_MIN` in `core/supported_ranges.py`). Before
-    the fix, the jump applied 10.0 L/min, and the chart then labelled it
+    the fix, the jump applied 10.0 L/min, and the chart then labeled it
     "Preview: Fresh gas flow 10.0 L/min, not applied" for as long as the
     button was down (`PL-57LD`).
     """
@@ -919,7 +919,7 @@ def test_a_press_on_the_handle_off_its_centre_released_unmoved_applies_nothing(
 ) -> None:
     """A press on the handle grabs it, previews the setting in force, and applies nothing.
 
-    The press is 3 px right of the handle's centre. One count of the flow
+    The press is 3 px right of the handle's center. One count of the flow
     slider is about 2 px wide here, so with the macOS hints Qt's own press
     moved the handle a count to 4.1 L/min and applied it before any drag
     (`PL-57LD`). Under either style the press now previews 4.0 L/min, the
@@ -951,7 +951,7 @@ def test_a_press_on_the_handle_off_its_centre_released_unmoved_applies_nothing(
 def _drag_from_off_centre(
     application: QApplication, platform: _Platform, moved_px: int
 ) -> tuple[float, float]:
-    """Press the flow handle 5 px right of its centre, move it, release it.
+    """Press the flow handle 5 px right of its center, move it, release it.
 
     Returns the flow that the chart previews just before the release, and
     the flow in force after it, in L/min.
@@ -978,12 +978,12 @@ def _drag_from_off_centre(
 def test_a_drag_from_off_the_handle_s_centre_moves_the_setting_only_as_far_as_the_pointer_moves(
     application: QApplication, moved_px: int
 ) -> None:
-    """With the macOS hints, a drag from off the handle's centre moves the setting as Fusion's does.
+    """With the macOS hints, a drag from off the handle's center moves the setting as Fusion's does.
 
     Fusion grabs the handle with Qt's own code, which measures the drag from
     where the pointer pressed it, so Fusion's result for the same gesture is
     the expected value. Before the fix, the macOS hints measured the drag
-    from the handle's centre: a press 5 px right of it and a movement of
+    from the handle's center: a press 5 px right of it and a movement of
     1 px previewed and applied 4.2 L/min, two counts, where Fusion stays
     within one count of 4.0 L/min (`PL-57LD`).
     """
@@ -1112,7 +1112,7 @@ def test_a_flow_typed_in_its_box_previews_in_both_plots_until_return_applies_it(
     """`PL-LS34`: a keyboard user sees what a flow would do before applying it.
 
     While the box holds 6.5, both plots label the preview as a drag's preview
-    is labelled. The flow in force, the value above the slider and the run's
+    is labeled. The flow in force, the value above the slider and the run's
     record of changes stay as they were. Return applies 6.5 L/min once, and
     the frame after it draws no preview.
     """

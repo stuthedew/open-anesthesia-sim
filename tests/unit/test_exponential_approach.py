@@ -101,7 +101,7 @@ OVERSHOOTING_STATES = (
 # (measured 2026-10-12).
 WASHOUT_LENGTHS_IN_TIME_CONSTANTS = (20.0, 30.0, 40.0, 60.0)
 
-# Drawn states for the property-based test. The amounts, in litres, can lie on
+# Drawn states for the property-based test. The amounts, in liters, can lie on
 # either side of one another. The steps and time constants span the range the
 # compartments produce, including the infinite time constant of zero flow.
 AMOUNTS_L = st.floats(min_value=0.0, max_value=1e3, allow_nan=False, allow_infinity=False)

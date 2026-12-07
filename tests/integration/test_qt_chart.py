@@ -193,7 +193,7 @@ def _shown(application: QApplication, chart: ConcentrationChart | WashInChart, h
 
 
 def _pixels_along(chart, y_value: float, frame: ChartFrame) -> Counter[str]:
-    """Count the colours painted along one horizontal line of the plot, three rows deep."""
+    """Count the colors painted along one horizontal line of the plot, three rows deep."""
 
     image = chart.painted()
     left_x, y = chart.plot_pixel(frame.start_s, y_value)
@@ -291,7 +291,7 @@ def test_two_runs_draw_on_one_axis_that_fits_the_longer(application: QApplicatio
 def test_the_mac_axis_labels_every_gridline_and_the_percent_axis_is_round(
     application: QApplication,
 ) -> None:
-    """Every gridline stands at a MAC label, and the percent axis is labelled in whole percent.
+    """Every gridline stands at a MAC label, and the percent axis is labeled in whole percent.
 
     Isoflurane's MAC at age 40 is 1.17% (Mapleson 1996, PMID 8777094,
     abstract), so its standard top is 3.51%. The gridlines stand at each half
@@ -432,7 +432,7 @@ def test_the_references_and_the_ruling_are_painted_and_the_ruling_sits_underneat
 
 
 def _antialiased(counts: Counter[str]) -> set[str]:
-    """Return the colours that appear on only a few pixels, such as a trace crossing the row."""
+    """Return the colors that appear on only a few pixels, such as a trace crossing the row."""
 
     return {colour for colour, count in counts.items() if count < 40}
 
@@ -591,7 +591,7 @@ def test_the_hover_reports_the_drawn_state_through_the_formatters(
 
 
 def _fat_lines(readout: str) -> list[str]:
-    """Return the fat values that a hover box reports, normalised across the readout's two forms.
+    """Return the fat values that a hover box reports, normalized across the readout's two forms.
 
     When every reading is of one compartment, the box names that compartment
     once, as a heading. When the readings span compartments, each value line
@@ -616,7 +616,7 @@ def test_the_hover_answers_for_every_run_in_reach_on_a_real_branched_case(
     """End-to-end test of `PL-JVHL`, from a branched run to the rendered readout.
 
     This is the case that the rule was decided from. A trunk stays at its
-    dialled setting, and a branch forks at 10 min with the vaporizer turned
+    dialed setting, and a branch forks at 10 min with the vaporizer turned
     off. The percent axis, fixed at 3 MAC (`CHART_AXIS_TOP_MAC`), compresses
     the two runs' fat traces to within a pixel or two of each other. A pointer
     on either run's fat point gets a readout for both runs, each value under
@@ -715,7 +715,7 @@ def test_the_references_answer_no_hover_and_clear_space_answers_none(
 
     assert chart.readout_at(between, frame.one_mac_percent) is None
     assert chart.readout_at(run.times_s[10], frame.axis_top_percent * 0.95) is None
-    # The MAC-awake band, at its centre, and the dial change's mark, high above
+    # The MAC-awake band, at its center, and the dial change's mark, high above
     # every trace, answer no hover either.
     band_centre = sum(frame.mac_awake_band_percent) / 2.0
     (mark_s,) = run.control_marks_s
@@ -808,7 +808,7 @@ def test_the_hover_answers_the_point_under_the_pointer(application: QApplication
     frame = _frame(controller)
     chart = _shown(application, ConcentrationChart(), 480)
     chart.draw(frame)
-    # Labelling the axes can widen one and move the plot, so the layout is
+    # Labeling the axes can widen one and move the plot, so the layout is
     # settled before a pixel is read off it.
     application.processEvents()
     run = frame.runs[0]
@@ -830,7 +830,7 @@ def test_the_hover_answers_the_point_under_the_pointer(application: QApplication
     def answers_under(index: int) -> set[str]:
         """Return the readout of each point within a pixel of `index`'s column.
 
-        Columns are rounded down to whole seconds, so neighbouring points can
+        Columns are rounded down to whole seconds, so neighboring points can
         be a pixel or less apart, and a pointer cannot tell them apart. Which
         of them the hover names then depends on where the platform's fonts put
         the plot's left edge.
@@ -1314,7 +1314,7 @@ def test_the_hover_hides_when_the_pointer_leaves_and_a_later_frame_does_not_brin
     A pointer leaving the plot sends it no move, only a `Leave`, and only a
     move used to hide the box. So the box stayed up at the last point, and
     each later frame showed that point again. While the run played, each frame
-    showed a new instant, so a modelled value climbed with the run for a
+    showed a new instant, so a modeled value climbed with the run for a
     pointer that had gone. A move still waiting out the cooldown when the
     pointer leaves is discarded too. Otherwise the end of the cooldown would
     show the box again.
@@ -1331,7 +1331,7 @@ def test_the_hover_hides_when_the_pointer_leaves_and_a_later_frame_does_not_brin
     for chart in charts:
         chart.draw(frame)
 
-    # Labelling the axes can widen one and move the plot, so the layout is
+    # Labeling the axes can widen one and move the plot, so the layout is
     # settled before a pixel is read off it.
     application.processEvents()
 
@@ -1473,7 +1473,7 @@ def _painted_runs(pen: QPen) -> list[int]:
     """Paint `pen` as a horizontal line and return the on and off run lengths, in pixels.
 
     The line is painted with antialiasing off on a white image, and the row
-    through its centre is scanned from the line's start, where Qt begins the
+    through its center is scanned from the line's start, where Qt begins the
     pattern's first dash.
     """
 
@@ -1507,7 +1507,7 @@ def test_each_dashed_pen_paints_its_dash_pattern(application: QApplication) -> N
     end. On a 3 px compartment pen, that turned a 10/4 pattern into 13 on
     and 1 off, so the dashed traces looked almost solid. The dash pattern is
     the only thing that tells some compartments apart for a user with a
-    colour-vision deficiency. Comparing the numbers that `dashPattern()` returns
+    color-vision deficiency. Comparing the numbers that `dashPattern()` returns
     cannot detect the cap, so this test paints each pen and measures the pixels.
     """
 
@@ -1566,7 +1566,7 @@ def test_the_time_axis_title_states_the_window_and_breaks_only_after_a_comma(
 
     assert chart.time_axis_lines == (chart.time_axis_title,)
 
-    # A new title with as many lines as the old one is centred again under
+    # A new title with as many lines as the old one is centered again under
     # the plot, and not left where the old, shorter title began.
     chart.show_time_window("15 minutes shown")
     application.processEvents()
@@ -1685,8 +1685,8 @@ def test_the_band_legend_swatch_is_ruled_on_both_edges_like_the_chart_mark(
     that `PL-90Y6` removed from the chart, and the user would carry it into
     every later glance at the plot. The test checks the swatch twice. It checks
     the pen and brush that the swatch says it paints with. It also checks the
-    pixels it painted: the top and bottom rows in the edge colour, and the
-    rows between them in the fill colour at its opacity over the widget's own
+    pixels it painted: the top and bottom rows in the edge color, and the
+    rows between them in the fill color at its opacity over the widget's own
     background.
     """
 
@@ -1826,7 +1826,7 @@ def test_a_selection_handed_to_the_legend_is_shown_and_requests_nothing(
     assert legend._compared_caption.isHidden() is False
 
     # The legend key of a compartment that the cap removed shows the removal in
-    # both channels other than colour, so it cannot be read as a curve on the plot.
+    # both channels other than color, so it cannot be read as a curve on the plot.
     fat = _box(legend, RecordedQuantity.FAT)
 
     assert not fat.isChecked()
@@ -2061,7 +2061,7 @@ def test_two_runs_on_one_axis_are_told_apart_by_line_width_and_named_in_text(
     """`PL-8PSW`: the whole encoding, on a real fork, on both plots and in both legends.
 
     The test checks four claims, and a misreading of any one of them would be
-    a clinical error. First, the compartment keeps its line style and colour
+    a clinical error. First, the compartment keeps its line style and color
     exactly as the single-run chart draws them, so no channel means two
     different things on either side of the mode change. Second, the run is
     shown by line width, at two levels, with the *first* run the wider. The
@@ -2069,7 +2069,7 @@ def test_two_runs_on_one_axis_are_told_apart_by_line_width_and_named_in_text(
     one has to be drawn on top, or one run is invisible over that stretch.
     Third, every drawn curve's legend entry names both its compartment and
     its run, because `docs/INTERFACE.md` § "Minimum displayed outputs" requires
-    the run to be named in text, and colour is already used for the
+    the run to be named in text, and color is already used for the
     compartment. Fourth, the fork itself is marked, since it is the one
     instant at which the two runs stop being the same run.
     """
@@ -2102,7 +2102,7 @@ def test_two_runs_on_one_axis_are_told_apart_by_line_width_and_named_in_text(
         first = chart.drawn_pen(0, quantity)
         second = chart.drawn_pen(1, quantity)
 
-        # The compartment is unchanged on both runs: same colour, and the
+        # The compartment is unchanged on both runs: same color, and the
         # same dashes in pixels, which is the unit the table declares.
         assert first.color().name() == style.color.lower()
         assert second.color().name() == style.color.lower()
@@ -2115,7 +2115,7 @@ def test_two_runs_on_one_axis_are_told_apart_by_line_width_and_named_in_text(
         assert first.widthF() != second.widthF()
 
     # The wash-in plot uses the same channel. It draws one trace per run in one
-    # colour, so it would otherwise put two identical curves on one axis.
+    # color, so it would otherwise put two identical curves on one axis.
     assert wash_in.drawn_pen(1).widthF() == WASH_IN_STROKE_WIDTH
     assert wash_in.drawn_pen(0).widthF() == WASH_IN_STROKE_WIDTH + COMPARED_RUN_WIDTH_STEP
 

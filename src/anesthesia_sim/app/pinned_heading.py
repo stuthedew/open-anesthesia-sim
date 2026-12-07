@@ -10,7 +10,7 @@ list's section headers stay pinned while the list scrolls (Apple, SwiftUI
 documentation, "Grouping data with lazy stack views", section "Keep important
 information visible", read 2026-11-27).
 
-The heading is drawn over the section's rows, on the panel's colour, so the
+The heading is drawn over the section's rows, on the panel's color, so the
 part of a row under it is hidden. No row can be seen without the heading,
 though a row that stands across the heading's lower edge shows in part. A row
 whose cut part could be misread, such as a filled container or a line of
@@ -339,7 +339,7 @@ class PinnedHeadingSection(QWidget):
             edge of that part and wraps at its right edge (`PL-BQB6`). A
             heading whose every line is a general label, such as an Area's
             header and pinned row, slides.
-        surface_at_home: Whether the heading is drawn on the panel's colour
+        surface_at_home: Whether the heading is drawn on the panel's color
             while it stands in its own space, above the column and at its left
             end. A heading whose own rows draw their surfaces passes False, so
             it looks the same as a heading laid out above the column until it

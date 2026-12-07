@@ -28,7 +28,7 @@ setters. That is deliberate: what is being measured is which fields a method
 writes, and most fields have no setter. The write itself refuses whatever the
 field's constructor would refuse (`PL-LBQY`, `PL-19Y0`). So each value written
 must be one that the field accepts. A value of a checked type is built as that
-type again: a flow is raised by one litre a minute, and a percent or a
+type again: a flow is raised by one liter a minute, and a percent or a
 fraction is halved. A plain number is halved too, and each compartment below
 is built holding little enough agent to leave room for that.
 """

@@ -437,7 +437,7 @@ def test_a_new_playback_rate_starts_the_measurement_over(
 def test_a_failed_step_abandons_the_rest_of_its_tick(
     application: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A burst is not a licence to step past a step the core could not take.
+    """A burst is not a license to step past a step the core could not take.
 
     The run must stop on the last completed step, exactly as it does at real
     time. Nothing after the exception runs, in this tick or the next.

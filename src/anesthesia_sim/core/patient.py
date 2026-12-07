@@ -9,7 +9,7 @@ them, and it has no method that steps them. It once had one, `advance()`,
 which stepped the three tissue groups and then mixed their end-of-step return
 into the venous pool. That was an operator split rather than a closed form.
 `core/__init__.py` has the measurement, and `PL-74R0` has the decision.
-Nothing outside the governing equations may move agent between two modelled
+Nothing outside the governing equations may move agent between two modeled
 compartments. `alveolar.py` states the same rule, for the same reason.
 """
 

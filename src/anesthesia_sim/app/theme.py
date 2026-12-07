@@ -64,11 +64,11 @@ INK = "#243B53"
 # 0.355), so the label/value hierarchy against INK looks as it did.
 MUTED = "#59728A"
 # WARNING is the one signal this interface has. It deliberately does NOT follow
-# the medical alarm-colour convention (project owner, 2026-09-14, on PL-LL9Y).
+# the medical alarm-color convention (project owner, 2026-09-14, on PL-LL9Y).
 #
 # IEC 60601-1-8 governs *visual alarm signals*. Those are indicators that
-# encode priority by colour together with a flash rate, and this interface has
-# none. WARNING colours text and three kinds of drawn line. The text is the
+# encode priority by color together with a flash rate, and this interface has
+# none. WARNING colors text and three kinds of drawn line. The text is the
 # run-status word of a failed run, the transient notice line, the
 # agent-accounting status word, the permanent educational disclaimer, the
 # case-discard dialog, the title of an Area's notice, and the lines that state
@@ -80,26 +80,26 @@ MUTED = "#59728A"
 # priority tier.
 #
 # The disclaimer is the use that settles the question, and it argues against
-# adopting the convention. WARNING colours a line that is on screen *always*.
-# A monitor's alarm colours carry their meaning precisely because they are
+# adopting the convention. WARNING colors a line that is on screen *always*.
+# A monitor's alarm colors carry their meaning precisely because they are
 # absent until something is wrong. Painting a permanent element in a high- or
-# medium-priority alarm colour would teach the opposite of the convention it
-# borrowed: an alarm colour that means nothing, from the moment the app opens.
+# medium-priority alarm color would teach the opposite of the convention it
+# borrowed: an alarm color that means nothing, from the moment the app opens.
 # The deliberate divergence also keeps the simulator from being mistaken for
 # a monitor, which is the reason the owner chose it.
 #
 # This rule applies to the Qt port as much as to this file. The port decides
 # the palette again, and it is where an indicator-shaped surface could first
 # appear. The port must not bring in a monitor's priority palette. Two things
-# are unaffected. PL-MMYM's contrast target applies to whatever colour is
-# chosen. The ISO 5360 agent colours below are also unchanged, because they
+# are unaffected. PL-MMYM's contrast target applies to whatever color is
+# chosen. The ISO 5360 agent colors below are also unchanged, because they
 # identify an agent and carry no urgency. That is why ISO 5360 Table 2
-# footnote b places an obligation on the agent colours, while nothing places
+# footnote b places an obligation on the agent colors, while nothing places
 # one on WARNING.
 #
 # The interface already applies this economy of signals one level down, in
 # `dashboard_frame.py`'s supported-run-length status word. That boundary is
-# shown in MUTED, not WARNING. Colouring a correct model's declared boundary as
+# shown in MUTED, not WARNING. Coloring a correct model's declared boundary as
 # a fault would teach a user to distrust a number that is sound. It would also
 # spend the interface's one signal, which is kept for a real fault.
 WARNING = "#8A4B08"
@@ -139,7 +139,7 @@ class AgentColorScheme:
 #
 # ISO 5360 does not specify desflurane's *dimensions*. Its Scope excludes them,
 # and Table 2 gives "N.S." for the desflurane collar angle. But the same row of
-# Table 2 does specify its *colour*, and that colour is what is used here.
+# Table 2 does specify its *color*, and that color is what is used here.
 #
 # Text colors are deliberately separate from the identification colors. Each
 # pair exceeds WCAG 2.2's 4.5:1 minimum for normal text; the agent name remains
@@ -148,15 +148,15 @@ class AgentColorScheme:
 #
 # That claim is about the pair *as rendered*, and nothing enforces it
 # automatically. A control drawn in `foreground` over `fill` can still reach
-# the screen in another colour entirely if a widget state overrides it. The
+# the screen in another color entirely if a widget state overrides it. The
 # agent selector did this for the whole of every run (PL-61WW). Flet/Material
-# paints a disabled control's label in the theme's disabled-content grey. This
-# file does not declare that colour, so `tools/contrast_check.py` cannot
+# paints a disabled control's label in the theme's disabled-content gray. This
+# file does not declare that color, so `tools/contrast_check.py` cannot
 # measure it, and the fill under the label stayed saturated. The fix is in
-# `app/run_view.py`, and it is structural rather than a colour change. Nothing
+# `app/run_view.py`, and it is structural rather than a color change. Nothing
 # that carries agent identity is disabled, so the pair measured here is the
-# pair rendered. A new use of these colours must answer the same question: can
-# anything between this constant and the screen substitute a colour of its own?
+# pair rendered. A new use of these colors must answer the same question: can
+# anything between this constant and the screen substitute a color of its own?
 AGENT_COLOR_SCHEMES: Final[dict[str, AgentColorScheme]] = {
     "sevoflurane": AgentColorScheme(
         fill="#FEDB00",
@@ -194,7 +194,7 @@ AGENT_COLOR_SCHEMES: Final[dict[str, AgentColorScheme]] = {
 # *was* the tokens module: it held the palette and the spacing constants. A
 # third file beside it would be the "fourth scattered location" that item 24
 # warns against. The move also shortened `tools/contrast_check.py`, which read
-# two files only because the six trace colours lived in the view.
+# two files only because the six trace colors lived in the view.
 #
 # **This module stays free of any toolkit.** A display constant that needs a
 # toolkit type belongs in the module that draws it. The Flet build's
@@ -295,7 +295,7 @@ FOCUS_RING_GAP = 2
 
 # The width of the edge of a selector and of a run button, in px. `FocusRing`
 # draws inside it, so every pixel of the ring changes from the control's fill
-# to the ring's colour.
+# to the ring's color.
 CONTROL_BORDER_WIDTH = 1
 
 # The size of the arrow that marks the View chooser's menu, and the space on
@@ -324,7 +324,7 @@ CONTROL_TIMELINE_ROW_SPACING = 4
 # name above it. The name says which quantity the model computes, and that is
 # the main claim. The gloss says what a clinician would compare it against,
 # which is a secondary claim, and the type sizes show that order. The gloss
-# uses the same MUTED colour as the name, so it adds no pair to
+# uses the same MUTED color as the name, so it adds no pair to
 # `tools/contrast_check.py`. It is still normal text, so it must meet WCAG's
 # 4.5:1.
 METRIC_NAME_SIZE = 14
@@ -357,12 +357,12 @@ METRIC_VALUE_SIZE = 22
 ACCOUNTING_STATUS_SIZE = 20
 
 # The six compartment traces. Two things decide these values, and only one of
-# them is a colour question.
+# them is a color question.
 #
 # **Against the panel, each trace must reach 3:1, under simulated dichromacy
 # as well as under normal vision.** SC 1.4.11 asks this of the displayed
-# colour. This interface also asks it of the Brettel 1997 simulation of that
-# colour, because a trace that a protanope cannot find against white is not
+# color. This interface also asks it of the Brettel 1997 simulation of that
+# color, because a trace that a protanope cannot find against white is not
 # separable from the panel, whatever the criterion measures. `ALVEOLAR_COLOR`
 # and `MUSCLE_COLOR` were re-picked for that reason alone (PL-GVXP). Both keep
 # their own hue and saturation exactly. Each was darkened to the lightest shade
@@ -371,12 +371,12 @@ ACCOUNTING_STATUS_SIZE = 20
 # `tools/contrast_check.py` measures all four, and `docs/INTERFACE.md`
 # § "The six compartment traces: what separates them" records them.
 #
-# **Between traces, colour is not the separating channel, and no palette could
+# **Between traces, color is not the separating channel, and no palette could
 # make it one.** Contrast ratios compose along a single bounded axis. The 3:1
 # minimum above caps every trace's luminance at 0.30, so six traces cannot all
 # be more than 1.48 apart. With hue and saturation held fixed, a search over lightness alone
 # reaches 1.28 across the four models, and it drives four of the six traces to
-# near-black. Both figures are far less than the 3:1 that would make colour
+# near-black. Both figures are far less than the 3:1 that would make color
 # sufficient. So the line style below is what separates the traces, and these
 # hues are chosen to name their compartment rather than to win an arithmetic
 # that cannot be won (`.claude/rules/ui-color.md`, judgment 3).
@@ -387,7 +387,7 @@ CIRCUIT_COLOR = PRIMARY
 # 3:1 minimum in all four models, which five other traces also have to meet.
 # `ACCENT`'s remaining role, the sliders' active track, is limited only by its
 # contrast with the panel behind it. That is the question `PL-W8DQ` was
-# waiting on: `ACCENT` is no longer a chart colour, so it can be darkened on
+# waiting on: `ACCENT` is no longer a chart color, so it can be darkened on
 # the sliders' own terms.
 ALVEOLAR_COLOR = "#159789"
 
@@ -397,20 +397,20 @@ VESSEL_RICH_COLOR = "#DC2626"
 
 MUSCLE_COLOR = "#D17206"
 
-# The fat trace is a dark olive, not a grey. Grey is the colour this chart
+# The fat trace is a dark olive, not a gray. Gray is the color this chart
 # gives its furniture: the 1 MAC line, the control marks and the gridlines are
-# drawn in `MUTED` or lighter, so a user takes a grey line for a reference
-# rather than for data. A grey fat trace was almost as light as the dashed
+# drawn in `MUTED` or lighter, so a user takes a gray line for a reference
+# rather than for data. A gray fat trace was almost as light as the dashed
 # `MUTED` 1 MAC line, so after a long case, when fat is nearly flat, only the
 # dash rhythm told the two apart (`PL-6W49`). The band's edges are flat lines
 # in `INK`, and the nearly flat fat trace lies near the band, so fat has to be
 # told apart from them too. This olive's lightness lies midway between the
 # two, which puts it at least 1.5:1 from each in all four vision models.
 # `tools/contrast_check.py` holds both pairs to that minimum, and no lighter
-# or darker fat colour can meet it for both.
+# or darker fat color can meet it for both.
 FAT_COLOR = "#5D5510"
 
-# This is the width of the colour swatch that every line's legend entry draws.
+# This is the width of the color swatch that every line's legend entry draws.
 # Every such swatch has this width, in any of the four legend rows, so that a
 # user scanning down them compares marks rather than shapes. Its height is
 # `LEGEND_SWATCH_HEIGHT` or the line's own stroke width rounded up, whichever
@@ -448,7 +448,7 @@ LEGEND_ENTRY_SPACING = 16
 LEGEND_LINE_SPACING = 4
 
 # The two chart references are furniture, meaning chart marks that are not
-# data. They are drawn in the interface's own ink and label colours rather
+# data. They are drawn in the interface's own ink and label colors rather
 # than in a seventh and eighth hue. A new hue would join the trace palette's
 # separation problem (`.claude/rules/ui-color.md`, judgment 3: six traces
 # already cannot all reach 3:1 against each other on a bounded axis). It would
@@ -457,7 +457,7 @@ LEGEND_LINE_SPACING = 4
 # spans the window. It is also separated by its mark type, and the mark type is
 # what separates the two references from each other. A band marks a measured
 # population value with real spread, and a line marks a definitional anchor.
-# That distinction survives greyscale and every colour-vision deficiency, which
+# That distinction survives grayscale and every color-vision deficiency, which
 # `.claude/rules/ui-color.md`'s judgment 2 requires of any encoding that
 # carries meaning.
 #
@@ -475,7 +475,7 @@ ONE_MAC_LINE_COLOR = MUTED
 # The band's fill is decoration. Each of the band's two boundaries is drawn as
 # a stroke in `MAC_AWAKE_BAND_COLOR`, and those strokes show where the band is.
 # Inside the band, each trace is drawn against the fill over the panel, so that
-# composite is the adjacent colour each trace needs 3:1 against (WCAG 2.2 SC
+# composite is the adjacent color each trace needs 3:1 against (WCAG 2.2 SC
 # 1.4.11). The band is where a user compares the crossings, so a darker fill
 # would fail exactly where the traces matter most (`PL-GT8W`).
 # `tools/contrast_check.py` measures every trace against the composite in all
@@ -509,7 +509,7 @@ MAC_AWAKE_BAND_EDGE_STROKE_WIDTH = 1.5
 # This pattern exceeds both.
 ONE_MAC_LINE_DASH_PATTERN = [16, 8]
 
-# This was a bare literal at its call site until PL-2CS8, beside a named colour
+# This was a bare literal at its call site until PL-2CS8, beside a named color
 # and a named dash pattern. It is the same 1.5 as the band edge, but it belongs
 # to a different line. So each width has its own name, rather than one constant
 # standing in for both.
@@ -517,15 +517,15 @@ ONE_MAC_LINE_STROKE_WIDTH = 1.5
 
 # A control-change mark is chart furniture, like the two references, and it
 # takes the same MUTED ink for the same reason. It is not a compartment. A hue
-# of its own would add one more colour that the traces must be told apart
+# of its own would add one more color that the traces must be told apart
 # from, and it would imply that the mark is a compartment. The mark needs no
-# colour of its own to be told apart, because it already has a stronger cue:
+# color of its own to be told apart, because it already has a stronger cue:
 # it is vertical, while both references and every trace run along the time
 # axis. The gridlines are vertical too, but they are solid, finer and drawn in
-# their own grey. The fork mark is the one other vertical line in this ink,
+# their own gray. The fork mark is the one other vertical line in this ink,
 # and `BRANCH_POINT_STROKE_WIDTH`'s comment says how the two are told apart.
-# No colour-vision deficiency and no greyscale rendering can take these cues
-# away. Reusing MUTED also adds no new colour pair for
+# No color-vision deficiency and no grayscale rendering can take these cues
+# away. Reusing MUTED also adds no new color pair for
 # `tools/contrast_check.py` to measure, because MUTED on PANEL is already
 # measured for the 1 MAC line.
 CONTROL_MARK_COLOR = MUTED
@@ -545,7 +545,7 @@ CONTROL_MARK_DASH_PATTERN = [3, 5]
 
 # How much wider the first of two compared runs is drawn than the compartment's
 # own width, in display pixels. While two runs are shown, line width is the
-# only channel that tells the runs apart (`PL-HLD5`: line style and colour mark
+# only channel that tells the runs apart (`PL-HLD5`: line style and color mark
 # the compartment, and line width marks the run). The step is *added* to each
 # compartment's width rather than replacing it. So the two runs' widths stay
 # the same distance apart whichever pair of compartments the cap leaves drawn:
@@ -561,22 +561,22 @@ CONTROL_MARK_DASH_PATTERN = [3, 5]
 # sits inside the first run's line, so both are visible everywhere. Widening
 # rather than narrowing also keeps the contrast minimum intact. Nothing is
 # drawn thinner than 2 px. A 1 px antialiased line renders lighter than its
-# declared colour, and would fall below 3:1 against the panel.
+# declared color, and would fall below 3:1 against the panel.
 # `.claude/rules/ui-color.md` treats a fall below that 3:1 as an error.
 COMPARED_RUN_WIDTH_STEP = 2
 
 # The fork that a branch opened at, marked on both plots. The mark is vertical
 # like a control mark, because both marks name an instant. Two channels other
-# than colour separate it from a control mark. It is solid where a control mark
+# than color separate it from a control mark. It is solid where a control mark
 # is dashed, and it carries a word where a control mark carries none. It
-# declares no new colour, because `CONTROL_MARK_COLOR` is already measured
+# declares no new color, because `CONTROL_MARK_COLOR` is already measured
 # against the panel. A user must not confuse this mark with a control change,
-# and declaring no new colour means that telling the two apart never rests on a
+# and declaring no new color means that telling the two apart never rests on a
 # hue at all.
 BRANCH_POINT_STROKE_WIDTH = 1.5
 
 # The thinnest any trace is drawn, in display pixels. A 1 px antialiased line
-# renders lighter than its declared colour, and its contrast against the panel
+# renders lighter than its declared color, and its contrast against the panel
 # falls below the 3:1 minimum (`docs/INTERFACE.md` § "The six compartment traces").
 # So no trace, and no preview of a trace, is drawn thinner than this.
 MINIMUM_TRACE_STROKE_WIDTH = 2
@@ -588,7 +588,7 @@ MINIMUM_TRACE_STROKE_WIDTH = 2
 # heavy as the run would give a prediction the visual weight of something
 # that happened. Width is only the backup cue. The region, its edge at the
 # run's reach and the label in the plot are what say "preview". So a preview
-# of a 2 px trace, which cannot be drawn thinner, is still marked. Colour and
+# of a 2 px trace, which cannot be drawn thinner, is still marked. Color and
 # dash pattern stay the compartment's own, because they are what tells the
 # six traces apart (`PL-GVXP`). A preview that a user cannot attribute to
 # its compartment would be worse than none.
@@ -597,7 +597,7 @@ PREVIEW_WIDTH_STEP = 1
 # The region in which a preview is drawn, from the run's reach to the axis's
 # right edge. Its left edge marks where the run stands now. The edges are
 # stroked in MUTED, as the references and the marks are, so they add no new
-# colour pair for `tools/contrast_check.py` to measure. The fill is
+# color pair for `tools/contrast_check.py` to measure. The fill is
 # decoration, for the same reason that the MAC-awake band's fill is
 # (`PL-HKTB`). The edge and the label carry the information. The region has
 # no fill, because any fill that could be seen drops a trace below 3:1 where
@@ -655,7 +655,7 @@ NEW_CASE_DIALOG_SPACING = 12
 # record column inside it, and the sidebar.
 PAGE_SPACING = 12
 
-# This gap, in px, separates neighbouring controls in a row. It applies to the
+# This gap, in px, separates neighboring controls in a row. It applies to the
 # buttons and selectors of a run's transport row and to those of the Branch
 # panel. Both rows use the same value, so the two rows of controls that a user
 # uses to operate a run are spaced alike.
@@ -683,7 +683,7 @@ PARAMETER_SLIDER_LEAST_LENGTH = 90
 ENTRY_NOTE_WIDTH = 280
 
 # This gap, in px, separates a run's readout heading from the row of readouts
-# under it. The heading names the substance, says the values are modelled, and
+# under it. The heading names the substance, says the values are modeled, and
 # gives the delivered concentration and 1 MAC. The gap is small, so the heading
 # looks like part of the readouts it introduces.
 READOUT_SECTION_SPACING = 4
@@ -756,10 +756,10 @@ CHART_CEILING_SELECTOR_WIDTH = 110
 # than under the title.
 RUNNING_AGENT_DISPLAY_PADDING = 8
 
-# The wash-in trace takes the alveolar compartment's own colour, because it
+# The wash-in trace takes the alveolar compartment's own color, because it
 # shows that compartment relative to the gas that fills it. The numerator is
 # the alveolar fraction, and nothing else on the second chart competes with it.
-# Reusing the colour declares no new pair for `tools/contrast_check.py`,
+# Reusing the color declares no new pair for `tools/contrast_check.py`,
 # because ALVEOLAR_COLOR on PANEL is already measured. It also lets a user
 # follow the alveolar curve from the chart above to the ratio below.
 #
@@ -768,7 +768,7 @@ RUNNING_AGENT_DISPLAY_PADDING = 8
 # contrast it inherited from ALVEOLAR_COLOR, which measured 2.93:1 against the
 # panel. That shortfall is now fixed at the source, ALVEOLAR_COLOR, so the
 # single trace on this plot reaches 3:1 without breaking the link between the
-# two colours.
+# two colors.
 WASH_IN_COLOR = ALVEOLAR_COLOR
 
 # Shorter than the compartment chart. The ratio is one trace on a fixed
@@ -783,12 +783,12 @@ WASH_IN_CHART_HEIGHT = 200
 WASH_IN_CHART_LEAST_HEIGHT = 120
 
 # The wash-in trace is drawn heavier than the reference lines around it,
-# because it is the modelled quantity and they are the ruling. It was a bare
+# because it is the modeled quantity and they are the ruling. It was a bare
 # literal at the call site until PL-2CS8.
 WASH_IN_STROKE_WIDTH = 3
 
 # The wash-in curve's asymptote, drawn as the reference it is. A trace that
-# simply halts in open space looks clipped. One that halts *on a labelled
+# simply halts in open space looks clipped. One that halts *on a labeled
 # line* looks as if it has arrived somewhere. The asymptote is a definitional
 # anchor rather than a measured value with spread: by definition, F_A = F_I is
 # where net uptake stops. So it is a line and not a band, on the distinction
@@ -801,7 +801,7 @@ EQUILIBRIUM_LINE_COLOR = MUTED
 EQUILIBRIUM_LINE_DASH_PATTERN = [16, 8]
 
 # Like the widths above, this was a bare literal at the call site until
-# PL-2CS8, beside its own named colour and dash pattern.
+# PL-2CS8, beside its own named color and dash pattern.
 EQUILIBRIUM_LINE_STROKE_WIDTH = 1.5
 
 # The room given to one axis label, enough for `format_wash_in_ratio`'s two
@@ -809,15 +809,15 @@ EQUILIBRIUM_LINE_STROKE_WIDTH = 1.5
 # the percent axis, and it wraps "0.25" onto two lines.
 WASH_IN_AXIS_LABEL_SIZE = 34
 
-# GRIDLINE colours the chart gridlines and axis lines, the rule under each
+# GRIDLINE colors the chart gridlines and axis lines, the rule under each
 # Area's header, and the sliders' unfilled groove. PL-2CS8 named it.
 # Before that, it was the bare literal "#D9E2EC" at five sites and was defined
 # nowhere. `tools/contrast_check.py` reads named constants, so it could not see
-# the colour at all, and it reported the file the colour sat in as checked.
+# the color at all, and it reported the file the color sat in as checked.
 #
 # **GRIDLINE has no `REQUIREMENTS` entry. `tools/contrast_check.py`'s `EXEMPT`
 # table records it as exempt from SC 1.4.11 in all four uses** (project owner,
-# 2026-09-27, ratified, over darkening the grey to 3:1; PL-HKTB). It measures
+# 2026-09-27, ratified, over darkening the gray to 3:1; PL-HKTB). It measures
 # 1.31:1 on `PANEL`, so an entry at the criterion's 3:1 would fail.
 # `.claude/rules/ui-color.md` forbids a `KNOWN_SHORTFALLS` entry "to make a
 # change go green". A shortfall is a pair that should meet a minimum and does
@@ -838,11 +838,11 @@ WASH_IN_AXIS_LABEL_SIZE = 34
 # readouts state every compartment's value. The hover states the exact value at
 # any drawn point. The chart passes the criterion's own test, which is to
 # assume the area is invisible and ask whether the graphic is still understood.
-# Without the rulings, the chart is six labelled traces against two labelled
+# Without the rulings, the chart is six labeled traces against two labeled
 # axes. The axis lines, the rule under each Area's header and the groove each
 # have their own grounds for exemption, given for each use in `EXEMPT`.
 #
-# The grey is not darkened, and that decision comes from the chart's hierarchy
+# The gray is not darkened, and that decision comes from the chart's hierarchy
 # rather than from the criterion. The lightest trace, `MUSCLE_COLOR`, is 3.43:1
 # on the panel. So a ruling at 3:1 would be 87% as dark as the lightest data
 # line. Furniture would then weigh as much as data. The chart rests on an
@@ -852,7 +852,7 @@ WASH_IN_AXIS_LABEL_SIZE = 34
 # where charting practice puts a ruling on purpose. ggplot2's `theme_bw` rules
 # its panel at grey92, which is 1.19:1 on white. Matplotlib's default
 # `grid.color` is `#b0b0b0`, which is 2.17:1. It is the darker of the two and
-# still less than 3:1 (both read at the source, 2026-09-27). Making the grey a
+# still less than 3:1 (both read at the source, 2026-09-27). Making the gray a
 # little darker without claiming 3:1 was also refused, because it would be a
 # change with no standard behind it, which is the state this record exists to
 # end.

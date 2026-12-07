@@ -529,7 +529,7 @@ def test_a_floor_is_measured_at_the_width_it_is_drawn_at() -> None:
 
 
 def test_settle_measures_a_too_small_areas_floor_at_the_width_it_draws_the_area() -> None:
-    """`PL-9Z74`: a wide too-small Area is held at its lower floor, so a neighbour keeps its View.
+    """`PL-9Z74`: a wide too-small Area is held at its lower floor, so a neighbor keeps its View.
 
     Two Areas are stacked in a window 400 px wide and 308 px tall. The handle between them
     takes 8 px, so the two Areas share 308 - 8 = 300 px of height. Each View needs 300 px of

@@ -155,10 +155,10 @@ def test_every_stylesheet_under_app_is_a_composer_call() -> None:
 
     Each stylesheet must be a call to a function that `app/stylesheets.py`
     defines. The call must use the name under which the module imports that
-    function, and the module must bind that name to nothing else. A colour
+    function, and the module must bind that name to nothing else. A color
     that a widget's role decides is still passed at the call site, as in
     `foreground_stylesheet(MUTED)`. The method that `tools/contrast_check.py`
-    cites for a colour pair is therefore where the pair is chosen. What may
+    cites for a color pair is therefore where the pair is chosen. What may
     not be written there is the stylesheet itself.
     """
 
@@ -189,7 +189,7 @@ def test_a_heading_over_rows_draws_the_panel_colour_and_one_at_home_draws_nothin
     """A heading over scrolled rows hides them, and one at home leaves them be (`PL-DKQ5`).
 
     The rule names the one widget by its object name and gives it the
-    panel's colour, which the theme defines. A heading not drawn gets no
+    panel's color, which the theme defines. A heading not drawn gets no
     rule at all, so the widgets inside it draw their own surfaces.
     """
 

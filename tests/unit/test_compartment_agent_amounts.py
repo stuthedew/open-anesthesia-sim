@@ -18,7 +18,7 @@ from anesthesia_sim.core.concentration import Percent
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.supported_ranges import AlveolarVentilation, CardiacOutput, FreshGasFlow
 
-# Six distinct amounts, so that a record which returned a neighbour's amount
+# Six distinct amounts, so that a record which returned a neighbor's amount
 # would fail every lookup test below.
 DISTINCT_AMOUNTS_L = {
     RecordedQuantity.CIRCUIT: 0.21,

@@ -52,7 +52,7 @@ from anesthesia_sim.app.qt_widgets import declare_application_colours
 from anesthesia_sim.app.theme import PANEL
 
 #: A dark host appearance: every role near-black or near-white, in every
-#: colour group, as a platform set to Dark supplies them.
+#: color group, as a platform set to Dark supplies them.
 _DARK_SURFACE = "#1E1E1E"
 _DARK_TEXT = "#F0F0F0"
 _TEXT_ROLES = (
@@ -67,7 +67,7 @@ _TEXT_ROLES = (
 
 @pytest.fixture
 def application() -> Iterator[QApplication]:
-    """The shared application with the interface's colours declared, restored afterwards."""
+    """The shared application with the interface's colors declared, restored afterwards."""
 
     existing = QApplication.instance() or QApplication([])
     assert isinstance(existing, QApplication)
@@ -80,7 +80,7 @@ def application() -> Iterator[QApplication]:
 
 
 def _set_dark_host(application: QApplication) -> None:
-    """Give the application a dark host's palette, then declare the interface's colours on it."""
+    """Give the application a dark host's palette, then declare the interface's colors on it."""
 
     dark = QPalette()
 
@@ -121,7 +121,7 @@ def _differing_pixels(first: QImage, second: QImage) -> int:
 def test_the_custom_style_draws_the_same_pixels_under_a_dark_host(
     application: QApplication,
 ) -> None:
-    """The item's second test, against a simulated host: no state takes a colour from the host.
+    """The item's second test, against a simulated host: no state takes a color from the host.
 
     The guard is a plain button, drawn by Fusion with no style sheet. When
     unavailable it takes its label from the `Disabled` group, which the
@@ -160,7 +160,7 @@ def test_the_two_arms_draw_the_same_button(application: QApplication) -> None:
 
     The two arms round the corners with different code, so the pixels along
     the edge blend a little differently. The limit is a tenth of the button's
-    pixels. A wrong colour, a wrong edge width or a moved label changes far
+    pixels. A wrong color, a wrong edge width or a moved label changes far
     more than that.
     """
 
@@ -175,7 +175,7 @@ def test_the_two_arms_draw_the_same_button(application: QApplication) -> None:
 
 
 def _indicator_colours(box: QCheckBox) -> set[str]:
-    """The colours inside a check box's indicator, as rendered."""
+    """The colors inside a check box's indicator, as rendered."""
 
     box.ensurePolished()
     box.resize(box.sizeHint())
@@ -198,7 +198,7 @@ def test_the_custom_style_draws_a_tick_and_names_no_image(application: QApplicat
 
     A style sheet that styles a check box's indicator can draw a tick only
     from an image file. The trial's sheets name no file, so the checked
-    indicator is a filled square with no PANEL-coloured tick in it. The
+    indicator is a filled square with no PANEL-colored tick in it. The
     custom style paints the tick itself.
     """
 
@@ -291,8 +291,8 @@ def test_the_window_says_when_the_fill_differs(
     """A fill that follows the host is reported as more than lettering.
 
     The custom style reads its fill from the palette, so a palette whose
-    button colour changes between the recordings changes its buttons. The
-    style sheet names its colours and is unchanged.
+    button color changes between the recordings changes its buttons. The
+    style sheet names its colors and is unchanged.
     """
 
     monkeypatch.setattr(style_trial, "SCREENSHOT_DIRECTORY", tmp_path)

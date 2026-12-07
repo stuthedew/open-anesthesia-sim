@@ -912,7 +912,7 @@ def test_a_window_picked_in_one_chart_changes_only_that_chart(
 
 
 def _pen_reading(pen: QPen | None) -> tuple[object, ...] | None:
-    """A pen as a user sees it: its colour, width, line style and dash pattern."""
+    """A pen as a user sees it: its color, width, line style and dash pattern."""
 
     if pen is None:
         return None
@@ -926,7 +926,7 @@ def _pen_reading(pen: QPen | None) -> tuple[object, ...] | None:
 
 
 def _brush_reading(brush: QBrush | None) -> tuple[object, ...] | None:
-    """A fill as a user sees it: its colour and its pattern."""
+    """A fill as a user sees it: its color and its pattern."""
 
     if brush is None:
         return None
@@ -939,7 +939,7 @@ def _drawn_by(item: object) -> tuple[object, ...] | None:
 
     A curve with fewer than two points and a scatter with no point draw
     nothing, so they are left out. A curve, a scatter's points, a line and
-    a band are read with their pens and fills, because a trace's colour,
+    a band are read with their pens and fills, because a trace's color,
     width and dash say which compartment and which run it is
     (`chart_frame.run_trace_style`). For an axis, the reading is its title
     and the labels it was given (`qt_chart._axis_ticks` reads the same
@@ -1071,7 +1071,7 @@ def _seen(widget: QWidget) -> _Seen:
     two dashboards that show the same thing. A legend swatch draws a line
     and no text, so its pen and whether it is drawn are read from it
     (`qt_chart._LineSwatch`). The pen's dash is the second cue beside the
-    colour for a user who cannot tell the colours apart (`PL-88MK`).
+    color for a user who cannot tell the colors apart (`PL-88MK`).
     """
 
     kind, hidden, enabled, style_sheet, *rest = (

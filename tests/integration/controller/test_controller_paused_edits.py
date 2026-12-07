@@ -74,7 +74,7 @@ def test_every_door_at_a_paused_instant_agrees_after_an_edit_made_there() -> Non
     the edits names the marks as they now are, as the trunk does while it is
     halted there. A reset reopens each branch with the same provenance,
     timeline, settings and halt record. The expected settings are the literal
-    values that the test dialled. The expected marks are the instants and
+    values that the test dialed. The expected marks are the instants and
     labels that the test gave them. The run that each branch describes is
     checked against a run built directly. That run is either a 2% case that
     nobody changed or the trunk.
@@ -207,7 +207,7 @@ def test_a_change_made_on_the_halt_opens_every_branch_taken_after_it() -> None:
     later 1%. Each of the three records the change at the fork in its own
     timeline. All four name the same provenance, the stretch that the
     halting step ran under (project owner, 2026-10-26). The expected
-    settings are the literal values that the test dialled. The 2% branch is
+    settings are the literal values that the test dialed. The 2% branch is
     checked against a 2% run nobody changed. Each 0% branch is checked
     against the trunk, which is the case run directly with the change made
     on the halt.
@@ -372,9 +372,9 @@ def test_a_branch_taken_at_a_keyframe_keeps_a_record_of_the_setting_it_opened_un
 def test_the_halt_record_follows_the_current_marks_after_a_mark_is_removed_and_added_back() -> None:
     """`PL-XV0D`: the halt record names the marks as they are, on the trunk and after a reset.
 
-    A mark labelled "original" halts the trunk at 30 s, and a branch is taken
+    A mark labeled "original" halts the trunk at 30 s, and a branch is taken
     there. On both runs the mark is removed, which leaves no halt to report,
-    and a mark at the same instant labelled "again" is added. The branch is
+    and a mark at the same instant labeled "again" is added. The branch is
     then reset. Both runs report the halt on "again", and the trunk still
     offers a branch on its mark.
     """
@@ -788,7 +788,7 @@ def test_branch_here_opens_with_the_dials_as_they_stand() -> None:
     the fork. Setting the flow back to 4 L/min removes the change. A branch
     taken where the trunk stands then runs at 4 L/min and records nothing
     (project owner, 2026-10-26). The expected flows are the literal values
-    that the test dialled. Each branch is checked against a run built
+    that the test dialed. Each branch is checked against a run built
     directly, which is either a 4 L/min case nobody changed or one set to
     6 L/min at the same instant.
     """
@@ -846,7 +846,7 @@ def test_a_passed_mark_opens_under_the_settings_the_trunk_left_its_instant_under
     at its fork, as the keyframe branch there does. The branch at 45 s runs
     at 6 L/min and records nothing, because the step reaching 45 s already
     ran at 6 L/min (project owner, 2026-10-26). The expected flows are the
-    literal values that the test dialled. Each branch is checked against a
+    literal values that the test dialed. Each branch is checked against a
     run built directly, which is either a 4 L/min case nobody changed or the
     trunk.
     """

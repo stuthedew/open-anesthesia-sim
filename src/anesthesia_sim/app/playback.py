@@ -3,7 +3,7 @@
 A run's trajectory depends on its inputs and on the number of steps taken,
 and on nothing else (`docs/VERIFICATION.md` § "The reproducibility guarantee").
 For a run nobody touches, playing it faster is therefore a *scheduling*
-change and never a modelling one. The same steps are taken, in the same
+change and never a modeling one. The same steps are taken, in the same
 order, at the same size, and more of them are taken per second of real
 time. This module is the one place that converts the rate a user selects
 into steps.
@@ -54,7 +54,7 @@ there, at every rate. So the recorded timeline is exact, and no displayed
 value is stale against it. Only the choice of instants becomes coarser.
 `docs/VERIFICATION.md` § "Supported simulation step" measures what one grid step
 of that coarsening costs a displayed compartment. At 300x on an abrupt
-manoeuvre, the cost is about ten percentage points.
+maneuver, the cost is about ten percentage points.
 
 **A control change timed to the step is available at every rate: pause,
 change, resume.** `RunView.step_tick` takes no steps while the run is
@@ -68,7 +68,7 @@ watching a trajectory, not for timing one.
 **The rate is stated as a multiple of real time, because a user can
 check that.** "60x real time" is a claim about the clock on screen. This
 module derives the steps *from* the claimed multiple and the tick interval,
-rather than choosing a step count and labelling it afterwards, so the label
+rather than choosing a step count and labeling it afterwards, so the label
 cannot drift from the loop.
 
 **The claim was measured on the shipped loop, and it is true** (`PL-SQJ1`,

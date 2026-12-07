@@ -16,7 +16,7 @@ from anesthesia_sim.core.stored_states import Keyframe, StoredStates
 from anesthesia_sim.core.supported_ranges import CaseInstant
 
 # Each state is six fractions of 1 atm, the delivered and the exhausted agent
-# in litres since the case began, and the constant one. The values are chosen
+# in liters since the case began, and the constant one. The values are chosen
 # to be told apart at a glance, and several have no short binary form, so a
 # record that rounded a value would return a different one.
 OPENING = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0)
@@ -24,7 +24,7 @@ AFTER_ONE = (0.011, 0.0052, 0.0007, 0.0013, 3.1e-05, 1.7e-06, 0.1 / 3.0, 0.01, 1
 AFTER_TWO = (0.012, 0.0061, 0.0009, 0.0016, 4.2e-05, 2.3e-06, 0.2 / 3.0, 0.02, 1.0)
 AFTER_THREE = (0.013, 0.0068, 0.0011, 0.0019, 5.5e-05, 3.1e-06, 0.3 / 3.0, 0.03, 1.0)
 
-# The compensation terms stored beside each state, in litres. Each is the
+# The compensation terms stored beside each state, in liters. Each is the
 # size of a rounding error in its total, and a term may be negative.
 NO_TERMS = TotalsCompensation(delivered_l=0.0, exhausted_l=0.0)
 TERMS_AFTER_ONE = TotalsCompensation(delivered_l=6.9e-18, exhausted_l=-1.1e-18)

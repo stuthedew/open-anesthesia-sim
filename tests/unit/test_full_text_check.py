@@ -1,4 +1,4 @@
-"""`tools/full_text_check.py` must refuse a tracked document file no licence covers.
+"""`tools/full_text_check.py` must refuse a tracked document file no license covers.
 
 The direction that matters most is the false green: a publisher's PDF tracked
 in this public repository while the gate passes. Two sat in the tree until

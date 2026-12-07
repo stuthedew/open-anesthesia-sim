@@ -52,7 +52,7 @@ class SimulationView:
 #: The same view in the setter spelling: the shape the PySide6 build is in.
 #: `setDisabled(E)` beside `setHidden(E)` on the identity control, a hide on the
 #: chip that replaces it, a plain `setEnabled` on the transport, and a writer
-#: that colours through `setStyleSheet` calls rather than property assignments.
+#: that colors through `setStyleSheet` calls rather than property assignments.
 PAIRED_QT_SOURCE = '''"""Miniature view, Qt spelling."""
 
 AGENT_COLOR_SCHEMES = {"demoflurane": AgentColorScheme(fill="#111111", foreground="#FFFFFF")}
@@ -76,7 +76,7 @@ class RunView:
         self._running_agent_display.setStyleSheet(f"background-color: {scheme.fill};")
 '''
 
-#: A second module holding a class with no agent colour in it: the shape of a
+#: A second module holding a class with no agent color in it: the shape of a
 #: view split across modules where the other half carries nothing.
 PLAIN_PANEL_SOURCE = '''"""A panel with nothing agent-coloured in it."""
 
@@ -114,9 +114,9 @@ def test_the_paired_shape_is_quiet(tmp_path: Path) -> None:
 def test_a_disabled_identity_control_without_the_paired_hide_is_reported(tmp_path: Path) -> None:
     """The regression `PL-61WW` was, in the form a later change would reintroduce it.
 
-    A control that follows the agent colour and is disabled while still on
-    screen has its label painted in Flet/Material's disabled-content grey -
-    a colour `app/theme.py` never declares and `tools/contrast_check.py`
+    A control that follows the agent color and is disabled while still on
+    screen has its label painted in Flet/Material's disabled-content gray -
+    a color `app/theme.py` never declares and `tools/contrast_check.py`
     therefore cannot measure. The whole point is that nothing else in this
     repository goes red on it.
     """
@@ -138,7 +138,7 @@ def test_a_control_that_is_never_disabled_is_quiet(tmp_path: Path) -> None:
     `_running_agent_display` is that answer in the shipped view, so a rule
     that demanded a `visible` line from every identity control would fire on
     the fix `PL-61WW` landed. The fixture keeps a `disabled` write on a
-    control that is *not* agent-coloured, because a tree with no such write
+    control that is *not* agent-colored, because a tree with no such write
     anywhere is the empty-measurement case below, which is a different answer
     and deliberately not a quiet one.
     """
@@ -176,7 +176,7 @@ def test_a_differently_written_hide_does_not_satisfy_the_pairing(tmp_path: Path)
 def test_a_control_coloured_at_construction_must_follow_the_agent(tmp_path: Path) -> None:
     """Rule 2: what keeps rule 1's coverage claim true rather than asserted.
 
-    A control built from an agent colour that `_apply_agent_color_scheme`
+    A control built from an agent color that `_apply_agent_color_scheme`
     never writes is outside rule 1 entirely - and is a stale-label bug in its
     own right, showing the previous agent's identity over the current agent's
     numbers.
@@ -200,7 +200,7 @@ def test_a_colour_taken_from_the_table_inline_is_seen_too(tmp_path: Path) -> Non
 
     The dropdown's options take `AGENT_COLOR_SCHEMES[agent_id].fill` written
     out in place, inside the same call whose other arguments come through a
-    local. Reading only the local would miss a control coloured the other way.
+    local. Reading only the local would miss a control colored the other way.
     """
 
     source = PAIRED_SOURCE.replace(
@@ -250,7 +250,7 @@ def test_the_writer_is_found_in_whichever_app_module_holds_it(tmp_path: Path) ->
     """`PL-B9PY` kept both classes in one file so this tool would see them; the port will not.
 
     The writer's class in a module of its own, and the old module holding a
-    class with nothing agent-coloured in it: the shape the decomposed Qt view
+    class with nothing agent-colored in it: the shape the decomposed Qt view
     leaves, and a correct tree, so quiet.
     """
 
@@ -268,10 +268,10 @@ def test_the_writer_is_found_in_whichever_app_module_holds_it(tmp_path: Path) ->
 
 
 def test_rule_two_reaches_a_class_in_another_module(tmp_path: Path) -> None:
-    """The silent case `PL-V53R` was filed for: an agent-coloured control the tool never read.
+    """The silent case `PL-V53R` was filed for: an agent-colored control the tool never read.
 
     A class in a module other than the writer's builds a control from the
-    colour table. The writer cannot write another class's attribute, so the
+    color table. The writer cannot write another class's attribute, so the
     control is outside the identity set by construction, and until every
     module was read nothing said so.
     """
@@ -294,7 +294,7 @@ def test_rule_two_reaches_a_class_in_another_module(tmp_path: Path) -> None:
 
 
 def test_a_second_writer_in_another_module_is_an_error(tmp_path: Path) -> None:
-    """Two classes defining the writer is two writers of agent colour, which the design forbids."""
+    """Two classes defining the writer is two writers of agent color, which the design forbids."""
 
     root = _module(tmp_path, "run_view.py", PAIRED_SOURCE)
     _module(
@@ -314,7 +314,7 @@ def test_a_same_named_control_in_another_class_is_not_the_identity_control(tmp_p
 
     Another class disabling its own `_agent_dropdown` with no paired hide is
     not the identity control being rendered disabled, because that attribute
-    is not the one the writer colours. Keyed by name alone across modules it
+    is not the one the writer colors. Keyed by name alone across modules it
     would be a false positive, and the fix to a false positive is what
     disables a checker.
     """
@@ -397,7 +397,7 @@ def test_the_success_line_states_what_it_measured(
     assert "1 control(s) carry the agent colour" in out
     assert "2 disabled-state write(s) read across 2 module(s)" in out
     assert "1 of them on identity controls" in out
-    # The dropdown built from `colors` in `__init__`; nothing coloured by a call.
+    # The dropdown built from `colors` in `__init__`; nothing colored by a call.
     assert "1 construction-time and 0 call-time agent colouring(s)" in out
     assert "and 0 property-write one(s)" in out
 
@@ -433,7 +433,7 @@ def test_an_unpaired_qt_disabled_write_is_reported_in_its_own_spelling(tmp_path:
 def test_a_writer_colouring_through_set_style_sheet_yields_its_controls(tmp_path: Path) -> None:
     """The identity set counts a call statement on a control as a write.
 
-    A Qt writer assigns no property - it colours through `setStyleSheet` -
+    A Qt writer assigns no property - it colors through `setStyleSheet` -
     and a reader of assignments alone saw an empty set, which is the
     "coverage set that can silently go empty" failure.
     """
@@ -461,7 +461,7 @@ def test_set_enabled_pairs_with_set_visible(tmp_path: Path) -> None:
 def test_the_two_setter_spellings_of_one_condition_pair_with_each_other(tmp_path: Path) -> None:
     """`setEnabled(not E)` and `setHidden(E)` state one condition, and are read as one.
 
-    The normalisation peels exactly one `not`, which is what makes the two
+    The normalization peels exactly one `not`, which is what makes the two
     setters comparable at all; nothing further is inferred.
     """
 
@@ -492,7 +492,7 @@ def test_a_mismatched_qt_operand_still_fails(tmp_path: Path) -> None:
 
 
 def test_a_call_whose_value_is_used_is_a_read_and_not_an_identity_write(tmp_path: Path) -> None:
-    """`x = self.X.palette()` inside the writer reads X; it does not colour it."""
+    """`x = self.X.palette()` inside the writer reads X; it does not color it."""
 
     source = PAIRED_QT_SOURCE.replace(
         "        scheme = AGENT_COLOR_SCHEMES[agent_id]\n",
@@ -520,7 +520,7 @@ def test_the_success_line_counts_setter_spelled_writes(
     # attribute write in the other module; the chip's setVisible is a hide.
     assert "3 disabled-state write(s) read across 2 module(s)" in out
     assert "1 of them on identity controls" in out
-    # The Qt fixture colours nothing outside the writer, and the line says so
+    # The Qt fixture colors nothing outside the writer, and the line says so
     # rather than leaving an empty rule-2 measurement indistinguishable from
     # one earned.
     assert "0 construction-time and 0 call-time agent colouring(s)" in out
@@ -536,7 +536,7 @@ def test_a_control_coloured_by_a_call_outside_the_writer_must_follow_the_agent(
     """Rule 2's Qt half: a `setStyleSheet` in `__init__` on a control the writer never writes.
 
     The port review found rule 2 reading `self.X = ...` alone, so on a tree
-    that colours by call statement it measured nothing while its docstring
+    that colors by call statement it measured nothing while its docstring
     said it kept rule 1's coverage claim true. This is the stale-badge bug
     in the spelling the PySide6 build would reintroduce it in.
     """
@@ -578,11 +578,11 @@ def test_a_call_colouring_of_an_identity_control_outside_the_writer_is_quiet(
 
 
 def test_a_scheme_local_handed_whole_to_a_helper_is_read(tmp_path: Path) -> None:
-    """`setStyleSheet(agent_text_stylesheet(scheme))`: the colour travels inside the local.
+    """`setStyleSheet(agent_text_stylesheet(scheme))`: the color travels inside the local.
 
-    The shipped writer colours every control this way, so a rule 2 that read
+    The shipped writer colors every control this way, so a rule 2 that read
     only `scheme.fill` - the attribute access - would see a helper call as
-    colourless and let the Qt build's own idiom past it.
+    colorless and let the Qt build's own idiom past it.
     """
 
     source = PAIRED_QT_SOURCE.replace(
@@ -638,9 +638,9 @@ def test_a_property_write_in_another_method_is_a_second_writer(tmp_path: Path) -
 
     The route `PL-Y5ZB` was filed for: rule 2 read `self.X = ...` and call
     statements, and `self_attribute` answers None for `self.X.color`, so a
-    method under another name could write agent colour onto a property and
+    method under another name could write agent color onto a property and
     nothing went red. It is the writer's own spelling in the Flet build, so a
-    colour write moved out of the writer arrives in exactly this shape.
+    color write moved out of the writer arrives in exactly this shape.
     """
 
     source = PAIRED_SOURCE.replace(
@@ -780,9 +780,9 @@ def test_the_shipped_view_carries_every_identity_control_it_declares() -> None:
 
 
 def test_the_shipped_view_gives_rule_two_something_to_read() -> None:
-    """The selector's per-item colours are set by call in `__init__`, and rule 2 reads them.
+    """The selector's per-item colors are set by call in `__init__`, and rule 2 reads them.
 
-    A zero here would mean the shipped tree colours by a spelling rule 2 does
+    A zero here would mean the shipped tree colors by a spelling rule 2 does
     not read, which is the empty measurement the port review found and is
     not a state to pass through quietly.
     """

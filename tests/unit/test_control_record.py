@@ -68,7 +68,7 @@ def test_each_control_reads_the_value_it_was_set_to(
     The test checks both records: the one the controller reads and the one the
     readouts read. So the single field map in `CONTROL_INPUT_FIELDS` cannot be right
     for one record and wrong for the other. The delivered concentration is the
-    percent that was dialled, not a fraction (`PL-NJPB`).
+    percent that was dialed, not a fraction (`PL-NJPB`).
     """
 
     assert control_value(build(), control) == _EXPECTED[control]

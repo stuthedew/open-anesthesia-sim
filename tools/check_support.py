@@ -181,6 +181,18 @@ def run_report(
     return 1 if report.errors else 0
 
 
+def print_declined(declined: Sequence[str]) -> None:
+    """Print the files a check could not read, under one heading, or nothing when there are none.
+
+    A decline is not a finding, so it never fails a run: nothing was read, so
+    nothing is claimed either way, the split `doc_check.Report.declined`
+    keeps. `possessive_section_check.py` and `us_spelling_check.py` print it.
+    """
+    if declined:
+        print(f"Not checked ({len(declined)}; this run cannot answer, and nothing is claimed):")
+        print("\n".join(f"  {line}" for line in declined))
+
+
 def repository_root(argv: Sequence[str] | None, description: str) -> Path:
     """Return the repository a `--root` argument names, or the one holding `tools/`."""
 

@@ -16,7 +16,7 @@ This module serves the step that `docs/VERIFICATION.md` § "Selected method (as
 implemented)" describes. That section says the same thing from the other side:
 this module "computes $`\\exp(A\\Delta t)`$ and carries no physiology".
 **Nothing here implements a governing equation.** Every formula below is
-numerical method, and it is labelled as numerical method, not physiology, on
+numerical method, and it is labeled as numerical method, not physiology, on
 purpose. A reader looking for the model should go to `governing_equations.py`,
 and should stop here only for the arithmetic that advances the model.
 
@@ -317,7 +317,7 @@ def propagate(propagator: Matrix, state: Sequence[float]) -> tuple[float, ...]:
     the matching order: `sum`'s float path is Neumaier-compensated, and its
     result does not depend on how the terms were produced. The test
     `test_propagate_sums_each_row_with_the_
-    compensation_sum_provides` pins that behaviour, because an explicit
+    compensation_sum_provides` pins that behavior, because an explicit
     accumulator loop would be faster still but would not be the same function.
     On the 9x9 matrix that the model steps, this function measured 5.0 us
     against 8.5 us. Together with the cache key in `uptake_system.py`, the

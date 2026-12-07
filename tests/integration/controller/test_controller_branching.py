@@ -183,7 +183,7 @@ def test_a_branch_s_drawn_window_is_on_the_case_s_axis() -> None:
     it drew. On a branch, as on a trunk, both are in the case's time. Since
     `PL-ZMRT`, there is no second time frame for either to be in. A window
     measured from the fork would draw a correct trace at the wrong place on a
-    labelled axis. `CLAUDE.md`'s safety-critical standard counts that as a
+    labeled axis. `CLAUDE.md`'s safety-critical standard counts that as a
     presentation failure, not as a lesser kind of error.
 
     The test deliberately passes a left edge earlier than the branch's fork.
@@ -286,7 +286,7 @@ def test_a_control_moved_before_a_branch_steps_replaces_the_stretch_at_its_fork(
     under. The check it makes is whether the instant the run has reached
     equals the open keyframe's instant. On a branch taken at a keyframe, both
     of those are the fork instant, because the branch records the trunk's
-    change there as a keyframe of its own (`PL-ZR49`). So the behaviour is
+    change there as a keyframe of its own (`PL-ZR49`). So the behavior is
     worth asserting rather than assuming from the code. A version that
     recorded the keyframe anywhere else would open a zero-length segment
     here, and the run would still look right.
@@ -316,7 +316,7 @@ def test_a_control_moved_before_a_branch_steps_replaces_the_stretch_at_its_fork(
 
 
 def test_a_branch_carries_the_case_s_delivered_and_exhausted_totals() -> None:
-    """The litres a branch reports are the patient's, not the branch's own.
+    """The liters a branch reports are the patient's, not the branch's own.
 
     A branch that restarted them at zero would show a mass-balance readout
     that is correct for the branch and wrong for the patient. It would do so
@@ -837,7 +837,7 @@ def test_forking_a_case_repeatedly_leaves_the_trunk_where_it_was() -> None:
     """`PL-TFX5`'s third clause, against the whole of `fork_points_s`.
 
     The trunk's survival is what separates a comparison from an undo. The test
-    checks it after every branch has been advanced and re-dialled, because a
+    checks it after every branch has been advanced and re-dialed, because a
     branch that shared a compartment with its parent would show nothing until
     something moved.
     """

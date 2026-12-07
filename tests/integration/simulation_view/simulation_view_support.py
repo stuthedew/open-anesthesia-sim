@@ -1,7 +1,7 @@
 """Shared constants and helpers for the dashboard's integration tests in this directory.
 
 The tests were one file, `tests/integration/test_simulation_view.py`, until `PL-1FPR` split them by
-the behaviour each checks. This module holds what more than one of the new files uses. Its
+the behavior each checks. This module holds what more than one of the new files uses. Its
 description of the whole suite follows.
 
 The dashboard, driven headless against real runs.
@@ -201,7 +201,7 @@ def every_registered_view() -> WorkspaceSet:
     """Return one Workspace that shows every registered kind of View, each in an Area of its own.
 
     The kinds are read from the registry, so a kind registered later is in the
-    Workspace with no edit here. The two colour tests build it, so that a
+    Workspace with no edit here. The two color tests build it, so that a
     control added to any View is in their walk (`PL-R51H`). The Areas stand in
     rows of two. An odd last kind takes a row to itself.
     """
@@ -229,7 +229,7 @@ def interface_dialog_classes() -> frozenset[str]:
     """Return the full class name of every dialog that `src/anesthesia_sim/app/` can open.
 
     A dialog reaches the interface in one of two ways, and both are counted, so
-    a dialog added later is found with no edit here and the two colour tests
+    a dialog added later is found with no edit here and the two color tests
     fail until they open it (`PL-VHBW`).
 
     1. The package defines a subclass of `QDialog`. Every module is imported,
@@ -368,7 +368,7 @@ _ALVEOLAR_METRIC_QUALIFIER = "end-tidal-equivalent"
 #: counts unless a small letter follows, so "Et1.8", "EtSevo" and "EtAA" count
 #: and "Etc" does not. A small "et" counts only when a capital or a digit
 #: follows, as in "etSev", so that "et" inside a word such as "Reset" is not one.
-# regex: a search through free interface text for a word and its capitalised
+# regex: a search through free interface text for a word and its capitalized
 # abbreviations, where whether a letter follows decides the match. No parser
 # reads this text, and a string method cannot test the following letter.
 _UNHEDGED_END_TIDAL = re.compile(
@@ -378,7 +378,7 @@ _UNHEDGED_END_TIDAL = re.compile(
 #: A word that negates a wake-up phrase. It hedges the phrase only when it
 #: stands in the phrase's own clause and among the few words just before it,
 #: because a negation's reach is short and ends at the end of its clause, as
-#: NegEx ends it at the end of the sentence (`PL-86VL`). "Modelled, not
+#: NegEx ends it at the end of the sentence (`PL-86VL`). "Modeled, not
 #: measured, predicted wake" is therefore not hedged: the "not" belongs to
 #: "measured".
 _NEGATIONS = frozenset({"not", "never", "no", "cannot"})
@@ -958,7 +958,7 @@ def _select_agent(run: RunView, agent_id: str) -> None:
 
 
 def _colour_name(value: object) -> str:
-    """One spelling for a colour however the widget layer stores it."""
+    """One spelling for a color however the widget layer stores it."""
 
     if isinstance(value, QBrush):
         value = value.color()

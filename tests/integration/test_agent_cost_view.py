@@ -3,7 +3,7 @@
 `ROADMAP.md` § "v0.7.0 - the schematic", entry 8, specifies the View, and
 `PL-B396` built it. These tests check four things. First, a run's inputs reach
 the drawn amount through the model. The expected text is the dial times the
-fresh gas flow times the time, divided by a vapour-to-liquid factor worked out
+fresh gas flow times the time, divided by a vapor-to-liquid factor worked out
 here from transcribed constants, not by the conversion under test. Second, the
 user's choice of unit reaches every agent cost View, is saved in the
 preferences file, and survives a restart. Third, a failed save keeps the
@@ -60,7 +60,7 @@ from anesthesia_sim.layout.workspace import Origin, Workspace, WorkspaceName, Wo
 
 #: Each agent's liquid density at 20 °C in g/mL and molar mass in g/mol,
 #: transcribed from `docs/PARAMETERS.md` § "Agent amount", the table under "Three
-#: reasons favour a 20 °C reference condition". The densities are Laster, Fang and
+#: reasons favor a 20 °C reference condition". The densities are Laster, Fang and
 #: Eger's.
 _DENSITY_AND_MOLAR_MASS = {
     "sevoflurane": (1.5203, 200.05),
@@ -210,13 +210,13 @@ def test_the_view_is_registered_under_its_kind() -> None:
 def test_patient_inputs_reach_the_drawn_liquid_figure_through_the_model(
     application: QApplication, shown: list[SimulationView]
 ) -> None:
-    """Isoflurane at 1.5 % and 6 L/min for 40 min delivers 3.6 L of vapour, or 18 mL of liquid.
+    """Isoflurane at 1.5 % and 6 L/min for 40 min delivers 3.6 L of vapor, or 18 mL of liquid.
 
     The expected text is worked out here, from the inputs and the transcribed
     constants, and written in this test's own format. The run delivers enough
-    agent that sevoflurane's or desflurane's vapour-to-liquid factor would draw
+    agent that sevoflurane's or desflurane's vapor-to-liquid factor would draw
     20 mL or 17 mL, so a figure converted with the wrong agent's factor fails
-    even at whole millilitres.
+    even at whole milliliters.
     """
 
     dial_percent, flow_l_min, minutes = 1.5, 6.0, 40.0
@@ -447,7 +447,7 @@ def test_a_pick_made_while_every_frame_fails_reaches_the_selector_and_the_amount
     """The selector never names a unit that no value on screen is shown in.
 
     The blind and adversarial reviews of `PL-B396` both found the selector
-    showing litres of vapour while the panels still showed millilitres of
+    showing liters of vapor while the panels still showed milliliters of
     liquid, after a pick made while frames were failing. The frame that the
     pick asks for fails, and the halt that follows hands every View the runs
     and the preferences in force (`PL-RF2S`). So both Views show the pick on
@@ -490,7 +490,7 @@ def test_a_pick_that_no_tick_follows_leaves_the_selector_on_the_unit_drawn(
     """A pick moves the selector only when a tick draws the panels in the picked unit.
 
     Here the dashboard takes the request and hands the Views no tick. The
-    selector goes back to millilitres of liquid, the unit the amount beside
+    selector goes back to milliliters of liquid, the unit the amount beside
     it is shown in.
     """
 
@@ -793,7 +793,7 @@ def test_the_panel_follows_its_run_through_an_agent_change_and_a_comparison(
     _settle(application)
     dial_percent = float(run.controller.snapshot().delivered_concentration_percent)
     # At 10 L/min the 5 min deliver enough that sevoflurane's factor, left
-    # over from before the change, would draw a different whole millilitre.
+    # over from before the change, would draw a different whole milliliter.
     run.controller.set_fresh_gas_flow(FreshGasFlow(10.0))
     run.controller.start()
     _advance(run.controller, 5 * _SECONDS_PER_MINUTE)
@@ -958,11 +958,11 @@ def test_the_displayed_cost_reproduces_gas_man_s_printed_costs(
     p. 171), in the View's form. The run uses the exercise's flow and dial
     settings, and the test follows it from the patient inputs through the
     model to the drawn text.
-    Gas Man rounds isoflurane's vapour-to-liquid ratio to 196, which can move
+    Gas Man rounds isoflurane's vapor-to-liquid ratio to 196, which can move
     a cost by 0.26 %. Both the book and the readout also round to the cent.
     So the drawn cost may differ from the printed one by a cent's rounding on
     each side plus 0.26 %. The test also works out the liquid volume itself,
-    multiplies it by the price per millilitre, and checks the drawn cost
+    multiplies it by the price per milliliter, and checks the drawn cost
     against that product.
     """
 

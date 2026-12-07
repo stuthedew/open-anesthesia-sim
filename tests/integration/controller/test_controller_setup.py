@@ -379,7 +379,7 @@ def test_an_agent_switch_runs_exactly_as_a_fresh_run_of_that_agent(
     compared before either run takes a step.
 
     A switch from sevoflurane to desflurane that kept sevoflurane's
-    compartments passed every other test. Its run, labelled desflurane, showed
+    compartments passed every other test. Its run, labeled desflurane, showed
     an alveolar fraction of 2.95% (0.49 ×MAC) at 5 minutes, where a fresh
     desflurane run shows 3.59% (0.60 ×MAC). Those figures are from a dial
     that opened at the 6.0% MAC stored then.

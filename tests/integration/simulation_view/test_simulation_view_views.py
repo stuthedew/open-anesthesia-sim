@@ -629,7 +629,7 @@ def test_a_view_chosen_while_frames_fail_does_not_ask_again_every_tick(
 def test_a_held_thumb_previews_the_setting_without_applying_it(application: QApplication) -> None:
     """While the thumb is held the run keeps its setting and both plots draw the preview.
 
-    The preview appears at the press, is labelled in the plot, and is gone on
+    The preview appears at the press, is labeled in the plot, and is gone on
     the frame drawn at the release, which is when the value is applied and
     recorded once (`PL-5B1N`).
     """

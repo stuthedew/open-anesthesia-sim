@@ -301,7 +301,7 @@ def test_a_desflurane_percent_over_the_stored_mac_gives_the_figures_printed() ->
     7.25% MAC it is a fraction of, Song et al.'s mean and SD, and Rampil's MAC
     for ages 31 to 65. The stored MAC and MAC-awake fraction come from the
     data file. The test recomputes the 36%, the 0.394 and the 9.4%, the
-    band's centre, and the two comparisons with Song et al.'s mean.
+    band's center, and the two comparisons with Song et al.'s mean.
     """
 
     agent = _agent("desflurane")
@@ -339,12 +339,12 @@ def test_a_desflurane_percent_over_the_stored_mac_gives_the_figures_printed() ->
 
 
 def test_katohs_mac_equations_at_age_40_give_the_figures_printed() -> None:
-    """Katoh's two MAC equations at age 40, against the stored MAC and the band centres.
+    """Katoh's two MAC equations at age 40, against the stored MAC and the band centers.
 
     The equations are read from the paragraph, which quotes them from Katoh's
     p. 1013. The age is the one the stored MAC is for. The stored MAC,
     MAC-awake fractions and their SD come from the data files. The paragraph
-    says that both differences between the band centres are "much less" than
+    says that both differences between the band centers are "much less" than
     the SD of Katoh's fractions. The test reads that as less than half of it,
     with each difference taken as a fraction of Katoh's MAC. The half is this
     test's reading of the words, not a numerical limit.

@@ -3,7 +3,7 @@
 The expected spacings are worked out from the IEEE 754 binary64 format rather
 than taken from the module. A double has 52 fraction bits, so between 2**e and
 2**(e + 1) the numbers are 2**(e - 52) apart. 100.0 lies between 2**6 and
-2**7, so its neighbours are 2**-46, about 1.42e-14, away. 1.0 is a power of
+2**7, so its neighbors are 2**-46, about 1.42e-14, away. 1.0 is a power of
 two: the number above it is 2**-52 away and the number below it 2**-53.
 """
 

@@ -111,7 +111,7 @@ at run time and proves nothing about a range, and a frozen record would put a
 field access into every equation. In the arithmetic, each
 flow is the number itself. Arithmetic on a flow returns a plain `float`, so a
 quantity derived from a flow does not claim a range check that it never
-passed. The litres per second that the equations use is an example. A tissue
+passed. The liters per second that the equations use is an example. A tissue
 group's share of the cardiac output is not one: it is built as a `BloodFlow`,
 a checked type of its own (`core/blood_flow.py`).
 
@@ -572,7 +572,7 @@ class FreshGasFlow(float, CheckedQuantity):
     exception. Built from minus zero, it stores zero, which is the flow it
     represents, so no readout prints a flow with a sign
     (`core/checked_number.py`). A product or quotient of it is a plain
-    `float`. The litres per second that the circuit balance uses, or the
+    `float`. The liters per second that the circuit balance uses, or the
     circuit's wash-in time constant, is not a flow and is not presented as a
     checked one. The machine's own bound on this control is not checked here,
     because that bound belongs to the device and not to the model.

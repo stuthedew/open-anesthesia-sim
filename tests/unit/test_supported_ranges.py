@@ -382,7 +382,7 @@ NOT_A_NUMBER = (True, numpy.True_, Decimal("2.5"), Decimal("sNaN"), "2.5")
 """Values that are not numbers, and what a flow built from each did before `PL-LLMN`.
 
 `True` and `numpy.True_` were each built as a flow of 1.0 L/min, and the
-`Decimal` as a flow of 2.5 L/min. The signalling NaN escaped as
+`Decimal` as a flow of 2.5 L/min. The signaling NaN escaped as
 `math.isfinite`'s `ValueError`, and the string escaped as its `TypeError`.
 Neither error named the setting or the range. The NumPy `bool` is here
 because it is not a `bool`: a guard that refuses only `bool` accepts it.
@@ -718,7 +718,7 @@ def test_the_run_length_refusal_says_what_was_reached_and_why() -> None:
     The message carries the time reached, the limit, and where the limit is
     argued. It carries them for the same reason that the flow refusals carry
     theirs. A reader who cannot trace a refusal to the domain it protects
-    cannot tell a modelling limit from a bug.
+    cannot tell a modeling limit from a bug.
     """
 
     with pytest.raises(SimulationDomainLimitError) as raised:
@@ -1064,7 +1064,7 @@ def test_a_case_instant_refuses_what_is_not_an_int_and_names_an_overflowing_int(
     words that names the value and its type, as the count's refusal does
     (`PL-LLMN`). Until `PL-7N8P`, `True` and `numpy.True_` were each an
     instant of 1 s on the case's axis, and `Decimal('2.5')` was an instant of
-    2.5 s. The string and the signalling NaN escaped in `math.isfinite`'s
+    2.5 s. The string and the signaling NaN escaped in `math.isfinite`'s
     words. A NumPy integer is not an `int`, so it is refused with them. An
     `int` past the float range is compared exactly and refused against the
     run length, in the same words as any other instant outside it. An int too

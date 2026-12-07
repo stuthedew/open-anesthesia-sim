@@ -920,7 +920,7 @@ def test_an_agent_record_refuses_a_liquid_density_that_is_not_a_liquid_density(
 
 
 def test_an_agent_record_refuses_a_molar_mass_whose_ratio_overflows() -> None:
-    """The vapour-to-liquid ratio is formed when the record is built.
+    """The vapor-to-liquid ratio is formed when the record is built.
 
     The tissue:blood quotients are formed at the same point. A molar mass of
     1e-306 g/mol is positive and finite, but the ratio it makes is not. Before
@@ -1649,7 +1649,7 @@ def test_the_shipped_run_takes_its_circuit_volume_and_flow_from_the_data_file() 
     test loads.
 
     The test asserts the values, not only their provenance. `PL-4YY1` was
-    required not to change any modelled number, and 6.0 L with 4.0 L/min is
+    required not to change any modeled number, and 6.0 L with 4.0 L/min is
     what the model ran on before the file existed.
     """
 

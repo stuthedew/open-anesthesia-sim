@@ -11,7 +11,7 @@ tests/benchmarks/style_trial.py`. The other commands are `dashboard`,
 `frame-cost`, `compare-frame-cost` and `paint-cost`; `--help` lists them.
 
 **The design is a placeholder.** The trial needs one design drawn twice, and
-the interface pass has not chosen its colours or its states yet. At rest and
+the interface pass has not chosen its colors or its states yet. At rest and
 when unavailable, the button is the run controls' shipped button
 (`stylesheets.transport_button_stylesheet`). The pointer, pressed and focus
 states are this file's own, and nothing ships them.
@@ -21,7 +21,7 @@ states are this file's own, and nothing ships them.
 - The style sheet arm is `trial_button_stylesheet`, set on a `QPushButton`.
 - The custom style arm is `TrialStyle`, a `QProxyStyle` over Qt's Fusion
   style. It draws the button's surface and edge with `QPainter`, and it takes
-  every colour from a role of the palette that
+  every color from a role of the palette that
   `qt_widgets.declare_application_colours` declares.
 
 **The three tests the item sets, and where each is answered.**
@@ -120,12 +120,12 @@ def tinted(surface: QColor, toward: QColor, share: float) -> QColor:
     """Mix `share` of `toward` into `surface`, channel by channel.
 
     Args:
-        surface: The colour to start from.
-        toward: The colour to move toward.
+        surface: The color to start from.
+        toward: The color to move toward.
         share: The fraction of `toward` in the result, from 0 to 1.
 
     Returns:
-        The mixed colour, opaque.
+        The mixed color, opaque.
     """
 
     return QColor(
@@ -185,10 +185,10 @@ def trial_check_box_stylesheet() -> str:
 class TrialStyle(QProxyStyle):
     """Fusion, with the push button and the check box indicator drawn by this class.
 
-    Every colour is read from the `Active` group of the option's palette. A
+    Every color is read from the `Active` group of the option's palette. A
     disabled widget's palette resolves to its `Disabled` group, which this
     project leaves to the platform, so reading the current group would draw
-    the host appearance's grey.
+    the host appearance's gray.
     """
 
     def __init__(self) -> None:
@@ -249,7 +249,7 @@ class TrialStyle(QProxyStyle):
     def _draw_push_button(
         self, option: QStyleOptionButton, painter: QPainter, widget: QWidget | None
     ) -> None:
-        """Draw the surface and the edge, then have Fusion draw the label in the declared colour."""
+        """Draw the surface and the edge, then have Fusion draw the label in the declared color."""
 
         active = QPalette.ColorGroup.Active
         palette = option.palette
@@ -486,8 +486,8 @@ def image_of(widget: QWidget) -> QImage:
     The widget's own window background is not drawn. A control sits on a
     panel, and its rounded corners show that panel. Rendered alone, an
     unavailable control would fill its corners from the `Disabled` group's
-    window colour, which is the host's, and the image would then show a
-    colour that no user of the interface sees.
+    window color, which is the host's, and the image would then show a
+    color that no user of the interface sees.
     """
 
     widget.ensurePolished()
@@ -512,10 +512,10 @@ class PixelDifference:
     """How far two renderings of one control are apart.
 
     Attributes:
-        pixels: The number of pixels whose colour differs.
-        largest_step: The largest difference in any one colour channel of any
+        pixels: The number of pixels whose color differs.
+        largest_step: The largest difference in any one color channel of any
             pixel, on the 0 to 255 scale. A step of a few units is invisible,
-            and a step near 255 is one colour replaced by another.
+            and a step near 255 is one color replaced by another.
     """
 
     pixels: int
@@ -583,7 +583,7 @@ class Recording:
 
     The buttons are recorded twice because lettering and the button around it
     are drawn by different code. On macOS, Qt draws each letter with a black
-    or a white fill according to the colour scheme it is using, and macOS
+    or a white fill according to the color scheme it is using, and macOS
     thickens a letter's strokes by an amount that depends on that fill
     (`QCoreTextFontEngine::imageForGlyph`, `qfontengine_coretext.mm`, Qt
     6.11.0). Before `PL-YZ9L` that scheme was the host appearance, so the

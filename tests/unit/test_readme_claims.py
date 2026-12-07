@@ -7,7 +7,7 @@ with those constants. Without these tests, someone could add a playback rate,
 move the narrowest or widest time base, or ship a fourth agent, and the README
 would go on stating the old value while every other check passed (`PL-GQWP`).
 
-The README's image of the window shows six modelled concentrations, and its alt
+The README's image of the window shows six modeled concentrations, and its alt
 text lists them. The last test runs the default case for the same simulated
 time as the image and compares the run's readouts with those in the alt text
 (`PL-MBP6`). A change to the model that moves a readout then fails here until

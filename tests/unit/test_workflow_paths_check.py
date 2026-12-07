@@ -747,7 +747,7 @@ def test_settings_are_read_through_docket_config(tmp_path: Path) -> None:
     """A top-level key, and an absent one, answer here as they do in `docket.config`.
 
     The check read `data.get("docket", {})` bare, so a top-level
-    `workflow_paths` docket honours read as absent here, and an absent
+    `workflow_paths` docket honors read as absent here, and an absent
     `gate_paths` docket fills with its defaults read as empty (`PL-WCHF`).
     """
     (tmp_path / "docket.toml").write_text(

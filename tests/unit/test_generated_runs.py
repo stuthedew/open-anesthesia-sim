@@ -265,7 +265,7 @@ def _apply(system: AgentUptakeSystem, action: Action) -> None:
 
 
 def _held_agent_l(settings_now: UptakeEquationSettings, state: tuple[float, ...]) -> float:
-    """Return the agent held in the compartments, in litres of gas, from the settings and the state.
+    """Return the agent held in the compartments, in liters of gas, from the settings and the state.
 
     Each gas compartment holds its volume times its fraction. The venous pool
     holds its volume times the blood:gas coefficient times its fraction. Each

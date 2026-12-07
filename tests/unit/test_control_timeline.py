@@ -170,7 +170,7 @@ def test_every_control_has_a_display_label() -> None:
 
 
 def test_the_delivered_dial_is_displayed_in_percent_not_as_a_fraction() -> None:
-    """The setting is stored as the percent dialled (`PL-NJPB`) and shown as a percent.
+    """The setting is stored as the percent dialed (`PL-NJPB`) and shown as a percent.
 
     It is displayed through the same formatter as every other concentration on
     the page. That formatter takes the model's fraction, so the recorded

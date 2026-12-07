@@ -112,7 +112,7 @@ class CompartmentSelection:
     def with_compartment(self, quantity: RecordedQuantity, shown: bool) -> CompartmentSelection:
         """Return this selection with one compartment shown or hidden, as a user's click asks.
 
-        A compartment shown over the cap is honoured, and the longest-standing
+        A compartment shown over the cap is honored, and the longest-standing
         selections make room for it. The oldest are removed rather than the
         newest, so the compartment a user just asked for is the one they get.
         A cap that refused the click instead would leave them pressing a box

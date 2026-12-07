@@ -93,7 +93,7 @@ class ControlInput(StrEnum):
 #
 # The values are the model's own units, not the interface's. The delivered
 # concentration is stored as the percent the core is set with, which is the percent
-# that was dialled (`PL-NJPB`). So re-applying a recorded timeline is a sequence of
+# that was dialed (`PL-NJPB`). So re-applying a recorded timeline is a sequence of
 # setter calls with the numbers already in them. That reconstruction property is what
 # the record exists for. The percent a user sees is rendered by the same formatter
 # that every other concentration goes through.
@@ -160,7 +160,7 @@ def control_value(settings: ControlSettings, control: ControlInput) -> float:
     The function returns the value as it was set, not a converted value. So the
     result compares exactly equal to the value that a setter recorded. For
     example, the delivered concentration is returned as the percent that was
-    dialled (`PL-NJPB`).
+    dialed (`PL-NJPB`).
 
     Every field in `CONTROL_INPUT_FIELDS` is a property of the
     `ControlSettings` protocol, so the attribute named exists on each record

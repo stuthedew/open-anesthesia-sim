@@ -826,7 +826,7 @@ def test_an_unexpected_error_inside_a_step_is_rolled_back_and_re_raised() -> Non
 
     So the rollback is wider than the guard it was written for, and the re-raise is
     deliberately narrower. A programming error must still reach the caller as itself, not
-    disguised as a modelling failure that the model did not have.
+    disguised as a modeling failure that the model did not have.
     """
 
     validator = _AccountingCheckThatFailsOnce()

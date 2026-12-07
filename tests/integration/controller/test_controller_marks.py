@@ -438,7 +438,7 @@ def test_two_reversible_acts_in_either_order_leave_one_branch() -> None:
     than at the parent's keyframe. It would restart from two propagations where
     the parent took one, and quietly stop reproducing the parent in 40 of 45
     elements, with nothing on screen to show it. Instead, `_open_at` records
-    the dialled settings as a change at the fork, and `record_change`'s own
+    the dialed settings as a change at the fork, and `record_change`'s own
     collapse rule notices the dial-back.
     """
 
@@ -489,7 +489,7 @@ def test_a_branch_reset_under_new_settings_records_them_at_its_fork() -> None:
     """Check the structure that the reset leaves, which is why the order does not matter.
 
     The parent's stretch, with its keyframe and its settings, stays the
-    parent's. What the user has dialled is a change the branch made at its
+    parent's. What the user has dialed is a change the branch made at its
     own beginning. The keyframe that opens with that change is the fork's own
     state, so the trace starts where the readouts say the branch is.
     """

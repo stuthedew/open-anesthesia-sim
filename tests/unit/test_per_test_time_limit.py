@@ -18,7 +18,7 @@ Two things have to hold, and reading the file shows only the first:
 
 The second test catches three ways the limit can stop applying. The setting is
 deleted. The plugin is left out of the `dev` dependency group, after which
-pytest only warns that it does not recognise the option. The method is changed
+pytest only warns that it does not recognize the option. The method is changed
 to `thread`, which ends the whole process rather than failing the one test.
 
 The third test lets the limit fire. Code in this repository can stop the

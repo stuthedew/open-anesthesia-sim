@@ -123,7 +123,7 @@ COMPARTMENT_NAMES: Final[Mapping[RecordedQuantity, str]] = MappingProxyType(
 )
 
 #: The hedge shown with each compartment's name: what a clinician would compare
-#: the modelled value with, or None where nothing measured corresponds to it.
+#: the modeled value with, or None where nothing measured corresponds to it.
 #: The readout row shows it under the name, and the chart's hover readout beside
 #: it, because a floating box has no readout row beside it to supply the hedge.
 #: `chart_frame.TraceStyle` and `dashboard_frame.ReadoutPanel` read it from here.

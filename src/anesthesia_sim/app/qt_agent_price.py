@@ -2,7 +2,7 @@
 
 `docs/INTERFACE.md` § "A cost at the user's price" specifies what a price holds
 and what is refused (`PL-1P15`). The user enters the price of one bottle
-and the bottle's volume in millilitres of liquid, the price's currency as an
+and the bottle's volume in milliliters of liquid, the price's currency as an
 ISO 4217 code, and the date on which the price applied. The date starts at the
 day of entry, and the user can change it to the day the price was quoted,
 because a price goes stale from that day. For an agent with a stored price the
@@ -78,12 +78,12 @@ __all__ = ["PRICE_ENTRY_HEADING", "PriceEntry", "RefusedEntriesDiscard"]
 
 #: The form's heading, and the labels of its fields and buttons. Every one is
 #: a placeholder. The bottle volume's label names its unit, so the user is less
-#: likely to type a volume in litres or as a count of bottles (`docs/INTERFACE.md`
+#: likely to type a volume in liters or as a count of bottles (`docs/INTERFACE.md`
 #: § "A cost at the user's price").
 PRICE_ENTRY_HEADING: Final = "Your price per agent"
 AGENT_FIELD_LABEL: Final = "Agent"
 #: What a screen reader adds to the agent field's label, because each run's
-#: agent selector is labelled "Agent" too (`control_name`, `PL-YSFX`).
+#: agent selector is labeled "Agent" too (`control_name`, `PL-YSFX`).
 PRICE_FORM_KIND: Final = "price"
 BOTTLE_PRICE_FIELD_LABEL: Final = "Bottle price"
 BOTTLE_VOLUME_FIELD_LABEL: Final = f"Bottle volume ({DisplayUnit.AGENT_LIQUID_MILLILITRES.label})"
@@ -170,7 +170,7 @@ class PriceEntry(QWidget):
 
         # An entry field paints its fill and its text from the palette, which
         # follows the host's appearance unless the field declares this
-        # interface's colours (`PL-R51H`).
+        # interface's colors (`PL-R51H`).
         for entry in (
             self.bottle_price_edit,
             self.bottle_volume_edit,

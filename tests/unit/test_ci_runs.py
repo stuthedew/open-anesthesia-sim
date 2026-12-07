@@ -200,7 +200,7 @@ def test_a_step_named_after_its_command_keeps_its_separators() -> None:
 
 
 def test_a_failed_run_whose_only_failed_step_is_the_aggregate_reads_as_read() -> None:
-    """A cancelled run fails only the aggregate step, and must not be read again."""
+    """A canceled run fails only the aggregate step, and must not be read again."""
 
     assert CI_RUNS.failed_steps([_job(("both parts succeeded", "failure"))]) == "[]"
 

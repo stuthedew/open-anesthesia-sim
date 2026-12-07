@@ -1137,7 +1137,7 @@ def test_a_known_gap_keeps_todays_verdict(
 ) -> None:
     """A spelling outside the promise gets the verdict it was recorded with (`PL-61FT`).
 
-    What is pinned is the record, not the behaviour - and not as `xfail`, which
+    What is pinned is the record, not the behavior - and not as `xfail`, which
     `bin/docket verify --self` counts as a suppressed test. A change that closes
     a gap, meant or not, fails here: the row then moves into the tables above,
     and the promise in the hook's header is widened to hold it.

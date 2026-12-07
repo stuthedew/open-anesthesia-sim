@@ -280,7 +280,7 @@ def test_a_withheld_chart_offers_no_step_and_names_no_held_window(
 def test_a_width_change_keeps_the_hold_on_the_new_width_s_gridlines(
     application: QApplication,
 ) -> None:
-    """A held window chosen at another width keeps its place, moved back onto a labelled time.
+    """A held window chosen at another width keeps its place, moved back onto a labeled time.
 
     At two hours a fifteen-minute window following the run starts at 6318 s,
     so the first step earlier holds at 6120 s and each later one moves back

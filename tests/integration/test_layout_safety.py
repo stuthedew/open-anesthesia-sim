@@ -296,7 +296,7 @@ def _rearrange(
     assert len(view.layout_container.model.areas()) == 4
     check("a join")
 
-    # The chart's Area is beside a column of three Areas. No single neighbour
+    # The chart's Area is beside a column of three Areas. No single neighbor
     # shares its whole edge, so it cannot be closed. The bookmarks' Area can:
     # the Area above it in the column takes its place.
     bookmarks_area = _area_showing(view, BookmarksView)

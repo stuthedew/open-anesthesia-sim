@@ -294,7 +294,7 @@ def _application() -> QApplication:
         return existing
 
     application = QApplication(sys.argv[:1])
-    # The dashboard is measured in the style and colours it ships with, so
+    # The dashboard is measured in the style and colors it ships with, so
     # that a frame the style makes dearer is counted (`PL-NVT4`).
     style_application(application)
 

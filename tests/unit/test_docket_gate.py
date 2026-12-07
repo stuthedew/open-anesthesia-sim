@@ -32,7 +32,7 @@ def test_this_repository_records_a_disposition_for_every_open_debt_item() -> Non
     exact and decidable, which is the line `CLAUDE.md` draws for when a check
     may fail hard.
 
-    It does not penalise capture. `bin/docket new` writes `status: untriaged`
+    It does not penalize capture. `bin/docket new` writes `status: untriaged`
     with no `classes`, which the rule does not count as debt; only a *triaged*
     debt item trips it, and triage is the deliberate act where the disposition
     belongs - written with `bin/docket set <id> --deferred-from`, which the

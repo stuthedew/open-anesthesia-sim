@@ -182,7 +182,7 @@ def test_require_valid_agent_accounting_reads_the_validators_own_state() -> None
 
     The test shows this with two accounting periods and one store. Both
     validators are checked against the same store of 0.75 L. That store
-    balances the first period exactly and leaves the second period a litre
+    balances the first period exactly and leaves the second period a liter
     short. So the store alone decides nothing, and each validator's own state
     decides everything.
     """
@@ -604,7 +604,7 @@ def test_a_residual_inside_the_relative_tolerance_passes_on_the_relative_branch(
 
     At 9e-10 L the residual is 900 times the absolute tolerance, so this case
     tests the relative threshold on its own. The relative branch is the one
-    that decides any real case. A case that delivers litres of agent reaches an
+    that decides any real case. A case that delivers liters of agent reaches an
     absolute residual of 1e-12 L within its first minute.
     """
 
@@ -700,11 +700,11 @@ def test_the_absolute_tolerance_admits_a_residual_exactly_at_the_threshold() -> 
 def test_the_relative_tolerance_admits_a_residual_exactly_at_the_threshold() -> None:
     """A relative residual of exactly 1e-9 passes, because this condition is inclusive too.
 
-    This residual is also built exactly, by a different route. A litre
-    delivered and a litre exhausted cancel to zero, so the residual is the
+    This residual is also built exactly, by a different route. A liter
+    delivered and a liter exhausted cancel to zero, so the residual is the
     nanolitre left in the store, and nothing is rounded. Dividing that residual
     by an accounting scale of exactly 1 L gives the same double as the
-    tolerance. The obvious construction would store a litre less a nanolitre.
+    tolerance. The obvious construction would store a liter less a nanolitre.
     That would round the residual by about 5e-17, and the case would land on
     whichever side of the threshold the rounding happened to put it.
 
@@ -843,7 +843,7 @@ def test_an_alveolar_volume_the_model_can_still_step_is_not_refused() -> None:
     """The fix for the regressions above must not have moved this boundary.
 
     1e-6 L is four orders of magnitude less than any real lung volume, and the
-    model stepped it without complaint. `PL-3PRZ`'s table recorded that behaviour
+    model stepped it without complaint. `PL-3PRZ`'s table recorded that behavior
     before the fix. A guard that also refused this volume would have traded a
     silent wrong answer for a refusal of the model's own working range. Since
     `PL-QX2G` the working range is the numerical envelope, so the test steps at

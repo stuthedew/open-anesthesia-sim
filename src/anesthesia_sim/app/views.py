@@ -17,10 +17,10 @@ hands it on every frame (`PL-TH35`).
   which the registry enforces.
 - `ParameterControlsView` is every displayed run's setting controls.
 - `CompartmentSchematicView` is every displayed run's compartment schematic:
-  six containers filled to their tensions, each labelled with its name,
+  six containers filled to their tensions, each labeled with its name,
   tension and amount (`PL-RNYV`).
-- `AgentCostView` is every displayed run's delivered agent, in millilitres of
-  liquid equivalent or litres of vapour, as the user's preferences say
+- `AgentCostView` is every displayed run's delivered agent, in milliliters of
+  liquid equivalent or liters of vapor, as the user's preferences say
   (`PL-B396`).
 
 A View that shows a run's values builds its own widget for each displayed run.
@@ -560,7 +560,7 @@ class _TimeWindow:
         # The line is conditional text: it shows only while the user holds
         # the window, when the plot shows the past and every readout shows
         # the present. It is the stale-state misreading that `CLAUDE.md`'s
-        # safety standard names, so it is drawn in the warning colour, as the
+        # safety standard names, so it is drawn in the warning color, as the
         # line naming traces above the axis is.
         self.held_text = styled_label(
             "", color=WARNING, size_px=METRIC_QUALIFIER_SIZE, italic=True, wrap=True
@@ -625,7 +625,7 @@ class _TimeWindow:
         """Offer each step that the drawn window allows, and say whether it is held.
 
         Neither arrow moves a fitted window, which already shows the whole
-        run, or a preview's, which is centred on the run's reach while a
+        run, or a preview's, which is centered on the run's reach while a
         drag is held. Nothing lies before a window that starts at zero, and
         nothing after one that follows the run.
 
@@ -659,7 +659,7 @@ class _TimeWindow:
         self.time_base = time_base
 
         # A held window keeps its place at another width, moved back onto
-        # that width's gridlines so both edges stay on labelled times.
+        # that width's gridlines so both edges stay on labeled times.
         if time_base is not None and self.held_start_s is not None:
             self.held_start_s = gridline_at_or_before(time_base, self.held_start_s)
 
@@ -1184,7 +1184,7 @@ class WashInView(QWidget):
         column.addLayout(heading)
         column.addWidget(self._window.held_row)
         column.addWidget(self.state_notice)
-        # The safety standard requires the plot to say it is modelled
+        # The safety standard requires the plot to say it is modeled
         # (`PL-F9TQ`). The View's Area keeps the row above the box that
         # scrolls the View, so the words are on screen wherever any part of
         # the plot is (`PL-26BZ`). The words are the ones every other View
@@ -1737,8 +1737,8 @@ class CompartmentSchematicView(QWidget):
 
     Each schematic draws the circuit, the alveoli, venous blood and the three
     tissue groups as containers. Each container is filled to its tension on
-    the concentration chart's scale, and labelled with its name, its tension
-    and its amount of agent vapour. The top of that scale is the user's
+    the concentration chart's scale, and labeled with its name, its tension
+    and its amount of agent vapor. The top of that scale is the user's
     preference, which every concentration chart draws against too
     (`PL-7LZ7`). The View's axis-top control shows the top that the
     containers are filled against, and asks for another through the
@@ -1902,8 +1902,8 @@ class CompartmentSchematicView(QWidget):
 class AgentCostView(QWidget):
     """Every displayed run's delivered agent, in the unit the user chose, and its cost.
 
-    By default the amount is in millilitres of liquid equivalent, and the
-    user can choose litres of vapour instead. The unit is printed on every
+    By default the amount is in milliliters of liquid equivalent, and the
+    user can choose liters of vapor instead. The unit is printed on every
     amount, so the choice is never a hidden mode. The unit is the user's
     preference, not this View's own setting. So the selector shows the unit
     that each tick's preferences hold, and asks the dashboard for a change

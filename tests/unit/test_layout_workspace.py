@@ -239,7 +239,7 @@ class TestWorkspace:
 class TestPinnedRun:
     """A pin names a run, and an absent pinned run is reported, not replaced.
 
-    `PL-WV9K` Q6 and `PL-7Z84` decided this behaviour.
+    `PL-WV9K` Q6 and `PL-7Z84` decided this behavior.
     """
 
     def test_a_workspace_is_unpinned_unless_pinned(self) -> None:

@@ -243,7 +243,7 @@ def test_moves_stay_inside_the_tabs_group(owner: _Owner) -> None:
 
 
 def test_a_move_across_a_tab_of_the_other_group_lands_beside_its_neighbour() -> None:
-    """Induction's left neighbour in the strip is Default, which is two places away in the set."""
+    """Induction's left neighbor in the strip is Default, which is two places away in the set."""
 
     workspaces = _with_mine(shipped_workspaces())
     moved = _named(tab_operations(workspaces, 2, (), session=_SESSION), MOVE_LEFT_LABEL).result

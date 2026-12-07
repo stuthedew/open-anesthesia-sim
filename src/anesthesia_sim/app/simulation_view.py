@@ -1738,7 +1738,7 @@ class SimulationView(QWidget):
         from the displayed runs.** `BranchedCase.fork_here` and `fork_at_mark`
         fork the trunk, and they refuse a branch outright. So a panel drawn
         from a *branch's* paused point or marks would offer a fork that the
-        case cannot take. That is a control that can only apologise, which
+        case cannot take. That is a control that can only apologize, which
         `.claude/rules/expert-review.md` prefers to prevent. The trunk is the
         first displayed run today. But that is a property of how the
         dashboard is built, and this method does not need to rely on it.
@@ -2052,7 +2052,7 @@ class SimulationView(QWidget):
         Each chart View asks for its own window (`PL-L59K`). The dashboard
         assembles one frame for each distinct window, sampled for the widest
         plot that asks for it. A chord is the straight line drawn between two
-        neighbouring drawn columns. Sampling for the widest plot means that no
+        neighboring drawn columns. Sampling for the widest plot means that no
         plot draws a chord wider than a pixel (`PL-GS3R`). Charts at the same
         window share one frame, rather than each having a frame at its own
         width. The two plots' widths differ by about 53 px at every

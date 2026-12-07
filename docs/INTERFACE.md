@@ -4127,7 +4127,7 @@ side by side and see the lesson of context-sensitive emergence.
 **Shape, not color, tells the two references apart.** MAC-awake is a measured
 population value with real spread, so it is drawn as a band. 1 MAC is a
 definitional anchor, not a distribution of the same kind, so it is drawn as a
-line. The difference between a band and a line survives greyscale and every
+line. The difference between a band and a line survives grayscale and every
 color-vision deficiency. Both references are drawn in the interface's own ink
 and label colors, so neither is mistaken for a compartment.
 
@@ -5044,7 +5044,7 @@ Two criteria carry most of the weight:
   and the border of an entry or a spin box against the panel.
   `test_the_shipped_palette_holds`, in `tests/unit/test_contrast_check.py`,
   checks every one of these pairs except the handle on its groove, whose
-  groove colour Fusion derives and no theme constant names.
+  groove color Fusion derives and no theme constant names.
   `tests/integration/test_qt_style.py` measures that pair as Qt draws it.
 
 <!-- not-restated: 4.5 -->
@@ -7076,7 +7076,7 @@ pushes no Workspace's lesson out of view. It opens with the setting in force
 selected, and has the focus. The slider shows again once the box closes. A screen reader hears the key as the slider's
 hint: "Press Return to enter a value." While the box holds one of
 the slider's steps that differs from the setting in force, both plots draw its
-preview, labelled as a drag's preview is. The value above the slider stays the
+preview, labeled as a drag's preview is. The value above the slider stays the
 setting in force. A step is a number inside the slider's range with no more
 decimal places than the setting shows, so the box offers exactly the values a
 drag offers, and nothing typed is rounded or moved to the nearest step. Any
