@@ -35,10 +35,10 @@ ordinary run draws the same runs, and a weekly run draws new ones
 
 The agent balance's limit widens by what the squarings of the steps taken add
 to their rounding bound (`PL-TLKY`). The test works that widening out itself,
-from `run_rounding`, and holds the balance to it. It accepts a halt on the
-agent balance only where the summed bound of the steps taken has reached the
-widened limit, which no run of this length reaches. It accepts no other
-refusal from a step.
+from `run_rounding`, and holds the balance to it. It accepts no halt and no
+other refusal from a step. The widened limit is above the summed rounding bound
+of any run up to the supported length, so a halt would be a loss or gain of
+agent that rounding does not account for (`tests/unit/test_rounding.py`).
 """
 
 import math
@@ -59,7 +59,6 @@ from test_numerical_envelope_sweep import (
 
 from anesthesia_sim.app.wash_in import WashInDomain, read_wash_in
 from anesthesia_sim.core.concentration import Percent
-from anesthesia_sim.core.exceptions import AgentSimulationValidationError
 from anesthesia_sim.core.governing_equations import (
     ALVEOLAR_FRACTION,
     DELIVERED_AGENT_L,
@@ -418,44 +417,23 @@ class _Run:
         self.lowest = min(self.lowest, dial_fraction)
         self.highest = max(self.highest, dial_fraction)
 
-    def step(self, steps: int) -> bool:
-        """Take `steps` steps. Return False where the mass-balance check halts the run.
+    def step(self, steps: int) -> None:
+        """Take `steps` steps, and note what their rounding adds to the run's allowances.
 
-        `docs/VERIFICATION.md` § "The mass-balance check at the hardest corners"
-        documents that halt.
-        A halt on the agent balance is accepted only where the rounding of the
-        steps taken so far can explain it: the summed bound of their
-        propagators has reached the balance's limit, widened by their
-        squarings (`PL-TLKY`). Where it has not, the halt is a loss or gain of
-        agent that rounding does not account for, and it fails the test.
+        Any refusal from a step fails the test, a halt on the agent balance
+        included (`PL-TLKY`).
         """
 
         squarings = _squarings(self.matrix, SIMULATION_STEP_S)
 
-        for taken in range(steps):
-            try:
-                result = self.system.advance()
-            except AgentSimulationValidationError:
-                reached = self.stepped_rounding + run_rounding(squarings, StepCount(taken + 1))
-                limit = (
-                    ACCOUNTING_RELATIVE_TOLERANCE
-                    + self.squarings_widening
-                    + _squarings_widening(squarings, taken + 1)
-                )
-
-                if reached < limit:
-                    raise
-
-                return False
-
+        for _ in range(steps):
+            result = self.system.advance()
             self.delivered_l.append(result.fresh_gas_exchange.delivered_agent_l)
             self.exhausted_l.append(result.fresh_gas_exchange.exhausted_agent_l)
             self.steps += 1
 
         self.stepped_rounding += run_rounding(squarings, StepCount(steps))
         self.squarings_widening += _squarings_widening(squarings, steps)
-
-        return True
 
     def _scales(self, owed_l: float) -> tuple[float, ...]:
         """Return what each state entry's difference is measured against.
@@ -570,8 +548,7 @@ def _execute(plan: Plan, residuals: Residuals | None) -> tuple[str, ...]:
         run.change(action)
         before = run.state()
 
-        if not run.step(action.steps):
-            break
+        run.step(action.steps)
 
         if residuals is not None:
             run.check(before, action, residuals)
