@@ -26,3 +26,7 @@ The owner asked, 2026-12-07 16:29Z: "Your human facing prose is consistently awf
 **Workflow pause.** The prose reviewer is a new workflow mechanism. `CLAUDE.md` § "What this project is" lifts the pause when the owner asks, and the owner asked; the reply says so.
 
 **Trial and stop rule.** Two weeks at Lite. Keep it only if at least a third of its prose suggestions are applied after the meaning check; otherwise remove the ruleset and record the count here.
+
+**Owner, 2026-12-07 16:42Z:** "I want it follow best practice technical writing." The draft instructions file (`/mnt/project-files/v0.7.0/prose-proofreader/prose.instructions.md`) therefore judges prose against the Google developer documentation style guide (developers.google.com/style/highlights), the Microsoft Writing Style Guide's top 10 tips (learn.microsoft.com/en-us/style-guide/top-10-tips-style-voice) and digital.gov's plain-language writing guidance (digital.gov/guides/plain-language/writing and its "Clear and short" page), all read 2026-12-07, with one project rule above them: no suggestion removes a requirement word, value, unit, condition, citation or stated reason.
+
+At 16:43Z he asked why Vale was turned down. It was not: route 3 above was this session's judgment that Vale's Microsoft package is the word-list class refused in `PL-J1ZM`, and the reply said so. Vale stays open as a free first pass after the Copilot trial.
