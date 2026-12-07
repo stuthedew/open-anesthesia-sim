@@ -2232,7 +2232,7 @@ class RunView(QWidget):
         self._control_timeline_entries = FittedScroll(
             (self._control_timeline_text,), RECORD_ENTRIES_LEAST_HEIGHT, CONTROL_TIMELINE_HEADING
         )
-        timeline_column.addWidget(self._control_timeline_entries)
+        self._control_timeline_entries.add_to(timeline_column)
 
         return timeline_panel_frame
 
