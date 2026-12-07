@@ -3248,15 +3248,25 @@ end a line with "3" and start the next with "×MAC" (`PL-9RXB`). The
 View chooser gives the room of its menu arrow, and then the room before its
 title, to its title. So it draws no part of its title only where the part in
 view is narrower than the row's margins, the chooser's own edges and an
-ellipsis. Two things can still be cut, both only where the area's part in
-view is very narrow. A control is cut at the window's edge where the part is
-narrower than the control and the row's margins. Where the part is narrower
-than the row's margins and an ellipsis, no word of the row can be drawn. Where
+ellipsis. A control, such as "Axis top", is never drawn cut, because a cut
+control could show its number without its unit, such as "4.5" of
+"4.5 ×MAC" (`PL-BMBB`). Where the part in view is narrower than the control
+and the row's margins, the control and its label are hidden, and so is any
+line under them that tells the user to use the control, such as "Choose a
+top to replace it." They show again once the part is wide enough, and the user can scroll the page to bring the
+whole area into view. Apple's Human Interface Guidelines, "Toolbars", read
+2026-12-07, move a toolbar's items out of the bar "when items no longer
+fit". If the hidden control had the keyboard focus, the focus moves to the
+area's View chooser and returns to the control when it shows again, as it
+does for a hidden view. Where the part is narrower than the row's margins and
+an ellipsis, no word of the row can be drawn. Where
 the part is too narrow for a line to draw any of its words, no value with
 words or digits fits in that part either. Where a word of a line
 has no room even for an ellipsis, none of the line's words is drawn. Its short
 words alone could read as something else, such as "1, at" with "Run" and "10m"
 gone.
+
+<!-- not-restated: 4.5 -->
 
 **For developers.** The header, the rule under it and the pinned row are the
 heading of a `PinnedHeadingSection` (`AreaFrame.chrome` in
@@ -3273,12 +3283,21 @@ of the page's scroll down and sideways, and with the focus moved back through
 its controls (`tests/integration/test_area_header_page_scroll.py`). That test
 also requires each line of the header, of the pinned row and of a run's
 heading in the schematic to be wholly in view, drawn whole, and narrower than
-its widest word only where its row is.
+its widest word only where its row is. It requires each control of the pinned
+row to be shown whole where the part in view has room for it, and hidden
+where it has not. Another test there requires the line under a control to be
+hidden and shown with it, and drawn whole when it shows.
 
 Each line of the header and the pinned row is a `FlowLayout` row
 (`app/qt_widgets.py`). Its words are a label that `wrapping_label` builds,
 which wraps where its row is narrower than its one line and ends a word wider
-than the row in an ellipsis (`wrapped_lines`). The label joins each whole
+than the row in an ellipsis (`wrapped_lines`). The pinned row hides its
+control where the row is narrower than the control
+(`FlowLayout.withhold_where_narrower`), and tells its area first, which moves
+the focus (`AreaFrame._withholding`). The row's notice under the control is
+hidden and shown after the row's layout pass ends (`_panel_row` in
+`app/views.py`), because a line shown during that pass kept the zero height it
+had while hidden. The label joins each whole
 number to the word after it with a no-break space, unless that word is a dash
 (`number_kept_with_its_unit`). Every label whose words wrap does the same,
 because it is a `NumberKeptWithUnitLabel` (`app/qt_widgets.py`), and

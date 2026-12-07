@@ -1090,7 +1090,20 @@ class FlowLayout(QLayout):
     item that wraps onto a line of its own after a stretch starts at the
     left edge, as § 9.3 starts each line with the first item that did not
     fit on the line before it.
+
+    A widget given to `withhold_where_narrower` is hidden while the row is
+    narrower than a part of it that cannot be drawn narrower, such as a
+    control of fixed width. It shows again once the row is wide enough. A
+    control cut at the row's edge could show a number without its unit, such
+    as "4.5" of "4.5 ×MAC" (`PL-BMBB`). Apple's Human Interface Guidelines,
+    "Toolbars", read 2026-12-07, move a toolbar's items out of the bar "when
+    items no longer fit". The row emits `withholding` with the widget just
+    before it hides it, so a holder can first move the keyboard focus out of
+    it, and `restored` once the widget shows again.
     """
+
+    withholding = Signal(QWidget)
+    restored = Signal(QWidget)
 
     def __init__(
         self, *, horizontal_spacing: int, vertical_spacing: int, parent: QWidget | None = None
@@ -1108,10 +1121,40 @@ class FlowLayout(QLayout):
         self._items: list[QLayoutItem] = []
         self._horizontal_spacing = horizontal_spacing
         self._vertical_spacing = vertical_spacing
+        # Each widget hidden where the row is narrower than its part that
+        # must be drawn whole, with that part (`withhold_where_narrower`).
+        self._whole_parts: dict[QWidget, QWidget] = {}
+        # The widgets of `_whole_parts` that this row has hidden.
+        self._withheld: set[QWidget] = set()
         self.setContentsMargins(0, 0, 0, 0)
 
     def addItem(self, item: QLayoutItem) -> None:  # Qt spells this in camelCase.
         self._items.append(item)
+
+    def withhold_where_narrower(self, widget: QWidget, whole: QWidget) -> None:
+        """Hide `widget`, an item of this row, while the row is narrower than `whole`.
+
+        `whole` is `widget` or a widget inside it that cannot be drawn
+        narrower than its least width, such as a control of fixed width.
+        Hiding `widget` whole hides with it a label that names `whole`.
+        """
+
+        self._whole_parts[widget] = whole
+        # A hidden widget keeps its sizes, so the row can still ask for room
+        # to show it and measure whether it fits.
+        policy = widget.sizePolicy()
+        policy.setRetainSizeWhenHidden(True)
+        widget.setSizePolicy(policy)
+
+    def _too_narrow_for(self, widget: QWidget | None, width: int) -> bool:
+        """Whether a row `width` px wide withholds `widget`."""
+
+        whole = self._whole_parts.get(widget) if widget is not None else None
+
+        if whole is None:
+            return False
+
+        return width < max(whole.minimumWidth(), whole.minimumSizeHint().width())
 
     def add_stretch(self) -> None:
         """Add a stretch, which takes the free space of its line, as `QBoxLayout.addStretch` does.
@@ -1132,7 +1175,13 @@ class FlowLayout(QLayout):
 
     def takeAt(self, index: int) -> QLayoutItem | None:  # Qt spells this in camelCase.
         if 0 <= index < len(self._items):
-            return self._items.pop(index)
+            item = self._items.pop(index)
+
+            if (widget := item.widget()) is not None:
+                self._whole_parts.pop(widget, None)
+                self._withheld.discard(widget)
+
+            return item
 
         return None
 
@@ -1163,7 +1212,10 @@ class FlowLayout(QLayout):
         size = QSize()
 
         for item in self._laid_items():
-            size = size.expandedTo(item.minimumSize())
+            # A widget withheld where the row is narrow adds nothing to the
+            # row's least width.
+            if item.widget() not in self._whole_parts:
+                size = size.expandedTo(item.minimumSize())
 
         margins = self.contentsMargins()
 
@@ -1178,12 +1230,17 @@ class FlowLayout(QLayout):
         hand-written, so it has to skip one explicitly. Rows whose entries
         appear and disappear depend on this. An example is the chart legend's
         per-run entries, which are hidden while only one run is drawn.
+
+        A widget that this row hid because the row was too narrow for it
+        (`withhold_where_narrower`) is still one of the row's items.
         """
 
         return [
             item
             for item in self._items
-            if (widget := item.widget()) is None or not widget.isHidden()
+            if (widget := item.widget()) is None
+            or not widget.isHidden()
+            or widget in self._withheld
         ]
 
     def _lines(self, width: int) -> list[list[tuple[QLayoutItem, QSize]]]:
@@ -1198,6 +1255,9 @@ class FlowLayout(QLayout):
         used = 0
 
         for item in self._laid_items():
+            if self._too_narrow_for(item.widget(), width):
+                continue
+
             if item.spacerItem() is not None:
                 current.append((item, QSize(0, 0)))
                 continue
@@ -1234,6 +1294,9 @@ class FlowLayout(QLayout):
         inner = rect.adjusted(margins.left(), margins.top(), -margins.right(), -margins.bottom())
         y = inner.y()
 
+        if apply:
+            self._withhold(max(inner.width(), 0))
+
         # A row narrower than its margins has no room, which is a width of 0.
         for number, line in enumerate(self._lines(max(inner.width(), 0))):
             if number:
@@ -1247,6 +1310,29 @@ class FlowLayout(QLayout):
             y += height
 
         return y - rect.y() + margins.bottom()
+
+    def _withhold(self, width: int) -> None:
+        """Hide each widget that a row `width` px wide withholds, and show again each that fits.
+
+        A widget that someone else hid before the row withheld it is left
+        hidden. While the row withholds a widget, the row decides whether it
+        shows: a widget shown again by someone else while the row is too
+        narrow is hidden again, so it is never drawn cut.
+        """
+
+        for widget in self._whole_parts:
+            if not isValid(widget):
+                continue
+
+            if self._too_narrow_for(widget, width):
+                if not widget.isHidden():
+                    self.withholding.emit(widget)
+                    self._withheld.add(widget)
+                    widget.hide()
+            elif widget in self._withheld:
+                self._withheld.discard(widget)
+                widget.show()
+                self.restored.emit(widget)
 
     def _place(
         self, line: list[tuple[QLayoutItem, QSize]], inner: QRect, top: int, height: int
