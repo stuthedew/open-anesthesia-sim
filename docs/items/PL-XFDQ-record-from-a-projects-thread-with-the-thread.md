@@ -32,3 +32,18 @@ this result decides whether to build on them or delete them.
 (`PL-SQV9`), and does not misread a fact that causes other items.
 
 **Checked 2026-11-22** against `d4e8200`: still applies. `.claude/thread-probe-plugin/` and `.claude-plugin/marketplace.json` are still on `main`, `docs/maintainer.md` still points to this item, and no paragraph opens "Run in a thread". The probe still needs the owner to add the plugin in Project settings > Plugins and then start a new thread.
+
+**Checked 2026-12-07: the owner's step is in a different place, and the plugin
+is now the documented route.** Project settings have no Plugins section. The
+Claude Code docs say "Plugins: enable them for your claude.ai account at
+claude.ai/customize/plugins, and the cloud threads that Claude starts load
+them" (https://code.claude.com/docs/en/claude-projects.md, read 2026-12-07).
+The same page lists hooks in a repository's `.claude/settings.json` as "Not
+run" in a thread, so the setup script stays the route until this probe passes.
+A plugin from this repository's own marketplace is added on that page under
+Add, then Add marketplace, with the repository's `owner/repo` name
+(https://claude.com/docs/plugins/overview, read 2026-12-07 through a stored
+copy). The docs do not say whether a plugin added that way loads in a thread,
+which is what this probe records. So the owner's step is: open
+claude.ai/customize/plugins, add the marketplace `stuthedew/open-anesthesia-sim`,
+enable `thread-probe`, and ask the coordinator for a new thread.

@@ -149,6 +149,9 @@ def _close_the_windows_each_test_shows(application: QApplication) -> Iterator[No
     (`test_dials_built_again_after_a_halt_follow_the_parameters_chooser` in
     `tests/integration/test_layout_keyboard.py`). It failed whenever a test
     here that shows a window, such as one built by `_TypingCard`, ran first.
+
+    A pop-up, such as a box's list of the nearest steps, is only hidden. Its
+    owner deletes it, and deleting it here as well crashed the run.
     """
 
     before = {shiboken6.getCppPointer(widget)[0] for widget in QApplication.topLevelWidgets()}
@@ -157,8 +160,11 @@ def _close_the_windows_each_test_shows(application: QApplication) -> Iterator[No
 
     for widget in QApplication.topLevelWidgets():
         if shiboken6.getCppPointer(widget)[0] not in before and widget.isVisible():
-            widget.close()
-            widget.deleteLater()
+            if widget.windowType() == Qt.WindowType.Popup:
+                widget.hide()
+            else:
+                widget.close()
+                widget.deleteLater()
 
     QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     application.processEvents()
@@ -1479,9 +1485,21 @@ _FLOW_STEPS = "Enter 0.2 L/min to 15.0 L/min, in steps of 0.1 L/min"
 @pytest.mark.parametrize(
     ("text", "note"),
     [
-        ("6.55", f'"6.55" falls between two steps. {_FLOW_STEPS}.'),
-        ("15.1", f'"15.1" is outside the range. {_FLOW_STEPS}.'),
-        ("0.1", f'"0.1" is outside the range. {_FLOW_STEPS}.'),
+        (
+            "6.55",
+            f'"6.55" falls between two steps. {_FLOW_STEPS}. '
+            "Or select the nearest step from the list: 6.5 L/min or 6.6 L/min.",
+        ),
+        (
+            "15.1",
+            f'"15.1" is outside the range. {_FLOW_STEPS}. '
+            "Or select the nearest step from the list: 15.0 L/min.",
+        ),
+        (
+            "0.1",
+            f'"0.1" is outside the range. {_FLOW_STEPS}. '
+            "Or select the nearest step from the list: 0.2 L/min.",
+        ),
         ("6,5", f'"6,5" is not a number. Use digits, with a point for decimals. {_FLOW_STEPS}.'),
         (
             "6 L/min",
@@ -1532,6 +1550,274 @@ def test_text_that_is_not_one_of_the_slider_s_steps_shows_a_note_only_at_return(
     assert typing.card.entry.accessibleDescription() == f"{_FLOW_STEPS}."
 
 
+def _offered_steps(card: ParameterSlider) -> list[str]:
+    """The steps the list below the note offers, in order, or none where it is closed."""
+
+    view = card.nearest_list
+
+    if not view.isVisible():
+        return []
+
+    model = view.model()
+
+    return [model.index(row, 0).data() for row in range(model.rowCount())]
+
+
+@pytest.mark.parametrize(
+    ("text", "offered"),
+    [
+        ("6.55", ["6.5 L/min", "6.6 L/min"]),
+        ("15.1", ["15.0 L/min"]),
+        ("0.1", ["0.2 L/min"]),
+        ("6,5", []),
+        ("", []),
+    ],
+)
+def test_return_on_a_number_that_is_not_a_step_lists_the_nearest_steps_and_applies_nothing(
+    application: QApplication, text: str, offered: list[str]
+) -> None:
+    """`PL-C33C`: the list opens with nothing selected, below the note, and applies nothing.
+
+    Text that is not a number, or an empty box, gets no list, because a step
+    offered for it would be a guess at what the user meant. The expected
+    steps are the flow's 0.1 L/min steps on either side of 6.55, and the ends
+    of its 0.2 to 15.0 L/min range.
+    """
+
+    typing = _TypingCard(application)
+    typing.enter(text)
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+
+    assert _offered_steps(typing.card) == offered
+    assert typing.signals == []
+    assert typing.card.entry.isVisible()
+    assert typing.card.entry.hasFocus()
+
+    if offered:
+        view = typing.card.nearest_list
+        note = typing.card.entry_note
+
+        assert not view.currentIndex().isValid()
+        assert view.mapToGlobal(QPoint(0, 0)).y() >= note.mapToGlobal(QPoint(0, note.height())).y()
+
+
+@pytest.mark.parametrize(("downs", "applied"), [(1, 6.5), (2, 6.6)])
+def test_a_step_selected_from_the_list_with_the_keyboard_applies_that_step_once(
+    application: QApplication, monkeypatch: pytest.MonkeyPatch, downs: int, applied: float
+) -> None:
+    """`PL-C33C`: the Down Arrow moves into the list and Return applies the step it reaches.
+
+    The keys go to the list, which takes the keyboard while it is open, as
+    they do in the running application. The step applies once, as a typed
+    step does at Return, and the box closes. The refusal of "6.55" is not
+    read out again: before the card handled Return in the list, the box
+    received that Return first and read the refusal out to a screen reader
+    just after the step had applied.
+    """
+
+    typing = _TypingCard(application)
+    typing.enter("6.55")
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+    typing.settle()
+    recorded = record_announcements(monkeypatch)
+    view = typing.card.nearest_list
+
+    for _ in range(downs):
+        QTest.keyClick(view, Qt.Key.Key_Down)
+
+    QTest.keyClick(view, Qt.Key.Key_Return)
+    typing.settle()
+
+    assert typing.signals == [("started",), ("applied", applied, DialInput.STEP)]
+    assert not typing.card.entry.isVisible()
+    assert not view.isVisible()
+    assert not typing.card.entry_note.isVisible()
+    assert [a.message for a in recorded if '"6.55"' in a.message] == []
+
+
+def test_a_step_clicked_in_the_list_applies_that_step_once(application: QApplication) -> None:
+    """`PL-C33C`: a click in the list is not a click outside the box, so only the step applies."""
+
+    typing = _TypingCard(application)
+    typing.enter("6.55")
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+    view = typing.card.nearest_list
+    second = view.visualRect(view.model().index(1, 0)).center()
+    QTest.mouseClick(
+        view.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, second
+    )
+    typing.settle()
+
+    assert typing.signals == [("started",), ("applied", 6.6, DialInput.STEP)]
+    assert not typing.card.entry.isVisible()
+
+
+def test_return_in_the_list_with_no_step_selected_closes_it_and_applies_nothing(
+    application: QApplication,
+) -> None:
+    """`PL-C33C`: a second Return on the same text selects nothing, so nothing applies.
+
+    The note stays, so the user still reads why the text was not applied.
+    """
+
+    typing = _TypingCard(application)
+    typing.enter("6.55")
+    typing.settle()
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+    QTest.keyClick(typing.card.nearest_list, Qt.Key.Key_Return)
+    typing.settle()
+
+    assert typing.signals == []
+    assert typing.card.entry.text() == "6.55"
+    assert typing.card.entry.hasFocus()
+    assert typing.card.entry_note.isVisible()
+    assert not typing.card.nearest_list.isVisible()
+
+
+def test_escape_closes_the_list_and_keeps_the_box_open_with_its_text(
+    application: QApplication,
+) -> None:
+    """`PL-C33C`: Escape in the list closes only the list, as in a combo box's list."""
+
+    typing = _TypingCard(application)
+    typing.enter("6.55")
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+    QTest.keyClick(typing.card.nearest_list, Qt.Key.Key_Escape)
+
+    assert typing.signals == []
+    assert not typing.card.nearest_list.isVisible()
+    assert typing.card.entry.isVisible()
+    assert typing.card.entry.text() == "6.55"
+    assert typing.card.entry.hasFocus()
+
+
+def test_the_down_arrow_in_the_box_opens_the_list_again_on_its_first_step(
+    application: QApplication,
+) -> None:
+    """`PL-C33C`: the note still offers its steps after Escape, so the Down Arrow reaches them.
+
+    In a combo box the Down Arrow moves into the list wherever the list is
+    available, onto its first entry ("Combobox Pattern", W3C ARIA Authoring
+    Practices Guide). Return then applies that step.
+    """
+
+    typing = _TypingCard(application)
+    typing.enter("6.55")
+    typing.settle()
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+    view = typing.card.nearest_list
+    QTest.keyClick(view, Qt.Key.Key_Escape)
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Down)
+
+    assert view.isVisible()
+    assert view.currentIndex().row() == 0
+    assert typing.signals == []
+
+    QTest.keyClick(view, Qt.Key.Key_Return)
+    typing.settle()
+
+    assert typing.signals == [("started",), ("applied", 6.5, DialInput.STEP)]
+
+
+def test_the_down_arrow_in_the_box_opens_no_list_once_the_text_changes(
+    application: QApplication,
+) -> None:
+    """`PL-C33C`: a key typed after Return hides the note, and with it the steps it offered."""
+
+    typing = _TypingCard(application)
+    typing.enter("6.55")
+    typing.settle()
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+    QTest.keyClick(typing.card.nearest_list, Qt.Key.Key_Escape)
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_End)
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_1)
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Down)
+
+    assert not typing.card.nearest_list.isVisible()
+    assert typing.card.entry.text() == "6.551"
+
+
+def test_the_list_follows_the_note_when_the_widgets_around_the_box_move(
+    application: QApplication,
+) -> None:
+    """`PL-C33C`: the list stays below the note when the page moves the box, as the note does.
+
+    The window's margins grow, which moves the card as a run's banner opening
+    above the Areas does (`test_the_note_follows_its_box_when_the_widgets_around_the_box_move`).
+    """
+
+    typing = _TypingCard(application)
+    typing.window.resize(700, 800)
+    typing.enter("6.55")
+    typing.settle()
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+    typing.settle()
+    view = typing.card.nearest_list
+    note = typing.card.entry_note
+    shown_at = view.mapToGlobal(QPoint(0, 0))
+    layout = typing.window.layout()
+    assert layout is not None
+    margins = layout.contentsMargins()
+    layout.setContentsMargins(
+        margins.left() + 40, margins.top() + 60, margins.right(), margins.bottom()
+    )
+    typing.settle()
+
+    box = typing.card.entry
+    box_and_note = QRect(box.mapToGlobal(QPoint(0, 0)), box.size()).united(
+        QRect(note.mapToGlobal(QPoint(0, 0)), note.size())
+    )
+    list_at = QRect(view.mapToGlobal(QPoint(0, 0)), view.size())
+
+    assert view.isVisible()
+    assert list_at.topLeft() != shown_at
+    # Below the note, or above the box where the screen has no room below:
+    # beside them either way, and over neither.
+    assert not list_at.intersects(box_and_note)
+    assert list_at.left() == box_and_note.left()
+
+
+def test_a_focus_move_past_the_open_list_leaves_the_box_as_a_tab_does(
+    application: QApplication,
+) -> None:
+    """`PL-C33C`: a move of the focus that bypasses the list still closes the box and reports.
+
+    While the list is open, Qt moves the focus without telling the box that
+    lost it. Before the card watched for that move, a Tab sent straight to the
+    box left the box and its list open, with no notice, while the focus sat on
+    the next control.
+    """
+
+    typing = _TypingCard(application)
+    typing.enter("6.55")
+    typing.settle()
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Tab)
+    typing.settle()
+
+    assert not typing.card.nearest_list.isVisible()
+    assert not typing.card.entry.isVisible()
+    assert [signal[0] for signal in typing.signals] == ["refused"]
+    assert '"6.55"' in typing.signals[0][1]
+
+
+def test_typing_in_the_box_closes_the_list_with_the_note(application: QApplication) -> None:
+    """`PL-C33C`: the list offers steps for the text it was opened on, so a new key closes it."""
+
+    typing = _TypingCard(application)
+    typing.enter("6.55")
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+    QTest.keyClick(typing.card.nearest_list, Qt.Key.Key_5)
+    typing.settle()
+
+    # Return selected the text, so the key types over it.
+    assert typing.card.entry.text() == "5"
+    assert not typing.card.entry_note.isVisible()
+    assert not typing.card.nearest_list.isVisible()
+    # 5 L/min is a step, so the box previews it as it does any typed step.
+    assert typing.signals == [("preview", 5.0)]
+
+
 def test_the_note_below_the_box_takes_no_room_on_the_card_and_stands_below_the_box(
     application: QApplication,
 ) -> None:
@@ -1546,7 +1832,7 @@ def test_the_note_below_the_box_takes_no_room_on_the_card_and_stands_below_the_b
     """
 
     typing = _TypingCard(application)
-    typing.window.resize(700, 600)
+    typing.window.resize(700, 700)
     typing.enter("6.55")
     typing.settle()
     height_typing = typing.card.height()
@@ -1637,7 +1923,7 @@ def test_the_note_follows_its_box_when_the_widgets_around_the_box_move(
     """
 
     typing = _TypingCard(application)
-    typing.window.resize(700, 600)
+    typing.window.resize(700, 800)
     typing.enter("6.55")
     # The window's resize reaches it on the next pass of the event loop, and
     # a resize of the window hides the note, so it is let through first.
@@ -1873,8 +2159,10 @@ def test_a_click_outside_the_box_applies_the_typed_value_even_where_it_moves_no_
     The button takes no focus, so only the window's own record of the press
     tells the box about the click. The third value is not a step, so the
     click drops it, after Return has shown the note, and the card reports the
-    refusal for the run's banner (`PL-KCQX`). Each click closes the box and
-    hides the note.
+    refusal for the run's banner (`PL-KCQX`). Return also opened the list of
+    the nearest steps, which takes that click first, so the click reaches the
+    box through the list (`PL-C33C`). Each click closes the box and hides the
+    note.
     """
 
     typing = _TypingCard(application)

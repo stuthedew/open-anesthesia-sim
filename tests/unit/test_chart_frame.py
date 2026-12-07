@@ -1003,7 +1003,6 @@ def _run_frame(times_s: tuple[float, ...], **fractions_by_name: tuple[float, ...
     return RunFrame(
         label=run_label(FIRST_RUN),
         branch_point_s=None,
-        agent_id="sevoflurane",
         agent_display_name="Sevoflurane",
         mac_percent=_SEVOFLURANE_MAC,
         elapsed_s=times_s[-1],
@@ -1677,7 +1676,13 @@ def test_two_compartments_within_one_hover_radius_answer_under_their_own_names()
     offsets = tuple(range(-12, 13, 2))
     midpoint = (on_muscle + on_fat) / 2.0
 
-    def hover(x_px: int, y_px: int) -> tuple[tuple[RecordedQuantity, int], ...]:
+    def hover(x_px: int, y_px: int) -> tuple[str, ...]:
+        """Return the compartment and run that the box names beside each value it reports.
+
+        The instant and the value are cut from each line, because both move
+        with the pointer's time while the compartment and run must not.
+        """
+
         target = nearest_trace_point(
             frame, 1200.0 + x_px * 4.0, midpoint + y_px * _PERCENT_PER_PIXEL, **reach
         )
@@ -1685,7 +1690,7 @@ def test_two_compartments_within_one_hover_radius_answer_under_their_own_names()
         return (
             ()
             if target is None
-            else tuple((reading.quantity, reading.run) for reading in target.readings)
+            else tuple(line.rsplit(" · ", 1)[0] for line in target.readout.splitlines()[1:])
         )
 
     def contending(x_px: int, y_px: int) -> bool:
@@ -1729,10 +1734,10 @@ def test_two_compartments_within_one_hover_radius_answer_under_their_own_names()
     for x_px, y_px in contended:
         # Both compartments, both runs, in the frame's own drawing order.
         assert hover(x_px, y_px) == (
-            (RecordedQuantity.MUSCLE, 0),
-            (RecordedQuantity.MUSCLE, 1),
-            (RecordedQuantity.FAT, 0),
-            (RecordedQuantity.FAT, 1),
+            "Muscle · Run 1",
+            "Muscle · Run 2",
+            "Fat · Run 1",
+            "Fat · Run 2",
         )
 
         for neighbour in ((x_px + 2, y_px), (x_px, y_px + 2)):
@@ -1904,10 +1909,7 @@ def test_every_compartment_of_one_run_answers_at_one_instant() -> None:
     target = nearest_trace_point(frame, time_s, above_flat, **reach)
 
     assert target is not None
-    assert tuple((reading.quantity, reading.time_s) for reading in target.readings) == (
-        (RecordedQuantity.MIXED_VENOUS, 1200.0),
-        (RecordedQuantity.VESSEL_RICH, 1200.0),
-    )
+    assert tuple(reading.time_s for reading in target.readings) == (1200.0, 1200.0)
     assert target.readout.splitlines() == [
         "Modeled sevoflurane",
         "Mixed venous · 20m   0.53%   0.30 ×MAC",
