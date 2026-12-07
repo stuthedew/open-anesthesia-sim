@@ -2841,8 +2841,11 @@ def test_a_slipped_decimal_point_on_the_vaporizer_offers_no_step(
         ("15.11", ()),
         ("150", ()),
         ("999999", ()),
-        # A step, text that is not a number, and an empty box offer none.
+        # A step, the ends of the range among them, text that is not a
+        # number, and an empty box offer none.
         ("6.5", ()),
+        ("0.2", ()),
+        ("15.0", ()),
         ("6,5", ()),
         ("6 L/min", ()),
         ("", ()),
