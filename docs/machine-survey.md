@@ -82,15 +82,28 @@ what is neither" sets out that decision under (b7).
 ## The machines surveyed, and why those
 
 **A machine is here if it is the subject or comparator of a peer-reviewed study
-published between 2006 and 2025, and if it contributes an axis of variation, or
+published up to the end of 2025, and if it contributes an axis of variation, or
 a direct comparison with another machine in the set, that the rest of the set
 does not already cover.** The study is evidence that the machine was in service
 somewhere and studied there. It stands in for evidence of current clinical use,
 because no installed-base or market-share source was reachable on 2026-09-19
-(see § "How a value gets into this document" below). The survey that set the
-window (`PL-4DCG`) records no reason for its start year. A study published
-before 2006 is listed in the table for the axis it shows, and does not count
-toward a machine's inclusion.
+(see § "How a value gets into this document" below). The rule ends at 2025
+because the survey's searches ran in 2026.
+
+**The rule sets no start year, because no publication year marks the end of a
+machine's service.** The American Society of Anesthesiologists' guidelines on
+machine obsolescence say that a machine "should not be considered obsolete
+solely because it has reached an arbitrary age" (Dorsch 2004). A machine retired
+from the operating room often moves to a remote anesthetizing location rather
+than leaving service (APSF Committee on Technology 2007). Cochrane's standard for
+literature searches allows a date limit only where relevant studies could have
+appeared only in a known period, such as after a device first became available
+(MECIR standard C35). No axis in this survey began at a known date. Every
+machine in the table has a study from 2006 or later, so a start year anywhere
+up to 2006 would give the same table. Without one, a machine studied only
+before 2006 can join where it adds an axis or comparison that the set lacks.
+The Dräger Sulla 808V in Biro 1997 does not, because the Dräger Primus already
+shows fresh gas decoupling.
 
 **The table is a map of the variation, not a list of machines to implement.**
 Because each machine adds an axis or a comparison that the others lack, the set as a whole is
@@ -957,6 +970,23 @@ machines surveyed.**
   *BMC Anesthesiol.* 2023;23(1):196.
   PMID 37291484; [DOI 10.1186/s12871-023-02148-3](https://doi.org/10.1186/s12871-023-02148-3).
   Abstract read 2026-11-11; it studies a Dräger Primus on test lungs.
+
+**Guidance behind the selection rule's dates.** Each page was read in full on
+2026-12-07 through a web fetch, because the APSF site refuses direct requests
+with HTTP 403.
+
+- Dorsch JA. Guidelines published for determining anesthesia machine
+  obsolescence. *ASA Newsletter.* 2004;68(9). Reprinted in the *APSF
+  Newsletter*, 2004-12-10:
+  <https://www.apsf.org/article/guidelines-published-for-determining-anesthesia-machine-obsolescence/>.
+  It reports the guidelines of the ASA Committee on Equipment and Facilities.
+- APSF Committee on Technology. Older machines: maintain or replace? *APSF
+  Newsletter*, 2007-12-10:
+  <https://www.apsf.org/article/older-machines-maintain-or-replace/>. It
+  answers a reader's question and gives no service life in years.
+- Cochrane. *Methodological Expectations of Cochrane Intervention Reviews
+  (MECIR)*, standard C35, "Restricting database searches":
+  <https://www.cochrane.org/authors/handbooks-and-manuals/mecir-manual/standards-conduct-new-cochrane-intervention-reviews-c1-c75/performing-review-c24-c75/searching-studies-c24-c38>.
 
 **Standards.** Nothing in this document rests on what either standard
 requires.
