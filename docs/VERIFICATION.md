@@ -3788,6 +3788,10 @@ The test that recomputes the table is
 `test_modal_time_constants_are_the_pinned_ones` in
 `tests/reference/test_coupled_dynamics.py`. That file holds the test's own copy
 of the equations. When the test fails, its message says to re-derive the table.
+`tests/reference/test_time_constant_figures.py` reads each figure that
+`docs/MODEL.md` § "Time constants" prints, in the table and in the bullets under
+it, and compares it with the same modes at the precision printed. So an edit to
+a printed figure fails too, even when the model has not changed (`PL-KHZM`).
 On 2026-11-01, the eigenvalues of the matrix of the model's equations agreed
 with the table's figures, and with the values from the test's copy, to within a
 relative difference of 3e-15.

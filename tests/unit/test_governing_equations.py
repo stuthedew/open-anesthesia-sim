@@ -17,8 +17,10 @@ parameter set and not only for these numbers.
 import copy
 import io
 import pickle
+import re
 from dataclasses import fields
 from math import inf, nan, nextafter
+from pathlib import Path
 from types import SimpleNamespace
 from typing import NamedTuple
 
@@ -1191,11 +1193,12 @@ def test_the_fastest_time_constant_is_the_one_the_model_document_prints() -> Non
     setting is isoflurane's 5.83 s, at 10 L/min of fresh gas, 12 L/min of ventilation and
     about 9.3 L/min of cardiac output. `docs/VERIFICATION.md` § "Control timing at the
     one-second step" compares the step with it. The expected values are those printed
-    figures. The search follows `docs/VERIFICATION.md` § "The alveolar gas equation in the
-    code": a grid of 11 fresh gas flows, 13 ventilations and 21 cardiac outputs across the
-    supported ranges for each agent, then a golden-section search along cardiac output
-    within one grid spacing of the grid's fastest point. The figures are compared at the
-    precision the document prints them, so no tolerance is chosen.
+    figures, read from the section (`PL-KHZM`). The search follows `docs/VERIFICATION.md` §
+    "The alveolar gas equation in the code": a grid of 11 fresh gas flows, 13 ventilations
+    and 21 cardiac outputs across the supported ranges for each agent, then a golden-section
+    search along cardiac output within one grid spacing of the grid's fastest point. The
+    figures are compared at the precision the document prints them, so no tolerance is
+    chosen.
     """
 
     found = []
@@ -1238,6 +1241,24 @@ def test_the_fastest_time_constant_is_the_one_the_model_document_prints() -> Non
     cardiac_output = (low + high) / 2
     fastest_s = _fastest_time_constant_s(system, fresh_gas, ventilation, cardiac_output)
 
-    assert (agent_id, fresh_gas, ventilation) == ("isoflurane", 10.0, 12.0)
-    assert round(cardiac_output, 1) == 9.3
-    assert round(fastest_s, 2) == 5.83
+    model_text = " ".join(
+        (Path(__file__).resolve().parents[2] / "docs" / "MODEL.md")
+        .read_text(encoding="utf-8")
+        .split()
+    )
+    # regex: the one sentence that states the fastest setting, read from free prose.
+    printed = re.findall(
+        r"The fastest at any supported setting is (\w+)'s (\d+\.\d+) s, at (\d+) L/min of fresh "
+        r"gas, (\d+) L/min of ventilation and about (\d+\.\d) L/min of cardiac output",
+        model_text,
+    )
+    assert len(printed) == 1, f"expected one such sentence in docs/MODEL.md, found {printed}"
+    printed_agent, printed_s, printed_fresh_gas, printed_ventilation, printed_output = printed[0]
+
+    assert (agent_id, fresh_gas, ventilation) == (
+        printed_agent,
+        float(printed_fresh_gas),
+        float(printed_ventilation),
+    )
+    assert round(cardiac_output, 1) == float(printed_output)
+    assert round(fastest_s, 2) == float(printed_s)
