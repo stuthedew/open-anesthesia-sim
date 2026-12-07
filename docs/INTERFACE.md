@@ -3180,6 +3180,28 @@ menu. Every layout has at least one area, so a chooser always offers the
 accounting view. None of the Workspaces supplied with the simulator includes the
 accounting view, so the chooser is how a user reaches it.
 
+**The run's notice banner takes its height from the Areas while it shows**
+(`PL-11K6`). The banner sits in the always-shown region above the readouts. An
+empty banner takes no room, so a banner that opens makes the Areas below it
+shorter by its own height and the page's spacing under it. A refused setting's
+banner is two lines tall at a laptop screen's width. In the Induction
+Workspace at 1440 by 900, and in the Maintenance Workspace at 1366 by 768,
+that moves the foot of the lesson, the wash-in plot or the row of containers,
+below the edge of its Area. The lesson's Area then scrolls, and scrolling that
+Area alone, by no more than the banner's height and spacing, shows the lesson
+whole. A container, label line or share bar that the Area's edge cuts is not
+drawn, as at any other scroll (§ "The compartment schematic: what its heights,
+amounts and share bar assert"). At the other screen sizes at which each
+Workspace must show its lesson whole (`PL-D5J4`), the lesson stays whole while
+one run shows a refused setting's banner. A halted run's banner, with its
+failure details under it, and the banners of two compared runs can be taller,
+and have not been measured. The banner is not drawn over the Areas instead,
+because it would then hide the top of a View, and a banner stays until the
+next applied setting clears it.
+`test_the_run_s_banner_moves_each_lesson_no_further_than_its_own_height`
+in `tests/integration/simulation_view/test_simulation_view_page.py` checks
+each size, and fails if one of the two sizes comes to fit.
+
 **An area's header and its view's pinned row stay in view while the page
 scrolls the area** (`PL-DKQ5`). The header names the view and any run the
 Workspace is pinned to. The pinned row states the view's units and that its
@@ -7128,21 +7150,21 @@ on its way to a step, such as "." on the way to ".5", is not called wrong.
    the text with no report, because the user asked for each.
 6. **The focus going elsewhere.** The window losing the focus to another
    application, or to one of this application's menus, keeps the typed value.
-   A label's shortcut out of the box leaves it as a Tab does. So does a
-   Workspace switch from the keyboard, which takes the box out of the window
-   (`PL-YX5Q`). Qt's own line edit and Microsoft's NumberBox each end an entry
-   when the field loses the focus, as at Return. A box that stays hidden in
-   the window, such as when its Area becomes too small for its View, applies
-   nothing. Nor does a move of the focus by the program that does not come
-   back to the box. In both cases the user did not leave the box, and the text
-   may be a value still being typed, such as "1" on the way to "10". So the
-   typed value is dropped, and text that is not a step is reported as at a
-   Tab. A step other than the setting in force is reported too, because the
-   user may believe it was applied (`PL-69MQ`). A screen reader that moves the
-   focus out of the box with its own navigation, rather than with Tab, reaches
-   Qt as such a move by the program, so its user's typed step is dropped and
-   reported in the same way (`PL-XMJ8`). For 6.5 in the flow box, with
-   4.0 L/min in force, the banner reads:
+   Any other move of the focus out of a box that stays shown leaves it as a
+   Tab does: a label's shortcut, a menu entry that puts the focus elsewhere,
+   or a screen reader that moves the focus with its own navigation
+   (`PL-XMJ8`). So does a Workspace switch from the keyboard, which takes the
+   box out of the window (`PL-YX5Q`). Qt's own spin box, GTK's spin button,
+   Microsoft's NumberBox and the HTML standard's change event each end an
+   entry when the field loses the focus, whatever moved it. A box that stays
+   hidden in the window, such as when its Area becomes too small for its View,
+   applies nothing. The Area moves the focus out of the box as it hides it.
+   The user did not leave the box, and the text may be a value still being
+   typed, such as "1" on the way to "10". So the typed value is dropped, and
+   text that is not a step is reported as at a Tab. A step other than the
+   setting in force is reported too, because the user may believe it was
+   applied (`PL-69MQ`). For 6.5 in the flow box, with 4.0 L/min in force, the
+   banner reads:
 
    > Setting not applied — the fresh gas flow box closed while it held
    > 6.5 L/min, so the fresh gas flow is still at 4.0 L/min. The simulation
@@ -7337,8 +7359,14 @@ are in `tests/integration/test_qt_widgets.py`
 `test_a_box_the_program_closes_on_the_setting_in_force_reports_nothing`,
 `test_a_box_taken_out_of_its_window_applies_the_typed_step_once`,
 `test_a_label_s_shortcut_out_of_the_box_applies_the_typed_step_once`,
-`test_the_window_losing_the_focus_to_another_application_keeps_the_typed_value`
-and `test_a_start_over_drops_a_typed_value_and_emits_nothing`), and in
+`test_a_screen_reader_that_moves_the_focus_out_of_the_box_applies_the_typed_step_once`,
+`test_a_screen_reader_that_moves_the_focus_out_of_the_box_reports_text_that_is_not_a_step`,
+`test_the_window_losing_the_focus_to_another_application_keeps_the_typed_value`,
+`test_a_start_over_drops_a_typed_value_and_emits_nothing`
+and `test_every_move_of_the_focus_by_the_program_is_one_the_user_asked_for`).
+`test_a_typed_flow_whose_area_hides_its_view_is_dropped_and_reported`, in
+`tests/integration/test_area_header_page_scroll.py`, holds item 6's drop
+through an Area that hides its View. The behaviour is also held in
 `tests/integration/simulation_view/test_simulation_view_controls.py`
 (`test_a_flow_typed_in_its_box_previews_in_both_plots_until_return_applies_it`,
 `test_a_flow_left_in_its_box_as_text_that_is_not_a_step_is_reported_in_the_banner`,

@@ -468,6 +468,61 @@ def test_the_schematic_s_runs_move_by_each_step_of_its_scroll_while_the_page_is_
     assert not moved, f"the second run starts at {places[0]} px, then {moved[:3]}"
 
 
+def test_a_typed_flow_whose_area_hides_its_view_is_dropped_and_reported(
+    application: QApplication, shown: list[SimulationView]
+) -> None:
+    """`PL-XMJ8`: an Area that hides the box it moves the focus out of applies nothing.
+
+    6.5 is typed in the trunk's flow box, and the Area holding the parameter
+    controls then hides its View, as it does when it shows its too-small
+    notice. The Area first moves the focus to its View chooser
+    (`AreaFrame._move_focus_out_of`). The user did not leave the box, and the
+    text could be a value still being typed, so the flow is not applied and
+    the run's banner says so. A move of the focus out of a box that stays
+    shown applies the typed step, so this is the path on which the program's
+    own move must still drop it.
+
+    The test hides the View through the frame's own method. In the shipped
+    Workspaces the parameter controls are held at their whole height, so no
+    window size or scroll found on 2026-12-07 made this Area show its notice.
+    """
+
+    from anesthesia_sim.app.qt_widgets import ParameterSlider
+
+    view = _paused_dashboard(application, shown, _row_of(PARAMETER_CONTROLS), (1400, 900))
+    frame = view.layout_container.frame(AreaId(1))
+    trunk = view.runs[0]
+    flow = next(
+        card
+        for card in frame.findChildren(ParameterSlider)
+        if card.isVisible() and card.name_label.text() == "Fresh gas flow"
+    )
+    flow.open_entry()
+    application.processEvents()
+    flow.entry.selectAll()
+    flow.entry.insert("6.5")
+
+    assert flow.entry.hasFocus()
+
+    frame._set_content_hidden(True)
+
+    # The premise: the Area moved the focus to its View chooser.
+    assert frame.chooser.hasFocus()
+
+    for _ in range(3):
+        application.processEvents()
+        view.present(False)
+
+    # The run starts at the reference fresh gas flow of 4.0 L/min, and nothing
+    # has changed it.
+    assert trunk.controller.settings().fresh_gas_flow_l_min == 4.0
+    assert trunk._notice_text.notice() == (
+        "Run 1: Setting not applied — the fresh gas flow box closed while it held 6.5 L/min, "
+        "so the fresh gas flow is still at 4.0 L/min. The simulation is unchanged and keeps "
+        "its previous setting."
+    )
+
+
 def test_a_header_given_a_pinned_run_s_name_is_never_drawn_too_short_for_its_lines(
     application: QApplication, shown: list[SimulationView]
 ) -> None:

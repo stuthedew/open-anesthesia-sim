@@ -869,10 +869,13 @@ def _second_adds(
                         f"claim: {key} is on {name} as well, where {pull} is open and carries it "
                         "to the default branch, and HEAD's copy is a second add of the file, "
                         "made after that one.",
-                        "  Remove this branch's copy in a commit of its own, wait for that pull "
-                        f"request to merge, bring the default branch in, and claim {key} then: "
-                        "the merge bringing its copy in conflicts on the file, and keeping "
-                        "either side whole there drops what the other recorded since.",
+                        "  Remove this branch's copy in a commit of its own, and do not push it "
+                        "yet: until the default branch holds the other copy, `bin/docket check` "
+                        "reads a tree without the file as a lost item. Wait for that pull "
+                        f"request to merge, bring the default branch in, push, and claim {key} "
+                        "then. Without the removal, the merge bringing its copy in conflicts on "
+                        "the file, and keeping either side whole there drops what the other "
+                        "recorded since.",
                     )
                 )
                 break
