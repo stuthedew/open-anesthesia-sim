@@ -7132,6 +7132,24 @@ on its way to a step, such as "." on the way to ".5", is not called wrong.
    text changes or the box closes, and at a wheel turn, a click or a resize of
    the window, because each can scroll the box away from it or move it under
    the pointer. The note and the banner show typed text exactly as typed.
+
+   Where the text is a number outside the range or between two steps, the
+   note ends by naming the nearest steps, and a list of them opens below the
+   note for the user to select (`PL-C33C`). For "6.55" in the flow box the
+   note ends "Or select the nearest step from the list: 6.5 L/min or
+   6.6 L/min.", and for a number past the range it names the end of the range.
+   Text that is not a number gets no list, because a step offered for it would
+   be a guess at what the user meant. The list works as an editable combo
+   box's list does: the Down Arrow moves into it, Return selects a step,
+   Escape closes only the list, and a click selects a step. The step selected
+   applies once, as a typed step does at Return. Nothing applies until the
+   user selects a step, so the list opens with no step selected, and Return
+   in it with none selected closes it and applies nothing. A key typed in the
+   box, or anything that hides the note, closes the list. A click outside the
+   list and the box leaves the box as any click outside it does, and under
+   Windows the click also reaches what was clicked. A move of the focus out of
+   the box that bypasses the list, such as a screen reader's, leaves the box
+   as a Tab does.
 5. **Leaving the box with text that is not a step.** A Tab out of the box or a
    click outside it drops the text and applies nothing. The run's banner then
    says so, as it does for a refused drag, once the click has ended, so that
@@ -7350,6 +7368,13 @@ are in `tests/integration/test_qt_widgets.py`
 `test_a_refused_entry_leaves_the_selection_and_the_cursor_where_they_were`,
 `test_a_wait_for_the_mouse_release_calls_back_once_the_release_or_a_key_press_is_handled`,
 `test_a_click_outside_the_box_applies_the_typed_value_even_where_it_moves_no_focus`,
+`test_return_on_a_number_that_is_not_a_step_lists_the_nearest_steps_and_applies_nothing`,
+`test_a_step_selected_from_the_list_with_the_keyboard_applies_that_step_once`,
+`test_a_step_clicked_in_the_list_applies_that_step_once`,
+`test_return_in_the_list_with_no_step_selected_closes_it_and_applies_nothing`,
+`test_escape_closes_the_list_and_keeps_the_box_open_with_its_text`,
+`test_a_focus_move_past_the_open_list_leaves_the_box_as_a_tab_does`,
+`test_typing_in_the_box_closes_the_list_with_the_note`,
 `test_a_tab_out_of_the_box_with_text_that_is_not_a_step_drops_it_and_reports_it`,
 `test_escape_and_a_start_over_drop_text_that_is_not_a_step_without_a_refusal`,
 `test_a_tab_out_of_the_box_applies_the_typed_value_whichever_way_it_goes`,
@@ -7378,6 +7403,7 @@ wording of each refusal
 (`test_typed_text_that_is_not_one_of_the_slider_s_steps_is_refused`,
 `test_typed_text_that_is_not_a_step_is_refused_for_one_named_reason`,
 `test_a_refused_typed_value_s_note_and_banner_quote_it_say_why_and_name_the_range`,
+`test_a_typed_number_that_is_not_a_step_offers_the_steps_nearest_it`,
 `test_a_typed_step_that_the_program_dropped_is_named_with_its_unit_in_the_banner`
 and `test_a_box_takes_32_characters_and_the_note_for_more_names_the_length_and_the_limit`).
 `test_each_shipped_workspace_shows_its_lesson_whole_and_uncovered_while_a_typed_value_is_refused`

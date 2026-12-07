@@ -31,7 +31,7 @@ enforces each of them.
 import html
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from decimal import Context, Decimal
+from decimal import ROUND_FLOOR, Context, Decimal
 from enum import Enum, StrEnum
 from math import ceil, floor, isfinite
 from pathlib import Path
@@ -443,6 +443,15 @@ TYPED_SETTING_HINT_TEMPLATE: Final = f"{TYPED_SETTING_RANGE_TEMPLATE}."
 # 2.7.3-1 asks for "the error and possible subsequent operations".
 TYPED_SETTING_NOTE_TEMPLATE: Final = '"{typed}" {fault}. {hint}'
 TYPED_SETTING_EMPTY_NOTE_TEMPLATE: Final = "The box is empty. {hint}"
+# The sentence that ends the note where the typed text is a number outside the
+# range or between two steps, naming the steps nearest it, which a list below
+# the note offers (`PL-C33C`). Nielsen Norman Group's "Error-Message
+# Guidelines" ask to "guess the correct action and let users pick it from a
+# small list of fixes" (https://www.nngroup.com/articles/error-message-guidelines/,
+# read 2026-12-07). It says "select", which Google's developer documentation
+# style guide asks for with UI elements (word list, "choose",
+# https://developers.google.com/style/word-list, read 2026-12-07).
+TYPED_SETTING_NEAREST_TEMPLATE: Final = "Or select the nearest step from the list: {steps}."
 # What the run's banner says after the user leaves a setting's box holding text
 # that is not one of the slider's steps, which the box then drops (`PL-KCQX`).
 # `REFUSED_SETTING_TEMPLATE` opens it and `REFUSED_SETTING_NOTICE_TEMPLATE` closes
@@ -2458,8 +2467,7 @@ def _typed_setting_reading(text: str, setting: SettingReadout) -> int | TypedSet
     # every one. The comparisons need no such context: rounding to an integer
     # ignores the context's precision, and comparing a Decimal with an integer
     # is exact.
-    exact = Context(prec=len(figure.as_tuple().digits))
-    steps = figure.scaleb(setting.decimals, context=exact)
+    steps = _typed_steps(figure, setting.decimals)
     lowest = slider_position(setting.minimum, setting.decimals)
     highest = slider_position(setting.maximum, setting.decimals)
 
@@ -2470,6 +2478,69 @@ def _typed_setting_reading(text: str, setting: SettingReadout) -> int | TypedSet
         return TypedSettingFault.BETWEEN_STEPS
 
     return int(steps)
+
+
+def _typed_steps(figure: Decimal, decimals: int) -> Decimal:
+    """Return a typed number in counts of the setting's display resolution, every digit kept."""
+
+    exact = Context(prec=len(figure.as_tuple().digits))
+
+    return figure.scaleb(decimals, context=exact)
+
+
+def typed_setting_nearest_positions(text: str, setting: SettingReadout) -> tuple[int, ...]:
+    """Return the slider positions nearest a typed number that is not a step, lowest first.
+
+    A number between two steps has the two steps on either side of it, so
+    "6.55" L/min gives 6.5 and 6.6 L/min. A number outside the range has the
+    end of the range nearer it, so "16" L/min gives 15.0 L/min where the
+    range ends there. Text that is not a number, or an empty box, has none,
+    because a step offered for it would be a guess at what the user meant
+    (`PL-C33C`). Nothing is applied here: the box offers the positions for
+    the user to select.
+
+    Args:
+        text: The box's text, as the user typed it.
+        setting: The control as drawn this tick.
+
+    Returns:
+        One or two positions, in counts of the setting's display resolution,
+        or none where the text is a step, is not a number or is empty.
+    """
+
+    fault = typed_setting_fault(text, setting)
+    figure = entered_figure(text)
+
+    if figure is None or fault not in (
+        TypedSettingFault.OUTSIDE_RANGE,
+        TypedSettingFault.BETWEEN_STEPS,
+    ):
+        return ()
+
+    steps = _typed_steps(figure, setting.decimals)
+    lowest = slider_position(setting.minimum, setting.decimals)
+    highest = slider_position(setting.maximum, setting.decimals)
+
+    if steps < lowest:
+        return (lowest,)
+
+    if steps > highest:
+        return (highest,)
+
+    below = int(steps.to_integral_value(rounding=ROUND_FLOOR))
+
+    return (below, below + 1)
+
+
+def typed_setting_step_text(position: int, setting: SettingReadout) -> str:
+    """Return a slider position worded as the readout above the slider words it, with its unit.
+
+    Raises:
+        SimulationConfigurationError: If the dial's range is not a percent
+            from 0 to 100 (`setting_value_text`).
+    """
+
+    return setting_value_text(setting.control, slider_value(position, setting.decimals))
 
 
 def typed_setting_text(position: int, decimals: int) -> str:
@@ -2520,7 +2591,9 @@ def typed_setting_note(text: str, setting: SettingReadout) -> str | None:
     The note quotes what was typed, says what is wrong with it, and names the
     values the box takes, such as '"6,5" is not a number. Use digits, with a
     point for decimals. Enter 0.2 L/min to 15.0 L/min, in steps of 0.1 L/min.'
-    (`PL-KCQX`).
+    (`PL-KCQX`). Where the text is a number outside the range or between two
+    steps, the note ends by naming the nearest steps, which the box lists
+    below it (`typed_setting_nearest_positions`, `PL-C33C`).
 
     Args:
         text: The box's text, as the user typed it.
@@ -2544,9 +2617,17 @@ def typed_setting_note(text: str, setting: SettingReadout) -> str | None:
     if fault is TypedSettingFault.EMPTY:
         return TYPED_SETTING_EMPTY_NOTE_TEMPLATE.format(hint=hint)
 
-    return TYPED_SETTING_NOTE_TEMPLATE.format(
+    note = TYPED_SETTING_NOTE_TEMPLATE.format(
         typed=text.strip(), fault=TYPED_SETTING_FAULT_TEXTS[fault], hint=hint
     )
+    nearest = typed_setting_nearest_positions(text, setting)
+
+    if not nearest:
+        return note
+
+    steps = " or ".join(typed_setting_step_text(position, setting) for position in nearest)
+
+    return f"{note} {TYPED_SETTING_NEAREST_TEMPLATE.format(steps=steps)}"
 
 
 def typed_setting_too_long_note(text: str, setting: SettingReadout) -> str | None:
