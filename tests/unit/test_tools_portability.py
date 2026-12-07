@@ -101,8 +101,11 @@ SOURCES = sorted(path for root in BARE_ROOTS for path in root.rglob("*.py"))
 #: tool, `tools/hook_blocks.py`, reads that location from it by inserting
 #: `.claude/hooks/`, so the log has one home (`PL-SG93`). `open_pull_requests`
 #: is the repository's one GitHub client (`tools/open_pull_requests.py`), and
-#: every tool that queries GitHub imports it (`PL-S3TF`).
-VENDORED = frozenset({"docket", "hook_input", "open_pull_requests"})
+#: every tool that queries GitHub imports it (`PL-S3TF`). `email_screen` is the
+#: one email screen (`tools/email_screen.py`), which imports only the standard
+#: library and `hook_input`. The gh guard in `.claude/hooks/` screens a `gh api`
+#: write with it, through the `tools/` path that `guard.py` inserts (`PL-WBL6`).
+VENDORED = frozenset({"docket", "email_screen", "hook_input", "open_pull_requests"})
 
 
 def _bare_python_floor() -> tuple[int, int]:
