@@ -25,6 +25,7 @@ import shiboken6
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt
 from PySide6.QtGui import (
     QAccessible,
+    QAccessibleActionInterface,
     QColor,
     QFocusEvent,
     QFont,
@@ -1997,19 +1998,83 @@ def test_a_move_of_the_focus_by_the_program_that_does_not_come_back_applies_noth
 ) -> None:
     """`PL-YX5Q`: a typed step applies only where the user left the box.
 
-    An Area moves the focus out of a View that it hides for lack of room
-    (`AreaFrame._move_focus_out_of`). A sideways scroll of the page can do
-    that while the user is still typing, such as "1" on the way to "10", so
-    the move drops the typed value rather than applying it. The run's banner
-    says that the step was not applied (`PL-69MQ`).
+    An Area moves the focus out of a View that it hides for lack of room, and
+    hides the View in the same call (`AreaFrame._move_focus_out_of`). A
+    sideways scroll of the page can do that while the user is still typing,
+    such as "1" on the way to "10", so the move drops the typed value rather
+    than applying it. The run's banner says that the step was not applied
+    (`PL-69MQ`).
     """
 
     typing = _TypingCard(application)
     typing.enter("6.5")
     typing.focusable.setFocus(Qt.FocusReason.OtherFocusReason)
+    typing.card.hide()
     typing.settle()
+    typing.card.show()
 
     assert typing.signals == [("preview", 6.5), ("ended",), ("refused", _FLOW_NOT_APPLIED)]
+    assert not typing.card.entry.isVisible()
+
+
+def _move_the_focus_as_a_screen_reader_does(widget: QWidget) -> None:
+    """Give `widget` the focus through its accessible focus action, as VoiceOver and UIA do.
+
+    A screen reader that moves the keyboard focus calls this action, and Qt
+    reports the move with `Qt.OtherFocusReason`, as it does a move by the
+    program (`QAccessibleWidget::doAction` in qtbase 6.11.2, `PL-XMJ8`).
+    """
+
+    interface = QAccessible.queryAccessibleInterface(widget)
+    assert interface is not None
+    actions = interface.actionInterface()
+    assert actions is not None
+    actions.doAction(QAccessibleActionInterface.setFocusAction())
+    assert widget.hasFocus()
+
+
+def test_a_screen_reader_that_moves_the_focus_out_of_the_box_applies_the_typed_step_once(
+    application: QApplication,
+) -> None:
+    """`PL-XMJ8`: a screen reader's move out of a shown box leaves it as a Tab does.
+
+    Qt gives a screen reader's move the reason it gives a move by the
+    program. Before the fix the box therefore dropped 6.5 and the banner
+    said it was not applied, where a Tab would have applied it.
+    """
+
+    typing = _TypingCard(application)
+    typing.enter("6.5")
+    _move_the_focus_as_a_screen_reader_does(typing.focusable)
+    typing.settle()
+
+    assert typing.signals == [
+        ("preview", 6.5),
+        ("started",),
+        ("applied", 6.5, DialInput.RELEASE),
+        ("ended",),
+    ]
+    assert not typing.card.entry.isVisible()
+    assert typing.focusable.hasFocus()
+
+
+def test_a_screen_reader_that_moves_the_focus_out_of_the_box_reports_text_that_is_not_a_step(
+    application: QApplication,
+) -> None:
+    """`PL-XMJ8`: text that is not a step is dropped and reported, as at a Tab."""
+
+    typing = _TypingCard(application)
+    typing.enter("6,5")
+    _move_the_focus_as_a_screen_reader_does(typing.focusable)
+    typing.settle()
+
+    assert typing.signals == [
+        (
+            "refused",
+            'Setting refused — the fresh gas flow box held "6,5", which is not a number. '
+            f"Use digits, with a point for decimals. {_FLOW_STEPS}",
+        )
+    ]
     assert not typing.card.entry.isVisible()
 
 

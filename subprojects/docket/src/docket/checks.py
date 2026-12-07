@@ -3521,8 +3521,11 @@ def _check_lost(report: Report, lost: LostReport | None) -> None:
     for item in lost.items:
         report.errors.append(
             f"{item.path}: {item.identifier} is in {lost.ref}'s history and absent from its "
-            f"tree, with no `dropped` record left behind - no commit deletes it, so a merge "
-            f"resolution did. Recover it with `git cat-file -p {item.blob}`"
+            f"tree, with no `dropped` record left behind. A merge resolution or a commit "
+            f"removed the file, and an item file is never deleted. Recover it with "
+            f"`git cat-file -p {item.blob}`, and drop it with a reason if it should not be "
+            f"done. Where another pull request carries the same id, push the removal only "
+            f"after the default branch holds that copy and has been merged in here"
         )
     if lost.truncated and not lost.items:
         report.declined.append(

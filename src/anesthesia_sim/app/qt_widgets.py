@@ -2967,12 +2967,13 @@ class ParameterSlider(QWidget):
         leaves the box as a click outside it does. The window losing the focus
         to another application, or to one of this application's pop-up menus,
         leaves the typed value as it is, because the focus comes back to the
-        box. Any other move of the focus is the program's, and
-        `_end_entry_out_of_reach` decides it once control returns to the event
-        loop, unless the focus is back in the box by then. An Area that grows
-        to hold the box hides its View for a moment while it lays itself out,
-        and gives the focus back when it shows the View again (`AreaFrame`,
-        `PL-WV2L`). That must not end what the user is typing.
+        box. Qt gives any other move one reason, whether the program or a
+        screen reader made it (`PL-XMJ8`), so `_end_entry_out_of_reach`
+        decides it once control returns to the event loop, unless the focus is
+        back in the box by then. An Area that grows to hold the box hides its
+        View for a moment while it lays itself out, and gives the focus back
+        when it shows the View again (`AreaFrame`, `PL-WV2L`). That must not
+        end what the user is typing.
         """
 
         if not self._entry_open or reason in (
@@ -3017,21 +3018,30 @@ class ParameterSlider(QWidget):
             self._end_entry_out_of_reach()
 
     def _end_entry_out_of_reach(self) -> None:
-        """End a typed entry that the user can no longer reach, by how the box went out of reach.
+        """End a typed entry that the focus or the window left, by where the box is now.
 
         A Workspace switch takes the old layout out of the window, with every
         View in it (`AreaLayout.load`, `AreaLayout._build`). The box's window
         is then that old layout, which is not shown. The user left the box by switching,
         so the entry ends as at a click on the Workspace's tab: a typed step
-        applies, and other text is dropped and reported (`PL-YX5Q`). A box
-        hidden where it stands, such as when its Area becomes too small for
-        its View after a sideways scroll or a resize of the window, has not
-        been left by the user. So nothing is applied that the user did not
+        applies, and other text is dropped and reported (`PL-YX5Q`).
+
+        A box still shown in a shown window was left by the user, so it ends
+        as at a Tab. The one move of the focus by the program out of a shown
+        box is an Area's, and the Area hides the box in the same call
+        (`AreaFrame._move_focus_out_of`). Any other such move is a screen
+        reader's, or one the user asked for through a menu. Qt's own spin box,
+        GTK's spin button and the HTML standard's change event each end an
+        entry when it loses the focus, whatever moved it (`PL-XMJ8`).
+
+        A box hidden where it stands, such as when its Area becomes too small
+        for its View after a sideways scroll or a resize of the window, has
+        not been left by the user. So nothing is applied that the user did not
         confirm. The typed value is dropped, and the run's banner says what
         was lost (`_drop_entry_and_report`).
         """
 
-        if self.window().isVisible():
+        if self.window().isVisible() and not self.entry.isVisible():
             self._drop_entry_and_report()
         else:
             self._leave_entry()

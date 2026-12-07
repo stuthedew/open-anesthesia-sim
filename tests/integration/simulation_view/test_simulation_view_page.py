@@ -15,7 +15,11 @@ from anesthesia_sim.app.controller import SimulationController
 from anesthesia_sim.app.qt_widgets import ParameterSlider
 from anesthesia_sim.app.run_series import RecordedQuantity
 from anesthesia_sim.app.simulation_view import SimulationView
-from anesthesia_sim.app.theme import AREA_HANDLE_WIDTH, PARAMETER_SLIDER_LEAST_LENGTH
+from anesthesia_sim.app.theme import (
+    AREA_HANDLE_WIDTH,
+    PAGE_SPACING,
+    PARAMETER_SLIDER_LEAST_LENGTH,
+)
 from anesthesia_sim.app.view_registry import (
     AGENT_ACCOUNTING,
     COMPARTMENT_SCHEMATIC,
@@ -896,6 +900,87 @@ def test_each_shipped_workspace_shows_its_lesson_whole_and_uncovered_while_a_typ
 
         QTest.keyClick(card.entry, Qt.Key.Key_Escape)
         _settle(application)
+
+
+#: The window sizes at which the run's banner, shown for a refused setting,
+#: takes enough height from the Areas that the lesson scrolls inside its Area
+#: (`PL-11K6`). `docs/INTERFACE.md`'s paragraph "The run's notice banner takes
+#: its height from the Areas while it shows" says why. The test below fails if
+#: one of these comes to fit, so that the list and the document stay true.
+_BANNER_SCROLLS_THE_LESSON_PX: frozenset[tuple[str, int, int]] = frozenset(
+    {("Induction", 1440, 900), ("Maintenance", 1366, 768)}
+)
+
+
+@pytest.mark.parametrize(("workspace", "width_px", "height_px"), _LESSON_WHOLE_SCREENS_PX)
+def test_each_shipped_workspace_shows_its_lesson_whole_or_within_one_banner_s_scroll_while_the_banner_shows(
+    application: QApplication, workspace: str, width_px: int, height_px: int
+) -> None:
+    """`PL-11K6`: the run's banner moves the lesson by no more than its own height, inside its Area.
+
+    The banner sits above the readouts, outside the Areas, and is two lines
+    tall at these widths for a refused "6,5" in the flow box. At the sizes in
+    `_BANNER_SCROLLS_THE_LESSON_PX` the lesson's Area loses the banner's
+    height and the page's spacing under it, and the lesson then scrolls
+    inside its Area. Scrolling that Area alone, by no more than that height,
+    brings the lesson whole into view. At every other size the lesson stays
+    whole.
+    """
+
+    view = _shipped_view_at(application, workspace, width_px, height_px)
+    (flow,) = (
+        card
+        for card in view.findChildren(ParameterSlider)
+        if card.isVisible() and card.name_label.text() == "Fresh gas flow"
+    )
+    flow.open_entry()
+    _settle(application)
+    flow.entry.setText("6,5")
+    QTest.keyClick(flow.entry, Qt.Key.Key_Tab)
+    _settle(application)
+    view.present(False)
+    _settle(application)
+    banner = view.runs[0].build_notice()
+    found = _lesson_widgets(view)
+
+    assert banner.isVisible()
+    assert view.runs[0]._notice_text.notice().startswith("Setting refused")
+
+    if (workspace, width_px, height_px) not in _BANNER_SCROLLS_THE_LESSON_PX:
+        for name, widget in found.items():
+            assert _wholly_in_view(view, widget), (
+                f"the {name} is not wholly on screen in {workspace} with the banner showing"
+            )
+        return
+
+    assert not all(_wholly_in_view(view, widget) for widget in found.values()), (
+        f"the lesson now fits in {workspace} at {width_px} by {height_px} with the banner "
+        "showing, so take that size out of _BANNER_SCROLLS_THE_LESSON_PX and the document"
+    )
+    (scroll,) = {
+        box
+        for widget in found.values()
+        for box in view.findChildren(area_layout.ViewScroll)
+        if box.isAncestorOf(widget)
+    }
+    below = max(
+        widget.mapTo(scroll.viewport(), QPoint(0, 0)).y()
+        + widget.height()
+        - scroll.viewport().height()
+        for widget in found.values()
+    )
+
+    assert 0 < below <= banner.height() + PAGE_SPACING
+
+    bar = scroll.verticalScrollBar()
+    bar.setValue(bar.value() + below)
+    _settle(application)
+
+    for name, widget in found.items():
+        assert _wholly_in_view(view, widget), (
+            f"the {name} is not wholly on screen in {workspace} with the banner showing "
+            f"and its Area scrolled down by {below} px"
+        )
 
 
 def test_a_workspace_switch_from_the_keyboard_reports_a_flow_left_in_its_box(
