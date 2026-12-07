@@ -358,7 +358,7 @@ def test_a_frame_from_before_a_workspace_pinned_to_a_closed_run_is_not_kept(
 
     While the current Workspace is pinned to a run that is not open, no View
     is drawn, but the runs go on. The frames drawn before the pin used to
-    stay recorded as kept. So when frames then failed and the reader went
+    stay recorded as kept. So when frames then failed and the user went
     back to a Workspace that shows the run, its charts drew a frame from
     before the pin, minutes behind the readouts (pass 1 F3).
     """
@@ -777,7 +777,7 @@ def _start_over(view: SimulationView, how: str) -> None:
     """Make the dashboard's one run start over by a Reset, or by a change to desflurane.
 
     The run has recorded ten minutes, so a change of agent asks first, and
-    the reader discards the run.
+    the user discards the run.
     """
 
     run = view.runs[0]
@@ -796,7 +796,7 @@ def _fresh_run_after(how: str, changed: SimulationController) -> SimulationContr
 
     A Reset keeps every setting and goes back to 0 s. A change of agent goes
     back to 0 s with the new agent, at the delivered concentration that the
-    changed run now holds, which is the reader's setting and not a value
+    changed run now holds, which is the user's setting and not a value
     under test.
     """
 

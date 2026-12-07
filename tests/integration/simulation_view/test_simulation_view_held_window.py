@@ -1,6 +1,6 @@
 """Integration tests for moving a chart's window back through the run, and following it again.
 
-`PL-Z7LY` lets a reader step a chart's window one gridline earlier or later at
+`PL-Z7LY` lets a user step a chart's window one gridline earlier or later at
 a chosen width. A window moved earlier holds still while the run goes on, and
 the chart says what it shows and where the run is now. Following the run again
 takes one click. These tests drive the buttons on the built dashboard, and they
@@ -175,7 +175,7 @@ def test_a_reset_while_held_follows_the_new_run_and_does_not_hold_it_later(
     """A Reset discards the history the window held, so the chart follows the new run.
 
     The held edge is dropped, not kept for later. Kept, the window would jump
-    back to 30 minutes once the new run passed it, which no reader asked for.
+    back to 30 minutes once the new run passed it, which no user asked for.
     """
 
     controller = SimulationController()
@@ -224,7 +224,7 @@ def test_an_agent_change_while_held_follows_the_new_case(application: QApplicati
 def test_a_branch_taken_while_held_keeps_the_window_with_both_runs_on_it(
     application: QApplication,
 ) -> None:
-    """A branch adds a second run to the chart and leaves the reader's held window where it was."""
+    """A branch adds a second run to the chart and leaves the user's held window where it was."""
 
     case = _branched_case(3000)
     view = _case_view(application, case)

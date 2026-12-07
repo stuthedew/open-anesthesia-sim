@@ -1,4 +1,4 @@
-"""Headless tests that every control a reader can Tab to shows that it has the focus.
+"""Headless tests that every control a user can Tab to shows that it has the focus.
 
 WCAG 2.2 Success Criterion 2.4.7, Focus Visible (Level AA), asks that "the
 keyboard focus indicator is visible". Under Qt's Fusion style a slider, a combo
@@ -250,9 +250,9 @@ def _said_purpose(node: QAccessibleInterface) -> str:
 
 
 def _unnamed(window: QWidget) -> list[str]:
-    """Return each control in `window` that a reader can reach and a screen reader cannot name.
+    """Return each control in `window` that a user can reach and a screen reader cannot name.
 
-    A control a reader can reach is a node on screen that takes the focus.
+    A control a user can reach is a node on screen that takes the focus.
     """
 
     return [
@@ -323,7 +323,7 @@ def test_each_selector_is_named_by_its_shown_label_on_every_platform(
         assert selector.accessibleName().startswith(shown.text()), shown.text()
 
 
-#: The controls a reader can reach that a screen reader is told are for the
+#: The controls a user can reach that a screen reader is told are for the
 #: same thing, each against its reason. The test below checks the table in both
 #: directions: a shared name that no entry lists fails, and so does an entry
 #: that no two controls share any more. It is empty since `PL-XV64` named each
@@ -341,7 +341,7 @@ PLOT_KINDS: Final = (CONCENTRATION_CHART, WASH_IN, COMPARTMENT_SCHEMATIC)
 def _split_each_area_of(
     view: SimulationView, application: QApplication, kinds: tuple[ViewKind, ...]
 ) -> None:
-    """Split each Area that shows one of `kinds` from its Area menu, as a reader does.
+    """Split each Area that shows one of `kinds` from its Area menu, as a user does.
 
     Each half is checked to draw its View, because a View that its Area is too
     small for is hidden, and the walk would then not reach its controls.
@@ -416,7 +416,7 @@ WALKED_IDS: Final = ["every kind of View", *(str(shipped) for shipped in SHIPPED
 
 
 def _reachable_purposes(window: QWidget) -> list[tuple[str, str]]:
-    """Return the role and the said purpose of each control a reader can reach in `window`.
+    """Return the role and the said purpose of each control a user can reach in `window`.
 
     An entry in a selector's list is left out. A screen reader reads it inside
     the selector it belongs to, so the same entry in two lists is told apart
@@ -459,7 +459,7 @@ def _told_names(window: QWidget) -> list[tuple[str, str]]:
 def test_no_two_controls_a_reader_can_reach_are_said_to_be_for_the_same_thing(
     application: QApplication, shipped: ShippedWorkspaceId | None, runs: int
 ) -> None:
-    """`PL-YSFX`: each control or picture a reader reaches has a name no other of its role has.
+    """`PL-YSFX`: each control or picture a user reaches has a name no other of its role has.
 
     The W3C's ARIA Authoring Practices Guide asks for "unique names for
     elements with the same role unless the elements are actually identical"
@@ -496,7 +496,7 @@ def test_no_two_controls_or_pictures_share_a_name_after_each_plot_area_is_split(
 ) -> None:
     """`PL-XV64`: two copies of each plot, side by side, give no two controls or pictures one name.
 
-    Each Area that draws a plot is split from its Area menu, as a reader
+    Each Area that draws a plot is split from its Area menu, as a user
     splits it. Before `PL-XV64`, every corner was "Area corner", every border
     "Area border", and the two halves of a split Area gave two "Time base,
     Concentrations" selectors.
@@ -719,7 +719,7 @@ def _undescribed_pictures(window: QWidget) -> list[str]:
 def test_every_control_and_picture_in_every_workspace_reaches_a_screen_reader_named(
     application: QApplication, shipped: ShippedWorkspaceId | None, runs: int
 ) -> None:
-    """`PL-9XGQ`: no control a reader can reach goes unnamed, and no picture undescribed.
+    """`PL-9XGQ`: no control a user can reach goes unnamed, and no picture undescribed.
 
     WCAG 2.2 SC 4.1.2 (Name, Role, Value) asks every control for a name, and
     SC 1.1.1 (Non-text Content) asks every picture for a text alternative. A
@@ -930,7 +930,7 @@ def test_each_half_of_a_split_agent_cost_area_names_its_own_price_form(
 ) -> None:
     """`PL-XV64`: each copy of the price form holds what was typed in it, so each is named apart.
 
-    The unit selector acts on the reader's one set of preferences, so its two
+    The unit selector acts on the user's one set of preferences, so its two
     copies are the same control twice and keep one name. Before this, both
     forms' fields and buttons had the same names, such as two "Bottle price"
     fields and two "Set price" buttons. Each form's Remove button is

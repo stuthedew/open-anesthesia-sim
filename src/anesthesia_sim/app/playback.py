@@ -5,7 +5,7 @@ and on nothing else (`docs/VERIFICATION.md` § "The reproducibility guarantee").
 For a run nobody touches, playing it faster is therefore a *scheduling*
 change and never a modelling one. The same steps are taken, in the same
 order, at the same size, and more of them are taken per second of real
-time. This module is the one place that converts the rate a reader selects
+time. This module is the one place that converts the rate a user selects
 into steps.
 
 For a run in which a control moves, the rate has a cost, which is described
@@ -47,7 +47,7 @@ nothing between them, so the instants that a change can reach are one
 tick's steps apart: 2, 6 and 30 s at 20x, 60x and 300x
 (`PlaybackRate.control_grid_s`).
 
-Nothing arrives *late*, and that distinction decides what a reader may
+Nothing arrives *late*, and that distinction decides what a user may
 conclude. `ControlChange.elapsed_s` is `SimulationState.elapsed_s` at the
 moment of the call, and the new setting acts over the step that begins
 there, at every rate. So the recorded timeline is exact, and no displayed
@@ -65,7 +65,7 @@ point of the exercise. No route places a change between two whole seconds,
 because the run holds no instant there. The ladder of rates below is for
 watching a trajectory, not for timing one.
 
-**The rate is stated as a multiple of real time, because a reader can
+**The rate is stated as a multiple of real time, because a user can
 check that.** "60x real time" is a claim about the clock on screen. This
 module derives the steps *from* the claimed multiple and the tick interval,
 rather than choosing a step count and labelling it afterwards, so the label
@@ -266,7 +266,7 @@ class OwedSimulatedTime:
 PACE_WINDOW_TICKS: Final = 50
 
 #: The clock line names the delivered rate when the ticks that ran over the
-#: window deliver less than this fraction of the set rate. A reader timing a
+#: window deliver less than this fraction of the set rate. A user timing a
 #: wash-in against a watch could notice a shortfall of 5% at any rate. The
 #: 2026-09-27 measurement could not tell a shortfall of 1% from its own edges,
 #: so the threshold sits well above that (`PL-SQJ1`, `PL-2NYN`).
@@ -379,8 +379,8 @@ class TickPace:
 
 #: The rates the interface offers, slowest first.
 #:
-#: Each is a round number that a reader can remember, and the ladder is
-#: chosen by what a reader wants to *watch* rather than by arithmetic
+#: Each is a round number that a user can remember, and the ladder is
+#: chosen by what a user wants to *watch* rather than by arithmetic
 #: regularity. In about three minutes of real time, 1x shows three minutes
 #: of case, 5x fifteen minutes, 20x an hour, 60x a three-hour case end to
 #: end, and 300x fifteen hours. Fifteen hours is past three time constants
@@ -390,7 +390,7 @@ class TickPace:
 #:
 #: Nothing faster is offered. Fat's time constant is about 42 h, so no rate
 #: that keeps the chart legible reaches three of them. A ladder that implied
-#: otherwise would promise a run that the reader cannot follow.
+#: otherwise would promise a run that the user cannot follow.
 #:
 #: Each rung faster than 5x also pays for its speed in control resolution
 #: (`PlaybackRate.control_grid_s`): 1, 1, 2, 6 and 30 s. So adding a rung also
@@ -405,7 +405,7 @@ SUPPORTED_PLAYBACK_RATES: Final[tuple[PlaybackRate, ...]] = (
     PlaybackRate(300),
 )
 
-#: Real time. A run opens playing at the rate its clock claims, so a reader
+#: Real time. A run opens playing at the rate its clock claims, so a user
 #: who never touches the control is never in a mode they did not choose.
 DEFAULT_PLAYBACK_RATE: Final = SUPPORTED_PLAYBACK_RATES[0]
 

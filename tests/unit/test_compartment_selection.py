@@ -4,9 +4,9 @@
 value, rather than as the state of the legend's boxes (`PL-VN6M`). The safety
 argument rests on two properties, and these tests check both. First, no
 selection over the cap can be built, so the boxes and the curves drawn from one
-selection cannot disagree. Second, a reader's click is honoured, and the
+selection cannot disagree. Second, a user's click is honoured, and the
 longest-standing compartment makes room for it. The second property is checked
-against every selection a reader can reach, not a handful of examples.
+against every selection a user can reach, not a handful of examples.
 """
 
 import subprocess
@@ -34,7 +34,7 @@ FAT = RecordedQuantity.FAT
 
 @cache
 def _reachable() -> frozenset[CompartmentSelection]:
-    """Every selection a reader can reach by clicking, on one run and on two.
+    """Every selection a user can reach by clicking, on one run and on two.
 
     The walk is breadth first. It starts from the selection the dashboard opens
     with, and from the selection that a second run reduces it to. It follows
@@ -63,7 +63,7 @@ def _reachable() -> frozenset[CompartmentSelection]:
 
 
 def test_the_dashboard_opens_on_every_compartment_on_one_run() -> None:
-    """A reader who has chosen nothing sees all six compartments, in table order."""
+    """A user who has chosen nothing sees all six compartments, in table order."""
 
     assert INITIAL_COMPARTMENT_SELECTION.order == COMPARTMENT_QUANTITIES
     assert INITIAL_COMPARTMENT_SELECTION.run_count == 1
@@ -112,7 +112,7 @@ def test_a_selection_cannot_be_changed_in_place() -> None:
         INITIAL_COMPARTMENT_SELECTION.order = ()  # type: ignore[misc]
 
 
-# ------------------------------------------------------------ a reader's click
+# ------------------------------------------------------------ a user's click
 
 
 def test_every_click_from_every_reachable_selection_follows_the_rule() -> None:
@@ -141,12 +141,12 @@ def test_every_click_from_every_reachable_selection_follows_the_rule() -> None:
 
                 assert after.order == expected
                 assert after.run_count == selection.run_count
-                # The compartment asked for is the one the reader gets.
+                # The compartment asked for is the one the user gets.
                 assert (quantity in after.shown) is shown
 
 
 def test_a_check_over_the_cap_drops_the_longest_standing_compartment() -> None:
-    """A cap that refused the click would leave a reader pressing a box that does not respond."""
+    """A cap that refused the click would leave a user pressing a box that does not respond."""
 
     selection = INITIAL_COMPARTMENT_SELECTION.with_run_count(2)
 
@@ -226,7 +226,7 @@ def test_the_run_count_keeps_the_click_order_of_what_it_keeps() -> None:
 
 
 def test_every_selection_on_one_run_reduces_to_what_the_chart_draws_for_two() -> None:
-    """Whatever the reader had chosen, the boxes on two runs match the curves drawn for two runs."""
+    """Whatever the user had chosen, the boxes on two runs match the curves drawn for two runs."""
 
     for size in range(len(COMPARTMENT_QUANTITIES) + 1):
         for chosen in combinations(COMPARTMENT_QUANTITIES, size):

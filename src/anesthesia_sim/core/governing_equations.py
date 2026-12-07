@@ -251,7 +251,7 @@ def require_canonical_state(state: object) -> None:
             `UNIT_STATE` position. The last condition is what makes every
             forcing term in `build_system_matrix` mean what it says. A state
             holding any other value there would scale the whole delivery term
-            without changing any setting that a reader can see. A refusal of a
+            without changing any setting that a user can see. A refusal of a
             fraction or an amount names its position and what it holds, such
             as "state[1] (alveolar fraction F_A)".
     """
@@ -551,7 +551,7 @@ class UptakeEquationSettings:
             # which they were set. Every dial, readout and other error message
             # shows a clinician that unit. The comparison stays in litres per
             # second, the unit in which the balances are written. The message
-            # reaches a reader through the stopped-run banner, and when it
+            # reaches a user through the stopped-run banner, and when it
             # gave L/s figures, it named values that the screen never shows.
             # The sum is rounded for the message only, for the reason that
             # `TISSUE_BLOOD_FLOW_STATED_DECIMALS` gives (`PL-M4M0`).

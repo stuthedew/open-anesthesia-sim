@@ -1,6 +1,6 @@
 """Check the capability facts that `README.md` states against the code that decides them.
 
-`README.md` § "What it simulates" tells a reader three things the interface
+`README.md` § "What it simulates" tells a user three things the interface
 offers: the playback rates, the range of chart time bases, and the agents. Each
 is decided by a constant in the package, and nothing else compares the README
 with those constants. Without these tests, someone could add a playback rate,

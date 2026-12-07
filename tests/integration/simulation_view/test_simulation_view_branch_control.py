@@ -146,7 +146,7 @@ def test_a_banner_standing_when_a_branch_is_taken_is_not_read_out_again(
 
     The named banner says nothing new, so a screen reader hears only the
     caption that replaces the branch control. Before the fix the named banner
-    counted as a new one and interrupted the reader (`PL-J7Z5`).
+    counted as a new one and interrupted the user (`PL-J7Z5`).
     """
 
     view = _case_view(application, _branched_case())
@@ -236,7 +236,7 @@ def test_the_fork_here_is_on_the_panel_whenever_the_trunk_stops_and_off_it_while
     again on the next step, and comes back with the plain words when the
     user pauses. The selector does not follow it, which is the point of
     making this a second control. A list that gained and lost a row would
-    change its entries under a reader who had looked away. A control that is
+    change its entries under a user who had looked away. A control that is
     either there or not can be noticed on sight. The mark the run stopped on
     joins the selector when the clock reaches it, as a mark the trunk has
     passed (`PL-W4XQ`). The end of the halt does not take it away again.
@@ -368,7 +368,7 @@ def test_a_fork_here_the_case_refuses_is_reported_and_adds_no_run(
     notice = _fork_panel(view).notice.notice()
     assert notice is not None
     # It names what is wrong rather than reporting a generic failure, so a
-    # reader who pressed a button that was there a moment ago learns why.
+    # user who pressed a button that was there a moment ago learns why.
     assert "is still going" in notice
 
 
@@ -627,7 +627,7 @@ def test_a_vanished_fork_instant_leaves_nothing_selected(application: QApplicati
     This state is reachable without a reset. A keyframe collapses when a setting is
     returned to its previous value at the same instant, which is a user
     changing their mind about a dial while paused. Falling back to the first
-    entry would leave induction selected under a reader who had chosen a
+    entry would leave induction selected under a user who had chosen a
     later decision point, and branch there on the next press.
     """
 
@@ -668,7 +668,7 @@ def test_a_fork_instant_still_offered_stays_selected_when_the_offer_grows(
     """The other half of `PL-J12Z`: a rebuilt list keeps a choice it still offers.
 
     A running trunk adds a keyframe at each setting change, and the selector
-    is rebuilt when one appears. `set_offer` finds the reader's choice by
+    is rebuilt when one appears. `set_offer` finds the user's choice by
     `ForkPoint` equality in the new list rather than with `findData`, which
     matches a `CaseInstant` only by identity, so an equal one built anew is
     found nowhere and the choice would be dropped (`PL-CN5S`).
@@ -704,7 +704,7 @@ def test_a_cleared_fork_selection_stays_cleared_when_the_list_next_changes(
     """`PL-J12Z`'s cleared selection lasts past the next rebuild, not for only one frame.
 
     Qt selects the first entry of an emptied selector as soon as it is
-    refilled. So a rebuild that set no index put *induction* under a reader
+    refilled. So a rebuild that set no index put *induction* under a user
     whose choice had just been cleared. That is the substitution the clear
     exists to refuse, arriving one setting change later. Since `PL-W4XQ`,
     each mark the trunk's clock reaches also causes a rebuild. That makes the

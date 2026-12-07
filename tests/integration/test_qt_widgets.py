@@ -674,7 +674,7 @@ def test_a_wrapping_label_never_ends_a_line_with_a_number_whose_unit_starts_the_
 
     The compartment schematic's pinned row says "Tensions are in % of 1
     atm." Wrapped between any two words, some width ends a line with "% of
-    1", which a reader could take for the unit. Each width from the label's
+    1", which a user could take for the unit. Each width from the label's
     one line down to its widest word is tried.
     """
 
@@ -2497,7 +2497,7 @@ def test_a_banner_written_twice_in_one_action_is_read_once_as_it_ends(
 
     A halt writes its banner before its frame and again from the frame. Two
     announcements in a row would have the second interrupt the first, so the
-    reader would hear the start of a banner that no longer stands. A banner
+    user would hear the start of a banner that no longer stands. A banner
     shown and hidden again within one action is not read at all.
     """
 
@@ -2529,7 +2529,7 @@ def test_banners_that_change_in_one_action_in_one_window_are_read_as_one_announc
     happened with each compared run's halt but the last (`PL-MP92`). The
     announcement interrupts when any banner in it does, and waits until speech
     pauses when none does. The banners that interrupt are read first, so the
-    one that asks the reader to act is heard even if a later announcement cuts
+    one that asks the user to act is heard even if a later announcement cuts
     this one short, and the others follow in the order they changed. A banner
     that is hidden or unchanged adds nothing.
     """
@@ -2831,7 +2831,7 @@ def test_the_marks_editor_seats_each_field_in_its_cell(application: QApplication
 def test_the_marks_editor_tabs_through_its_controls_from_top_to_bottom(
     application: QApplication,
 ) -> None:
-    """The Tab key visits the editor's controls in the order a reader reads them.
+    """The Tab key visits the editor's controls in the order a user reads them.
 
     A keyboard user fills in the editor with Tab alone. WCAG 2.2 SC 2.4.3, Focus
     Order, asks for a focus order that "preserves meaning and operability". For the
@@ -2877,7 +2877,7 @@ def test_an_entry_written_into_the_editor_is_the_entry_it_returns_and_is_not_rep
 ) -> None:
     """`set_entry` fills every field, and does not report the write as an edit.
 
-    The dashboard copies what a reader entered in one copy of the editor into
+    The dashboard copies what a user entered in one copy of the editor into
     the others with `set_entry` (`PL-CHX0`). If that write emitted
     `entry_edited`, each copy would answer it by writing every other copy in
     turn. The entry is built here, not read from an editor, so the test does
@@ -2964,7 +2964,7 @@ def test_each_add_button_is_drawn_beside_its_name_field_and_above_its_refusal(
 
 
 def _wheel_down(widget: QWidget) -> None:
-    """Turn the mouse wheel one notch towards the reader over `widget`'s centre.
+    """Turn the mouse wheel one notch towards the user over `widget`'s centre.
 
     The event enters through the window, as a real wheel's does. Qt offers an
     ignored wheel event to the widget's parents only when it came from the
@@ -2984,10 +2984,10 @@ def test_a_mouse_wheel_over_an_unfocused_field_scrolls_the_area_and_changes_no_m
     """A wheel notch over the instant, the compartment or the height scrolls past it.
 
     The editor sits in an Area that scrolls. Qt's combo box and spin boxes
-    change their value on a wheel event even without focus. A reader scrolling
+    change their value on a wheel event even without focus. A user scrolling
     past them would then change the instant, the compartment or the height
     without seeing it, in every copy of the editor, and the next Add would mark
-    a value the reader did not choose. So each of the three takes the wheel only
+    a value the user did not choose. So each of the three takes the wheel only
     once a click or the keyboard has given it focus, as the agent cost View's
     selectors do (`PL-B396`, `PL-8FSN`). The expected values are the ones
     written into the editor here, not read back from it.
@@ -3045,7 +3045,7 @@ def test_the_startup_window_is_sized_from_the_screen_and_centred() -> None:
     """The normal geometry: a fraction of the screen, centred, never below the minimum (`PL-005`).
 
     The window opens maximized over this geometry (`PL-Z4K6`). So these cases
-    check what a reader gets back on un-maximizing the window. The launcher
+    check what a user gets back on un-maximizing the window. The launcher
     test in `tests/unit/test_bootstrap.py` checks the state the window opens in.
     """
 

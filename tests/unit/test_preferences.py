@@ -1,4 +1,4 @@
-"""Tests for the reader's preferences file, `app/preferences.py` (`PL-93B3`).
+"""Tests for the user's preferences file, `app/preferences.py` (`PL-93B3`).
 
 Every expected document below is written out by hand rather than produced by
 the code under test. A "restart" is a second `PreferencesStore` built on the
@@ -242,7 +242,7 @@ def test_a_saved_top_is_read_whether_written_as_an_int_or_a_float(
 def test_a_saved_top_off_the_choices_is_refused_named_on_the_charts_and_kept(
     tmp_path: Path, raw: object, shown: str
 ) -> None:
-    """A refused top falls back to 3 xMAC, and the charts say so until the reader picks one.
+    """A refused top falls back to 3 xMAC, and the charts say so until the user picks one.
 
     The notice is written out by hand. The agent cost View's notice and its
     offer to discard do not name the top, because the top is not set there.
@@ -337,8 +337,8 @@ def test_a_file_from_a_newer_build_is_not_read_and_never_overwritten(tmp_path: P
 
     assert not loaded.writable
     assert dict(loaded.preferences.agent_prices) == {}
-    # `PL-W312`: what went wrong, what it means, what the reader can do, and
-    # the path last, in the reader's words. The sentences are written out here
+    # `PL-W312`: what went wrong, what it means, what the user can do, and
+    # the path last, in the user's words. The sentences are written out here
     # rather than read from the module, so a change to them fails this test.
     assert loaded.notice == (
         "The application could not use your preferences file, because a newer version of the "
@@ -498,7 +498,7 @@ _UNUSABLE_NEXT_STEP = (
 def test_a_document_that_cannot_be_checked_entry_by_entry_turns_saving_off(
     tmp_path: Path, text: str, reason: str
 ) -> None:
-    """The notice says what is wrong in the reader's words, then what to do (`PL-W312`).
+    """The notice says what is wrong in the user's words, then what to do (`PL-W312`).
 
     No setting is named in Python's list notation. A missing setting is named
     as the View names it, and a setting the file's version does not have is
@@ -559,7 +559,7 @@ def test_a_file_that_holds_only_its_version_names_every_setting_it_lacks(
 def test_a_file_nested_too_deeply_for_the_decoder_turns_saving_off(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A file the decoder gives up on is named as nested too deeply, in the reader's words.
+    """A file the decoder gives up on is named as nested too deeply, in the user's words.
 
     How deep the decoder can go depends on the stack of the platform and the
     thread it runs on. A file of 100,000 nested lists stopped it in a cloud
@@ -967,12 +967,12 @@ def test_each_change_in_a_session_is_saved_without_loading_again(tmp_path: Path)
 
 
 def test_choosing_a_unit_replaces_a_refused_unit_in_the_file(tmp_path: Path) -> None:
-    """A unit the reader chooses is what the file holds next, not the refused unit it replaces.
+    """A unit the user chooses is what the file holds next, not the refused unit it replaces.
 
-    A refused unit is written back unchanged until the reader sets a unit in
+    A refused unit is written back unchanged until the user sets a unit in
     its place. Once they have, the refused one has no further use. If it
     were kept, the next launch would refuse it again, and the agent cost View
-    would show milliliters of liquid rather than the unit the reader chose.
+    would show milliliters of liquid rather than the unit the user chose.
     """
 
     _write(tmp_path, _document([], unit="mL"))
@@ -989,7 +989,7 @@ def test_choosing_a_unit_replaces_a_refused_unit_in_the_file(tmp_path: Path) -> 
 def test_removing_a_price_also_discards_that_agents_refused_entry(tmp_path: Path) -> None:
     """Removing an agent's price drops its refused entry too, and keeps every other refused entry.
 
-    The reader removes a price to have none for that agent, refused or valid.
+    The user removes a price to have none for that agent, refused or valid.
     A refused entry left behind would be written back at every save and named
     in the notice at every launch. The file holds three refused entries, so
     that the test can tell a removal of the one entry from a removal of the
@@ -1012,9 +1012,9 @@ def test_removing_a_price_also_discards_that_agents_refused_entry(tmp_path: Path
 def test_the_saved_file_is_written_for_a_person_to_read(tmp_path: Path) -> None:
     """The file holds one value to a line, indented by two spaces, with each character as itself.
 
-    A file that this build cannot check is left as it is for the reader to
+    A file that this build cannot check is left as it is for the user to
     repair by hand, so the store writes the file in the form a person reads.
-    The refused unit "µL" stands for text the reader typed, which the file
+    The refused unit "µL" stands for text the user typed, which the file
     keeps as written rather than as an escape. The expected text is written
     out by hand.
     """

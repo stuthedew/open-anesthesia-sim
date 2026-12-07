@@ -10,7 +10,7 @@ The assertions are chosen to be durable rather than exact to the pixel. They
 check which curve carries which compartment, where a reference line is drawn,
 that the gridlines sit under the data, and that a hover says what the frame
 says. A pixel snapshot would break across Qt versions and font stacks, and
-would check nothing that a reader interprets.
+would check nothing that a user interprets.
 """
 
 import gc
@@ -656,7 +656,7 @@ def test_the_hover_answers_for_every_run_in_reach_on_a_real_branched_case(
     # The two stored concentrations differ, but lie inside one hover radius of
     # each other. Here they are inside a single pixel. That is the contention
     # the item measured, and the reason the retired rule was settled by
-    # arithmetic that no reader could see.
+    # arithmetic that no user could see.
     assert on_trunk != on_branch
     assert abs(trunk_row - branch_row) < HOVER_RADIUS_PIXELS
 
@@ -685,7 +685,7 @@ def test_the_hover_answers_for_every_run_in_reach_on_a_real_branched_case(
     # vaporizer has been off for ten minutes, so its alveolar trace has washed
     # down to within the hover radius of fat. That is the compression that
     # `PL-QYBW` names, now displayed rather than resolved by arithmetic the
-    # reader cannot see. What the box says about fat is unchanged, which is the
+    # user cannot see. What the box says about fat is unchanged, which is the
     # property that `PL-JVHL` added this test for.
     above = chart.readout_at(time_s, on_trunk + 2.0 * percent_per_pixel)
 
@@ -1225,11 +1225,11 @@ def test_a_font_too_large_for_the_least_height_makes_the_chart_taller(
 ) -> None:
     """A font that makes the tallest box taller than the least height grows the chart (`PL-HXSD`).
 
-    A reader who enlarges the desktop's text makes the box taller. The box
+    A user who enlarges the desktop's text makes the box taller. The box
     could then be cut off at the chart's edge, however it is moved. So the
     chart's least height follows the box's height wherever that is the
     taller of the two. The font changes after the chart is built, as it
-    does when the reader changes it while the app runs.
+    does when the user changes it while the app runs.
     """
 
     old_font = application.font()
@@ -1506,7 +1506,7 @@ def test_each_dashed_pen_paints_its_dash_pattern(application: QApplication) -> N
     Qt's default square cap extends every dash by half the pen's width at each
     end. On a 3 px compartment pen, that turned a 10/4 pattern into 13 on
     and 1 off, so the dashed traces looked almost solid. The dash pattern is
-    the only thing that tells some compartments apart for a reader with a
+    the only thing that tells some compartments apart for a user with a
     colour-vision deficiency. Comparing the numbers that `dashPattern()` returns
     cannot detect the cap, so this test paints each pen and measures the pixels.
     """
@@ -1678,11 +1678,11 @@ def test_each_clinical_reference_entry_states_its_value_and_the_band_s_words_wra
 def test_the_band_legend_swatch_is_ruled_on_both_edges_like_the_chart_mark(
     application: QApplication,
 ) -> None:
-    """A legend that shows one mark while the chart draws another leads the reader to misread it.
+    """A legend that shows one mark while the chart draws another leads the user to misread it.
 
-    The swatch is how a reader learns which mark means what. A swatch with a
+    The swatch is how a user learns which mark means what. A swatch with a
     line on its upper edge only would bring back the line-not-band reading
-    that `PL-90Y6` removed from the chart, and the reader would carry it into
+    that `PL-90Y6` removed from the chart, and the user would carry it into
     every later glance at the plot. The test checks the swatch twice. It checks
     the pen and brush that the swatch says it paints with. It also checks the
     pixels it painted: the top and bottom rows in the edge colour, and the
@@ -1759,7 +1759,7 @@ def test_the_legend_is_the_visibility_control(application: QApplication) -> None
 
 
 def _box(legend: TraceLegend, quantity: RecordedQuantity) -> QCheckBox:
-    """Return the box a reader clicks for one compartment, found by its accessible name."""
+    """Return the box a user clicks for one compartment, found by its accessible name."""
 
     from anesthesia_sim.app.dashboard_frame import trace_legend_label
 
@@ -1774,7 +1774,7 @@ def test_a_click_nobody_answers_leaves_the_legend_showing_what_it_was_handed(
     """The boxes store no state of their own, so a request that nobody handles changes nothing.
 
     This matters for a legend whose owner is gone, or has not yet connected.
-    There, a box left as the reader clicked it would name a curve that no
+    There, a box left as the user clicked it would name a curve that no
     frame draws. The click is still sent, once. The box, its swatch and its
     words return to the selection last shown.
     """
@@ -1797,7 +1797,7 @@ def test_a_click_nobody_answers_leaves_the_legend_showing_what_it_was_handed(
 def test_a_selection_handed_to_the_legend_is_shown_and_requests_nothing(
     application: QApplication,
 ) -> None:
-    """`PL-B1R9`: the owner's own change is not sent back to it as if a reader had made it.
+    """`PL-B1R9`: the owner's own change is not sent back to it as if a user had made it.
 
     A selection that the owner passes down is the owner's to draw a frame
     for. It may come from a click the owner handled, or from a second run that

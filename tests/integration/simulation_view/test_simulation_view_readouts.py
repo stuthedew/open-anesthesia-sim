@@ -390,12 +390,12 @@ def test_the_compartment_selection_outlives_the_legend_that_renders_it(
 ) -> None:
     """The dashboard owns the selection, so the legend can go without taking it (`PL-VN6M`).
 
-    The legend sits in the concentration chart's View. A reader closes the
+    The legend sits in the concentration chart's View. A user closes the
     legend by choosing another View for its Area (`.claude/rules/ui-areas.md`,
     test 2). When the legend's boxes held the selection, the dashboard read
     the selection back from them. So a deleted legend left no selection from
     which to assemble the next frame. Here the chart's View is replaced, which
-    deletes the legend. The dashboard still draws the reader's choice on the
+    deletes the legend. The dashboard still draws the user's choice on the
     F_A/F_I plot's frame. It also still takes a branch and a Reset. Each of
     those fits the selection to the new run count, with no legend left to
     show the selection to. A chart View brought back, and a legend connected

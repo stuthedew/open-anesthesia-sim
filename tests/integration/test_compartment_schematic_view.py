@@ -1016,7 +1016,7 @@ def _paused_dashboard(
 
     The branch opens at the run's last second, so the two runs show the same
     values and differ only in their names. A `preferences_store` is the store
-    the dashboard loads the reader's preferences from and saves them to, and by
+    the dashboard loads the user's preferences from and saves them to, and by
     default it has none.
     """
 
@@ -1269,7 +1269,7 @@ def test_the_line_under_the_axis_top_control_is_in_view_at_any_scroll_position(
     a top. Every save fails, so the top cannot be kept, and the line under the
     control says so. The line stands in the pinned row,
     outside the box, inside the window, and tall enough for every line of its
-    text. The box keeps the place the reader scrolled to, and it is still tall
+    text. The box keeps the place the user scrolled to, and it is still tall
     enough to show a whole row of containers, so the View is still shown. The
     pinned row grows by the line's height while the line shows, and shrinks back
     when a top the next launch opens at clears it. Before the fix, the line
@@ -2509,7 +2509,7 @@ def test_a_run_heading_follows_a_taller_window_that_brings_its_run_into_view(
 
     With the bookmarks over the schematic and the parameter controls, in a
     window 1400 by 500 px with a branch open, the page scrolls. The page is
-    scrolled to its end, as a reader scrolls it. In a Workspace that shows the
+    scrolled to its end, as a user scrolls it. In a Workspace that shows the
     concentration chart, that ends the hold on the chart that a branch begins,
     so no later change of the page's range scrolls the page to the chart. The
     schematic's box is scrolled until the first run's tension line stands

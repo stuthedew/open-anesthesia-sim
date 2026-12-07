@@ -336,7 +336,7 @@ def _ordinary_use(agent_id: str) -> tuple[Phase, ...]:
     """The settings a run starts at, held: 1 MAC and the reference adult's own flows.
 
     The gate's other trajectories are chosen for where the disagreement is
-    worst. This one is chosen for where a reader actually is, so that a claim
+    worst. This one is chosen for where a user actually is, so that a claim
     about what the interface displays is not established only at its
     extremes.
     """
@@ -792,7 +792,7 @@ HELD_RUN_ROUNDING_BOUND = 1e-12
 # How far apart two compartments may be while the shipped step still inverts
 # which of them is displayed as higher. The interface invites an ordinal reading:
 # the circuit leads the alveoli, which lead the tissues. That reading is
-# misleading only if an inversion happens between two readouts that a reader
+# misleading only if an inversion happens between two readouts that a user
 # would see as separated. So this constant bounds the gap at which an inversion
 # can occur, rather than forbidding inversions outright.
 #
@@ -1718,7 +1718,7 @@ def _displayed_percent(fraction: float) -> float:
 
 
 def _display_ordering(displayed: tuple[float, ...], left: int, right: int) -> int:
-    """Which of two readouts a reader sees as higher: 1, -1, or 0 for equal."""
+    """Which of two readouts a user sees as higher: 1, -1, or 0 for equal."""
 
     return (displayed[left] > displayed[right]) - (displayed[left] < displayed[right])
 
@@ -1732,14 +1732,14 @@ def _display_ordering(displayed: tuple[float, ...], left: int, right: int) -> in
 def test_displayed_ordering_reverses_only_at_a_crossing(
     agent_id: str, trajectory_name: str, build_phases: Callable[[str], tuple[Phase, ...]]
 ) -> None:
-    """No reader is shown two compartments in an order the model does not have.
+    """No user is shown two compartments in an order the model does not have.
 
     The six readouts sit in one row to be read *ordinally*: the circuit leads
     the alveoli, which lead the tissues. An ordinal reading is corrupted only
     if the error flips which of two compartments is displayed as higher. An
     inversion while two compartments are crossing is not a defect, because
     their true gap is then smaller than what the display resolves, and the
-    ordering is genuinely ambiguous. An inversion at a gap that a reader would
+    ordering is genuinely ambiguous. An inversion at a gap that a user would
     call a gradient is a defect, and that is what this test forbids.
 
     **What this measures, now that its threshold is derived rather than
@@ -1792,7 +1792,7 @@ def test_displayed_ordering_reverses_only_at_a_crossing(
 
                     # A tie on one side and an order on the other means one
                     # side's display resolves a gap that the other rounds away.
-                    # It does not tell a reader that the wrong compartment is
+                    # It does not tell a user that the wrong compartment is
                     # higher.
                     if shipped_order != -reference_order or shipped_order == 0:
                         continue

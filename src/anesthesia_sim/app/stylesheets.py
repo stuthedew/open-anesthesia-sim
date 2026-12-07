@@ -178,7 +178,7 @@ def _drop_down_stylesheet() -> str:
 
 
 def selector_stylesheet() -> str:
-    """A combo box a reader reads rather than merely operates: PANEL fill, MUTED edge, INK text.
+    """A combo box a user reads rather than merely operates: PANEL fill, MUTED edge, INK text.
 
     The playback-rate and time-base selectors name the rate at which the
     clock is advancing and how much of the run is on screen.
@@ -256,7 +256,7 @@ def workspace_tab_stylesheet() -> str:
 
 
 def workspace_separator_stylesheet() -> str:
-    """The rule between the shipped Workspaces' tabs and the reader's own, in MUTED.
+    """The rule between the shipped Workspaces' tabs and the user's own, in MUTED.
 
     `PL-QW1Z` Q4 asked for a GRIDLINE rule. But GRIDLINE's contrast on
     BACKGROUND is less than the 3:1 that WCAG SC 1.4.11 requires, and this rule
@@ -341,7 +341,7 @@ def transport_button_stylesheet() -> str:
     beside these three buttons (`_status_text`) says "Running" or "Paused",
     and that state decides which button is unavailable. Both the word and the
     unavailable button are derived from the same flag by
-    `dashboard_frame.transport`. A reader who cannot tell INK from MUTED can
+    `dashboard_frame.transport`. A user who cannot tell INK from MUTED can
     read the state from the word instead of from the buttons.
 
     The edge stays `MUTED` in both states, because the edge is what shows the
@@ -402,7 +402,7 @@ def agent_surface_stylesheet(object_name: str, scheme: AgentColorScheme) -> str:
 
     The edge is what keeps a sevoflurane badge visible at all. The badge's
     fill is 1.27:1 against the page, so without a border the coloured region
-    that a reader is meant to recognise loses its shape (`PL-GNN1`).
+    that a user is meant to recognise loses its shape (`PL-GNN1`).
     """
 
     return (

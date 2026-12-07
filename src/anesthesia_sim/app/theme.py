@@ -25,9 +25,9 @@ PRIMARY = "#176B87"
 #
 # Darkened from #18A999 on 2026-09-16 (PL-W8DQ). The old value measured 2.93:1
 # against the panel. That is less than SC 1.4.11's 3:1 for a user-interface
-# component, by an amount no reader would ever spot by eye. The four parameter
+# component, by an amount no user would ever spot by eye. The four parameter
 # sliders are the simulator's entire input surface. The active track is the
-# only continuous cue to where a value sits in its range. So a reader who
+# only continuous cue to where a value sits in its range. So a user who
 # cannot tell the filled part of the track from the unfilled part has to read
 # the number twice.
 #
@@ -100,7 +100,7 @@ MUTED = "#59728A"
 # The interface already applies this economy of signals one level down, in
 # `dashboard_frame.py`'s supported-run-length status word. That boundary is
 # shown in MUTED, not WARNING. Colouring a correct model's declared boundary as
-# a fault would teach a reader to distrust a number that is sound. It would also
+# a fault would teach a user to distrust a number that is sound. It would also
 # spend the interface's one signal, which is kept for a real fault.
 WARNING = "#8A4B08"
 
@@ -251,7 +251,7 @@ CHART_LEAST_HEIGHT = 160
 # The least height of the rows in view in the box that holds the rows above a
 # chart View's plot: the lines that qualify the plot and the legend. In a View
 # too short for those rows and the plot, the box is squeezed until only this
-# height of them shows, and the reader scrolls the rows inside it. The box adds
+# height of them shows, and the user scrolls the rows inside it. The box adds
 # its clear band round the rows (`PL-VBFS`). 36 px shows the first two rows. It
 # is a placeholder that `PL-CBYS` chose. A smaller value leaves the plot more of
 # a short Area, and shows fewer rows without scrolling.
@@ -260,7 +260,7 @@ CHART_KEY_LEAST_HEIGHT = 36
 # The least height of the rows in view in the box that holds one run's list
 # of control changes. Where two runs' records share the record column and one
 # list is long, that list's box is squeezed until only this height of it
-# shows, and the reader scrolls it, while each run's heading and count of
+# shows, and the user scrolls it, while each run's heading and count of
 # changes stay in view (`PL-HF1B`). The box adds its clear band round the rows
 # (`PL-VBFS`). 30 px shows two lines of the list's text. It is a placeholder
 # that `PL-HF1B` chose.
@@ -332,7 +332,7 @@ METRIC_NAME_SIZE = 14
 METRIC_QUALIFIER_SIZE = 12
 
 # The same kind of gloss, one panel row up, under a *control* name rather than
-# a readout name (`_build_parameter_panel`). A reader meets the two as one
+# a readout name (`_build_parameter_panel`). A user meets the two as one
 # idiom: the fine print that says what the name above it actually refers to.
 # So they are deliberately the same size. Aliasing the constant, rather than
 # writing 12 twice, stops the two sizes drifting apart unnoticed.
@@ -399,7 +399,7 @@ MUSCLE_COLOR = "#D17206"
 
 # The fat trace is a dark olive, not a grey. Grey is the colour this chart
 # gives its furniture: the 1 MAC line, the control marks and the gridlines are
-# drawn in `MUTED` or lighter, so a reader takes a grey line for a reference
+# drawn in `MUTED` or lighter, so a user takes a grey line for a reference
 # rather than for data. A grey fat trace was almost as light as the dashed
 # `MUTED` 1 MAC line, so after a long case, when fat is nearly flat, only the
 # dash rhythm told the two apart (`PL-6W49`). The band's edges are flat lines
@@ -412,7 +412,7 @@ FAT_COLOR = "#5D5510"
 
 # This is the width of the colour swatch that every line's legend entry draws.
 # Every such swatch has this width, in any of the four legend rows, so that a
-# reader scanning down them compares marks rather than shapes. Its height is
+# user scanning down them compares marks rather than shapes. Its height is
 # `LEGEND_SWATCH_HEIGHT` or the line's own stroke width rounded up, whichever
 # is greater. The control mark, the fork mark and the MAC-awake band are the
 # exceptions, with the sizes below, because a tick and a band are not lines.
@@ -476,7 +476,7 @@ ONE_MAC_LINE_COLOR = MUTED
 # a stroke in `MAC_AWAKE_BAND_COLOR`, and those strokes show where the band is.
 # Inside the band, each trace is drawn against the fill over the panel, so that
 # composite is the adjacent colour each trace needs 3:1 against (WCAG 2.2 SC
-# 1.4.11). The band is where a reader compares the crossings, so a darker fill
+# 1.4.11). The band is where a user compares the crossings, so a darker fill
 # would fail exactly where the traces matter most (`PL-GT8W`).
 # `tools/contrast_check.py` measures every trace against the composite in all
 # four vision models, so a darker fill fails `make check`.
@@ -537,7 +537,7 @@ CONTROL_MARK_COLOR = MUTED
 # curves it exists to be read against. It is heavier than the vertical grid lines,
 # though, and dashed where they are solid. Measured against a rendered frame, a
 # mark of a hair's width beside a 60 s gridline can be found, but it is not
-# immediately separable from the gridline. A reader who cannot tell an
+# immediately separable from the gridline. A user who cannot tell an
 # annotation from an axis decoration reads the time off the wrong one.
 CONTROL_MARK_STROKE_WIDTH = 1.5
 
@@ -570,7 +570,7 @@ COMPARED_RUN_WIDTH_STEP = 2
 # than colour separate it from a control mark. It is solid where a control mark
 # is dashed, and it carries a word where a control mark carries none. It
 # declares no new colour, because `CONTROL_MARK_COLOR` is already measured
-# against the panel. A reader must not confuse this mark with a control change,
+# against the panel. A user must not confuse this mark with a control change,
 # and declaring no new colour means that telling the two apart never rests on a
 # hue at all.
 BRANCH_POINT_STROKE_WIDTH = 1.5
@@ -590,7 +590,7 @@ MINIMUM_TRACE_STROKE_WIDTH = 2
 # run's reach and the label in the plot are what say "preview". So a preview
 # of a 2 px trace, which cannot be drawn thinner, is still marked. Colour and
 # dash pattern stay the compartment's own, because they are what tells the
-# six traces apart (`PL-GVXP`). A preview that a reader cannot attribute to
+# six traces apart (`PL-GVXP`). A preview that a user cannot attribute to
 # its compartment would be worse than none.
 PREVIEW_WIDTH_STEP = 1
 
@@ -657,7 +657,7 @@ PAGE_SPACING = 12
 
 # This gap, in px, separates neighbouring controls in a row. It applies to the
 # buttons and selectors of a run's transport row and to those of the Branch
-# panel. Both rows use the same value, so the two rows of controls that a reader
+# panel. Both rows use the same value, so the two rows of controls that a user
 # uses to operate a run are spaced alike.
 CONTROL_ROW_SPACING = 8
 
@@ -666,7 +666,7 @@ PARAMETER_SLIDER_SPACING = 12
 
 # The least length of a setting slider's groove, in px. A short slider spread
 # over its whole range moves several steps for each pixel the pointer moves,
-# so a reader dragging it cannot land on the value they want. At 90 px each
+# so a user dragging it cannot land on the value they want. At 90 px each
 # flow slider moves one or two steps of its readout per pixel. The delivered
 # concentration has finer steps, which the arrow keys set one at a time. The
 # length is a placeholder that `PL-V4Q8` chose. A longer one makes the
@@ -691,7 +691,7 @@ READOUT_SECTION_SPACING = 4
 # The gap between the texts along that heading, in px.
 READOUT_HEADING_SPACING = 12
 
-# The gap between two Areas, in px, which is also what a reader grabs to resize
+# The gap between two Areas, in px, which is also what a user grabs to resize
 # them (`PL-RQT1` Q1). It draws nothing at rest, so the page's BACKGROUND shows
 # between two PANEL surfaces. 8 px is Blender's 10 px hit band, minus the
 # rounded corners that this interface does not draw. The width, and the line
@@ -708,7 +708,7 @@ AREA_HANDLE_LINE_WIDTH = 2
 # structure is built.
 AREA_KEYBOARD_STEP = 20
 
-# The side, in px, of the square at each corner of an Area that a reader drags to
+# The side, in px, of the square at each corner of an Area that a user drags to
 # split or join it (`PL-30L5` Q1). It is twice Blender's size, and less than the
 # 24 px target size that WCAG 2.2 SC 2.5.8 asks for. The Area menu is the
 # equivalent route that lets the layout meet that criterion, because a
@@ -720,7 +720,7 @@ AREA_CORNER_ZONE = 16
 # The grip a corner draws while the pointer is in its Area: this many strokes,
 # this long and this thick, in px, in MUTED. `PL-30L5` Q1 had it at 40 % alpha.
 # It is drawn opaque so that it meets SC 1.4.11's 3:1 against PANEL, which a
-# reader needs to find the zone. It is a placeholder for planned-milestone item
+# user needs to find the zone. It is a placeholder for planned-milestone item
 # 33.
 AREA_GRIP_STROKE_LENGTH = 6
 AREA_GRIP_STROKE_WIDTH = 1
@@ -739,7 +739,7 @@ AREA_CLOSING_TINT_ALPHA = 0.4
 # One width for the agent selector and for the chip that takes its place, so
 # the transport controls beside them do not move when a run starts. A header
 # that reflows on Start announces a mode change by motion in the wrong place.
-# The motion pulls the reader's eye away from the readouts, where it should be.
+# The motion pulls the user's eye away from the readouts, where it should be.
 AGENT_SELECTOR_WIDTH = 180
 
 # The widths of the chart's two dropdowns, set like the agent selector's width
@@ -760,7 +760,7 @@ RUNNING_AGENT_DISPLAY_PADDING = 8
 # shows that compartment relative to the gas that fills it. The numerator is
 # the alveolar fraction, and nothing else on the second chart competes with it.
 # Reusing the colour declares no new pair for `tools/contrast_check.py`,
-# because ALVEOLAR_COLOR on PANEL is already measured. It also lets a reader
+# because ALVEOLAR_COLOR on PANEL is already measured. It also lets a user
 # follow the alveolar curve from the chart above to the ratio below.
 #
 # This trace has none of the six-way separation problem of the chart above, so
@@ -833,7 +833,7 @@ WASH_IN_AXIS_LABEL_SIZE = 34
 # is stated under "Required for understanding": the requirement does not apply
 # where "a graphic with text embedded or overlaid conveys the same information,
 # such as labels and values on a chart". In the example, the rulings are how a
-# value is perceived at all. This chart gives a reader three other carriers.
+# value is perceived at all. This chart gives a user three other carriers.
 # Every ruling stands at a tick that has an axis label in `MUTED` at 5.00:1. The
 # readouts state every compartment's value. The hover states the exact value at
 # any drawn point. The chart passes the criterion's own test, which is to

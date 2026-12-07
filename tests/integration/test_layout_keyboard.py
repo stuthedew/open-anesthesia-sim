@@ -620,7 +620,7 @@ def test_the_layout_menu_lists_every_workspace_in_tab_order_with_the_current_che
 def test_next_and_previous_workspace_follow_the_tabs_and_wrap_round(
     application: QApplication,
 ) -> None:
-    """Shipped tabs come first, then the reader's own, and each end wraps to the other.
+    """Shipped tabs come first, then the user's own, and each end wraps to the other.
 
     Blender's workspace tabs wrap the same way.
     """
@@ -1036,12 +1036,12 @@ def _assert_areas_follow_their_choosers(stops: list[QWidget], first_tab: int) ->
 def test_tab_reaches_the_transport_then_the_tabs_then_each_area_in_reading_order(
     application: QApplication, shown: list[QWidget], workspace: str
 ) -> None:
-    """Tab follows the order in which a reader reads the window (`PL-B45W`).
+    """Tab follows the order in which a user reads the window (`PL-B45W`).
 
     WCAG 2.2 Success Criterion 2.4.3, Focus Order, asks that the order of
     focus preserve meaning and operability. Here that means the run's own
     controls first, then the Workspace tabs, then each Area from the top left.
-    A reader who tabs to an Area's View chooser reaches that View's controls
+    A user who tabs to an Area's View chooser reaches that View's controls
     next, before the next Area. Before the fix, Qt's order followed the order
     in which the widgets were built. Tab reached the Workspace tabs before
     Start, and reached the parameter dials about twenty stops after the
@@ -1383,10 +1383,10 @@ def test_save_restore_and_reset_all_are_reachable_from_the_keyboard(
 def test_a_workspace_named_from_the_keyboard_keeps_the_focus_on_its_tab(
     application: QApplication, shown: list[QWidget], key: Qt.Key
 ) -> None:
-    """The reader's place after naming a Workspace is the tab they named (`PL-24SN`).
+    """The user's place after naming a Workspace is the tab they named (`PL-24SN`).
 
     "+" duplicates the current Workspace and opens its name for editing. The
-    reader types a name and ends the edit with Return or Tab, or cancels it
+    user types a name and ends the edit with Return or Tab, or cancels it
     with Escape. The editor is then gone, and a focus left for Qt to pick
     went to the page's scroll area.
     """

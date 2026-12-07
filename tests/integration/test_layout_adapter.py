@@ -3,7 +3,7 @@
 `app/area_layout.py` is the one module that builds splitters (`PL-W9P6`).
 These tests check what it promises. Each split in the model is a splitter,
 and each Area holds its View. The splitters take the model's sizes. A
-reader's drag changes the model, and every widget follows the model. A layout
+user's drag changes the model, and every widget follows the model. A layout
 that the model rejects changes nothing. An Area whose View kind the registry
 does not hold shows only the failure notice, while its neighbours draw as
 usual (`PL-R1WQ`). Each Area's View is built by its registry entry's factory.
@@ -413,7 +413,7 @@ def test_a_refused_layout_leaves_no_widget_behind(application: QApplication) -> 
     del refused
 
 
-# --------------------------------------------------------- a reader's drag
+# --------------------------------------------------------- a user's drag
 
 
 def test_a_drag_on_a_border_changes_the_layout_model(
@@ -896,7 +896,7 @@ def _entries(chooser: ViewChooser) -> list[tuple[str, bool]]:
 
 
 def _pick(application: QApplication, chooser: ViewChooser, title: str) -> None:
-    """Trigger the chooser's menu entry `title`, as a reader's click on it does."""
+    """Trigger the chooser's menu entry `title`, as a user's click on it does."""
 
     menu = chooser.menu()
     assert menu is not None
@@ -1459,7 +1459,7 @@ def test_an_unknown_kind_can_be_replaced_from_its_own_chooser(
 def test_a_renamed_kind_is_offered_its_new_tag_and_never_mapped_to_it(
     application: QApplication, shown: list[AreaLayout]
 ) -> None:
-    """`PL-R1WQ` Q3: the notice offers the rename, and only the reader's click takes it."""
+    """`PL-R1WQ` Q3: the notice offers the rename, and only the user's click takes it."""
 
     retired = retirements(_THREE, RetiredTag(_UNKNOWN, "0.7.0", _OTHER))
     model = _layout(_row((0.5, 0.5), Area(AreaId(1), _VIEW), Area(AreaId(2), _UNKNOWN)), 3)
@@ -1981,7 +1981,7 @@ def test_a_lone_area_can_be_split_and_nothing_else(
 def test_the_drawn_menu_disables_each_unavailable_entry_and_says_why(
     application: QApplication, shown: list[AreaLayout]
 ) -> None:
-    """The reader sees the entry, greyed, with its reason as the tooltip."""
+    """The user sees the entry, greyed, with its reason as the tooltip."""
 
     container = _show(application, shown, _LEFT_AND_STACK, size=(800, 600))
     menu = container.frame(AreaId(1)).menu

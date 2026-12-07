@@ -172,7 +172,7 @@ def test_each_dash_and_gap_is_painted_at_its_specified_length_at_every_screen_sc
 ) -> None:
     """`PL-FSRR`: each dash and gap keeps its length in device-independent pixels.
 
-    The dash pattern is what separates the compartment traces for a reader with
+    The dash pattern is what separates the compartment traces for a user with
     a colour-vision deficiency. Painted without antialiasing, each edge of a
     dash falls on a whole device pixel, so a run can differ from its length by
     at most one device pixel, and the rounding does not add up over a period.

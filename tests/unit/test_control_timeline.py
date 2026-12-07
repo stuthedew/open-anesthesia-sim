@@ -269,7 +269,7 @@ def test_a_rendered_line_uses_only_glyphs_the_interface_can_draw() -> None:
     has confirmed. `·`, `–` and `%` were seen drawn correctly on a real frame on
     2026-09-04. On the same frame, `→` drew as tofu, an empty box. So the
     direction of the change, which is the whole point of the line, reached the
-    reader as a missing character.
+    user as a missing character.
     """
 
     timeline = (

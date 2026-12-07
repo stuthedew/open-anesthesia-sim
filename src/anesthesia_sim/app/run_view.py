@@ -278,8 +278,8 @@ AVAILABLE_AGENTS: Final[tuple[tuple[str, str], ...]] = tuple(
 
 #: The same names keyed by id. They serve the one lookup that has an agent id
 #: and no snapshot to read the name from. That lookup is for the agent that a
-#: reader has just selected, which the controller does not report until the
-#: reader confirms it.
+#: user has just selected, which the controller does not report until the
+#: user confirms it.
 AGENT_DISPLAY_NAMES: Final[Mapping[str, str]] = dict(AVAILABLE_AGENTS)
 
 #: The clock panel's index in the readout row. It is found from the table that
@@ -402,9 +402,9 @@ class RunView(QWidget):
                 their frame on a tick that draws none. A halt's banner then
                 says so, rather than saying that the charts show the last
                 frame (`run_presentation.RunPanelState.charts_withheld`).
-            chart_ceiling: Returns the top that the reader chose for every
+            chart_ceiling: Returns the top that the user chose for every
                 concentration chart and schematic, which the dashboard holds
-                in the reader's preferences. It is read each time a
+                in the user's preferences. It is read each time a
                 presentation is built from a snapshot, so this run's
                 schematic is filled against the top the charts draw at
                 (`PL-7LZ7`).
@@ -443,7 +443,7 @@ class RunView(QWidget):
         # (`dashboard_frame.failure_details`). It is set and cleared with the
         # notice above.
         self._refused_reset_reason: str | None = None
-        # The setting a reader is dragging on this run and has not applied,
+        # The setting a user is dragging on this run and has not applied,
         # or None while no thumb is held (`PL-5B1N`). It is held here rather
         # than in the controller for the same reason: nothing about the
         # simulation changes until the drag is released.
@@ -461,7 +461,7 @@ class RunView(QWidget):
         self._owed_time = OwedSimulatedTime()
         self._pace = TickPace(SIMULATION_TICK_INTERVAL_MS)
         self._adjustment_grouping = AdjustmentGrouping()
-        # The agent that a reader has asked for and not yet confirmed, and the
+        # The agent that a user has asked for and not yet confirmed, and the
         # dialog that asks them. Together they are the state "a destructive
         # confirmation is open". `_resolve_new_case` clears the agent before
         # acting, and that makes answering the dialog idempotent.
@@ -582,7 +582,7 @@ class RunView(QWidget):
         self._running_agent_text = styled_label(snapshot.agent_display_name, color=INK, bold=True)
         # Blank until something locks the selector. `_write_transport` is the
         # only writer of this line. It writes the reason in the same call that
-        # reveals the chip. So the caption a reader sees is always the lock
+        # reveals the chip. So the caption a user sees is always the lock
         # actually in force, not whichever lock came first.
         self._running_agent_lock_text = styled_label("", color=INK, size_px=METRIC_QUALIFIER_SIZE)
         self._running_agent_display = QFrame(self)
@@ -647,7 +647,7 @@ class RunView(QWidget):
         # the row. Both values are in the
         # per-substance tier of `docs/INTERFACE.md` § "The unconditional
         # values". The dial and the chart's caption
-        # cannot carry them, because each is now a View that a reader can close
+        # cannot carry them, because each is now a View that a user can close
         # (`PL-NWTM`). `show_presentation` writes both from one record on every
         # path, so the two cannot disagree.
         self._delivered_text = styled_label("", color=INK)
@@ -701,7 +701,7 @@ class RunView(QWidget):
             _widest_rendering_px(self._control_timeline_text, longest_unbroken_parts())
         )
         # The count of changes sits under the heading, outside the list that
-        # scrolls. So a reader whose list shows only its newest entries still
+        # scrolls. So a user whose list shows only its newest entries still
         # sees how many there are, and how many earlier ones are not listed
         # (`PL-HF1B`).
         self._control_timeline_summary_text = LinesHeldLabel("")
@@ -754,13 +754,13 @@ class RunView(QWidget):
         """Take no step on any tick at which `held` returns True.
 
         A question that this run or the dashboard opens is window-modal, so
-        while it is open the reader cannot press Pause on any run. The run
+        while it is open the user cannot press Pause on any run. The run
         therefore holds, and it carries on as it was once the question closes:
         a running run runs again, a paused run stays paused, and the playback
         rate is unchanged. The hold changes nothing in the controller. It only
-        skips ticks, so the run's trajectory is the same as if the reader had
+        skips ticks, so the run's trajectory is the same as if the user had
         answered at once (`PL-TPBH`, decided by the project owner on
-        2026-10-31). Before this, a reader who read the question for ten
+        2026-10-31). Before this, a user who read the question for ten
         seconds at 300× came back to a case 50 simulated minutes on.
 
         Args:
@@ -789,7 +789,7 @@ class RunView(QWidget):
 
     @property
     def preview(self) -> PreviewRequest | None:
-        """The setting a reader is dragging on this run, for the chart to preview, or `None`.
+        """The setting a user is dragging on this run, for the chart to preview, or `None`.
 
         A preview held while the run's name changes ends here, because its
         label names the run by the name it had at the press (`PL-1WFW`).
@@ -1088,7 +1088,7 @@ class RunView(QWidget):
         timeline_heading = compared_panel_heading(CONTROL_TIMELINE_HEADING, name)
         self._control_timeline_heading_text.setText(timeline_heading)
         # The box of entries is named by the heading above it, so a screen
-        # reader tells two runs' boxes apart as a reader does (`PL-RK9Z`).
+        # reader tells two runs' boxes apart as a user does (`PL-RK9Z`).
         self._control_timeline_entries.setAccessibleName(timeline_heading)
 
     def show_halt(self) -> None:
@@ -1350,7 +1350,7 @@ class RunView(QWidget):
     def start_adjustment(self) -> None:
         """Close any open adjustment, so that the changes that follow start a new one.
 
-        The dashboard calls this method when a View says that the reader
+        The dashboard calls this method when a View says that the user
         began an input on one of this run's dials. It does not go through
         `_apply_setting`, because it records nothing and changes no state.
         Without it, two inputs on one dial would be one adjustment on the
@@ -1687,13 +1687,13 @@ class RunView(QWidget):
 
     @halt_gate
     def _handle_playback_rate_change(self, index: int) -> None:
-        """Store the playback rate that the reader chose, for the next tick to read.
+        """Store the playback rate that the user chose, for the next tick to read.
 
         If the control offers a multiplier that is not in `SUPPORTED_PLAYBACK_RATES`,
         `playback_rate_for` raises `SimulationConfigurationError`. A mismatch between
         the control's multipliers and `SUPPORTED_PLAYBACK_RATES` is a defect. The halt
         gate halts the run for it, so the defect is shown on screen. The selector keeps
-        the rate that the reader picked. The run keeps the rate that it held before,
+        the rate that the user picked. The run keeps the rate that it held before,
         and the line beside the selector names that rate.
         """
 
@@ -1716,7 +1716,7 @@ class RunView(QWidget):
 
         Selecting the same agent is no change. A run that has recorded
         nothing has nothing to lose, so it switches at once. Otherwise the
-        selector is put back to the running agent and the reader is asked,
+        selector is put back to the running agent and the user is asked,
         because the switch discards the case (`PL-R3KB`). While that question
         is open, a further selection is put back and gets no response. The
         open dialog names one agent, and its answer must start that agent and
@@ -1753,7 +1753,7 @@ class RunView(QWidget):
     def _show_running_agent(self, agent_id: str) -> None:
         """Put the selector back on `agent_id`, this run's agent, without responding to the pick.
 
-        The combo box changes to the reader's pick before the handler runs.
+        The combo box changes to the user's pick before the handler runs.
         So a pick that is not acted on leaves the selector naming an agent
         that the run is not using, until the selector is put back. This
         method puts back a pick made while a question is open. On a run whose
@@ -1769,7 +1769,7 @@ class RunView(QWidget):
         """Switch the run to `agent_id` through `_apply_setting`, like any other setting.
 
         `SimulationController.set_agent` refuses to switch the agent of a branch
-        (`PL-TFX5`), and that refusal reaches the reader as a refused-setting notice.
+        (`PL-TFX5`), and that refusal reaches the user as a refused-setting notice.
         `set_agent` also carries the settings over from the run's snapshot. So
         if reading the snapshot raises, `set_agent` raises too, and
         `_apply_setting` would record that exception as a refused setting.
@@ -1872,7 +1872,7 @@ class RunView(QWidget):
         self._resolve_new_case(result == QDialog.DialogCode.Accepted)
 
     def _resolve_new_case(self, confirmed: bool) -> None:
-        """Act on the reader's answer once, however many times the dialog reports it.
+        """Act on the user's answer once, however many times the dialog reports it.
 
         The pending agent is cleared before anything else. So a second
         report, such as a dialog reporting its close after the button that
@@ -2051,7 +2051,7 @@ class RunView(QWidget):
 
         There is one row per run rather than one for the dashboard. Each
         control acts on a particular controller, and a shared transport would
-        leave a reader unable to say which run a press acted on.
+        leave a user unable to say which run a press acted on.
         """
 
         return self._transport_row
@@ -2168,7 +2168,7 @@ class RunView(QWidget):
 
         The record of what was changed during the run is unconditional
         (`docs/INTERFACE.md` § "Minimum displayed outputs"), so it is never
-        placed in a surface a reader can close (`PL-NWTM`).
+        placed in a surface a user can close (`PL-NWTM`).
         """
 
         return self._control_record_panel

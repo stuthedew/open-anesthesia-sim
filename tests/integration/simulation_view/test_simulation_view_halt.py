@@ -59,7 +59,7 @@ from tests.integration.simulation_view.simulation_view_support import (
     _with_stale_tissue_flows,
 )
 
-#: The widget types a reader acts through. A scroll bar is left out: it moves
+#: The widget types a user acts through. A scroll bar is left out: it moves
 #: the widget that holds it, and that widget's own container is what is checked.
 _CONTROL_TYPES = (
     QAbstractButton,
@@ -72,7 +72,7 @@ _CONTROL_TYPES = (
 
 
 def _controls(root: QWidget) -> list[QWidget]:
-    """Every control under `root` that a reader can act through, except a combo box's popup."""
+    """Every control under `root` that a user can act through, except a combo box's popup."""
 
     found: list[QWidget] = []
 

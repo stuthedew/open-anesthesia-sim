@@ -8,7 +8,7 @@ the writer produces. They also check what each arrangement shows. No shipped
 Workspace contains the accounting View (project owner, 2026-09-16). Every
 shipped Workspace gives the chart the window's full height, with the parameter
 controls at the top of the column beside it, so the controls stay in one place
-when the reader switches tabs (`PL-YS8M`). The chart at full height is the
+when the user switches tabs (`PL-YS8M`). The chart at full height is the
 composition the pixel budget was set for (`PL-84QX`). In the default, the
 bookmarks and the branch control joined the column later (`PL-9YPR`).
 
@@ -164,7 +164,7 @@ def test_every_shipped_workspace_puts_the_parameter_controls_at_the_top_of_the_r
 ) -> None:
     """The setting controls are in the same place in every shipped Workspace (`PL-YS8M`).
 
-    A reader who switches tabs and then changes a setting should find the
+    A user who switches tabs and then changes a setting should find the
     controls where they were (project owner, 2026-11-26, over putting them
     under the chart). So each shipped Workspace splits the window into a
     concentration chart on the left and a column on the right, at the same
