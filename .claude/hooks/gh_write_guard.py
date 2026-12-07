@@ -26,6 +26,13 @@ these hold:
 
 The call is refused where any of them fails, and the refusal says which.
 
+**A write it lets through that sends a title or a body gets a note**
+(`PL-NGFW`). GitHub can rewrite a pull request's title or body and still
+return success, so the note tells the session to read both back and compare
+them with what it sent. `.claude/skills/pull-request/SKILL.md` § "Read the
+published body back" has the cases. A merge's `commit_title` and
+`commit_message`, and a call that sends neither field, get no note.
+
 **It warns early, and GitHub is what refuses a merge or a forced update**
 (`PL-39Y1`). `main`'s branch protection and the repository's rulesets refuse
 those where they land, whichever client sends them, and
@@ -68,6 +75,7 @@ Standard library only, beside the shell reader the Bash guards share.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import NamedTuple
 
@@ -145,6 +153,18 @@ FROM_FILE = "@"
 #: The collection under a repository that a `gh api` write may change (`PL-WBL6`).
 PULLS = "pulls"
 
+#: The fields of a pull request that GitHub can rewrite, which a session reads back.
+READ_BACK_FIELDS = frozenset({"title", "body"})
+
+#: The note added beside a let-through write that sends a title or a body (`PL-NGFW`).
+GH_API_READ_BACK_NOTE = (
+    "Read the published title and body back with a GET of the pull request, "
+    "`gh api repos/<owner>/<name>/pulls/<number> --jq '.title, .body'`, and compare them "
+    "with what was sent: GitHub can rewrite a body and still return success. "
+    ".claude/skills/pull-request/SKILL.md, the pull-request skill, has the cases, and says "
+    "when to ask `bin/docket arm` (`PL-S2NL`)."
+)
+
 #: The characters that end a word in a command's text, for a call this hook
 #: could not read: a separator, a pipe, a subshell, a substitution or a quote.
 WORD_ENDS = str.maketrans({character: " " for character in ";|&()`$'\"<>"})
@@ -172,6 +192,10 @@ class ApiCall(NamedTuple):
     endpoint: str | None
     #: Each file whose text `gh` sends: a `-F key=@path` value, or `--input path`.
     files: tuple[str, ...]
+    #: The name of each field it sends by `-f` or `-F`, such as `title`.
+    fields: tuple[str, ...] = ()
+    #: Each file it sends as the whole request body, by `--input`.
+    inputs: tuple[str, ...] = ()
 
 
 def api_call(arguments: list[str]) -> ApiCall:
@@ -185,6 +209,8 @@ def api_call(arguments: list[str]) -> ApiCall:
     sends_body = False
     endpoint: str | None = None
     files: list[str] = []
+    fields: list[str] = []
+    inputs: list[str] = []
     at = 0
     while at < len(arguments):
         word = arguments[at]
@@ -202,15 +228,18 @@ def api_call(arguments: list[str]) -> ApiCall:
             method = value
         if name in API_BODY_OPTIONS:
             sends_body = True
-        given = value.partition("=")[2]
+        key, _, given = value.partition("=")
+        if name in API_BODY_OPTIONS and name != "--input":
+            fields.append(key)
         if name in FILE_FIELD_OPTIONS and given.startswith(FROM_FILE):
             files.append(given.removeprefix(FROM_FILE))
         if name == "--input":
             files.append(value)
+            inputs.append(value)
         at += 1
     if method is None:
         method = "POST" if sends_body else "GET"
-    return ApiCall(method, endpoint, tuple(files))
+    return ApiCall(method, endpoint, tuple(files), tuple(fields), tuple(inputs))
 
 
 def _api_reads(arguments: list[str], under_xargs: bool) -> bool:
@@ -290,6 +319,64 @@ def write_refusal(arguments: list[str]) -> str | None:
     return None
 
 
+def sends_read_back_field(arguments: list[str]) -> bool:
+    """Whether the `gh api` call `arguments` sends a pull request's title or body.
+
+    `arguments` are the words after `api`. Only a call to the pull request
+    itself counts: `.../pulls`, which creates one, or `.../pulls/<number>`,
+    which edits one. A review or a review comment also sends a `body`, but it
+    is not the pull request's. A field sent by `-f` or `-F` counts
+    by its name. A file sent by `--input` counts where it holds a JSON object
+    with either key. A file that cannot be read or parsed does not count,
+    because `write_refusal` has already refused a file it cannot read, and a
+    missed note loses a reminder and refuses nothing.
+    """
+    call = api_call(arguments)
+    if call.endpoint is None:
+        return False
+    parts = call.endpoint.removeprefix("/").partition("?")[0].split("/")
+    if len(parts) not in (4, 5):
+        return False
+    if READ_BACK_FIELDS.intersection(call.fields):
+        return True
+    for name in call.inputs:
+        try:
+            sent = json.loads(Path(name).read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, ValueError):
+            continue
+        if isinstance(sent, dict) and READ_BACK_FIELDS.intersection(sent):
+            return True
+    return False
+
+
+def read_back(payload: str) -> str | None:
+    """The note for a Bash call whose let-through `gh api` write sends a title or a body.
+
+    Call it only where `judge` refused nothing, since it does not check the
+    screen's conditions itself. It returns `None` for any other call.
+    """
+    import shell_split
+
+    # isort: split
+    from docket.shell import basename  # on the path once `shell_split` has loaded
+
+    call = hook_input.bash_call(payload)
+    if call is None:
+        return None
+    for command in shell_split.commands(call.command):
+        words = list(command)
+        if (
+            basename(words[0]) == "gh"
+            and len(words) > 2
+            and words[1] == "api"
+            and not reads(words, "xargs" in command.wrappers)
+            and sends_read_back_field(words[2:])
+        ):
+            note = {"hookEventName": "PreToolUse", "additionalContext": GH_API_READ_BACK_NOTE}
+            return json.dumps({"hookSpecificOutput": note})
+    return None
+
+
 def reads(words: list[str], under_xargs: bool = False) -> bool:
     """Whether the `gh` call `words`, from the program's own name on, only reads GitHub."""
     arguments = words[1:]
@@ -352,12 +439,12 @@ def names_gh(command: str) -> bool:
 
 
 def decide(payload: str) -> str:
-    """The hook output for a Bash call: `judge`'s refusal, or "" to let it through.
+    """The hook output for a Bash call: `judge`'s refusal, else `read_back`'s note, else "".
 
     `.claude/hooks/guard.py` runs this as the `gh-write-guard` before every
     Bash call (`PL-9KSJ`).
     """
-    return judge(payload) or ""
+    return judge(payload) or read_back(payload) or ""
 
 
 def unjudged(payload: str, why: str) -> str | None:

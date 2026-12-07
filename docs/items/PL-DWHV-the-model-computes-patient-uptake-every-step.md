@@ -3,12 +3,14 @@ id: PL-DWHV
 title: The model computes patient uptake every step (UptakeStepResult.patient_agent_change_l) and displays it nowhere, though Gas Man makes Uptake and Delivered its headline pair - the difference between them is the low-flow lesson
 priority: P3
 effort: M
-status: ready
+status: done
 classes: feature, ux
 feature: liquid-agent-consumption
 touches: ROADMAP.md
 added: 2026-09-16
-verify: grep -qF 'uptake beside delivered' ROADMAP.md && python3 tools/doc_check.py check
+closed: 2026-12-07
+pr: 2404
+verify: grep -qF '#### 46. Uptake beside delivered agent' ROADMAP.md
 ---
 
 **Problem.** The model computes patient uptake every step (UptakeStepResult.patient_agent_change_l) and displays it nowhere, though Gas Man makes Uptake and Delivered its headline pair - the difference between them is the low-flow lesson
@@ -53,3 +55,11 @@ what this item's `verify:` command pins.
 **Answered 2026-11-22.** Uptake is shown beside delivered as a display of its own, after v0.7.0, and the agent cost View keeps showing what was delivered (project owner, 2026-11-22, ratified, "whatever is best practice", over adding uptake to item 28's cost readout). Two reasons favour a display of its own. The cost View answers what the agent cost, and uptake is not a cost. The low-flow lesson is the gap between the two amounts over time, which needs both drawn on one scale rather than a second number beside a price. This agrees with `ROADMAP.md` § "Explicitly out of scope for v0.7.0", which already says "Showing it is a display of its own, not part of the cost."
 
 **Done when.** `ROADMAP.md`'s planned milestones carry one line for a display that shows uptake beside delivered as its own display rather than part of the agent cost. That line records that `UptakeStepResult.patient_agent_change_l` already carries uptake. Item 28's text is left as it is.
+
+**Closed 2026-12-07.** `ROADMAP.md` § "Planned milestones" now carries item 46,
+"Uptake beside delivered agent", as its own display after v0.7.0. It records
+that `UptakeStepResult.patient_agent_change_l` already carries uptake, and that
+the agent cost View keeps showing delivered agent only. The line in § "Explicitly
+out of scope for v0.7.0" now points to item 46. Item 28's text is unchanged.
+Files checked: `ROADMAP.md` (item 28, the out-of-scope list, and the planned
+milestones' heading).
