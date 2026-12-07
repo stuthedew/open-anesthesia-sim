@@ -141,7 +141,7 @@ class Manoeuvre:
 def _case_opening(agent_id: str) -> Manoeuvre:
     """Turn the dial from off to 1 MAC at reference flows: the ordinary action, not an extreme.
 
-    This row decides whether the step is fine enough for what a reader actually
+    This row decides whether the step is fine enough for what a user actually
     does, so it is deliberately not an envelope corner. It uses the reference
     adult's own ventilation and cardiac output, a 4 L/min fresh gas flow, and a
     dial moved from closed to one MAC of the agent in use.

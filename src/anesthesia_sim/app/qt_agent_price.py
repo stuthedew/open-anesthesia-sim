@@ -1,12 +1,12 @@
-"""Let the reader set, change or remove their price for each agent, on the agent cost View.
+"""Let the user set, change or remove their price for each agent, on the agent cost View.
 
 `docs/INTERFACE.md` § "A cost at the user's price" specifies what a price holds
-and what is refused (`PL-1P15`). The reader enters the price of one bottle
+and what is refused (`PL-1P15`). The user enters the price of one bottle
 and the bottle's volume in millilitres of liquid, the price's currency as an
 ISO 4217 code, and the date on which the price applied. The date starts at the
-day of entry, and the reader can change it to the day the price was quoted,
+day of entry, and the user can change it to the day the price was quoted,
 because a price goes stale from that day. For an agent with a stored price the
-date starts at that price's date. It moves to the day of entry when the reader
+date starts at that price's date. It moves to the day of entry when the user
 types another price, volume or currency, and the form says that it moved
 (`PL-8FSN`). `app/agent_cost.py` turns the texts into a price and refuses an
 entry it cannot read. A refused entry changes nothing, and the form says why.
@@ -77,7 +77,7 @@ from anesthesia_sim.core.exceptions import SimulationConfigurationError
 __all__ = ["PRICE_ENTRY_HEADING", "PriceEntry", "RefusedEntriesDiscard"]
 
 #: The form's heading, and the labels of its fields and buttons. Every one is
-#: a placeholder. The bottle volume's label names its unit, so the reader is less
+#: a placeholder. The bottle volume's label names its unit, so the user is less
 #: likely to type a volume in litres or as a count of bottles (`docs/INTERFACE.md`
 #: § "A cost at the user's price").
 PRICE_ENTRY_HEADING: Final = "Your price per agent"
@@ -92,7 +92,7 @@ APPLIES_ON_FIELD_LABEL: Final = "Price date"
 SET_PRICE_LABEL: Final = "Set price"
 REMOVE_PRICE_LABEL: Final = "Remove price"
 #: What the form says while it has moved the date of a stored price to the day
-#: of entry, so that the reader sees the date change before they save it. The
+#: of entry, so that the user sees the date change before they save it. The
 #: wording is a placeholder.
 DATE_MOVED_TEXT: Final = (
     "Price date set to today, because this is a new price. Change the date if the price was "
@@ -109,24 +109,24 @@ _CURRENCY_LENGTH: Final = 3
 
 
 class PriceEntry(QWidget):
-    """The form in which the reader sets or removes their price for one agent.
+    """The form in which the user sets or removes their price for one agent.
 
     The agent selector follows the first displayed run's agent until the
-    reader uses the form: picks an agent in it, types in a field, edits the
-    date or presses Set price. From then on it keeps the agent the reader was
+    user uses the form: picks an agent in it, types in a field, edits the
+    date or presses Set price. From then on it keeps the agent the user was
     working on, so a change of the run's agent never discards what they typed
     or moves a refusal under another agent's name (`PL-FBKK`). Choosing an
     agent fills the fields with its stored price, or empties them when it has
     none. The fields are filled again only when the stored price for the
-    chosen agent changes, so a frame drawn while the reader types never
+    chosen agent changes, so a frame drawn while the user types never
     overwrites what they typed. Discarding a refused entry changes no stored
     price, so it leaves the fields as they are.
 
-    The date of a stored price follows what the reader types. While the
-    reader has not edited the date, typing another bottle price, bottle volume
+    The date of a stored price follows what the user types. While the
+    user has not edited the date, typing another bottle price, bottle volume
     or currency moves the date to the day of entry, and typing the stored ones
     again moves it back (`agent_cost.entry_date`). The date field therefore
-    always shows the date that Set price saves. A date that the reader edits
+    always shows the date that Set price saves. A date that the user edits
     is kept (`PL-8FSN`).
 
     Args:
@@ -148,9 +148,9 @@ class PriceEntry(QWidget):
         # price, and whether a refused entry for the agent is in the file. The
         # last of the three decides only whether Remove is offered.
         self._filled_from: tuple[str, AgentPrice | None, bool] | None = None
-        # Whether the reader has picked an agent in the selector by hand.
+        # Whether the user has picked an agent in the selector by hand.
         self._reader_used_form = False
-        # Whether the reader has edited the date since the fields were filled.
+        # Whether the user has edited the date since the fields were filled.
         self._date_edited = False
         self.agent_selector = FocusedComboBox()
         self.agent_selector.setStyleSheet(selector_stylesheet())
@@ -179,7 +179,7 @@ class PriceEntry(QWidget):
         ):
             declare_interface_colours(entry)
 
-        # `textEdited` is emitted only for what the reader types, so filling
+        # `textEdited` is emitted only for what the user types, so filling
         # the fields from a stored price never moves the date.
         for typed in (self.bottle_price_edit, self.bottle_volume_edit, self.currency_edit):
             typed.textEdited.connect(self._handle_price_edit)
@@ -283,9 +283,9 @@ class PriceEntry(QWidget):
         """Hold the prices in force, and fill the fields if the chosen agent's price changed.
 
         Args:
-            preferences: The reader's preferences on this frame.
+            preferences: The user's preferences on this frame.
             first_run_agent_id: The first displayed run's agent, which the
-                selector shows until the reader uses the form, or None while
+                selector shows until the user uses the form, or None while
                 its values are withheld.
         """
 
@@ -299,7 +299,7 @@ class PriceEntry(QWidget):
         if self._filled_from is not None and key[:2] == self._filled_from[:2]:
             # Only whether a refused entry is in the file can have changed. The
             # stored price is the one the fields were filled from, so what the
-            # reader has typed since is left as it is.
+            # user has typed since is left as it is.
             self._filled_from = key
             self._offer_remove()
         else:
@@ -330,7 +330,7 @@ class PriceEntry(QWidget):
     def _offer_remove(self) -> None:
         """Offer Remove while the chosen agent has a stored price or a refused entry.
 
-        Removing also discards a refused entry for the agent, which the reader
+        Removing also discards a refused entry for the agent, which the user
         may want gone although no price is in force.
         """
 
@@ -341,7 +341,7 @@ class PriceEntry(QWidget):
     def _show_date(self, applies_on: date, *, moved: bool) -> None:
         """Show `applies_on` in the date field, and say so when the form moved it there.
 
-        The form's own change of the date is not the reader's edit, so the
+        The form's own change of the date is not the user's edit, so the
         field's signal is blocked while the form sets it.
         """
 
@@ -351,7 +351,7 @@ class PriceEntry(QWidget):
         self.date_moved.setHidden(not moved)
 
     def _handle_date_edit(self, _date: QDate) -> None:
-        """Keep the date the reader chose, whatever they type in the other fields afterwards."""
+        """Keep the date the user chose, whatever they type in the other fields afterwards."""
 
         self._date_edited = True
         self._reader_used_form = True
@@ -422,9 +422,9 @@ class RefusedEntriesDiscard(QWidget):
     """The offer to discard the refused entries of the preferences file, and its question.
 
     A refused entry is written back at every save and named at every launch
-    until the reader replaces it. An entry that names no agent can be replaced
-    by nothing, so this offer is the reader's way to clear it. The discard
-    cannot be undone, so the reader confirms it first. Pressing the offer
+    until the user replaces it. An entry that names no agent can be replaced
+    by nothing, so this offer is the user's way to clear it. The discard
+    cannot be undone, so the user confirms it first. Pressing the offer
     replaces it, in its own place, with a warning and two buttons. Nothing opens
     over the View's values, and the run goes on. The button that keeps the
     entries stands where the offer stood and takes the keyboard focus, so a
@@ -469,7 +469,7 @@ class RefusedEntriesDiscard(QWidget):
         """Show the offer while a refused entry is kept, and withdraw it once none is.
 
         An open question is left open while the offer still applies, so a frame
-        drawn while the reader reads the warning does not close it.
+        drawn while the user reads the warning does not close it.
         """
 
         if not offered:

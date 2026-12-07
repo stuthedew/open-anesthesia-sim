@@ -44,7 +44,7 @@ def test_a_commit_past_the_tag_is_named() -> None:
     """`PL-QC38` was this case: a build between two releases.
 
     `git describe` reports the distance from the tag and the commit. Only the
-    commit is shown. The hash tells the reader which build this is, and the
+    commit is shown. The hash tells the user which build this is, and the
     distance would cost header width without telling them anything more.
     """
 
@@ -156,7 +156,7 @@ def test_git_is_asked_about_the_checkout_that_holds_the_running_code(
     """Git is run in the running code's directory, whatever directory the app was started from.
 
     Git run in the process's working directory would describe whatever
-    repository the reader launched the app from. The build identifier would
+    repository the user launched the app from. The build identifier would
     then name code other than the code that is running, which is worse than
     no identifier. The stand-in for `subprocess.run` behaves as a git that
     prints the directory it was run in. Like the real call, it captures the

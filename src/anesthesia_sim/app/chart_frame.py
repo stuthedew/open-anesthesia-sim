@@ -247,10 +247,10 @@ COMPARED_COMPARTMENT_CAP: Final = 2
 PERCENT_AXIS_STEP_LADDER: Final = (1, 2, 5)
 
 # Gridlines fall at quarter fractions. Every published wash-in figure uses this
-# ruling, and it is the spacing a reader compares against. The axis is labelled
+# ruling, and it is the spacing a user compares against. The axis is labelled
 # at exactly these values rather than at whatever interval the plot would choose
 # for itself. A rule at 0.25 beside a label at 0.2 puts two different scales on
-# one axis, and a reader who takes a value off the nearest gridline would take
+# one axis, and a user who takes a value off the nearest gridline would take
 # it off the wrong one. The compartment chart keeps the same rule on its MAC
 # axis, which labels every gridline (`mac_axis_ticks`), as `PL-Q4VH` asked.
 WASH_IN_GRID_INTERVAL: Final = 0.25
@@ -260,7 +260,7 @@ WASH_IN_GRID_INTERVAL: Final = 0.25
 # crosses `WASH_IN_EQUILIBRIUM_RATIO`. If the axis topped out there, that ending
 # would land on the frame, where a line that stopped and a line the plot cut
 # off look exactly alike. Raising the axis leaves clear space above the ending,
-# so the reader can see that the trace itself stopped. 1.15 leaves that space
+# so the user can see that the trace itself stopped. 1.15 leaves that space
 # without adding a fifth labelled interval. The ruling and the labels stop at
 # 1.00, which is where the readable scale ends.
 WASH_IN_AXIS_MAXIMUM: Final = 1.15
@@ -313,7 +313,7 @@ WASH_IN_RATIO_PLAIN_NAME: Final = plain_text(WASH_IN_RATIO_NAME)
 # uses, for the reason given there: F_I is the modelled circuit, not the
 # vaporizer dial. `docs/INTERFACE.md` § "The chart's hover readout: what the tooltip
 # may show" derives the three-line form. The label uses a solidus rather than a
-# division sign, because every non-ASCII character shown to a reader must first
+# division sign, because every non-ASCII character shown to a user must first
 # have been rendered and checked by eye (`tools/glyph_check.py`).
 WASH_IN_HOVER_LABEL: Final = f"Wash-in {WASH_IN_RATIO_PLAIN_NAME} (alveolar / modeled circuit)"
 
@@ -323,7 +323,7 @@ WASH_IN_HOVER_LABEL: Final = f"Wash-in {WASH_IN_RATIO_PLAIN_NAME} (alveolar / mo
 # `app/wash_in.py` and `docs/INTERFACE.md` § "F_A/F_I as a displayed ratio" do not allow
 # such a quotient to be shown as a wash-in fraction (`PL-YH6Z`). Printed under the
 # wash-in label, it would suggest that wash-in can go past completion. It would do so
-# at the dot that a reader is most likely to point at.
+# at the dot that a user is most likely to point at.
 WASH_IN_HOVER_PAST_EQUILIBRIUM_TEXT: Final = "Alveolar exceeds inspired: not a wash-in fraction"
 
 # The word that opens every hover readout. It appears on every hover, not only
@@ -413,11 +413,11 @@ class TraceStyle:
 # for normal colour vision, and no palette reaches 3:1. The circuit and
 # vessel-rich traces were both solid until `PL-GVXP`. While they were, only
 # colour separated that pair, so the redundant second channel existed in name
-# only. A reader who takes a value off the wrong curve has misread a clinical
+# only. A user who takes a value off the wrong curve has misread a clinical
 # quantity, not a decoration.
 #
 # **Which style goes on which trace is decided by the colours, not chosen
-# freely.** The two traces that a reader can least separate by colour get the
+# freely.** The two traces that a user can least separate by colour get the
 # two marks that are easiest to separate by shape, and so on outward. The
 # closest pairs are vessel-rich against fat at 1.01, and mixed venous against
 # fat at 1.02 under simulated deuteranopia. So they get an even dash against an
@@ -544,7 +544,7 @@ def run_trace_style(quantity: RecordedQuantity, run_index: int, run_count: int) 
     **The run is shown by line width, at two levels, and compared locally.**
     The distinction only has to be made between two curves of the *same*
     compartment. Those curves are next to each other by construction, so the
-    reader does not have to decode the width across the plot.
+    user does not have to decode the width across the plot.
     `app/theme.py`'s `COMPARED_RUN_WIDTH_STEP` explains why the first run is
     the wider of the two and why widening is better than narrowing. A single
     run is drawn exactly as it always was, so the width channel does not
@@ -657,13 +657,13 @@ def compared_compartments(
     channel for the run.
 
     The compartments are kept in table order and taken from the top of the
-    table, not in the order a reader clicked them. So the drawn pair is the
+    table, not in the order a user clicked them. So the drawn pair is the
     same pair whatever route reached the selection. It also means that a
-    reader who has chosen nothing sees the circuit and alveolar traces, which
+    user who has chosen nothing sees the circuit and alveolar traces, which
     lead the table.
 
     Args:
-        shown: The compartments the reader has left drawn.
+        shown: The compartments the user has left drawn.
         run_count: How many runs are on the chart. One run is not capped: the
             six-trace encoding works as it always has, and only a second run
             uses the channel that the cap frees.
@@ -783,7 +783,7 @@ class WashInStretch:
 
 @dataclass(frozen=True, slots=True)
 class RunPreview:
-    """The trajectory one run would take under a setting the reader is trying, as drawn.
+    """The trajectory one run would take under a setting the user is trying, as drawn.
 
     **This is a prediction, a third kind of value beside a modelled state and
     a measurement** (`docs/INTERFACE.md` § "A preview of an unapplied setting").
@@ -841,14 +841,14 @@ class RunFrame:
             view that drew a different subset could not rename it
             (`.claude/rules/ui-areas.md`). `docs/INTERFACE.md` § "Minimum
             displayed outputs" requires the run to be named in text. Colour
-            is used for the compartment, and position alone fails a reader
+            is used for the compartment, and position alone fails a user
             who has looked away and back.
         branch_point_s: The instant at which this run forked from the run it
             was opened from, in simulated seconds. It is `None` for a run
             that is not a branch, or whose fork lies outside the drawn
             window. The fork is the one instant at which two compared runs
             stop being the same run. So it is marked, rather than left for
-            the reader to find by following two coincident curves until they
+            the user to find by following two coincident curves until they
             part.
         agent_id: The substance every value here belongs to, under the
             identifier the run records it by.
@@ -882,13 +882,13 @@ class RunFrame:
             pool could not draw. The display shows this count rather than
             hiding it.
         control_marks_s: The simulated times marked, ascending. They are the
-            most recent adjustments that fit the pool, so a reader watching a
+            most recent adjustments that fit the pool, so a user watching a
             run sees the change they just made against the curve it moved.
         undrawn_control_marks: How many adjustments inside the window the
             pool could not mark. The display shows this count rather than
             hiding it.
         preview: The trajectory this run would take under a setting the
-            reader is dragging, or `None` while no drag is held on this run.
+            user is dragging, or `None` while no drag is held on this run.
     """
 
     label: str
@@ -935,10 +935,10 @@ class ChartFrame:
         time_base: The width the frame is drawn at, and the interval at which
             it is ruled.
         fitted: Whether the width was derived from the run ("Fit run") or
-            chosen by the reader. The caption states which, because the same
+            chosen by the user. The caption states which, because the same
             plot showing fifteen minutes and showing twelve hours makes two
             different claims about what a flat trace means.
-        held_start_s: The left edge of the window the reader moved back,
+        held_start_s: The left edge of the window the user moved back,
             which holds still while the run goes on, or None while the window
             follows the run (`ChartWindow`). A held window shows the past
             while the readouts show the present, so the chart says so
@@ -964,8 +964,8 @@ class ChartFrame:
             placed.
         mac_age_years: The age, in years, that `mac_percent` is
             the MAC for. The `1 MAC` reference line prints it.
-        ceiling: The top of the compartment chart's axis, as the reader
-            chose it. The reader chooses one top for every concentration
+        ceiling: The top of the compartment chart's axis, as the user
+            chose it. The user chooses one top for every concentration
             chart and every schematic, and the dashboard assembles each frame
             at it (`PL-K1VH`, `PL-7LZ7`). The axis's top in percent and both
             axes' labels are properties that read this field, so they cannot
@@ -978,7 +978,7 @@ class ChartFrame:
             value once (`PL-RF2S`).
         visible: Which compartments are drawn, in table order. This is
             presentation state only, and the simulation never reads it. With
-            more than one run, it is the reader's selection limited by
+            more than one run, it is the user's selection limited by
             `COMPARED_COMPARTMENT_CAP`, which `compared_compartments`
             applies.
         undrawn_compartments: How many selected compartments the cap left
@@ -1010,7 +1010,7 @@ class ChartFrame:
 
     @property
     def held(self) -> bool:
-        """Whether the reader holds the window back from the run (`held_start_s`)."""
+        """Whether the user holds the window back from the run (`held_start_s`)."""
 
         return self.held_start_s is not None
 
@@ -1072,7 +1072,7 @@ class ChartFrame:
 
 @dataclass(frozen=True, slots=True)
 class PreviewRequest:
-    """A setting a reader is dragging on one run, and the label the plot gives it.
+    """A setting a user is dragging on one run, and the label the plot gives it.
 
     Attributes:
         setting: The control and the value tried.
@@ -1100,9 +1100,9 @@ class RunInput:
             show one instant of one run, rather than two reads that happened
             to agree.
         adjustments: The run's control timeline, grouped into the acts a
-            reader sees. The caller's `control_timeline.AdjustmentGrouping`
+            user sees. The caller's `control_timeline.AdjustmentGrouping`
             supplies it, so a frame that recorded nothing regroups nothing.
-        preview: The setting a reader is dragging on this run, or `None`.
+        preview: The setting a user is dragging on this run, or `None`.
     """
 
     label: str
@@ -1123,7 +1123,7 @@ def resample_owed(frame: ChartFrame | None, plot_width_px: float) -> bool:
     has, not whether the widths are equal. A plot that has drawn no frame
     needs one.
 
-    Each chart asks this about its own width. So when a reader widens a
+    Each chart asks this about its own width. So when a user widens a
     chart's Area, that chart needs a new frame from the dashboard even when
     the window kept its size (`PL-9LNF`).
 
@@ -1164,8 +1164,8 @@ def assemble_chart_frame(
     Args:
         runs: Every run on the chart, in drawing order, with the snapshot
             each is drawn from.
-        time_base: The width the reader chose, or `None` for "Fit run".
-        shown: The compartments the reader has left drawn.
+        time_base: The width the user chose, or `None` for "Fit run".
+        shown: The compartments the user has left drawn.
         plot_width_px: The width of the plot the frame will be drawn on, in
             logical pixels. Where more than one plot draws the frame, it is
             the widest of them. The wash-in stretches are formed from the
@@ -1175,14 +1175,14 @@ def assemble_chart_frame(
             report it. It is required rather than defaulted, because a frame
             drawn for a width nobody stated would silently be drawn at the
             minimum column count.
-        held_start_s: The left edge the reader has moved the window to, or
+        held_start_s: The left edge the user has moved the window to, or
             None while it follows the run (`ChartWindow`). It is required
             rather than defaulted, as the width is, so that a caller states
             which window it wants. Where the held window has reached the
             run's own window, the frame follows the run (`held_window`).
-        ceiling: The top the reader chose for the axis, from the reader's
+        ceiling: The top the user chose for the axis, from the user's
             preferences. It is required rather than defaulted, as the width
-            is, so that a frame is never drawn at a top that the reader did
+            is, so that a frame is never drawn at a top that the user did
             not choose while the schematic beside it fills against the one
             they did (`PL-7LZ7`).
 
@@ -1249,7 +1249,7 @@ def assemble_chart_frame(
     previewing = [run for run in runs if _held_preview(run) is not None]
 
     #
-    # A window the reader moved back holds still while the run goes on, until
+    # A window the user moved back holds still while the run goes on, until
     # it is moved up to the window that follows the run (`held_window`).
     held: tuple[float, float] | None = None
 
@@ -1273,7 +1273,7 @@ def assemble_chart_frame(
         start_s, stop_s = preview_window(base, max(run.controller.reached_s for run in previewing))
 
     columns = chart_columns(plot_width_px)
-    # The cap is applied here rather than where a reader clicks. So what the
+    # The cap is applied here rather than where a user clicks. So what the
     # chart draws is capped however the selection was reached: by a legend, by
     # a restored layout, or by a second view that has no legend of its own
     # (`.claude/rules/ui-areas.md`).
@@ -1646,7 +1646,7 @@ def percent_axis_ticks(top_percent: float, most_intervals: int) -> tuple[tuple[f
     step in `PERCENT_AXIS_STEP_LADDER` that keeps it within `most_intervals`
     intervals, the way a second axis showing one quantity in another unit is
     usually ruled (`PL-BNMZ`). Each label sits at its own tick mark, which
-    shows the reader where the value is.
+    shows the user where the value is.
 
     Args:
         top_percent: Top of the axis.
@@ -1729,7 +1729,7 @@ def format_trace_hover(
     the chart library's own formatter. So each number appears at the
     resolution the readouts derive, with the below-resolution forms intact.
     The order carries the safety argument. The qualifiers come before the
-    number, so a reader reaches the number through "modelled" and through
+    number, so a user reaches the number through "modelled" and through
     the compartment it belongs to, rather than meeting them afterwards.
 
     Args:
@@ -1955,7 +1955,7 @@ def format_compared_trace_hover(
     `docs/INTERFACE.md` § "The chart's hover readout" -> "When more than one
     trace is within reach" is the specification, and `PL-JVHL` is why there is
     one.
-    With the three-line form, the run a reader was shown depended on which
+    With the three-line form, the run a user was shown depended on which
     drawn point was marginally nearer, so a 2 px hand movement could swap it
     silently. Instead, every run inside the radius is reported, and the box
     has a value line for each run. `PL-0RZ0` extended that rule to the
@@ -1997,7 +1997,7 @@ def format_compared_trace_hover(
             run while more than one is drawn, by `_hover_context`'s rule and
             for its reason. This is the chart's count rather than the count of
             runs in reach, because a run that is drawn but out of reach is
-            still a run the reader can see.
+            still a run the user can see.
 
     Returns:
         The readout: the agent, then the compartment where one is shared, then
@@ -2156,7 +2156,7 @@ def _hover_contended_value(
 
     The compartment comes first, because the heading named it while the
     readings shared one compartment. A value line that did not name it would leave the
-    reader to infer which trace it came from, and `PL-0RZ0` found that a 2 px
+    user to infer which trace it came from, and `PL-0RZ0` found that a 2 px
     hand movement made that inference wrong. The line keeps the gloss that
     `_hover_subject` gives the compartment. `docs/INTERFACE.md` § "When more
     than one trace is within reach" requires that hedge wherever the compartment
@@ -2189,7 +2189,7 @@ class HoverReading:
             `RecordedQuantity.WASH_IN_RATIO` on the wash-in plot. It is stored
             on each reading rather than once for the box. More than one
             compartment is reported where two compressed traces lie within
-            one radius of each other, and a value whose trace the reader has
+            one radius of each other, and a value whose trace the user has
             to infer is the failure that `PL-0RZ0` fixes.
         time_s: The point's simulated time. It is the run's drawn instant
             nearest the pointer in time, and every reading of one run shares
@@ -2229,7 +2229,7 @@ class HoverTarget:
     (project owner, 2026-09-20, ratified, over recording the measurement and
     leaving the flip to the axis fix, `PL-QYBW`). The run rule above still let
     distance decide which *compartment* was reported, on the reasoning that a
-    reader aims at a curve. `PL-0RZ0` measured what the same axis compression
+    user aims at a curve. `PL-0RZ0` measured what the same axis compression
     does to that reasoning. Two or more compartments are inside the radius
     over 15.2-45.7% of the hoverable area on the two-run chart, and over
     37.0% on the single-run chart. A 2 px move changed which compartment was
@@ -2239,7 +2239,7 @@ class HoverTarget:
     two winning points are a median of 0.9 px apart. Only the words and the
     numbers change. At that separation there is no aim to respect, which is
     `PL-QYBW`'s own second consequence. So a rule that picked one compartment
-    would be picking arbitrarily rather than honouring the reader's aim.
+    would be picking arbitrarily rather than honouring the user's aim.
 
     Attributes:
         quantities: Every trace within reach, in the frame's drawing order,
@@ -2286,7 +2286,7 @@ def nearest_trace_point(
     """Return the drawn compartment points, at the instant the pointer names, that are in reach.
 
     Distance is measured in pixels rather than in axis units. The two axes
-    are in different units, and a reader's hand works in neither. A tolerance
+    are in different units, and a user's hand works in neither. A tolerance
     stated in seconds would be a hair at the 12-hour base and a whole window
     at the one-minute one. The caller supplies the scale of the view it is
     drawing.
@@ -2305,7 +2305,7 @@ def nearest_trace_point(
     to 72 s apart on the 60-minute axis and fifteen minutes apart on the
     12-hour one. The radius is measured to the point at the named instant,
     not to the nearest of the trace's points. So every value reported is at
-    that instant *and* within reach of the pointer. The cost is that a reader
+    that instant *and* within reach of the pointer. The cost is that a user
     must aim more carefully beside a steep segment, but no drawn instant
     becomes unreachable. `docs/INTERFACE.md` § "The instant each value is
     reported at" states the rule, and `PL-1K9G` has the measurement.

@@ -43,8 +43,8 @@ caller rather than a refused value, so the error is not an
 
 **The `name` argument must say which value was refused.** Each guard raises a
 message of the form `f"{name} ..."`, and nothing else in it identifies the
-value. So `name` is all that a reader is told about *which* value was refused.
-That reader may see a banner rather than a traceback.
+value. So `name` is all that a user is told about *which* value was refused.
+That user may see a banner rather than a traceback.
 `AgentUptakeSystem.advance()` wraps a refused step into the halted-run notice.
 A dial's setting refused against the vaporizer maximum is the exception. It
 raises a `SettingOutsideRange`, and the banner names the dial by its label from
@@ -61,7 +61,7 @@ tissue groups raised the same message for a refused fraction. So when a
 resumed run was refused, the message could not say which of the five had
 refused it. The caller builds the prefix at the call site, rather than passing
 it to a separate parameter here. Then the line that raises the error shows the
-whole sentence that a reader will see. `Fraction`'s `name` follows the same
+whole sentence that a user will see. `Fraction`'s `name` follows the same
 convention where a fraction is built (`core/concentration.py`).
 """
 

@@ -172,7 +172,7 @@ def test_mixed_venous_blood_lags_the_flow_weighted_tissue_return() -> None:
     return constant across a step. So that method could only ever show this lag
     at the size of one step. Here the return rises continuously and the pool
     follows behind it. That is the property `docs/MODEL.md` § "Venous blood"
-    states, and the one a reader of the mixed-venous trace is looking at.
+    states, and the one a user of the mixed-venous trace is looking at.
     """
 
     system = AgentUptakeSystem.default()

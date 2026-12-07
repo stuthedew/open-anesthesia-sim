@@ -1,7 +1,7 @@
-"""A Workspace, and the ordered set of them a reader works in.
+"""A Workspace, and the ordered set of them a user works in.
 
 `docs/interface-provenance.md` adopts Blender's two levels. A **Workspace** is
-a task-level object that a reader switches to by its tab. A layout is the
+a task-level object that a user switches to by its tab. A layout is the
 geometry of the Areas in a Workspace's windows (`PL-C842`, `PL-WV9K`).
 `layout/model.py` defines the layout. This module defines what a Workspace
 carries beside its layout, and how a set of Workspaces behaves. `PL-WV9K`
@@ -13,14 +13,14 @@ Q1). A Workspace has these fields:
 
 - a `name`, unique within its set;
 - an `origin`, which says whether it was shipped under an id or is the
-  reader's own;
+  user's own;
 - its layout, a `LayoutModel`;
 - `view_state`, each View's own saved state, stored per Area id and per View
   kind as a JSON object that this module never inspects (`PL-TH35`);
 - `pinned_run`, the identity of the run its Views show, or `None`
   (`PL-7Z84`).
 
-A Workspace carries nothing else. It carries no reader preferences, which
+A Workspace carries nothing else. It carries no user preferences, which
 `ROADMAP.md` v0.6.0 entry 11 assigns to a tier of their own. It carries no run
 data and no window geometry. Runs belong to the session rather than to a
 Workspace. So switching Workspaces changes which run a View shows, and never
@@ -55,12 +55,12 @@ as "a floor it enforces structurally rather than by warning". Here,
 (`source/blender/editors/screen/workspace_edit.cc`, read 2026-09-27). Names
 are unique, so each tab names exactly one Workspace.
 
-**Shipped Workspaces and the reader's own** (`PL-WV9K` Q3). `Origin` says
+**Shipped Workspaces and the user's own** (`PL-WV9K` Q3). `Origin` says
 which kind a Workspace is. A shipped Workspace is edited in place. A
 copy-on-write fork was rejected, because it would be a hidden mode. "Reset
 this Workspace" replaces a shipped Workspace from its shipped JSON through
 `WorkspaceSet.replace`. "Restore shipped Workspaces" uses `add`. A duplicate
-of any Workspace is the reader's own.
+of any Workspace is the user's own.
 
 **Workspaces and sets are values, as the layout is.** Every operation returns
 a new Workspace or set and leaves the one it was called on unchanged. A
@@ -100,7 +100,7 @@ __all__ = [
 ]
 
 # The two written forms of an origin, which `Origin.written` writes and
-# `Origin.from_written` reads. The first marks the reader's own Workspace, and
+# `Origin.from_written` reads. The first marks the user's own Workspace, and
 # the second comes before a shipped Workspace's id.
 MINE: Final = "mine"
 SHIPPED_PREFIX: Final = "shipped:"
@@ -147,7 +147,7 @@ class ShippedWorkspaceId(str):
 
     The id is a tag, as `is_tag` in `layout/tree.py` defines one, of any
     length. The shipped ids are limited in length by the file names whose
-    stems they are. A reader's file that names a longer id names nothing
+    stems they are. A user's file that names a longer id names nothing
     shipped. The interface reports such a Workspace as one of unknown origin,
     rather than treating the file as malformed.
 
@@ -174,7 +174,7 @@ class ShippedWorkspaceId(str):
 
 @dataclass(frozen=True, slots=True)
 class Origin:
-    """Where a Workspace came from: shipped under `shipped_id`, or the reader's own when `None`.
+    """Where a Workspace came from: shipped under `shipped_id`, or the user's own when `None`.
 
     `written` writes an origin as `"mine"` or `"shipped:<id>"`, and
     `from_written` reads it back. This class is the only place that defines
@@ -195,7 +195,7 @@ class Origin:
 
     @classmethod
     def mine(cls) -> Origin:
-        """Return the origin of the reader's own Workspace: one they made, duplicated or saved."""
+        """Return the origin of the user's own Workspace: one they made, duplicated or saved."""
 
         return cls(None)
 
@@ -446,14 +446,14 @@ class Workspace:
         return replace(self, name=name)
 
     def as_mine(self) -> Workspace:
-        """Return this Workspace as the reader's own, whatever its origin was."""
+        """Return this Workspace as the user's own, whatever its origin was."""
 
         return replace(self, origin=Origin.mine())
 
 
 @dataclass(frozen=True, slots=True)
 class WorkspaceSet:
-    """The reader's Workspaces, in tab order, with the one they are working in.
+    """The user's Workspaces, in tab order, with the one they are working in.
 
     `active` is a position in `workspaces`. The set is never empty and no two
     Workspaces share a name. Every operation returns a new set. A refused
@@ -501,7 +501,7 @@ class WorkspaceSet:
 
     @property
     def current(self) -> Workspace:
-        """The Workspace the reader is working in."""
+        """The Workspace the user is working in."""
 
         return self.workspaces[self.active]
 
@@ -547,7 +547,7 @@ class WorkspaceSet:
     def duplicate(self, index: int) -> WorkspaceSet:
         """Return the set with a copy of the Workspace at `index` inserted after it.
 
-        The copy is the reader's own, and it becomes active. It is named after
+        The copy is the user's own, and it becomes active. It is named after
         its source with " (copy)" added. Where that name is taken, it gets
         " (copy 2)", and so on. So the two tabs can be told apart.
 

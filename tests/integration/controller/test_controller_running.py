@@ -367,7 +367,7 @@ def test_a_failed_session_is_not_the_same_state_as_a_pause() -> None:
     """`is_running` alone cannot show the difference, so the failure reason does.
 
     A pause and a failure both stop the run, but only a pause leaves a state
-    that a reader can trust. The snapshot has to say which one happened.
+    that a user can trust. The snapshot has to say which one happened.
     """
 
     controller = SimulationController()

@@ -67,12 +67,12 @@ v0.6.0 - the layout is the reader's", Required scope entry 11, puts the window i
 View's own state instead, so that one chart can be zoomed to the first minutes
 while another shows the whole run. So a chart View holds its window, sets it
 from its own control and saves it. It asks for a frame at once through
-`ViewRequests.frame` when the reader changes it. An opt-in sync of windows
+`ViewRequests.frame` when the user changes it. An opt-in sync of windows
 between charts is left to a later item, `PL-1RFZ`.
 
-**The reader's preferences are shared state too** (`PL-B396`). The agent cost
-View shows the delivered agent in the unit that the reader's preferences hold.
-A preference belongs to the reader, not to a View or a layout (`PL-MQHN`), so
+**The user's preferences are shared state too** (`PL-B396`). The agent cost
+View shows the delivered agent in the unit that the user's preferences hold.
+A preference belongs to the user, not to a View or a layout (`PL-MQHN`), so
 two agent cost Views always show the same unit. The dashboard holds the
 preferences and saves them (`app/preferences.py`). Each tick shows them to
 every View in `ViewTick.preferences`, and a View asks for a change through
@@ -123,7 +123,7 @@ with defaults would be the stale-state failure that `CLAUDE.md`'s display
 standard names.
 
 **What a split, a swap and a change of View do to the state** (Q10). When the
-reader replaces a View through the chooser, the View's state is saved under
+user replaces a View through the chooser, the View's state is saved under
 its Area and kind. When that kind returns to that Area, its View is built from
 the saved state again. A split gives the new Area a copy of the source View's
 state, and a swap moves each instance with its state. Splitting and swapping
@@ -149,7 +149,7 @@ name.
 
 **What is not the View's.** The container draws the Area's header, with the
 View's title and the chooser (Q11, `app/area_layout.py`). No View is barred
-from an Area that a reader can close, because the values that must always be
+from an Area that a user can close, because the values that must always be
 on screen are in the unconditional region and never in a View (Q9,
 `PL-NWTM`).
 
@@ -291,10 +291,10 @@ class MarksPresentation:
         reachable_height_mac: The highest mark the height control accepts,
             as a multiple of the agent's 1 MAC, or None before the first
             frame.
-        entry: What the reader entered in the editor's forms, and the rows
-            selected in its lists, or None before the reader entered
+        entry: What the user entered in the editor's forms, and the rows
+            selected in its lists, or None before the user entered
             anything. Every copy shows this one entry (`PL-CHX0`).
-        refusal: Why the reader's last edit was refused, or None.
+        refusal: Why the user's last edit was refused, or None.
         undo: The removal that an Undo would reverse, or None where there is
             none to offer (`PL-5GX4`).
     """
@@ -348,15 +348,15 @@ class ViewRequests:
             setting of its own, such as its time window.
         compartment: Asks for one compartment's trace to be shown or hidden.
         agent_cost_unit: Asks for the agent cost View's unit to become the
-            given one, in the reader's preferences.
+            given one, in the user's preferences.
         chart_ceiling: Asks for the top of the MAC axis, which every
             concentration chart and schematic draws against, to become the
-            given one, in the reader's preferences.
-        agent_price: Asks for the reader's price for the given agent to become
+            given one, in the user's preferences.
+        agent_price: Asks for the user's price for the given agent to become
             the given one, or to be removed when it is None.
         refused_entries_discard: Asks for every entry of the preferences file
             that was refused when the file was read to be discarded.
-        adjustment_start: Says that the reader began an input on a dial of
+        adjustment_start: Says that the user began an input on a dial of
             the given run, so the changes that follow are one new adjustment.
         setting: Asks for the given run's setting on the given control to
             become the given value, and says which kind of input applied it
@@ -369,10 +369,10 @@ class ViewRequests:
             run's dials holding text that is not one of the dial's steps, so
             the box dropped it. The run's banner then shows the given refusal
             (`PL-KCQX`).
-        mark_entry: Says that the reader changed the entry in a copy of the
+        mark_entry: Says that the user changed the entry in a copy of the
             marks editor, so that every other copy shows it too.
         mark_edit: Asks for the mark that the given Add button adds, with
-            the entry of the copy whose button the reader pressed. The case
+            the entry of the copy whose button the user pressed. The case
             adds it to every run or refuses it, and the next tick shows the
             marks and any refusal.
         mark_remove: Asks for the mark in the given row to be removed, from
@@ -381,7 +381,7 @@ class ViewRequests:
             the marks and any refusal.
         mark_undo: Asks for the last removal to be undone. The case puts the
             mark back in every run, and the next tick shows it.
-        branch_point: Says that the reader selected the given point in a
+        branch_point: Says that the user selected the given point in a
             copy of the branch control, or no point.
         branch: Asks for a branch at the selected point.
         branch_here: Asks for a branch where the trunk is paused.
@@ -412,7 +412,7 @@ class FrameRequest:
     """Which frame a View draws: its time window, and the plot width to sample it for.
 
     Attributes:
-        window: The window's width, and where the reader holds it, if they do.
+        window: The window's width, and where the user holds it, if they do.
         width_px: The plot's width in logical pixels.
     """
 
@@ -436,12 +436,12 @@ class ViewContext:
 
 @dataclass(frozen=True, slots=True)
 class PreferencesInForce:
-    """The reader's preferences in force this session, and what the reader is told about them.
+    """The user's preferences in force this session, and what the user is told about them.
 
     Attributes:
         preferences: The preferences every View is drawn with.
         notice: Why a preference was refused, could not be read or will not
-            be saved, or None when there is nothing to tell the reader.
+            be saved, or None when there is nothing to tell the user.
         chart_ceiling_unsaved: Whether the axis top in force differs from the
             one the next launch will open at, because the application could
             not save it. Every chart and schematic then says so under its axis
@@ -472,7 +472,7 @@ class ViewTick:
             handed only to the Views of the case while the Workspace is
             pinned to a run that is not open.
         selection: The compartment selection every frame was assembled from.
-        preferences: The reader's preferences, and any notice about them.
+        preferences: The user's preferences, and any notice about them.
         case: What the case's panels show, which no run owns.
     """
 

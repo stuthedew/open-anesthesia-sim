@@ -176,7 +176,7 @@ def test_require_valid_agent_accounting_reads_the_validators_own_state() -> None
     read only that result, never `self`. So one validator could silently judge
     another validator's accounting period. The halt message would then have
     named that other period's totals, and that message is the only explanation
-    a reader gets of why a run stopped (`PL-X204`). The guard now takes the
+    a user gets of why a run stopped (`PL-X204`). The guard now takes the
     store instead. That makes the mismatch impossible to express, not merely
     absent from the current callers, because there is no result to pass in.
 

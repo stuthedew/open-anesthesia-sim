@@ -183,7 +183,7 @@ class WashInDomain(StrEnum):
     There are four outcomes rather than a `None`, because the interface has
     to say *which* outcome a blank stretch of curve stands for: an inspired
     concentration too low to divide by, an alveolar concentration above the
-    inspired, or ventilation at zero. A reader told only that the trace
+    inspired, or ventilation at zero. A user told only that the trace
     stopped would have no way to tell them apart.
     """
 

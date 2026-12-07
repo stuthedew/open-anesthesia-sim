@@ -1111,7 +1111,7 @@ def test_the_chart_s_text_alternative_names_each_run_and_says_when_nothing_is_dr
 
     A branch stands at its own instant, so each run's sentence gives its own.
     A window in which no run has a point gives no values. It does not say that
-    no compartment is checked, because the reader has checked one.
+    no compartment is checked, because the user has checked one.
     """
 
     trunk = _run_frame((0.0, 300.0, 600.0), alveolar=(0.0, 0.009, 0.0112))
@@ -1566,7 +1566,7 @@ def test_a_small_pointer_movement_never_swaps_which_run_the_hover_answers() -> N
     on_branch = emerging.percents(RecordedQuantity.FAT)[0]
     midpoint = (on_trunk + on_branch) / 2.0
     # The two traces are less than 2 px apart. The item measured the real
-    # case at 0.2-1.4 px, which is why a reader cannot see which trace is which.
+    # case at 0.2-1.4 px, which is why a user cannot see which trace is which.
     assert abs(on_trunk - on_branch) / _PERCENT_PER_PIXEL < 2.0
     # Pixel offsets from the midpoint of the two traces at 3492 s, in steps of
     # two pixels, which is the hand movement the item measured.
@@ -1632,7 +1632,7 @@ def _contended_muscle_and_fat() -> tuple[ChartFrame, dict[str, float]]:
     at 10 min. At 20 minutes the trunk's muscle shows 0.14% and its fat 0.01%.
     The percent axis is fixed at 3 MAC (`CHART_AXIS_TOP_MAC`), so these points
     are about 9 px apart, inside the 12 px radius. Muscle and fat are the pair
-    that a reader comparing two runs picks most often. They are also the pair
+    that a user comparing two runs picks most often. They are also the pair
     whose values differ most: by a median of 17.1-17.9x across the measured
     cases, and by twofold or more at every switch.
     """
@@ -1658,7 +1658,7 @@ def test_two_compartments_within_one_hover_radius_answer_under_their_own_names()
     """`PL-0RZ0`: every compartment inside the radius is reported, not just the nearer trace.
 
     This is the rule that `PL-JVHL` settled for runs, applied to compartments.
-    `PL-JVHL` left distance to pick the compartment, reasoning that a reader
+    `PL-JVHL` left distance to pick the compartment, reasoning that a user
     aims at a curve. `PL-0RZ0` then measured the two-run chart. Two or more
     compartments were inside the radius over 15.2-45.7% of its hoverable
     area. A 2 px move changed which compartment was reported on 6.6-13.6% of
@@ -1774,7 +1774,7 @@ def test_at_opening_settings_fat_first_hour_spans_under_4_px_at_1_mac_and_12_px_
 
     The height used is `theme.CHART_HEIGHT`, the whole chart. The percent
     axis is a part of that height, so the pixel figure here is an upper bound
-    on the one a reader sees. The 12 px is the
+    on the one a user sees. The 12 px is the
     hover radius (`HOVER_RADIUS_PIXELS` in `app/qt_chart.py`). Below it, every
     compartment in reach answers under its own name, which is what the row
     relies on. Measured on 2026-11-22: 1.5-3.7 px at a 1 MAC dial and
@@ -2014,7 +2014,7 @@ def test_a_trace_answers_only_where_its_point_at_the_named_instant_is_in_reach()
     measured and rejected. Where this rule reports nothing, that option would
     have placed the dot and the box a median 13.5 px and up to 42.5 px from
     the pointer on the 60-minute axis, and up to 146 px away on the 12-hour
-    axis. It would have reported a value that the reader is nowhere near as
+    axis. It would have reported a value that the user is nowhere near as
     the one under the pointer.
     """
 
@@ -2629,7 +2629,7 @@ def test_two_runs_cap_the_drawn_compartments_and_count_what_they_removed() -> No
 
     assert len(drawn) == COMPARED_COMPARTMENT_CAP
     assert undrawn == len(COMPARTMENT_QUANTITIES) - COMPARED_COMPARTMENT_CAP
-    # The drawn pair follows table order, not the order a reader clicked, so
+    # The drawn pair follows table order, not the order a user clicked, so
     # it is the same pair whichever route reached the selection.
     assert drawn == COMPARTMENT_QUANTITIES[:COMPARED_COMPARTMENT_CAP]
 
@@ -2645,7 +2645,7 @@ def test_a_selection_already_inside_the_cap_is_left_alone() -> None:
 
 
 def test_a_frame_of_two_runs_draws_the_capped_set_and_says_what_it_left_out() -> None:
-    """The cap is applied where the frame is assembled, not where a reader clicks."""
+    """The cap is applied where the frame is assembled, not where a user clicks."""
 
     first = _run(60)
     second = _run(60)

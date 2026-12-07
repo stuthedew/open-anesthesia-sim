@@ -244,7 +244,7 @@ def test_a_fork_from_the_default_selection_draws_one_frame(
     The default selection is wider than `COMPARED_COMPARTMENT_CAP`, so the
     second run reduces it (`CompartmentSelection.with_run_count`), and the
     legend is shown the reduction. The reduction used to announce itself as a
-    reader's change. The dashboard then drew a frame for it from inside the
+    user's change. The dashboard then drew a frame for it from inside the
     method that renamed the runs, before the press drew its own frame. At that point the
     wash-in legend still counted one run, and neither run had been named.
     That made two assemblies for one discrete action, where `PL-R2YM` says
@@ -644,8 +644,8 @@ def test_no_unconditional_value_sits_inside_the_layout_container(application: QA
     """Every value required in every layout is in the region, outside the Areas.
 
     `docs/INTERFACE.md` § "The unconditional values" requires these values in every layout.
-    The layout container holds the Areas that a reader resizes (`PL-W9P6`).
-    So a reader could close away a value inside it once Areas can be closed
+    The layout container holds the Areas that a user resizes (`PL-W9P6`).
+    So a user could close away a value inside it once Areas can be closed
     (`PL-NWTM`). The test checks both runs of a compared case, because the
     second run's widgets are placed an hour after the first's. The halt
     banner is hidden while nothing has halted, so the test checks only its
@@ -684,7 +684,7 @@ def _outside_a_viewport(widget: QWidget, window: QWidget) -> QWidget | None:
 
     A widget scrolled out of its scroll area is still a visible descendant of
     the window, so `isVisible` and `isAncestorOf` pass it. Its rectangle,
-    mapped into each viewport it sits in, is what says whether a reader sees
+    mapped into each viewport it sits in, is what says whether a user sees
     it.
     """
 
@@ -810,7 +810,7 @@ def test_a_run_whose_region_lacks_a_declared_value_is_refused(
     The test builds the dashboard in two ways. In the first, the 1 MAC
     statement is taken out of the run's mapping. In the second, the mapping
     points the statement at the first View inside the splitter tree. A
-    dashboard built either way would draw ×MAC numbers whose divisor a reader
+    dashboard built either way would draw ×MAC numbers whose divisor a user
     could close away.
     """
 
@@ -931,7 +931,7 @@ def test_a_lone_run_leaves_the_sidebar_panel_headings_unnamed(application: QAppl
 def test_dragging_the_border_beside_the_sidebar_changes_the_layout_model(
     application: QApplication,
 ) -> None:
-    """A reader's drag of a border updates the layout model, not only the widgets.
+    """A user's drag of a border updates the layout model, not only the widgets.
 
     `_EVERY_VIEW` draws the chart panel and the sidebar as two Areas of one
     row (`PL-W9P6`), under the parameter controls' Area. The test drags the

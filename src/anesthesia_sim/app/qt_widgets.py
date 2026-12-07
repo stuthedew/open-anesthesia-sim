@@ -6,7 +6,7 @@ the new-case confirmation and the window's opening geometry. Each widget is
 written from a `dashboard_frame` value, such as a `Readout`, a
 `SettingReadout` or a `NewCaseQuestion`. A widget reads nothing from the
 simulation, formats no number and never chooses between two strings. So
-every claim a reader sees stays where `tests/unit/test_dashboard_frame.py`
+every claim a user sees stays where `tests/unit/test_dashboard_frame.py`
 can test it without a display (`PL-25KS`, decision D2). What a widget does
 own is layout arithmetic: how wide a panel must be, how many columns a row
 gets at a given width, and where the window opens.
@@ -215,7 +215,7 @@ from anesthesia_sim.core.supported_ranges import MAXIMUM_ELAPSED_SIMULATION_TIME
 
 # The fraction of the screen's available area that the window's normal geometry
 # takes (`PL-005`). The window opens maximized (`PL-Z4K6`), so the normal
-# geometry is what a reader gets back on un-maximizing. It is a fraction rather
+# geometry is what a user gets back on un-maximizing. It is a fraction rather
 # than a size, so the same rule gives a window that is fully visible on every
 # display. It is never full screen, because full screen hides the window
 # controls on some platforms.
@@ -388,7 +388,7 @@ def declare_interface_colours(widget: QWidget) -> None:
 
     The colours come from `app/theme.py`, and the contrast of every pair they
     make is already measured. `tools/contrast_check.py` checks INK on PANEL
-    for the text a reader types and the rows of a list, MUTED on PANEL for
+    for the text a user types and the rows of a list, MUTED on PANEL for
     the placeholder, and PANEL on PRIMARY for a selected row.
 
     Args:
@@ -683,7 +683,7 @@ def number_kept_with_its_unit(text: str) -> str:
     """Return `text` with each space between a number and the next word made a no-break space.
 
     A line that wraps then never ends in a number whose unit starts the next
-    line. A reader who stops at the end of "Tensions are in % of 1" could
+    line. A user who stops at the end of "Tensions are in % of 1" could
     take "% of 1" for the unit, with "atm." on the line below (`PL-BQB6`).
     Google's developer documentation style guide, "Units of measurement",
     read 2026-11-28: "For most units of measurement, when you specify a
@@ -793,7 +793,7 @@ def ordinary_spaces(text: str) -> str:
     """Return `text` with each no-break space written as an ordinary space.
 
     A `NumberKeptWithUnitLabel` holds a no-break space after each number, and
-    a reader sees the same words either way. So the label's text is compared
+    a user sees the same words either way. So the label's text is compared
     with the words it was given through this, as `label_control` does.
     """
 
@@ -808,7 +808,7 @@ def wrapped_lines(text: str, font: QFont, width: int) -> list[str]:
     lines breaks where a word-wrapped `QLabel` does. A word wider than
     `width` takes a line of its own. Qt draws such a word past the label's
     edge, where it is cut. Here it is cut at `width` and ends in an
-    ellipsis, so a reader sees that it goes on (`PL-BQB6`). Microsoft's
+    ellipsis, so a user sees that it goes on (`PL-BQB6`). Microsoft's
     "Typography in Windows", section "Clipping and ellipses", read 2026-11-28:
     "When the amount of text extends beyond the space available, we
     recommend clipping the text and inserting ellipses".
@@ -867,7 +867,7 @@ class NumberKeptWithUnitLabel(QLabel):
     """A label whose lines never end with a number whose unit starts the next line.
 
     A word-wrapped `QLabel` can end a line with "3" and start the next with
-    "×MAC", and a reader who stops at the line's end reads a bare number.
+    "×MAC", and a user who stops at the line's end reads a bare number.
     This label joins each number to the word after it with a no-break space
     as its text is set (`number_kept_with_its_unit`). Every label whose
     words wrap is one of these, and `style_label` refuses to wrap any other
@@ -914,7 +914,7 @@ class OneLineWhereRoomLabel(NumberKeptWithUnitLabel):
     header and pinned row are drawn only as wide as the part of the Area in
     view while the page scrolls sideways (`PL-BQB6`). Qt would draw that word
     past the label's edge, where it is cut. This label cuts it at the edge
-    and ends it in an ellipsis instead (`wrapped_lines`), so a reader sees
+    and ends it in an ellipsis instead (`wrapped_lines`), so a user sees
     that the word goes on. A number stays on the line of the word after it,
     so a unit is never read apart from its number
     (`NumberKeptWithUnitLabel`).
@@ -983,7 +983,7 @@ def wrapping_label(
 
     Where it has less room, its words wrap between words, and a word wider
     than the label ends in an ellipsis (`OneLineWhereRoomLabel`). Use it for
-    a line that a reader must be able to read whole at any width, such as a
+    a line that a user must be able to read whole at any width, such as a
     line of an Area's header or of its View's pinned row (`PL-BQB6`). The
     arguments are `styled_label`'s, without `wrap`.
     """
@@ -2524,7 +2524,7 @@ class ParameterSlider(QWidget):
             arrive: a press, a key press that is not a held key's repeat, or
             a wheel notch. It is also emitted just before a typed value is
             applied.
-        value_changed: Emitted with the decoded value when the reader
+        value_changed: Emitted with the decoded value when the user
             applies one, and whether a frame follows it (`DialInput`): on
             releasing a dragged thumb, at once for a key, a wheel step or
             a click on the groove, and when a typed value is applied.
@@ -2693,7 +2693,7 @@ class ParameterSlider(QWidget):
 
         The slider's signals are blocked while it is written. So a value that
         came *from* the snapshot is never sent back to the run as a new
-        setting, which would record a control change the reader did not make.
+        setting, which would record a control change the user did not make.
 
         The position is not written while the thumb is held. The run keeps its
         setting during a drag, so writing it would pull the thumb back from
@@ -3108,7 +3108,7 @@ class NoticeLabel(NumberKeptWithUnitLabel):
     (Status Messages) asks that such a message reach a screen reader without
     taking the focus (`PL-J7Z5`). A banner in the warning colour, a failure
     or a refused request, interrupts what is being read, because it asks the
-    reader to act. Any other banner, such as the
+    user to act. Any other banner, such as the
     countdown to the supported run length or the stop there, waits until
     speech pauses. Qt asks that the interrupting kind be used only where the
     interruption is imperative (`QAccessible.AnnouncementPoliteness`).
@@ -3218,7 +3218,7 @@ class _WindowAnnouncements(QObject):
     every run halts at once, that was each compared run's halt but the last
     (`PL-MP92`). The one announcement interrupts what is being read if any of
     the messages in it does, and it repeats no message. The messages that
-    interrupt come first, so the ones that ask the reader to act are heard even
+    interrupt come first, so the ones that ask the user to act are heard even
     if a later announcement cuts this one short. Within each group, the messages
     keep the order they were asked for. Each message but the last ends with a
     full stop, so a screen reader pauses between two messages.
@@ -3324,7 +3324,7 @@ def announce(source: QWidget, message: str, *, interrupt: bool) -> None:
         source: The widget that shows the message.
         message: What to read, which is the text the widget shows.
         interrupt: True to interrupt what is being read, for a message that
-            asks the reader to act. False to wait until speech pauses.
+            asks the user to act. False to wait until speech pauses.
     """
 
     _announcements_of(source).add(object(), source, lambda: (message, interrupt))
@@ -3426,7 +3426,7 @@ class FailureDetails(QWidget):
         report = report_fault_text(issues_url, link_colour=INK)
 
         if details != self._details:
-            # New details are folded away, so a reader who opened one failure's
+            # New details are folded away, so a user who opened one failure's
             # details does not read them as the next failure's.
             self.toggle.setChecked(False)
 
@@ -3522,12 +3522,12 @@ class NewCaseDialog(QDialog):
 
     The destructive button comes first and the safe button last. The discard
     button is drawn first and outlined, and the keep button is drawn last and
-    filled. Only the keep button is the default. So the press a reader makes
+    filled. Only the keep button is the default. So the press a user makes
     without reading, either Return or the trailing action, keeps their case.
     Escape or closing the dialog does the same. `accept()` therefore means
     "discard and start the new case", and `reject()` means "keep". The run
     connects to `finished` and checks which result arrived. The dialog is
-    modal, so the reader cannot reach the run's controls while a question
+    modal, so the user cannot reach the run's controls while a question
     about that run is open. It is shown with `open()` and never with
     `exec()`, so a test can call `accept()` and `reject()` itself.
 
@@ -3542,8 +3542,8 @@ class NewCaseDialog(QDialog):
     set.
 
     Attributes:
-        title_label: Names the agent the reader would start.
-        body_labels: The three statements, in the order a reader meets
+        title_label: Names the agent the user would start.
+        body_labels: The three statements, in the order a user meets
             them: the opening line in INK, then the discard warning in bold
             WARNING, then the carry-over line in MUTED.
         discard_button: The destructive action; `clicked` runs `accept()`.
@@ -3574,7 +3574,7 @@ class NewCaseDialog(QDialog):
         """Rewrite every line of the question from the runs as they stand now.
 
         The question names how much work starting over discards. The run
-        view rewrites the question on each refresh, so the figure the reader
+        view rewrites the question on each refresh, so the figure the user
         decides on matches the work as it stands now (`PL-WM5P`). Every run holds
         while the dialog is open (`RunView.hold_while`, `PL-TPBH`), so the
         figure no longer changes. The rewrite is kept as a guard against a
@@ -3604,11 +3604,11 @@ class MarkRow(QWidget):
     row, it would look like a row of its own (`PL-FPY2`). Here a continuation
     starts under the text, to the right of the column where the next row's
     bullet sits. A standing is the clause that says whether a run has reached
-    a mark. So a reader can tell which mark a standing belongs to from its
+    a mark. So a user can tell which mark a standing belongs to from its
     position rather than from its wording.
 
     The Remove button is on the row it removes, so a press removes the mark
-    the reader is looking at and no other (`PL-G1JM`). Its accessible name
+    the user is looking at and no other (`PL-G1JM`). Its accessible name
     adds the row's text, so a screen reader names the mark the button
     removes.
 
@@ -3652,7 +3652,7 @@ class MarkList(QWidget):
     without a display.
 
     Each mark is a `MarkRow` of its own rather than a line in one label, so a
-    reader can tell a row that wraps apart from the row below it
+    user can tell a row that wraps apart from the row below it
     (`PL-FPY2`). The rows are rewritten in place each tick, and are only
     added or removed when the number of marks changes. Each row carries the
     button that removes it, so the list is shown once and no row has to be
@@ -3668,7 +3668,7 @@ class MarkList(QWidget):
 
     Under the rows, a line names the mark last removed from this list, with
     an Undo button that puts it back (`PL-5GX4`). The line has no time
-    limit. It stays until the marks change in some other way, so a reader
+    limit. It stays until the marks change in some other way, so a user
     who notices a mistake late can still undo it.
 
     Attributes:
@@ -3819,12 +3819,12 @@ class BookmarksPanel(QWidget):
     whole panel shows what is marked before it shows the forms. Each mark is
     listed once, with its Remove button on its row (`PL-G1JM`). The forms are
     in the same View rather than in a window of their own, so no window opens
-    over the readouts when a reader edits a mark (`PL-CHX0`).
+    over the readouts when a user edits a mark (`PL-CHX0`).
 
     Attributes:
         times: The marked instants, with each run's standing on each.
         targets: The marked heights, with each run's standing on each.
-        editor: The forms in which the reader adds marks. The view connects
+        editor: The forms in which the user adds marks. The view connects
             their buttons.
     """
 
@@ -3862,7 +3862,7 @@ class BookmarksPanel(QWidget):
         (`SimulationView._restate_bookmark_panel`). The rows on screen come from the last
         frame. On a failed run, a row that still shows a mark as still to come is a stale
         claim. The halt restates the panel to remove that claim (`PL-YHR3`). Each row's
-        Remove button is hidden with its row, so the reader cannot remove a mark through a
+        Remove button is hidden with its row, so the user cannot remove a mark through a
         row they cannot see (`PL-F5KT`). The forms stay on screen. The next call to
         `set_panel` shows every list again.
         """
@@ -3920,7 +3920,7 @@ class ForkPanel(QWidget):
     **The panel keeps the `ForkPoint`s it was given, in the selector's order,
     and returns one of them** (`selected_point`). So the caller acts on the
     point it was handed, either a keyframe's `CaseInstant` or a mark itself.
-    It does not act on the string a reader sees, or on a value read back out
+    It does not act on the string a user sees, or on a value read back out
     of Qt. The selected point is found in the list by `ForkPoint` equality,
     never by `findData`, for two reasons.
     First, Qt holds a `float` subclass as an opaque Python object, and
@@ -3935,11 +3935,11 @@ class ForkPanel(QWidget):
     **The panel refuses in the same way the transport refuses** (`PL-61WW`).
     It calls `setDisabled` beside `setHidden` with the same operand, and
     shows the reason where the control was. So a control that cannot be used
-    is not drawn at all, and a reader is never left guessing what a
+    is not drawn at all, and a user is never left guessing what a
     greyed-out button needed.
 
     **A lock and a refusal get two different lines, because they are two
-    different things.** A lock is a mode the reader can leave, and it is
+    different things.** A lock is a mode the user can leave, and it is
     written as an ordinary caption where the control was. A refusal is the
     case rejecting what was asked for, and it is a `NoticeLabel` like every
     other refusal on this dashboard. Writing the lock in the notice's colour
@@ -3976,7 +3976,7 @@ class ForkPanel(QWidget):
         self.point_selector.setStyleSheet(selector_stylesheet())
         # The selector has a fixed width because its entries grow as the trunk runs. A
         # selector that widened as it filled would move the button beside it under the
-        # reader's pointer. The width is measured from the widest entry in the selector's
+        # user's pointer. The width is measured from the widest entry in the selector's
         # own font, because an entry cut short would lose the words that say it is a mark
         # (`PL-NC0D`).
         _fix_width_to_entry(
@@ -4063,13 +4063,13 @@ class ForkPanel(QWidget):
         The entries are rebuilt only when they have changed. A running trunk
         adds an entry at every setting change and at every mark its clock
         reaches, and a selector rebuilt every frame would close under a
-        reader's click. Both the rebuild and the index are written under a
+        user's click. Both the rebuild and the index are written under a
         `QSignalBlocker`, so that the dashboard writing the control is not
-        mistaken for a reader operating it.
+        mistaken for a user operating it.
 
         **The here button is shown or hidden as a whole, never emptied in
         place.** The button carries its instant in its own label, so there is
-        no selection for a reader to lose, as there is with the selector. In
+        no selection for a user to lose, as there is with the selector. In
         a frame in which the trunk is running, the button is taken off the
         panel. A live button is never left labelled with an instant that has
         passed. The button is disabled by the same expression that hides it,
@@ -4169,7 +4169,7 @@ class MarkRefusal:
     """Why an edit of the marks was refused, and the button that asked for it.
 
     Attributes:
-        button: The button the reader pressed. The refusal is shown under it.
+        button: The button the user pressed. The refusal is shown under it.
         text: What the refusal says.
     """
 
@@ -4193,12 +4193,12 @@ class MarkUndo:
 
 @dataclass(frozen=True, slots=True)
 class MarkEntry:
-    """What the reader has entered in the marks editor's two forms.
+    """What the user has entered in the marks editor's two forms.
 
     The dashboard keeps the last entry and writes it into every copy of the
     editor (`MarkEditor.set_entry`). So two Areas that show the Bookmarks View
     show the same entry. A copy built after a switch of Workspace shows the
-    entry that the reader left there (`PL-CHX0`).
+    entry that the user left there (`PL-CHX0`).
 
     Attributes:
         instant_s: The instant to mark, in whole seconds.
@@ -4278,7 +4278,7 @@ class MarkEntry:
 
 
 def _entered_name(text: str) -> str | None:
-    """What a name field says, or `None` where the reader left it empty.
+    """What a name field says, or `None` where the user left it empty.
 
     An empty field means "list it under its own value" rather than "name it
     nothing". `bookmarks.TimeBookmark` refuses a blank string in order to
@@ -4291,7 +4291,7 @@ def _entered_name(text: str) -> str | None:
 
 
 class MarkEditor(QWidget):
-    """The two forms in which the reader adds both kinds of mark.
+    """The two forms in which the user adds both kinds of mark.
 
     The editor sits in the Bookmarks View, below the two lists of marks. Each
     row of those lists carries the button that removes its mark
@@ -4300,7 +4300,7 @@ class MarkEditor(QWidget):
     (`BookmarksPanel`). The editor opens no window. A window could cover the
     readouts that `docs/INTERFACE.md` § "Minimum displayed outputs" requires
     while a run plays, and on Wayland the application can neither place a
-    window nor find out where the reader has dragged it. An Area cannot cover
+    window nor find out where the user has dragged it. An Area cannot cover
     those readouts, because the layout keeps them in a region outside every
     Area (`PL-CHX0`).
 
@@ -4338,7 +4338,7 @@ class MarkEditor(QWidget):
             into every other copy of the editor.
         instant_spin: The instant to mark, in seconds.
         instant_preview: That instant in the compound form the clock uses, so
-            that no reader has to convert between the entry and the display.
+            that no user has to convert between the entry and the display.
         time_label_edit: The optional name for a time bookmark.
         add_time_button: Adds the time bookmark. The view connects its
             `clicked` signal.
@@ -4502,9 +4502,9 @@ class MarkEditor(QWidget):
     def set_entry(self, entry: MarkEntry) -> None:
         """Write `entry` into the two forms without emitting `entry_edited`.
 
-        The dashboard calls this method to copy what the reader entered in one
+        The dashboard calls this method to copy what the user entered in one
         copy of the editor into the others. Each field's signals are blocked,
-        so that the copy is not mistaken for the reader editing this one. The
+        so that the copy is not mistaken for the user editing this one. The
         height control keeps its own range, so a height above the running
         agent's reach is held at that reach, as a typed one is.
 
@@ -4569,7 +4569,7 @@ def initial_window_geometry(available: QRect, minimum: QSize, fraction: float) -
     The geometry is sized from the screen rather than from a pixel count, so
     the window is fully visible on every display and never full screen
     (`PL-005`). The window opens maximized over this geometry (`PL-Z4K6`). So
-    this geometry is what a reader gets back on un-maximizing, not the size
+    this geometry is what a user gets back on un-maximizing, not the size
     first drawn. A minimum wider or taller than the fraction wins, because a
     window that cannot show its own content is worse than one that overhangs
     the screen. The window is still centred on the available area.
@@ -4952,7 +4952,7 @@ def wheel_only_with_focus(widget: QWidget) -> None:
 
     Qt's combo box, spin boxes and date field change their value on a wheel
     event even without focus. The Areas sit in a page that scrolls, and a View
-    taller than its Area scrolls inside it. So a reader scrolling past such a
+    taller than its Area scrolls inside it. So a user scrolling past such a
     control would change its value without meaning to, and often without seeing
     the change (`PL-B396`, `PL-8FSN`, `PL-CHX0`). Once the control has this
     filter, a wheel over it scrolls whatever holds it. A click or the keyboard
@@ -5096,7 +5096,7 @@ class FocusedComboBox(SelectorComboBox):
 
     Without it, a wheel over the agent cost View's selectors would change the
     unit, or the agent whose price is shown, and emit `activated` as if the
-    reader had picked (`PL-B396`).
+    user had picked (`PL-B396`).
     """
 
     def __init__(self) -> None:
@@ -5108,7 +5108,7 @@ class FocusedDateEdit(QDateEdit):
     """A date field that a mouse wheel changes only once it has focus (`wheel_only_with_focus`).
 
     Without it, a wheel over the price form would step the date of a price,
-    and the form would then keep that date as one the reader chose
+    and the form would then keep that date as one the user chose
     (`PL-8FSN`).
     """
 
@@ -5118,11 +5118,11 @@ class FocusedDateEdit(QDateEdit):
 
 
 class FittedScroll(HeadingScroll):
-    """Holds rows that a reader reads in order, and scrolls them where its space is too short.
+    """Holds rows that a user reads in order, and scrolls them where its space is too short.
 
     The box asks for the height that the rows need at the width the box has,
     and takes no more. Where its space is shorter than the rows, it is
-    squeezed to `least_height_px`, and the reader scrolls the rows inside
+    squeezed to `least_height_px`, and the user scrolls the rows inside
     the box. A chart View's key, which holds the lines that qualify its plot
     and its legend, is one such box (`PL-CBYS`). Each run's list of control
     changes is another (`PL-HF1B`).

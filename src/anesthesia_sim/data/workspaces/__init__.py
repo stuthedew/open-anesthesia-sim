@@ -1,7 +1,7 @@
 """This package holds the Workspaces shipped with the application, one JSON file each.
 
 It contains no executable code. Each file is a Workspace set document that holds one
-Workspace. It has the same form as a reader's own `workspaces.json`, so `layout/shipped.py`
+Workspace. It has the same form as a user's own `workspaces.json`, so `layout/shipped.py`
 reads it with the same function that `layout/store.py` uses (`PL-KXTL`). A file's stem
 is the shipped Workspace's id, and the Workspace in it names that id as its
 origin.
@@ -9,7 +9,7 @@ origin.
 Every Workspace puts the concentration chart on the left at the window's full
 height, and a column on its right whose first Area holds the parameter
 controls. The row is split at the same shares in all three, so the controls
-stay where they were when the reader switches tabs (project owner,
+stay where they were when the user switches tabs (project owner,
 2026-11-26, `PL-YS8M`). On a wide screen the controls' Area is then the same
 in every Workspace. On a 1366 by 768 laptop screen the column is as wide as
 the widest View in it needs, so the Area keeps its top and right edges and is
@@ -42,18 +42,18 @@ controls' Area holds a second row of controls, and neither lesson fits whole.
   scrolls. While a container is above the scale, the line that names it comes
   first, and the share line can then scroll too. The schematic needs nearly
   all of the column's height on a laptop screen, so this Workspace leaves out
-  the bookmarks and the branch control. A reader brings either back with the
+  the bookmarks and the branch control. A user brings either back with the
   View chooser. The wash-in chart, whose lesson is the first minutes, stays in
   Induction. The choice of which Workspace holds the schematic is a
   placeholder.
 
 None of the three contains the agent accounting View (project owner,
 2026-09-16). `docs/INTERFACE.md` § "Values that must stay reachable" puts the
-accounting in the tier of displays that a layout may leave out. A reader brings
+accounting in the tier of displays that a layout may leave out. A user brings
 it back with the View chooser (`PL-50PZ`).
 
 **Provenance.** Shipping a set of named, task-oriented Workspaces beside the
-reader's own is Blender's practice: Blender ships eleven default Workspaces,
+user's own is Blender's practice: Blender ships eleven default Workspaces,
 each named for a task. `docs/interface-provenance.md` records the study of
 them and what this project adopted. The idea is all that was taken. The three
 arrangements are this project's own, composed for anesthesia teaching, and no

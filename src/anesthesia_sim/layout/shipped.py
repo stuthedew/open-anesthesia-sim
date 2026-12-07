@@ -2,10 +2,10 @@
 
 `PL-KXTL` ships three Workspaces as validated, versioned JSON files beside the
 other shipped data files. Each file is a Workspace set document that contains
-one Workspace. That is the same form as a reader's own saved file, so each
+one Workspace. That is the same form as a user's own saved file, so each
 shipped file is read by `workspace_set_from_json`, the function that
 `layout/store.py` also uses. A shipped file therefore cannot contain anything
-that a reader's file could not.
+that a user's file could not.
 
 **Each Workspace has its own file, named by its id.** "Reset this Workspace"
 replaces one Workspace from its own shipped file (`PL-WV9K` Q3). So
@@ -19,11 +19,11 @@ file travels with the build that reads it, so it is never migrated. A shipped
 file written at any other `schema_version` is rejected. `core/parameters.py`
 applies the same rule to the data files that ship with the code. `PL-SSQW`
 kept that rule for shipped Workspace files, and chose a different rule for the
-reader's own file.
+user's own file.
 
 **Every refusal raises `ShippedWorkspaceError`, and its message names the
 file.** A shipped file that cannot be read is a defect in the build, never the
-reader's doing. So nothing here skips such a file or falls back to something
+user's doing. So nothing here skips such a file or falls back to something
 in its place. A JSON file in the directory that `SHIPPED_WORKSPACE_IDS` does
 not list is rejected too, because otherwise it would never be read.
 

@@ -26,7 +26,7 @@ check that:
   drawn beneath it, with its text in `INK`.
 
 A pixel snapshot would be brittle across Qt versions and font stacks, and it
-would check nothing that a reader interprets.
+would check nothing that a user interprets.
 
 The module shows the dashboard once and closes it at the end. The dashboard
 is wide enough for the seven readouts and the sidebar to stand side by side
@@ -534,7 +534,7 @@ def test_no_readout_value_is_clipped_once_a_run_is_going(dashboard: SimulationVi
 
 
 def test_the_readout_row_and_the_sidebar_are_inside_the_page(dashboard: SimulationView) -> None:
-    """Nothing a reader is meant to see is laid out beyond the page's right edge.
+    """Nothing a user is meant to see is laid out beyond the page's right edge.
 
     The page is the whole dashboard column. It holds the region pinned above the
     scrolling middle, the scrolling middle itself, and the disclaimer below the
@@ -625,7 +625,7 @@ def test_the_hover_box_stays_inside_the_plot_at_every_edge(
     room above the point is less than the box's height (`PL-9BVQ`). So a
     wrong flip would cut the box off at the compartment chart's four
     corners. The right edge matters most, because a following window keeps
-    its newest point there and a reader's pointer spends most of its time
+    its newest point there and a user's pointer spends most of its time
     there. The wash-in plot is tested at its two ends, where the left-right
     flip happens. Each case is a point that a pointer can rest on, with its
     pixel inside the plot. The window's first instant lies on the left edge.
@@ -720,7 +720,7 @@ def test_the_hover_box_stays_inside_a_plot_at_its_least_height(
 ) -> None:
     """Every hover box stays inside the F_A/F_I plot at the plot's smallest height (`PL-9BVQ`).
 
-    A reader can drag an Area down to its View's smallest size, which leaves
+    A user can drag an Area down to its View's smallest size, which leaves
     the F_A/F_I plot only a few box heights tall. The box goes below its
     point when the room above the point is less than the box's height. When
     the flip was decided at a fraction of the axis instead, a point just
@@ -906,7 +906,7 @@ def test_no_hover_box_is_left_outside_a_plot_that_shrinks_under_a_resting_pointe
     """A plot that shrinks under a resting pointer places its hover box again (`PL-9BVQ`).
 
     On a tall plot there is room for the box above a point high on the axis.
-    The reader then shrinks the Area while the run is paused and the pointer
+    The user then shrinks the Area while the run is paused and the pointer
     rests, so no frame is drawn and no pointer event arrives. Before the fix
     the box stayed where the tall plot had put it, with its top cut off above
     the short plot. Now the hover responds again to the pointer's

@@ -259,7 +259,7 @@ def test_what_is_not_an_int_or_a_float_is_refused_naming_the_value_and_its_type(
     a stdlib `Fraction` are refused rather than converted. So a value that
     was rounded, or held in another arithmetic, is never treated as the
     number it was. The message says `has type int64`, not `is a int64`,
-    because the type's name is not a word, and a reader would call a NumPy
+    because the type's name is not a word, and a user would call a NumPy
     integer an int.
     """
 

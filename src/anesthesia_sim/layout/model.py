@@ -1,4 +1,4 @@
-"""This module holds every window's tree as one value, and the operations a reader performs on it.
+"""This module holds every window's tree as one value, and the operations a user performs on it.
 
 **The model is the layout's source of truth, not the widgets** (`PL-C842`).
 `QSplitter.saveState()` was rejected for the job because it records no View
@@ -33,11 +33,11 @@ A splitter tree is strictly less expressive than Blender's vertex-and-edge
 screen. In Blender, joining two Areas that share a whole edge can leave a
 pinwheel: five Areas that no straight cut divides. A tree cannot hold a
 pinwheel, so `join` refuses such a join. The limit then shows as an unavailable
-operation, rather than as a layout different from the one the reader asked for.
+operation, rather than as a layout different from the one the user asked for.
 `join` also refuses a result that would nest a split deeper than
 `TREE_DEPTH_MAXIMUM`, as `split` does. Every other join of two Areas that share
 a whole edge is carried out, whichever splits they sit in (`PL-G60V`), because
-a reader sees the rectangles and never the tree.
+a user sees the rectangles and never the tree.
 
 **The model enforces only one minimum size, and it is geometric.** Otherwise,
 how small an Area may be depends on the screen. So `layout/sizing.py` decides
@@ -107,7 +107,7 @@ MAIN_WINDOW: Final = 0
 
 @dataclass(frozen=True, slots=True)
 class Handle:
-    """A border between two neighbouring children of one split, which a reader drags.
+    """A border between two neighbouring children of one split, which a user drags.
 
     A handle is addressed by where it sits in one layout value. It names the
     window, the path of child indices from that window's tree down to the
@@ -480,7 +480,7 @@ class LayoutModel:
         follows shared vertices, and its border drag merges no vertices:
         `area_move_exit` in `screen_ops.cc` removes duplicate edges and leaves
         the vertices alone. So in Blender, two edges that a drag brings into
-        line stay two edges until the reader merges them on purpose. Here, two
+        line stay two edges until the user merges them on purpose. Here, two
         borders brought into line, to within `BORDER_ALIGNMENT_TOLERANCE`, are
         one line from then on, because a tree has no vertices to keep them
         apart.

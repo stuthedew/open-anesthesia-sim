@@ -10,7 +10,7 @@ circuit at 1.61 % under a run that stood at 0 s.
 These tests inject the failure into `SimulationController._note_recorded_settings`,
 which `reset()` and `set_agent` both call after the run's state is cleared or
 rebuilt, and make every frame fail. The expected texts are typed from what a
-reader sees on a withheld card: a dash in place of the value, with its unit.
+user sees on a withheld card: a dash in place of the value, with its unit.
 The tests render under the `offscreen` platform that `tests/conftest.py`
 selects.
 """

@@ -94,7 +94,7 @@ def test_each_entry_is_keyed_by_its_own_tag() -> None:
 
 
 def test_every_shipped_workspace_names_only_registered_kinds() -> None:
-    """A tag change that forgets the shipped files fails here, not on a reader's screen."""
+    """A tag change that forgets the shipped files fails here, not on a user's screen."""
 
     named = set()
 
@@ -251,7 +251,7 @@ def test_a_removed_kind_names_the_release_that_removed_it() -> None:
 
 
 def test_a_renamed_kind_names_the_release_and_the_view_it_became() -> None:
-    """The notice says what the View is called now and maps nothing on the reader's behalf."""
+    """The notice says what the View is called now and maps nothing on the user's behalf."""
 
     registered = registry(
         RegisteredView(NEW, "New view", _factory), RegisteredView(GONE, "Other", _factory)

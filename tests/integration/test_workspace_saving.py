@@ -1,7 +1,7 @@
 """Tests of saving, restoring and resetting Workspaces, run headless.
 
 `PL-DWHG` wires `layout/store.py` into the application. `app/main.py` loads
-the reader's Workspaces at launch through `open_workspaces`, and the Layout
+the user's Workspaces at launch through `open_workspaces`, and the Layout
 menu offers "Save as default", "Restore shipped Workspaces" and "Reset all
 layouts", as `PL-WV9K` § "Answers 2026-09-27" decided. Every test that has a
 store gives it a directory under `tmp_path`, so nothing is written outside
@@ -238,7 +238,7 @@ def test_a_save_the_operating_system_refuses_is_reported_under_the_tabs(
 def test_restore_puts_back_each_deleted_shipped_workspace_in_the_shipped_order() -> None:
     """Default and Maintenance, deleted on either side of Induction, return in shipped order.
 
-    The reader's own tab stays the current one.
+    The user's own tab stays the current one.
     """
 
     shipped = shipped_workspaces()
