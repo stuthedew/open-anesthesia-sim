@@ -2725,6 +2725,28 @@ def test_an_item_a_merge_removed_is_an_error_carrying_the_command_that_recovers_
     assert any("git cat-file -p 1a2b3c4d" in e for e in report.errors)
 
 
+def test_the_lost_item_error_names_a_deleting_commit_and_the_route_for_a_second_copy() -> None:
+    """`PL-2BSH`: a commit that deletes a copy another pull request carries is told what to do.
+
+    The error said that no commit deleted the file, so a merge resolution
+    did. A session that removed its copy as `claim` advised read a false
+    cause, and no route that would pass.
+    """
+    report = analyze(
+        [_item()],
+        TODAY,
+        lost=LostReport(
+            items=(LostItem(identifier="PL-K7QX", path="docs/items/PL-K7QX-a.md", blob="1a2b"),),
+            ref="HEAD",
+        ),
+    )
+
+    (error,) = [e for e in report.errors if "PL-K7QX" in e]
+    assert "no commit deletes it" not in error
+    assert "A merge resolution or a commit removed the file" in error
+    assert "push the removal only after the default branch holds that copy" in error
+
+
 def test_a_clean_lost_answer_from_a_truncated_clone_is_not_claimed_as_clean() -> None:
     report = analyze([_item()], TODAY, lost=LostReport(ref="HEAD", truncated=True))
 

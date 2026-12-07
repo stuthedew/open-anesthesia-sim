@@ -1290,7 +1290,8 @@ def test_a_later_copy_of_an_item_an_open_pull_request_carries_is_refused(
         in out
     )
     assert "HEAD's copy is a second add of the file, made after that one" in out
-    assert "Remove this branch's copy in a commit of its own" in out
+    assert "Remove this branch's copy in a commit of its own, and do not push it yet" in out
+    assert "bring the default branch in, push, and claim PL-G5G5 then" in out
     assert work.head() == before
 
 

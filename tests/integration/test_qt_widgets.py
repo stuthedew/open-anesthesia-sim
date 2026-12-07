@@ -16,15 +16,18 @@ themselves:
 The widgets render on Qt's `offscreen` platform, which `tests/conftest.py` selects.
 """
 
+import ast
 import dataclasses
 import math
 from collections.abc import Callable, Iterator
+from pathlib import Path
 
 import pytest
 import shiboken6
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt
 from PySide6.QtGui import (
     QAccessible,
+    QAccessibleActionInterface,
     QColor,
     QFocusEvent,
     QFont,
@@ -1997,20 +2000,154 @@ def test_a_move_of_the_focus_by_the_program_that_does_not_come_back_applies_noth
 ) -> None:
     """`PL-YX5Q`: a typed step applies only where the user left the box.
 
-    An Area moves the focus out of a View that it hides for lack of room
-    (`AreaFrame._move_focus_out_of`). A sideways scroll of the page can do
-    that while the user is still typing, such as "1" on the way to "10", so
-    the move drops the typed value rather than applying it. The run's banner
-    says that the step was not applied (`PL-69MQ`).
+    An Area moves the focus out of a View that it hides for lack of room, and
+    hides the View in the same call (`AreaFrame._move_focus_out_of`). A
+    sideways scroll of the page can do that while the user is still typing,
+    such as "1" on the way to "10", so the move drops the typed value rather
+    than applying it. The run's banner says that the step was not applied
+    (`PL-69MQ`).
     """
 
     typing = _TypingCard(application)
     typing.enter("6.5")
     typing.focusable.setFocus(Qt.FocusReason.OtherFocusReason)
+    typing.card.hide()
     typing.settle()
+    typing.card.show()
 
     assert typing.signals == [("preview", 6.5), ("ended",), ("refused", _FLOW_NOT_APPLIED)]
     assert not typing.card.entry.isVisible()
+
+
+def _move_the_focus_as_a_screen_reader_does(widget: QWidget) -> None:
+    """Give `widget` the focus through its accessible focus action, as VoiceOver and UIA do.
+
+    A screen reader that moves the keyboard focus calls this action, and Qt
+    reports the move with `Qt.OtherFocusReason`, as it does a move by the
+    program (`QAccessibleWidget::doAction` in qtbase 6.11.2, `PL-XMJ8`).
+    """
+
+    interface = QAccessible.queryAccessibleInterface(widget)
+    assert interface is not None
+    actions = interface.actionInterface()
+    assert actions is not None
+    actions.doAction(QAccessibleActionInterface.setFocusAction())
+    assert widget.hasFocus()
+
+
+def test_a_screen_reader_that_moves_the_focus_out_of_the_box_applies_the_typed_step_once(
+    application: QApplication,
+) -> None:
+    """`PL-XMJ8`: a screen reader's move out of a shown box leaves it as a Tab does.
+
+    Qt gives a screen reader's move the reason it gives a move by the
+    program. Before the fix the box therefore dropped 6.5 and the banner
+    said it was not applied, where a Tab would have applied it.
+    """
+
+    typing = _TypingCard(application)
+    typing.enter("6.5")
+    _move_the_focus_as_a_screen_reader_does(typing.focusable)
+    typing.settle()
+
+    assert typing.signals == [
+        ("preview", 6.5),
+        ("started",),
+        ("applied", 6.5, DialInput.RELEASE),
+        ("ended",),
+    ]
+    assert not typing.card.entry.isVisible()
+    assert typing.focusable.hasFocus()
+
+
+def test_a_screen_reader_that_moves_the_focus_out_of_the_box_reports_text_that_is_not_a_step(
+    application: QApplication,
+) -> None:
+    """`PL-XMJ8`: text that is not a step is dropped and reported, as at a Tab."""
+
+    typing = _TypingCard(application)
+    typing.enter("6,5")
+    _move_the_focus_as_a_screen_reader_does(typing.focusable)
+    typing.settle()
+
+    assert typing.signals == [
+        (
+            "refused",
+            'Setting refused — the fresh gas flow box held "6,5", which is not a number. '
+            f"Use digits, with a point for decimals. {_FLOW_STEPS}",
+        )
+    ]
+    assert not typing.card.entry.isVisible()
+
+
+# Every place in the interface that moves the keyboard focus itself, by module
+# and function, with the number of calls. A setting's box that loses the focus
+# while it stays shown applies its typed step, because Qt gives a screen
+# reader's move and a move by the program the same reason (`PL-XMJ8`). So no
+# move by the program may take the focus out of a shown box unless the user
+# asked for it. Each entry says why it cannot.
+_PROGRAM_FOCUS_MOVES = {
+    # The user chose a menu entry, which closed the box before this runs.
+    ("area_layout.py", "perform"): 1,
+    ("area_layout.py", "focus_border"): 1,
+    # The Area is about to hide its View, box and all. The box drops the
+    # typed value (test_a_typed_flow_whose_area_hides_its_view_is_dropped_and_reported).
+    ("area_layout.py", "_move_focus_out_of"): 1,
+    # Runs only while the View chooser has the focus.
+    ("area_layout.py", "_give_focus_back"): 1,
+    # The user pressed a border or a corner with the mouse.
+    ("area_layout.py", "mousePressEvent"): 2,
+    # The user pressed the offer to discard a price.
+    ("qt_agent_price.py", "_ask"): 1,
+    # The box itself takes the focus when it opens, or gives it to its slider
+    # as it closes.
+    ("qt_widgets.py", "open_entry"): 1,
+    ("qt_widgets.py", "_end_entry"): 1,
+    # Once, when the dashboard is first shown, before any box can be open.
+    ("simulation_view.py", "_focus_first_control"): 1,
+    # Runs only while one of the plot's own buttons has the focus.
+    ("views.py", "_show_steps"): 1,
+    # The user renamed a Workspace or moved between its tabs.
+    ("workspace_tabs.py", "rename"): 1,
+    ("workspace_tabs.py", "finish_rename"): 1,
+    ("workspace_tabs.py", "cancel_rename"): 1,
+    ("workspace_tabs.py", "focus_beside"): 1,
+}
+
+
+def test_every_move_of_the_focus_by_the_program_is_one_the_user_asked_for() -> None:
+    """`PL-XMJ8`: a new place that moves the focus must be checked against a typed step.
+
+    A box applies its typed step when the focus leaves it while it stays
+    shown. A move by the program that runs with no action of the user's, such
+    as one on a timer, would apply a value still being typed: "1" on the way
+    to "10". This test fails on a call to `setFocus` that is not in
+    `_PROGRAM_FOCUS_MOVES`, so that whoever adds one decides whether it can do
+    that.
+    """
+
+    app = Path(qt_widgets.__file__).parent
+    found: dict[tuple[str, str], int] = {}
+
+    for module in sorted(app.glob("*.py")):
+        tree = ast.parse(module.read_text(encoding="utf-8"))
+
+        for function in ast.walk(tree):
+            if not isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef):
+                continue
+
+            calls = sum(
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "setFocus"
+                for node in ast.walk(function)
+            )
+
+            if calls:
+                key = (module.name, function.name)
+                found[key] = found.get(key, 0) + calls
+
+    assert found == _PROGRAM_FOCUS_MOVES
 
 
 def test_a_box_the_program_closes_on_the_setting_in_force_reports_nothing(
