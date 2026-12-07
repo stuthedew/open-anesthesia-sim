@@ -3,12 +3,15 @@ id: PL-BDVM
 title: The dashboard tests' helper _readout_secondary is defined and never called
 priority: P3
 effort: S
-status: ready
+status: done
 classes: test
 feature: unit-test-review
 touches: tests/integration/simulation_view/simulation_view_support.py
 added: 2026-11-14
+closed: 2026-12-07
+pr: 2403
 payoff: either a lost check of the readouts second line is restored, or the dashboard tests lose a helper that each reader must first prove unused
+verify: ! grep -qF 'def _readout_secondary' tests/integration/simulation_view/simulation_view_support.py
 ---
 
 **Problem.** The dashboard tests' helper _readout_secondary is defined and never called
@@ -24,3 +27,5 @@ payoff: either a lost check of the readouts second line is restored, or the dash
 **Done when.** Either the helper is gone, and this item names the change that stopped calling it and the tests that now cover what it read, or a restored test calls it for a check that was lost.
 
 **Generator check.** The fact misread is whether a test helper still has a caller. No head states it, and the linter does not report an unused module-level function. This is a one-off.
+
+**Done 2026-12-07.** The helper is deleted. No check was lost: the full history, which this checkout now holds, shows that `_readout_secondary` never had a caller. `git log -G _readout_secondary -- tests/` finds two commits only. The Qt port added it with its definition alone (`ae8fc7bc`, #588, 2026-09-15), and the test split moved it unchanged (`ce4705b7`, #2152). Each readout's second line is still checked directly through `secondary_label`, in seven test files, among them `tests/integration/simulation_view/test_simulation_view_readouts.py` and `tests/integration/test_qt_widgets.py`.

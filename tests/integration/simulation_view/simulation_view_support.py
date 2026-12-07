@@ -711,10 +711,6 @@ def _readout_value(run: RunView, quantity: RecordedQuantity) -> str:
     return run._readout_row.panels[_READOUT_INDEX[quantity]].value_label.text()
 
 
-def _readout_secondary(run: RunView, quantity: RecordedQuantity) -> str:
-    return run._readout_row.panels[_READOUT_INDEX[quantity]].secondary_label.text()
-
-
 def _hold_thumb(control: ParameterSlider, value: float, decimals: int) -> None:
     """Press a slider's thumb and drag it to `value`, without releasing it."""
 
