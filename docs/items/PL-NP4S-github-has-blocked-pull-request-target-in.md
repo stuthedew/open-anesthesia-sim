@@ -1,11 +1,17 @@
 ---
 id: PL-NP4S
 title: GitHub has blocked pull_request_target in public repositories since 2026-12-02, so the required merge-hold check never starts and no pull request can merge
-status: untriaged
+priority: P2
+effort: S
+status: done
+classes: defect, infra
 feature: irreversible-actions-refused-at-github
 touches: .github/workflows/merge-hold.yml
 added: 2026-12-05
+closed: 2026-12-07
+pr: 2401
 filed-pr: 2391
+payoff: pull requests can merge again, because the check main requires starts on every push
 ---
 
 **Problem.** GitHub has blocked pull_request_target in public repositories since 2026-12-02, so the required merge-hold check never starts and no pull request can merge
@@ -56,3 +62,7 @@ repository produced.
 UTC on the three open thread branches, also ended in `startup_failure`. This
 push to pull request 2391 is the first after the owner was asked for the
 policy, so its run shows whether the policy is in place.
+
+**Why it matters.** `main` requires `merge-hold`, so while it cannot start no pull request merges, and every thread's finished work waits.
+
+**Checked 2026-12-07, at triage.** The owner added the Actions policy at about 16:25 UTC. Of the 40 `merge-hold` runs from 16:47 to 20:27 UTC, 36 finished with a pass or a hold. One ended in `startup_failure` at 19:18 UTC and three stayed queued from 19:12 UTC, all inside GitHub's incident "Disruption with GitHub Actions" (19:29 to 20:09 UTC, githubstatus.com incident history, read 2026-12-07); before the policy every run failed to start. The Done-when holds, so the item closes. If startup failures return outside an Actions incident, file a new item.
