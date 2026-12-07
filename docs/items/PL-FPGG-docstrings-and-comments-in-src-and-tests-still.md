@@ -70,8 +70,9 @@ docstrings and comments, which it found with `ast` and `tokenize`, and skipped
 code spans, identifiers and paths. No string the interface shows or a test
 compares changed. The last is a docstring in `core/matrix_exponential.py` that
 the script missed because a code span there breaks across a line, and the new
-check found it. Three lines of `docs/INTERFACE.md` changed as well
-("labelled", "greyscale" and "colour"). The work was first done on 2026-11-29
+check found it. Four lines of `docs/INTERFACE.md` changed as well
+("labelled", "greyscale", "colour" and "behaviour"). The last came from `main`
+on 2026-12-07, after the branch was built, and the new check found it. The work was first done on 2026-11-29
 and rebuilt on `main` of 2026-12-07, after `PL-W735` changed many of the same
 lines.
 
