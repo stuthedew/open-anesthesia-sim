@@ -450,6 +450,49 @@ TYPED_SETTING_EMPTY_NOTE_TEMPLATE: Final = "The box is empty. {hint}"
 # "System messages should use consistent grammatical construction".
 TYPED_SETTING_REFUSAL_TEMPLATE: Final = 'the {setting} box held "{typed}", which {fault}. {range}'
 TYPED_SETTING_EMPTY_REFUSAL_TEMPLATE: Final = "the {setting} box was left empty. {range}"
+# The most characters a setting's box holds (`PL-YXBZ`). Microsoft's guidelines
+# for text boxes say "Limit the length of the input text when you can", and
+# "Consider format flexibility when choosing the maximum input length" ("Text
+# Boxes", Windows desktop UX guidelines, read 2026-12-07). The longest step of
+# any setting, 18.00 on the desflurane dial, has five characters. The box also
+# takes spaces around the number and trailing zeros
+# (`typed_setting_position`). 32 leaves room for all of these, and for a long
+# number such as the 30 characters of 6.4999999999999999999999999999, which the
+# box refuses rather than rounding it onto a step (`PL-LS34`). The note and the
+# run's banner quote the box's text, so the limit also keeps them narrower than
+# the window. A banner that quoted 40 digits was 223 px wide (measured
+# 2026-11-29).
+TYPED_SETTING_MOST_CHARACTERS: Final = 32
+# The note shown below a setting's box when a key, a paste or a screen reader
+# would make the box hold more than `TYPED_SETTING_MOST_CHARACTERS`. The box
+# then takes nothing and keeps what it held. Microsoft's guidelines for text
+# boxes ask the same of a character a box cannot take: "ignore the character
+# and display an input problem balloon that explains the valid characters"
+# (read 2026-12-07). A box that cut the text to the limit instead could hold a
+# different number from the one pasted. Thimbleby and Cairns block over-long
+# number entry for that reason (J R Soc Interface 2010, doi:10.1098/rsif.2010.0112,
+# full text read 2026-12-07). The note does not quote the text, which can be as
+# long as whatever was on the clipboard. It names the length the box would have
+# held and the limit, then the values the box takes, as the other notes do.
+TYPED_SETTING_TOO_LONG_NOTE_TEMPLATE: Final = (
+    "Nothing was entered, because the box would have held {length} characters "
+    "and it takes at most {most}. {hint}"
+)
+# What the run's banner says when a setting's box closes holding a step that the
+# user never applied, because the program hid the box, such as when its Area
+# became too small for its View (`PL-69MQ`). The step is not a refusal, so the
+# banner does not open "Setting refused". It names the setting still in force,
+# because the banner keeps it until a setting is applied. So it can stand in a
+# stopped run's banner, where "Reset ... keeps every setting" follows it, and
+# the user must not read the dropped step as one of those settings. It gives no
+# instruction of its own. `notice` closes it with the way on for the run's
+# state, which NUREG-0700 Rev. 3 guideline 2.7.3-1 asks for ("possible
+# subsequent operations"). A stopped run refuses a setting typed again, so an
+# instruction to type it again would be wrong there (blind review of `PL-69MQ`).
+UNAPPLIED_SETTING_TEMPLATE: Final = "Setting not applied — {error}"
+TYPED_SETTING_UNAPPLIED_TEMPLATE: Final = (
+    "the {setting} box closed while it held {value}, so the {setting} is still at {in_force}"
+)
 # What a screen reader adds to a setting slider's name: the key that opens the box
 # in which the setting is typed (`ParameterSlider.open_entry`, `PL-LS34`). The box
 # is hidden until it is opened, so the key would otherwise be found only by
@@ -2506,6 +2549,36 @@ def typed_setting_note(text: str, setting: SettingReadout) -> str | None:
     )
 
 
+def typed_setting_too_long_note(text: str, setting: SettingReadout) -> str | None:
+    """Return the note for an entry that would make a setting's box hold too many characters.
+
+    The box takes nothing that would make it hold more than
+    `TYPED_SETTING_MOST_CHARACTERS` characters, and keeps what it held
+    (`PL-YXBZ`). It asks this function on each change of its text, with the
+    text that the change would leave in it. An example of the note is "Nothing
+    was entered, because the box would have held 400 characters and it takes
+    at most 32. Enter 0.2 L/min to 15.0 L/min, in steps of 0.1 L/min."
+
+    Args:
+        text: The box's text, as the change would leave it.
+        setting: The control as drawn this tick.
+
+    Returns:
+        The note, or None where the box can hold `text`.
+
+    Raises:
+        SimulationConfigurationError: If the dial's range is not a percent
+            from 0 to 100 (`setting_value_text`).
+    """
+
+    if len(text) <= TYPED_SETTING_MOST_CHARACTERS:
+        return None
+
+    return TYPED_SETTING_TOO_LONG_NOTE_TEMPLATE.format(
+        length=len(text), most=TYPED_SETTING_MOST_CHARACTERS, hint=typed_setting_hint(setting)
+    )
+
+
 def typed_setting_refusal(text: str, setting: SettingReadout) -> str | None:
     """Return the banner's text for typed text that the user left in a setting's box unapplied.
 
@@ -2544,6 +2617,37 @@ def typed_setting_refusal(text: str, setting: SettingReadout) -> str | None:
         )
 
     return REFUSED_SETTING_TEMPLATE.format(error=refused)
+
+
+def typed_setting_unapplied(position: int, setting: SettingReadout) -> str:
+    """Return the banner's text for a typed step that the box dropped without the user leaving it.
+
+    The program can close a setting's box while it holds a step that the user
+    has not applied, such as when the box's Area becomes too small for its
+    View. Nothing is applied that the user did not confirm, so the step is
+    dropped, and the run's banner says so (`PL-69MQ`). The text returned is
+    the first half of the banner, and `notice` closes it for the run's state.
+    It names the setting by its label on screen, and gives the dropped step
+    and the setting in force with their unit, as the readout above the slider
+    prints them.
+
+    Args:
+        position: The dropped step, in counts of the setting's display
+            resolution (`typed_setting_position`).
+        setting: The control as drawn this tick.
+
+    Raises:
+        SimulationConfigurationError: If the dial's value is not a percent
+            from 0 to 100 (`setting_value_text`).
+    """
+
+    unapplied = TYPED_SETTING_UNAPPLIED_TEMPLATE.format(
+        setting=CONTROL_INPUT_LABELS[setting.control].lower(),
+        value=setting_value_text(setting.control, slider_value(position, setting.decimals)),
+        in_force=setting_value_text(setting.control, setting.value),
+    )
+
+    return UNAPPLIED_SETTING_TEMPLATE.format(error=unapplied)
 
 
 def slider_value(position: int, decimals: int) -> float:

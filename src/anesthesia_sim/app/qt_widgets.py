@@ -166,6 +166,8 @@ from anesthesia_sim.app.dashboard_frame import (
     typed_setting_position,
     typed_setting_refusal,
     typed_setting_text,
+    typed_setting_too_long_note,
+    typed_setting_unapplied,
     widest_fork_point_label,
 )
 from anesthesia_sim.app.formatting import (
@@ -2135,7 +2137,9 @@ class _SettingEntry(QLineEdit):
     `ParameterSlider` says what the box's text does. This class reports the
     three things that a `QLineEdit` has no signal for: Escape, the focus
     leaving the box, and the box being hidden by the program rather than by
-    the window system.
+    the window system. It also remembers the text, the selection and the
+    cursor that the box last held, so that `put_back` can restore them after
+    an entry the box refuses (`PL-YXBZ`).
 
     Args:
         escape: Called on Escape. It returns whether it used the key. A key it
@@ -2158,6 +2162,49 @@ class _SettingEntry(QLineEdit):
         self._escape = escape
         self._left = left
         self._hidden = hidden
+        # The text, selection anchor and cursor that `put_back` restores.
+        self._kept = ("", 0, 0)
+        # A move of the cursor or the selection within the kept text is kept
+        # as it happens. A change of the text is kept only by `keep`, once the
+        # box's owner has accepted it.
+        self.cursorPositionChanged.connect(self._keep_unless_text_changed)
+        self.selectionChanged.connect(self._keep_unless_text_changed)
+
+    def show_text(self, text: str) -> None:
+        """Write the program's own text into the box, without a signal, and keep it."""
+
+        with QSignalBlocker(self):
+            self.setText(text)
+
+        self.keep()
+
+    def keep(self) -> None:
+        """Remember the box's text, selection and cursor as they are now, for `put_back`."""
+
+        cursor = self.cursorPosition()
+        anchor = cursor
+
+        if self.hasSelectedText():
+            start = self.selectionStart()
+            anchor = self.selectionEnd() if cursor == start else start
+
+        self._kept = (self.text(), anchor, cursor)
+
+    def put_back(self) -> None:
+        """Restore the text, selection and cursor last kept, without a signal.
+
+        The box's undo history is cleared, as by any `setText`.
+        """
+
+        text, anchor, cursor = self._kept
+
+        with QSignalBlocker(self):
+            self.setText(text)
+            self.setSelection(anchor, cursor - anchor)
+
+    def _keep_unless_text_changed(self) -> None:
+        if self.text() == self._kept[0]:
+            self.keep()
 
     def fit_to(self, widest: str) -> None:
         """Let the box grow no wider than it needs to show `widest` and one more digit.
@@ -2543,10 +2590,12 @@ class ParameterSlider(QWidget):
             released, after `value_changed` has applied the value. It is
             also emitted when the box's preview ends, after any value the
             box applies.
-        entry_refused: Emitted with the banner's refusal
-            (`typed_setting_refusal`) when the user leaves the box by a Tab
-            or a click outside it while it holds text that is not a step,
-            after the box has dropped the text.
+        entry_refused: Emitted with the banner's first half after the box
+            has dropped what it held. That is a refusal
+            (`typed_setting_refusal`) when the box held text that is not a
+            step, and a step not applied (`typed_setting_unapplied`) when the
+            program closed the box while it held a step other than the
+            setting in force.
     """
 
     adjustment_started = Signal()
@@ -2782,6 +2831,7 @@ class ParameterSlider(QWidget):
 
         self.entry.setFocus(Qt.FocusReason.OtherFocusReason)
         self.entry.selectAll()
+        self.entry.keep()
         # The box takes the slider's place, as a Blender number field turns
         # into a text field where it stands. So opening it makes the card
         # almost no taller, and no Workspace's lesson is pushed out of its
@@ -2827,8 +2877,7 @@ class ParameterSlider(QWidget):
         text = typed_setting_text(self._in_force_position(), self._setting.decimals)
 
         if self.entry.text() != text:
-            with QSignalBlocker(self.entry):
-                self.entry.setText(text)
+            self.entry.show_text(text)
 
     def _on_entry_edited(self, text: str) -> None:
         """Preview a typed step that differs from the setting in force, and hide the note.
@@ -2837,11 +2886,28 @@ class ParameterSlider(QWidget):
         typed. It is judged at Return, or as the user leaves the box, because
         text on its way to a step, such as "." on the way to ".5", would
         otherwise be refused at every keystroke (`PL-KCQX`).
+
+        A change that would leave the box holding more characters than it
+        takes is refused at once, and the box puts back what it held. A
+        `QValidator` would refuse a key or a paste, but not every write by a
+        screen reader, and the box's text changes by every route. So the
+        limit is enforced here, on each change, and a note below the box says
+        why nothing was entered (`typed_setting_too_long_note`, `PL-YXBZ`).
+        The box never cuts the text to the limit, because the cut text could
+        be a different step from the number entered.
         """
 
         if not self._entry_open:
             return
 
+        too_long = typed_setting_too_long_note(text, self._setting)
+
+        if too_long is not None:
+            self.entry.put_back()
+            self._show_entry_note(too_long)
+            return
+
+        self.entry.keep()
         self._entry_edited = True
         self._presses.watch(True)
         position = typed_setting_position(text, self._setting)
@@ -2871,13 +2937,18 @@ class ParameterSlider(QWidget):
         note = typed_setting_note(self.entry.text(), self._setting)
 
         if note is not None:
-            self.entry_note.show_below(self.entry, note)
             self.entry.selectAll()
-            self._name_entry()
-            announce(self.entry_note.label, ordinary_spaces(note), interrupt=True)
+            self._show_entry_note(note)
             return
 
         self._apply_entry()
+
+    def _show_entry_note(self, note: str) -> None:
+        """Show `note` below the box, as the box's hint, and read it out to a screen reader."""
+
+        self.entry_note.show_below(self.entry, note)
+        self._name_entry()
+        announce(self.entry_note.label, ordinary_spaces(note), interrupt=True)
 
     def _on_entry_escape(self) -> bool:
         """Close the box and drop any typed value, and say whether the box was open."""
@@ -2892,16 +2963,16 @@ class ParameterSlider(QWidget):
     def _on_entry_left(self, reason: Qt.FocusReason) -> None:
         """Apply or drop the typed value as the focus leaves the box.
 
-        A Tab, or a click that the press watch did not see, leaves the box as
-        a click outside it does. The window losing the focus to another
-        application, or to one of this application's pop-up menus, leaves the
-        typed value as it is, because the focus comes back to the box. Any
-        other move of the focus is the program's. It drops the typed value
-        unless the focus is back in the box once control returns to the event
-        loop. An Area that grows to hold the box hides its View
-        for a moment while it lays itself out, and gives the focus back when
-        it shows the View again (`AreaFrame`, `PL-WV2L`). That must not drop
-        what the user is typing.
+        A Tab, a click that the press watch did not see, or a label's shortcut
+        leaves the box as a click outside it does. The window losing the focus
+        to another application, or to one of this application's pop-up menus,
+        leaves the typed value as it is, because the focus comes back to the
+        box. Any other move of the focus is the program's, and
+        `_end_entry_out_of_reach` decides it once control returns to the event
+        loop, unless the focus is back in the box by then. An Area that grows
+        to hold the box hides its View for a moment while it lays itself out,
+        and gives the focus back when it shows the View again (`AreaFrame`,
+        `PL-WV2L`). That must not end what the user is typing.
         """
 
         if not self._entry_open or reason in (
@@ -2910,59 +2981,93 @@ class ParameterSlider(QWidget):
         ):
             return
 
-        if not self.entry.isVisible():
-            QTimer.singleShot(0, self, self._drop_entry_unless_focused)
-        elif reason in (
+        moved_by_the_user = reason in (
             Qt.FocusReason.TabFocusReason,
             Qt.FocusReason.BacktabFocusReason,
             Qt.FocusReason.MouseFocusReason,
-        ):
+            Qt.FocusReason.ShortcutFocusReason,
+        )
+
+        if moved_by_the_user and self.entry.isVisible():
             self._leave_entry()
         else:
-            QTimer.singleShot(0, self, self._drop_entry_unless_focused)
+            QTimer.singleShot(0, self, self._end_entry_unless_focused)
 
     def _on_entry_hidden(self) -> None:
-        """Drop the typed value if the box is still hidden once control returns to the event loop.
+        """End the typed entry if the box is still hidden once control returns to the event loop.
 
-        Nothing could apply a typed value in a box that stays hidden. A box
-        hidden for a moment while its Area lays itself out keeps it
-        (`_on_entry_left`).
+        A box hidden for a moment while its Area lays itself out keeps the
+        typed value (`_on_entry_left`). `_end_entry_out_of_reach` decides a
+        box that stays hidden.
         """
 
         if self._entry_open:
-            QTimer.singleShot(0, self, self._drop_entry_unless_shown)
+            QTimer.singleShot(0, self, self._end_entry_unless_shown)
 
-    def _drop_entry_unless_focused(self) -> None:
-        """Drop the typed value unless the focus is back, and report text that is not a step."""
+    def _end_entry_unless_focused(self) -> None:
+        """End the typed entry unless the focus is back in the box."""
 
         if self._entry_open and not self.entry.hasFocus():
-            self._drop_entry_and_report()
+            self._end_entry_out_of_reach()
 
-    def _drop_entry_unless_shown(self) -> None:
-        """Drop the typed value unless the box is shown again, and report text that is not a step.
-
-        A Workspace switch from the keyboard closes the box this way, so text
-        that is not a step is reported as a Tab out of the box reports it.
-        """
+    def _end_entry_unless_shown(self) -> None:
+        """End the typed entry unless the box is shown again."""
 
         if self._entry_open and not self.entry.isVisible():
-            self._drop_entry_and_report()
+            self._end_entry_out_of_reach()
 
-    def _drop_entry_and_report(self) -> None:
-        """Drop the typed value, and report it through `entry_refused` where it is not a step.
+    def _end_entry_out_of_reach(self) -> None:
+        """End a typed entry that the user can no longer reach, by how the box went out of reach.
 
-        A typed step is dropped with no report, because the user never asked
-        for it to apply (`docs/INTERFACE.md` § "A preview of an unapplied
-        setting").
+        A Workspace switch takes the old layout out of the window, with every
+        View in it (`AreaLayout.load`, `AreaLayout._build`). The box's window
+        is then that old layout, which is not shown. The user left the box by switching,
+        so the entry ends as at a click on the Workspace's tab: a typed step
+        applies, and other text is dropped and reported (`PL-YX5Q`). A box
+        hidden where it stands, such as when its Area becomes too small for
+        its View after a sideways scroll or a resize of the window, has not
+        been left by the user. So nothing is applied that the user did not
+        confirm. The typed value is dropped, and the run's banner says what
+        was lost (`_drop_entry_and_report`).
         """
 
-        refusal = (
-            typed_setting_refusal(self.entry.text(), self._setting) if self._entry_edited else None
-        )
+        if self.window().isVisible():
+            self._drop_entry_and_report()
+        else:
+            self._leave_entry()
+
+    def _drop_entry_and_report(self) -> None:
+        """Drop the typed value, and report through `entry_refused` what the user loses.
+
+        Text that is not a step is reported as refused (`PL-KCQX`). A typed
+        step reaches here only when the program closed the box, because a
+        route the user takes applies it (`_leave_entry`). It is reported as
+        not applied, so the user is not left believing it is in force
+        (`PL-69MQ`). A step equal to the setting in force loses nothing, and
+        is not reported.
+        """
+
+        report = self._entry_report() if self._entry_edited else None
         self._drop_entry(emit=True)
 
+        if report is not None:
+            self.entry_refused.emit(report)
+
+    def _entry_report(self) -> str | None:
+        """Return the banner's text for what the box holds, or None if dropping it loses nothing."""
+
+        text = self.entry.text()
+        refusal = typed_setting_refusal(text, self._setting)
+
         if refusal is not None:
-            self.entry_refused.emit(refusal)
+            return refusal
+
+        position = typed_setting_position(text, self._setting)
+
+        if position is None or position == self._in_force_position():
+            return None
+
+        return typed_setting_unapplied(position, self._setting)
 
     def _on_press_outside_entry(self, target: QWidget | None) -> None:
         """Apply or drop the typed value at a mouse press outside the box, wherever it lands."""

@@ -1436,9 +1436,10 @@ class RunView(QWidget):
         """Show a typed setting the user left unapplied as a refused setting, and redraw.
 
         A setting's box drops text that is not one of the slider's steps when
-        the user leaves it (`ParameterSlider.entry_refused`). The banner then
-        says so, as it does for a dial value that the run refused, so the user
-        is not left believing the typed value is in force (`PL-KCQX`). The run
+        the user leaves it, and a step when the program closes the box first
+        (`ParameterSlider.entry_refused`). The banner then says so, as it does
+        for a dial value that the run refused, so the user is not left
+        believing the typed value is in force (`PL-KCQX`, `PL-69MQ`). The run
         changed nothing. The refusal stays until a setting is applied, as a
         refused drag's does (`_apply_setting`).
 
@@ -1448,7 +1449,8 @@ class RunView(QWidget):
         applies something, such as Start, does not clear it before it is seen.
 
         Args:
-            refusal: The banner's first half, from `typed_setting_refusal`.
+            refusal: The banner's first half, from `typed_setting_refusal` or
+                `typed_setting_unapplied`.
         """
 
         self._typed_refusal = refusal

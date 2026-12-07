@@ -517,6 +517,36 @@ def _a_typed_value_left_refused(application: QApplication, _patch: pytest.Monkey
     )
 
 
+def _paste_too_much_in_the_flow_box(view: SimulationView) -> None:
+    """Paste 400 digits over the text in the flow box, which takes at most 32 characters."""
+
+    (flow,) = (
+        card
+        for card in view.findChildren(ParameterSlider)
+        if card.name_label.text() == "Fresh gas flow"
+    )
+    flow.open_entry()
+    QApplication.clipboard().setText("9" * 400)
+    flow.entry.selectAll()
+    flow.entry.paste()
+    view.present(False)
+
+
+def _a_paste_too_long_for_the_flow_box(
+    application: QApplication, _patch: pytest.MonkeyPatch
+) -> list[str]:
+    """Sevoflurane at 2 min, with 400 digits pasted into the flow box.
+
+    The box takes nothing that would make it hold more than 32 characters,
+    and the note below the box says so, with the limit (`PL-YXBZ`).
+    """
+
+    controller = SimulationController()
+    _run_to(controller, 2 * _SECONDS_PER_MINUTE)
+
+    return _strings_shown(application, controller, act=_paste_too_much_in_the_flow_box)
+
+
 def _at_the_supported_run_length(application: QApplication, patch: pytest.MonkeyPatch) -> list[str]:
     """Sevoflurane stopped at the supported run length, shortened here to 5 min.
 
@@ -668,6 +698,7 @@ EVENT_POINTS: Final[Mapping[str, Callable[[QApplication, pytest.MonkeyPatch], li
     "setting refused": _a_refused_setting,
     "typed value refused at Return": _a_typed_value_refused_at_return,
     "typed value left refused": _a_typed_value_left_refused,
+    "paste too long for its box": _a_paste_too_long_for_the_flow_box,
     "supported run length reached": _at_the_supported_run_length,
     "supported run length approaching": _approaching_the_supported_run_length,
     "branched in a pinned Workspace": _branched_in_a_pinned_workspace,
