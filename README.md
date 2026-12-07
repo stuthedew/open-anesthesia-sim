@@ -236,8 +236,9 @@ project's code and documentation. Stuart Feichtinger, an anesthesiologist,
 decides what is built and in what order, makes the scientific and clinical
 calls, and answers the questions the work raises. He has written little of the
 code himself. Most changes merge once the automated checks pass, without his
-line-by-line review. Changes to the model's clinical content wait for his
-decision. He is responsible for the project.
+line-by-line review. For each change, Claude judges whether it needs his
+decision before it merges, and a change to the model's clinical content is
+meant to. He is responsible for the project.
 
 Much of that direction is given in working sessions that are not stored here.
 What the repository keeps of it is the written record: each work item's brief

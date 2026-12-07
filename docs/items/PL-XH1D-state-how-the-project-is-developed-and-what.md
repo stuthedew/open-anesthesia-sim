@@ -126,10 +126,16 @@ from the author field.
 **Checked 2026-11-22** against `d4e8200`: still applies. `grep -rniE 'AI-written|written by Claude|Reviewed-by|attribution|co-authored-by' README.md CONTRIBUTING.md` finds nothing, so the disclosure and the trailer scheme are still unwritten. The wording still needs the project owner's approval before the item closes.
 
 **Answered 2026-12-07, and built.** The paragraph about the project owner in
-`README.md` § "How this project is built" is the draft put to him on
-2026-12-07, word for word, and he answered "agree wuth best practice"
-(project owner, 2026-12-07, ratified, over the brief's "reviews every change",
-which sessions merging green pull requests make untrue). The trailer scheme in
+`README.md` § "How this project is built" began as the draft put to him on
+2026-12-07, and he answered "agree wuth best practice" (project owner,
+2026-12-07, ratified, over the brief's "reviews every change", which sessions
+merging green pull requests make untrue). The blind review then found that one
+sentence of it, "Changes to the model's clinical content wait for his
+decision", claims more than the merge rules enforce: a session records
+`Owner-read: not needed` for most changes to `src/` on its own judgment. That
+sentence now says that Claude judges, for each change, whether it needs his
+decision, and that a clinical change is meant to. The changed sentence goes
+back to him for his read. The trailer scheme in
 `CONTRIBUTING.md` § "What a commit's author and trailers record" keeps
 `Co-authored-by: Claude` and claims no review.
 

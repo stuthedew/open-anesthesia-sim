@@ -86,20 +86,28 @@ it came from — a DOI or PMID is enough.
 ### What a commit's author and trailers record
 
 [`README.md`](README.md) § "How this project is built" says who writes the
-code and who decides what it does. A commit records it this way:
+code and who decides what it does. The one commit that each pull request
+leaves on `main` records it this way:
 
 1. **The author field** names the GitHub account that opened and merged the
    pull request. A change is merged as one squashed commit, so on `main` that
    account is almost always the maintainer's, whoever wrote the change.
+   Commits from 2026-08-22 to 2026-08-31, before changes were squashed, are
+   authored by `Claude` or `claude[bot]`.
 2. **A `Co-authored-by: Claude <noreply@anthropic.com>` trailer** records that
    Claude wrote the change. It ends nearly every commit on `main`. GitHub's
    documentation describes this trailer as a way to attribute a commit to more
    than one author, and the Apache Software Foundation's guidance on
    generative tools names it as one acceptable way to record the tool that
    made a contribution.
-3. **No trailer claims a review.** A `Reviewed-by:` line could not be checked,
-   because GitHub does not let the author of a pull request approve it. So the
-   project does not use one.
+3. **No `Reviewed-by:` line is used.** It could not be checked, because GitHub
+   does not let the author of a pull request approve it.
+
+The commits on a pull request's own branch, which GitHub keeps under the pull
+request, carry more lines. The one that matters to a reader is `Owner-read:`.
+`Owner-read: given` quotes the maintainer's decision on that change, and
+`Owner-read: not needed` gives the session's reason that the change did not
+need one.
 
 Your own commits need none of this. Write them as you would anywhere else.
 
