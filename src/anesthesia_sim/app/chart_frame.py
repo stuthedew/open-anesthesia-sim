@@ -2181,8 +2181,9 @@ class HoverReading:
     """One drawn point that a hover reports: whose it is and where.
 
     Which trace the point is on is not stored here. The hover's text names
-    the compartment beside each value (`HoverTarget.readout`), and the marker
-    drawn at the point needs only its place.
+    the compartment beside each value (`HoverTarget.readout`), so the user
+    never has to infer a value's trace (`PL-0RZ0`). The marker drawn at the
+    point needs only its place.
 
     Attributes:
         run: Which run, as a position in `ChartFrame.runs`.
