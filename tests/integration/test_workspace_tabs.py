@@ -1,12 +1,12 @@
 """Tests of the Workspace tab strip, run headless.
 
 `app/workspace_tabs.py` draws one tab per Workspace from a `WorkspaceSet` it
-does not own, and hands every change a reader makes back as a new set
+does not own, and hands every change a user makes back as a new set
 (`PL-2KXB`). These tests check `PL-QW1Z`'s decisions: the shipped tabs come
 first and a rule follows them, the current tab is the checked one, each menu
 entry is worked out before it is shown, Delete and Reset ask first, and a tab
 is renamed in place. The dashboard tests check what the strip does to the
-page. A tab switches the Areas and never a run. A Workspace that the reader
+page. A tab switches the Areas and never a run. A Workspace that the user
 leaves and comes back to is as it was left. A pinned Workspace draws its run
 alone, or says that the run is not open (`PL-WV9K` Q6). The tests render under
 the `offscreen` platform that `tests/conftest.py` selects.
@@ -128,7 +128,7 @@ def _named(operations: tuple[TabOperation, ...], label: str) -> TabOperation:
 
 
 def test_the_shipped_tabs_come_first_and_a_rule_follows_them(owner: _Owner) -> None:
-    """`PL-QW1Z` Q4: shipped tabs, a separator, the reader's own, each group in the set's order."""
+    """`PL-QW1Z` Q4: shipped tabs, a separator, the user's own, each group in the set's order."""
 
     workspaces = owner.strip.workspaces
     assert [ws.name for ws in workspaces.workspaces] == [
@@ -185,7 +185,7 @@ def test_the_menu_lists_q3s_entries_in_order(owner: _Owner) -> None:
         (RESET_LABEL, True),
         (DELETE_LABEL, True),
     ]
-    # The reader's own Workspace has no shipped file to reset to.
+    # The user's own Workspace has no shipped file to reset to.
     assert _entries(owner.strip, 1) == [
         (RENAME_LABEL, True),
         (DUPLICATE_LABEL, True),
@@ -222,7 +222,7 @@ def test_a_tabs_menu_ends_with_the_entries_for_every_workspace(owner: _Owner) ->
 
 
 def test_moves_stay_inside_the_tabs_group(owner: _Owner) -> None:
-    """Maintenance is last of the shipped tabs, so it cannot move right onto the reader's own."""
+    """Maintenance is last of the shipped tabs, so it cannot move right onto the user's own."""
 
     operations = tab_operations(owner.strip.workspaces, 3, (_RUN_1,), session=_SESSION)
     right = _named(operations, MOVE_RIGHT_LABEL)
@@ -596,7 +596,7 @@ def test_a_workspace_left_and_come_back_to_is_as_it_was_left(
 def test_plus_copies_the_layout_the_reader_sees(
     application: QApplication, shown: list[SimulationView]
 ) -> None:
-    """The copy is of the Workspace as drawn, after the reader's change, not as it was opened."""
+    """The copy is of the Workspace as drawn, after the user's change, not as it was opened."""
 
     view = _dashboard(application, shown, SimulationController())
     view.layout_container.choose_view(AreaId(2), WASH_IN)
@@ -759,7 +759,7 @@ def test_a_pinned_run_that_is_not_open_is_stated_in_every_area_of_the_runs(
     """A run from an earlier session with the same number is a different run (`PL-7Z84`).
 
     The open run is Run 1, and so was the pinned run in its own session. No
-    text about the pin gives that number, because the reader would take it for
+    text about the pin gives that number, because the user would take it for
     the open run (`PL-7H9X`).
     """
 

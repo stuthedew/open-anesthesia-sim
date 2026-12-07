@@ -355,7 +355,7 @@ def test_an_unoffered_rate_raises_rather_than_falling_back() -> None:
     """A rate the control cannot produce means the control and the list differ.
 
     Defaulting to real time here would turn that defect into a mode change
-    the reader did not make and the display would not explain.
+    the user did not make and the display would not explain.
     """
 
     with pytest.raises(SimulationConfigurationError, match="not one of the playback rates"):

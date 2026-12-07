@@ -48,7 +48,7 @@ is a constraint. The layout keeps an Area at least that size where it can.
 An Area that the layout cannot give that size shows the size it needs
 instead of showing the View (`layout/sizing.py`). The declared height is the
 least height in which the View is worth showing, and it may be less than the
-View's content needs. In an Area shorter than the content, the reader scrolls
+View's content needs. In an Area shorter than the content, the user scrolls
 the View up and down inside the Area (`area_layout.ViewScroll`, `PL-CBYS`).
 An entry that sets `whole` needs the height of its whole content instead,
 so its View never scrolls (`PL-D5J4`). The width a View needs is the larger
@@ -137,7 +137,7 @@ MISSING_VIEW_TITLE: Final = "This Area's View is not in this build."
 #: A placeholder.
 UNBUILT_VIEW_TITLE: Final = "This Area's View could not be built."
 
-#: What every Area notice tells the reader to do: the View chooser is the
+#: What every Area notice tells the user to do: the View chooser is the
 #: first control of the Area's header, above the notice (`PL-DB5G` Q2).
 CHOOSE_A_VIEW: Final = "Choose a View from the menu above."
 
@@ -147,7 +147,7 @@ NO_DECLARED_MINIMUM: Final = PixelSize(0, 0)
 
 # regex: a release number as `pyproject.toml` writes it, three whole numbers
 # with no leading zero, as Semantic Versioning 2.0.0 item 2 requires. The notice
-# shows this number to the reader, and "0.07.0" would name a release that was
+# shows this number to the user, and "0.07.0" would name a release that was
 # never made (`PL-3WFF`). `[0-9]` matches only ASCII digits, where `\d` matches
 # any Unicode digit.
 _VERSION: Final = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
@@ -159,7 +159,7 @@ class RegisteredView:
 
     Attributes:
         kind: The tag a saved layout names the View by.
-        title: The View's name as a reader sees it.
+        title: The View's name as a user sees it.
         factory: Builds the View from its context, for each Area that shows
             the kind (`PL-TH35`).
         required_reachable: Whether `docs/INTERFACE.md` § "Values that must stay
@@ -302,7 +302,7 @@ def retirements(
         TypeError: an entry is not a `RetiredTag`.
         ValueError: a tag is retired twice; a retired tag is registered,
             which would let a saved file's tag mean a different View; or a
-            successor is not registered, which would send a reader to a View
+            successor is not registered, which would send a user to a View
             this build does not have.
     """
 
@@ -386,7 +386,7 @@ def required_kinds(
 
 
 # The least height at which most Views are shown, below the Area's header. It
-# holds a View's heading and a few rows under it, and the reader scrolls to
+# holds a View's heading and a few rows under it, and the user scrolls to
 # the rest. It is a placeholder that `PL-CBYS` chose. A larger value makes the
 # dashboard's page scroll in a larger window. At 120 px the shipped right-hand
 # column, which holds Parameters over two such Views, needed 497 px, and a
@@ -469,7 +469,7 @@ def unbuilt_view_text(
     """The body of the notice an Area shows when the factory for `kind` raised `error`.
 
     It names the View by its title and the error by its type and message, so
-    the failure can be traced, and it tells the reader to choose a View.
+    the failure can be traced, and it tells the user to choose a View.
 
     Raises:
         KeyError: `kind` is not in `registered`.
@@ -581,7 +581,7 @@ def missing_view_text(
 ) -> str:
     """The body of the notice an Area shows when its View kind is not in `registered`.
 
-    The body names the saved tag, says what became of it, tells the reader
+    The body names the saved tag, says what became of it, tells the user
     to choose a View from the chooser above, and says that the tag is kept
     until they do. The wording was decided in `PL-DB5G` Q2.
 

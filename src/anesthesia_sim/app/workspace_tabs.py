@@ -5,11 +5,11 @@ strip sits directly above the Areas, under the unconditional region, which is
 the part of the window that is always shown. It spans the layout container's
 width. It sits there because a tab switches the Areas and nothing above them
 (Q1). It holds the tabs and a "+" at its end, and nothing else (Q2). The
-shipped Workspaces' tabs come first, then a separator line, then the reader's
+shipped Workspaces' tabs come first, then a separator line, then the user's
 own tabs (Q4).
 
 **The strip owns no Workspace.** It is drawn from the `WorkspaceSet` that the
-dashboard holds. Every change a reader makes produces a new set, which the
+dashboard holds. Every change a user makes produces a new set, which the
 strip hands to the `change` callback. The dashboard applies the new set and
 draws the strip again with `show_set`. So the set has one owner, as
 `.claude/rules/ui-areas.md` asks of any state that the rest of the dashboard
@@ -59,15 +59,15 @@ Factory Settings. The three entries are these.
   quit. The entry is shown as unavailable, with the reason as its tooltip,
   when there is no store or the store refuses to save in this session.
 - "Restore shipped Workspaces" puts back each shipped Workspace that the
-  reader deleted, as its shipped file holds it, and changes nothing else.
+  user deleted, as its shipped file holds it, and changes nothing else.
 - "Reset all layouts" replaces every Workspace with the shipped set. It asks
   a question first, because a session's Workspaces have no undo. It writes
-  no file, so the saved default stays until the reader saves again.
+  no file, so the saved default stays until the user saves again.
 
 **What the store reports is shown, never kept quiet** (`PL-WV9K` Q5). Three
 kinds of message are shown on a line under the tabs: a notice from the load,
 a save that the operating system refused, and a save that worked. Each one
-stays until the reader dismisses it or the next one replaces it. Like any
+stays until the user dismisses it or the next one replaces it. Like any
 conditional text, the line is hidden while it has no notice to show.
 """
 
@@ -227,13 +227,13 @@ _NO_STORE_TEXT: Final = "Not available: this session has no folder to save Works
 _SAVED_TEXT: Final = "Saved {count} Workspaces as the default, in {path}."
 _SAVE_FAILED_TEXT: Final = "The Workspaces were not saved: {reason}"
 
-#: The width of the rule between the shipped tabs and the reader's own.
+#: The width of the rule between the shipped tabs and the user's own.
 _SEPARATOR_WIDTH: Final = 1
 
 
 @dataclass(frozen=True, slots=True)
 class WorkspaceQuestion:
-    """What a reader is asked before an entry is applied: a title, one statement, two buttons."""
+    """What a user is asked before an entry is applied: a title, one statement, two buttons."""
 
     title: str
     text: str
@@ -249,7 +249,7 @@ class TabOperation:
         label: The entry's text.
         result: The set the entry makes, or `None` if the entry is unavailable.
         refusal: Why the entry is unavailable, shown as its tooltip, or `None`.
-        question: What the reader is asked before `result` is applied, or
+        question: What the user is asked before `result` is applied, or
             `None` if the entry applies at once.
     """
 
@@ -266,7 +266,7 @@ class TabOperation:
 
 
 def display_order(workspaces: WorkspaceSet) -> tuple[int, ...]:
-    """Return the set's positions in tab order: shipped tabs first, then the reader's own.
+    """Return the set's positions in tab order: shipped tabs first, then the user's own.
 
     Within each group, the tabs keep the set's own order (`PL-QW1Z` Q4).
     """
@@ -476,7 +476,7 @@ def restore_shipped(workspaces: WorkspaceSet, shipped: WorkspaceSet) -> Workspac
     do not change.
 
     Args:
-        workspaces: The reader's set.
+        workspaces: The user's set.
         shipped: The shipped set, in its shipped order.
 
     Raises:
@@ -709,7 +709,7 @@ class _NameEditor(QLineEdit):
         if watched is self and isinstance(event, QFocusEvent) and event.lostFocus():
             # Tab leaves the editor for the next widget in a chain that the
             # editor is not part of, so the focus goes back to the named tab.
-            # A click elsewhere puts the focus where the reader clicked.
+            # A click elsewhere puts the focus where the user clicked.
             by_key = event.reason() in _KEYBOARD_FOCUS_REASONS
             self._strip.finish_rename(keep_open=False, refocus=by_key)
 
@@ -721,7 +721,7 @@ class WorkspaceTabs(QWidget):
 
     Args:
         workspaces: The set to draw first.
-        change: Called with each new set that a reader's action makes. The
+        change: Called with each new set that a user's action makes. The
             owner applies the set and calls `show_set` with it.
         open_runs: Returns the runs open now, for the pin entries.
         session: The token of the session that is running now, by which the
@@ -729,11 +729,11 @@ class WorkspaceTabs(QWidget):
         live: Returns the set as it is now. The owner's current Workspace
             can change after the strip draws it, through a dragged border or
             a View's own settings. Every entry is worked out from this set, so
-            a duplicate copies what the reader sees, and "Save as default"
-            saves what the reader sees. The default is the set that was drawn.
+            a duplicate copies what the user sees, and "Save as default"
+            saves what the user sees. The default is the set that was drawn.
         store: The store that "Save as default" writes to, or `None`. With
             `None`, that entry is shown as unavailable.
-        notice: What the reader is told about the load, shown under the tabs
+        notice: What the user is told about the load, shown under the tabs
             from the start, or `None`. When `store` is `None`, it is also the
             reason that "Save as default" is unavailable.
         shipped: Returns the shipped set, for Restore shipped Workspaces and
@@ -800,7 +800,7 @@ class WorkspaceTabs(QWidget):
         )
         self.next_action = self._cycle_action(NEXT_WORKSPACE_LABEL, NEXT_WORKSPACE_KEYS, 1)
         self.layout_menu = LayoutMenu(self)
-        # Conditional text: why the name a reader typed was not taken.
+        # Conditional text: why the name a user typed was not taken.
         self.refusal_label = styled_label("", color=WARNING, size_px=METRIC_QUALIFIER_SIZE)
         self.refusal_label.hide()
         # Conditional text: what the store reported, or what a save did.
@@ -1046,7 +1046,7 @@ class WorkspaceTabs(QWidget):
         return default_operations(self._now(), self._shipped)
 
     def save_as_default(self, entry: SaveEntry) -> None:
-        """Ask the entry's question, and if the reader agrees, save the set as it is then."""
+        """Ask the entry's question, and if the user agrees, save the set as it is then."""
 
         if entry.question is None:
             return
@@ -1057,7 +1057,7 @@ class WorkspaceTabs(QWidget):
         """Save the set as it is now, and report the result on the line under the tabs.
 
         When the store refuses a save, or the operating system makes it fail,
-        the failure is reported here, at the action the reader chose, and the
+        the failure is reported here, at the action the user chose, and the
         session carries on (`PL-SSQW` Q6).
         """
 
@@ -1099,7 +1099,7 @@ class WorkspaceTabs(QWidget):
         self.dismiss_button.hide()
 
     def _ask(self, question: WorkspaceQuestion, then: Callable[[], None]) -> None:
-        """Open `question`, and run `then` if the reader goes ahead."""
+        """Open `question`, and run `then` if the user goes ahead."""
 
         dialog = WorkspaceQuestionDialog(question, self)
         dialog.accepted.connect(then)

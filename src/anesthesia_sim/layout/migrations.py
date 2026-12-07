@@ -1,6 +1,6 @@
 """This module defines the schema version this build writes and migrates older Workspace sets.
 
-A file that a reader saves outlives the build that wrote it. So a document's
+A file that a user saves outlives the build that wrote it. So a document's
 `schema_version` is handled in three named cases, and this module handles the
 first. The project owner ratified this in `PL-SSQW` Q5 on 2026-09-27, over
 inheriting the one-version window of `core/parameters.py`.
@@ -9,9 +9,9 @@ inheriting the one-version window of `core/parameters.py`.
 version.** Each `Migration` takes the body of a set document written at one
 version, and returns it as the next version would write it. `migrate` applies
 the steps in order, from the version found up to `LAYOUT_SCHEMA_VERSION`. The
-migrated set is written back only at the reader's next "Save as default". At
+migrated set is written back only at the user's next "Save as default". At
 that save, `layout/store.py` keeps the pre-migration file once, as
-`workspaces.v<N>.json`. The reader is told only when a step says that it is
+`workspaces.v<N>.json`. The user is told only when a step says that it is
 lossy.
 
 **A version newer than this build writes** raises `UnsupportedSchemaVersion`,
@@ -26,11 +26,11 @@ before there was an identity to pin. The change that raises
 `LAYOUT_SCHEMA_VERSION` adds, in the same commit, the step that reads the
 version before it. When this module loads, `oldest_readable` checks that the
 steps read consecutive versions, ending one less than the current version. So a
-version raised without its step fails at import, not when a reader launches the
+version raised without its step fails at import, not when a user launches the
 app.
 
 The steps migrate the **set document** that `workspace_set_to_json` writes.
-It is the one document that a reader's machine keeps across builds. Every other
+It is the one document that a user's machine keeps across builds. Every other
 document in the tree ships with the build, so it is at this version by
 construction.
 
@@ -108,7 +108,7 @@ class Migration:
     """One step that converts a set document body from version `reads` to version `reads + 1`.
 
     `lossy` is `None` for a step that keeps everything. Otherwise it is the
-    sentence shown to the reader, saying what the step could not carry over.
+    sentence shown to the user, saying what the step could not carry over.
 
     When `reads` is given as an `int`, it is converted to a `SchemaVersion`, so
     a step can never read a version that does not exist.
@@ -142,7 +142,7 @@ class Migration:
 
 @dataclass(frozen=True, slots=True)
 class Migrated:
-    """A body migrated to the current version, and the notes that lossy steps give the reader."""
+    """A body migrated to the current version, and the notes that lossy steps give the user."""
 
     body: dict[str, object]
     lossy: tuple[str, ...]

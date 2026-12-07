@@ -487,7 +487,7 @@ def image_of(widget: QWidget) -> QImage:
     panel, and its rounded corners show that panel. Rendered alone, an
     unavailable control would fill its corners from the `Disabled` group's
     window colour, which is the host's, and the image would then show a
-    colour that no reader of the interface sees.
+    colour that no user of the interface sees.
     """
 
     widget.ensurePolished()
@@ -677,7 +677,7 @@ class ComparisonWindow(QWidget):
         live.addStretch(1)
         column.addLayout(live)
 
-        # The reader names the appearance set in System Settings. Qt cannot
+        # The user names the appearance set in System Settings. Qt cannot
         # report it, because `declare_application_colours` asks for the light
         # scheme, and Qt then reports Light whatever the host is set to
         # (`PL-YZ9L`).
@@ -732,7 +732,7 @@ class ComparisonWindow(QWidget):
         self.record_appearance("Dark")
 
     def record_appearance(self, scheme: str) -> None:
-        """Record both rows under the host appearance the reader names, and say what has matched.
+        """Record both rows under the host appearance the user names, and say what has matched.
 
         A second recording under the same name replaces the first.
 
@@ -1172,7 +1172,7 @@ def _show_dashboard(save: Path | None) -> int:
     """Open the dashboard with `TrialStyle` as the application's style.
 
     It saves nothing: the view is built with no Workspace or preference
-    store, so the reader's own files are neither read nor written.
+    store, so the user's own files are neither read nor written.
     """
 
     from anesthesia_sim.app.controller import BranchedCase, SimulationController

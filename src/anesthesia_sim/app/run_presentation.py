@@ -192,7 +192,7 @@ class RunPanelState:
             that draws none, because the runs they show are not the runs
             their last frame was drawn from (`kept_frames_match`). A halt's
             banner then says that the charts are withheld.
-        chart_ceiling: The top that the reader chose for every
+        chart_ceiling: The top that the user chose for every
             concentration chart and schematic, from the dashboard's
             preferences. `drawn_run` fills the schematic's containers against
             it (`PL-7LZ7`). A halt builds no schematic, so `halted_run` does
@@ -404,7 +404,7 @@ def halted_run(
     since, they are withheld. After a step whose accounting failed its
     check, the accounting panel shows that step's check, which the record
     carries. The clock's playback line is taken from `state` whether the
-    values are kept or withheld, because a reader can change the rate on a
+    values are kept or withheld, because a user can change the rate on a
     halted run (`PL-P58M`).
 
     Args:
@@ -638,7 +638,7 @@ def kept_frames(
 def kept_on_a_halt(kept: KeptFrames | None) -> KeptFrames | None:
     """Return the kept frames that a halt may go on showing, or None where it may show none.
 
-    A frame drawn while a reader held a dial carries that run's preview: the
+    A frame drawn while a user held a dial carries that run's preview: the
     trajectory the run would take under the setting being dragged. A halted
     run refuses every setting, so after the halt the preview predicts a
     future that cannot happen. The frame is assembled with the preview's

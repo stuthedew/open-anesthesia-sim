@@ -1,6 +1,6 @@
 """The widgets that draw one run's setting controls and its accounting panel, in PySide6.
 
-Four kinds of widget show one run's values in an Area, which a reader can
+Four kinds of widget show one run's values in an Area, which a user can
 split, move and close. Two of them are here: `ParameterControls`, the four
 setting controls, and `AccountingPanel`, the mass-balance panel. The third,
 the compartment schematic, is `RunSchematic` in `app/qt_schematic.py`, beside
@@ -14,7 +14,7 @@ Views in `app/views.py` build one for each displayed run, and write it on
 every tick from that run's `RunPresentation` (`app/run_presentation.py`,
 `PL-RF2S`). An Area can be split, so two Views can each hold a widget for the
 same run. Both are written from the same presentation, so they agree. When a
-reader moves a control, the View that holds it asks the dashboard for the
+user moves a control, the View that holds it asks the dashboard for the
 change, and the next tick shows the setting in force in every View.
 
 The lines that depend on a chart's time window, such as which traces are

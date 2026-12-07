@@ -2,7 +2,7 @@
 
 `docs/INTERFACE.md` § "Minimum displayed outputs" lets a Workspace leave the agent
 accounting out, and requires it to "stay reachable in every layout". The
-document defines reachable: a reader can bring the View on screen from the
+document defines reachable: a user can bring the View on screen from the
 Workspace through the interface alone, in a bounded number of steps, without
 a drag or a file edit. Every Area's header carries a View chooser listing
 every registered kind, so one choice in any Area is that route (`PL-50PZ`).
@@ -14,7 +14,7 @@ accounting is not on screen, chooses it in one Area by triggering the
 chooser's menu entry, and checks its five amounts are then on screen in that
 Area. "On screen" here is Qt's `isVisible` on the label under a shown window,
 until `PL-904Y`'s predicate replaces it. The accounting panel's tests check the
-amounts' values. These tests check only that the reader can reach them.
+amounts' values. These tests check only that the user can reach them.
 """
 
 from collections.abc import Iterator
@@ -30,7 +30,7 @@ from anesthesia_sim.layout.model import LayoutModel
 from anesthesia_sim.layout.shipped import SHIPPED_WORKSPACE_IDS, shipped_workspace
 from anesthesia_sim.layout.tree import Area, AreaId, Orientation, Split, ViewKind, Window
 
-# The text of the chooser's entry for the accounting View, as the reader sees it.
+# The text of the chooser's entry for the accounting View, as the user sees it.
 _ACCOUNTING_ENTRY = "Agent accounting"
 
 # The first word of each of the accounting panel's five lines: the four
@@ -103,7 +103,7 @@ def _on_screen(widget: QWidget) -> bool:
 def _choose_accounting(
     application: QApplication, view: SimulationView, area_id: AreaId
 ) -> AreaFrame:
-    """Pick the accounting entry in `area_id`'s chooser as a reader does, then return its frame."""
+    """Pick the accounting entry in `area_id`'s chooser as a user does, then return its frame."""
 
     chooser = view.layout_container.frame(area_id).chooser
     menu = chooser.menu()

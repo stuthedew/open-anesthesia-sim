@@ -5,7 +5,7 @@ without any toolkit, everything a frame claims: which compartment a curve
 shows, where the references are drawn, which instants are drawn, and what a
 hover says. This module only moves pyqtgraph items to match a `ChartFrame`.
 Nothing here reads simulation state, formats a value, or decides a
-coordinate. If a widget computed a number that a reader interprets, that
+coordinate. If a widget computed a number that a user interprets, that
 clinical value would fall outside the coverage of
 `tests/unit/test_chart_frame.py`, which is where those claims are tested.
 
@@ -219,7 +219,7 @@ __all__ = [
 
 # How far, in pixels, the pointer may be from a drawn point and still get a
 # readout. The radius is about a fingertip's width of cursor travel. It is
-# wide enough that a reader aiming at a curve lands on it. It is narrow enough
+# wide enough that a user aiming at a curve lands on it. It is narrow enough
 # that a pointer resting in clear space between two traces reports neither of
 # them, rather than whichever is nearer.
 HOVER_RADIUS_PIXELS: Final = 12.0
@@ -280,7 +280,7 @@ def _draw_curve(curve: Any, times_s: Sequence[float], values: Sequence[float]) -
 # 3.5 px radius at which the Flet chart drew it.
 _WASH_IN_TERMINUS_DIAMETER: Final = 7.0
 
-# The dot the hover puts on the point it is reporting, so a reader can see
+# The dot the hover puts on the point it is reporting, so a user can see
 # which drawn state the text describes.
 _HOVER_DOT_DIAMETER: Final = 8.0
 
@@ -305,7 +305,7 @@ _WASH_IN_HOVER_MOST_LINES: Final = 2 + MAX_DISPLAYED_RUNS
 
 # Drawing order. Control marks are drawn first, behind the references and
 # behind every trace. A vertical line across the whole plot is the one
-# annotation that can hide all six compartments at the moment a reader is
+# annotation that can hide all six compartments at the moment a user is
 # trying to see what the change did to them. References come next, so every
 # trace is drawn over them. A compartment hidden by a reference band would be
 # the annotation hiding the run it annotates. The hover is drawn over
@@ -323,7 +323,7 @@ def trace_pen(style: TraceStyle) -> QPen:
 
     One constructor serves both, so the legend swatch is drawn in the trace's
     own pattern rather than as a solid bar standing for a dashed line
-    (`PL-THXF`). A reader then compares a mark with a curve, rather than a
+    (`PL-THXF`). A user then compares a mark with a curve, rather than a
     phrase with a curve.
 
     Args:
@@ -350,7 +350,7 @@ def dashed_pen(color: str, stroke_width: float, dash_pattern: Sequence[int] | No
     dash by half the pen's width at each end. So a 3 px pen with a 10/4 pattern
     paints 13 px on and 1 px off, and the dashed compartment traces look almost
     solid. The dash is the only thing that tells some compartments apart for a
-    reader with a colour-vision deficiency (`PL-88MK`). `pg.mkPen` sets a round
+    user with a colour-vision deficiency (`PL-88MK`). `pg.mkPen` sets a round
     cap only on pens wider than 4 px, so on these pens it leaves Qt's default
     square cap in place.
 
@@ -556,7 +556,7 @@ def _branch_point_pen() -> QPen:
     the words in the legend are what separate them. Those are two channels,
     and neither of them is colour. The pen reuses the control mark's colour on
     purpose rather than declaring a new one. That colour has already been
-    measured against the panel, and a mark that a reader must not take for a
+    measured against the panel, and a mark that a user must not take for a
     control change should not depend on a hue at all.
     """
 
@@ -650,8 +650,8 @@ def _plot(background: str) -> tuple[Any, _ScreenPens]:
     Every line the plot draws is given its pen through the returned
     `_ScreenPens`, so that each line keeps its specified width on any screen.
 
-    A reader cannot pan, zoom or open a menu on the plot. The time base sets
-    the window and the axis sets the range. A plot that a reader could drag
+    A user cannot pan, zoom or open a menu on the plot. The time base sets
+    the window and the axis sets the range. A plot that a user could drag
     off its labelled range would show a slope that meant something different
     from the slope on the plot beside it.
 
@@ -845,7 +845,7 @@ class _HoverReadout:
         plot.getPlotItem().addItem(self._dot, ignoreBounds=True)
         # The box belongs to the scene, not to the view box. A view box clips
         # what it holds to the plot inside the axes, so a box taller than
-        # that plot lost its last value line, which is the line the reader
+        # that plot lost its last value line, which is the line the user
         # came for (`PL-HXSD`). In the scene the box may lie over the axes,
         # and `show` keeps it whole inside the widget.
         plot.scene().addItem(self._text)
@@ -863,7 +863,7 @@ class _HoverReadout:
         changes. A text item keeps the font it was built with, so without
         that call the box would keep the old font. At the container's font
         and at a 13-pixel font the theme height is the taller (`PL-HXSD`),
-        and the floor changes nothing. A larger font, such as a reader
+        and the floor changes nothing. A larger font, such as a user
         enlarging the desktop's text, makes the box taller than the theme
         height. The plot then grows, rather than cutting off the box's last
         value line.
@@ -914,7 +914,7 @@ class _HoverReadout:
         the box gave values for several. That is the attribution failure that
         `PL-MN4J` closed, coming back through the marker instead of through
         the text. The dots have covered several compartments since `PL-0RZ0`.
-        So a reader whose pointer is between two closely packed traces sees
+        So a user whose pointer is between two closely packed traces sees
         both marked, rather than being told which one the arithmetic
         preferred.
         """
@@ -928,7 +928,7 @@ class _HoverReadout:
         # would put it off the plot. Past the middle of the window, it goes to
         # the left. Where the room above the anchor is less than the box's
         # height, it goes below. A following window keeps its newest point at
-        # the right edge, and that is where a reader most often hovers. So the
+        # the right edge, and that is where a user most often hovers. So the
         # flip is the common case rather than a rare one. The vertical flip is
         # decided in pixels, because the box's height is fixed in pixels while
         # the plot's height is whatever its Area leaves it. Deciding it at a
@@ -1052,7 +1052,7 @@ class _RunPens:
     Once more than one run is drawn, a trace's width identifies the *run*
     (`chart_frame.run_trace_style`). So a pen depends on how many runs are on
     the chart as well as on the compartment, and that count changes when a
-    reader forks a run. The pens are rebuilt only when the count changes, and
+    user forks a run. The pens are rebuilt only when the count changes, and
     they are then cached. So the cost per frame stays what it was: items are
     moved, never rebuilt.
     """
@@ -1357,7 +1357,7 @@ class ConcentrationChart(DescribedGraphic):
         _set_time_axis(item, frame)
         # The ceiling and the gridlines move with the agent, because both are
         # multiples of its 1 MAC. That is exactly what keeps the *scale*
-        # still: at the top the reader chose, a MAC multiple is drawn at the
+        # still: at the top the user chose, a MAC multiple is drawn at the
         # same height whichever agent is running. Each gridline stands at a
         # label of the right, MAC, axis. The left axis is labelled at round
         # percentages, each at its own tick mark, and draws no gridline
@@ -1388,7 +1388,7 @@ class ConcentrationChart(DescribedGraphic):
 
             for quantity, curve in items.curves.items():
                 if quantity in frame.visible:
-                    # Only the traces that the reader has left shown are
+                    # Only the traces that the user has left shown are
                     # written. A hidden trace costs nothing per frame and
                     # keeps the points of the frame it was last drawn in.
                     # That is why it is hidden rather than emptied, and why
@@ -1530,7 +1530,7 @@ class ConcentrationChart(DescribedGraphic):
         """Whether this plot is now wider than the width its last frame was sampled for.
 
         The dashboard's render tick reads this property from every chart. So
-        a chart whose Area a reader widens is redrawn on the next tick, even
+        a chart whose Area a user widens is redrawn on the next tick, even
         when the window kept its size (`resample_owed`, `PL-9LNF`).
         """
 
@@ -2001,7 +2001,7 @@ class WashInChart(DescribedGraphic):
         """Whether this plot is now wider than the width its last frame was sampled for.
 
         The dashboard's render tick reads this property from every chart. So
-        a chart whose Area a reader widens is redrawn on the next tick, even
+        a chart whose Area a user widens is redrawn on the next tick, even
         when the window kept its size (`resample_owed`, `PL-9LNF`).
         """
 
@@ -2439,7 +2439,7 @@ class _LineSwatch(QWidget):
     The mark is horizontal for a trace or a reference line. It is vertical
     for a control mark or a fork mark, because those marks are vertical on
     the chart, and no trace or reference there is. The swatch's size never changes with
-    what it shows. It sits beside a control that a reader clicks repeatedly,
+    what it shows. It sits beside a control that a user clicks repeatedly,
     and a row that reflowed under the cursor would move the next box out from
     under it. So an *empty* swatch, for a trace that is hidden, paints
     nothing at the same size.
@@ -2502,7 +2502,7 @@ class _BandSwatch(QWidget):
     A band's extent is exactly what distinguishes it from a line. So this is
     the one legend mark that is not drawn at the shared swatch size. It has a
     line along both edges, because a swatch with a line along one edge would
-    teach the reader the wrong mark for the band on the chart (`PL-90Y6`).
+    teach the user the wrong mark for the band on the chart (`PL-90Y6`).
     """
 
     def __init__(self) -> None:
@@ -2567,7 +2567,7 @@ class _PooledEntry:
     """One legend entry whose swatch and words are rewritten rather than rebuilt.
 
     The compare-mode rows name every curve actually on the plot. Which curves
-    those are changes with the reader's selection and with how many runs are
+    those are changes with the user's selection and with how many runs are
     drawn. Instead of rebuilding a row on every change, the legend writes to
     and hides the entries of a fixed pool. The pool has room for the most
     entries that can be shown, which is `COMPARED_COMPARTMENT_CAP`
@@ -2628,13 +2628,13 @@ class TimeBaseSelector(SelectorComboBox):
 
     The window belongs to the chart View that holds this control
     (`PL-L59K`), not to the control. `show_time_base` hands the control the
-    window that the chart last drew, and the control shows it. When a reader
+    window that the chart last drew, and the control shows it. When a user
     picks another window, the control asks for it through
     `time_base_requested`. So when a frame fails, the control still names the
     window that is on the plot (`PL-G3K7`).
 
     Attributes:
-        time_base_requested: Emitted with the `ChartTimeBase` a reader
+        time_base_requested: Emitted with the `ChartTimeBase` a user
             picked, or None for "Fit run". Never emitted by `show_time_base`.
     """
 
@@ -2675,7 +2675,7 @@ class TimeBaseSelector(SelectorComboBox):
             self._showing = False
 
     def _handle_pick(self, index: int) -> None:
-        """Ask for the width the reader picked.
+        """Ask for the width the user picked.
 
         Raises:
             ValueError: The control offers a width not on the ladder
@@ -2695,21 +2695,21 @@ class ChartCeilingSelector(SelectorComboBox):
     """The control that sets the top of the MAC axis, from `ChartCeiling`.
 
     It works as `TimeBaseSelector` does. Every concentration chart View and
-    the compartment schematic View holds one. The top is the reader's
+    the compartment schematic View holds one. The top is the user's
     preference, shared by all of them (`PL-7LZ7`). The View hands the control
-    the top it drew through `show_ceiling`, and a reader's pick is asked for
+    the top it drew through `show_ceiling`, and a user's pick is asked for
     through `ceiling_requested`. So when a frame fails, the control still names
     the top that is on the plot.
 
-    A pick is read from Qt's `activated` signal, which a reader's choice sends
+    A pick is read from Qt's `activated` signal, which a user's choice sends
     even when it is the top already shown, and which `setCurrentIndex` never
-    sends. So a reader who is told that a saved top was refused can keep
+    sends. So a user who is told that a saved top was refused can keep
     3 xMAC by picking it (`preferences.chart_ceiling_notice`). The time base
     selector reads `currentIndexChanged`, because picking its shown base
     again has nothing to replace.
 
     Attributes:
-        ceiling_requested: Emitted with the `ChartCeiling` a reader picked.
+        ceiling_requested: Emitted with the `ChartCeiling` a user picked.
             Never emitted by `show_ceiling`.
     """
 
@@ -2751,7 +2751,7 @@ class TraceLegend(QWidget):
     `CompartmentSelection` that its owner hands to `show_selection`. The
     owner is the dashboard, and the selection is the same value that the
     plot's frame is assembled from. So a layout that closes this widget, or
-    shows a second one, leaves the selection as it was. A reader's click is
+    shows a second one, leaves the selection as it was. A user's click is
     emitted as `compartment_requested`, and the boxes move when the owner
     responds.
 
@@ -2776,7 +2776,7 @@ class TraceLegend(QWidget):
     """
 
     compartment_requested = Signal(object, bool)
-    """Emitted when a reader shows or hides a compartment: the compartment, and whether to draw it.
+    """Emitted when a user shows or hides a compartment: the compartment, and whether to draw it.
 
     This is a request rather than a change. The boxes move when the
     selection's owner responds through `show_selection`. The signal is never
@@ -2954,7 +2954,7 @@ class TraceLegend(QWidget):
         This is how the owner responds to `compartment_requested`, and also
         how it tells the legend that the run set has changed. The boxes are
         written from `selection.shown`, which is exactly what a frame
-        assembled from the same selection draws. So the boxes a reader sees
+        assembled from the same selection draws. So the boxes a user sees
         checked are the curves on the plot.
 
         **It announces nothing, even when it unchecks a box** (`PL-B1R9`).
@@ -3009,7 +3009,7 @@ class TraceLegend(QWidget):
         return self._selection.run_count
 
     def set_compartment_shown(self, quantity: RecordedQuantity, shown: bool) -> None:
-        """Show or hide one compartment, by the route a reader's click takes through the legend.
+        """Show or hide one compartment, by the route a user's click takes through the legend.
 
         That makes it a request. The box moves, `compartment_requested` is
         emitted, and the box ends up showing what the selection's owner
@@ -3073,7 +3073,7 @@ class TraceLegend(QWidget):
                     ),
                 )
                 # Grouped by compartment rather than by run, so the two
-                # entries a reader compares sit beside each other, exactly
+                # entries a user compares sit beside each other, exactly
                 # as the two curves they name do.
                 for quantity in drawn
                 for index in range(self._run_count)
