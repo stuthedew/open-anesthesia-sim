@@ -3,13 +3,16 @@ id: PL-C33C
 title: A setting's note for a refused typed value could offer the nearest steps for the user to pick, such as 6.5 and 6.6 for 6.55
 priority: P3
 effort: M
-status: ready
+status: done
 classes: feature, ux
 feature: presentation-safety
 touches: src/anesthesia_sim/app/qt_widgets.py, src/anesthesia_sim/app/dashboard_frame.py, docs/INTERFACE.md, tests/integration/test_qt_widgets.py
 added: 2026-11-29
+closed: 2026-12-07
+pr: 2400
 filed-pr: 2389
 payoff: a user who types a value between two steps can pick the nearest step instead of typing again
+tests: tests/integration/test_qt_widgets.py::test_return_on_a_number_that_is_not_a_step_lists_the_nearest_steps_and_applies_nothing, tests/integration/test_qt_widgets.py::test_a_step_selected_from_the_list_with_the_keyboard_applies_that_step_once, tests/integration/test_qt_widgets.py::test_a_step_clicked_in_the_list_applies_that_step_once, tests/unit/test_dashboard_frame.py::test_a_slipped_decimal_point_on_the_vaporizer_offers_no_step
 ---
 
 **Problem.** When the user presses Return on typed text that is not one of a setting's steps, the note below the box could offer the steps nearest to it as choices to pick, such as 6.5 L/min and 6.6 L/min for "6.55". Nielsen Norman Group's "Error-Message Guidelines" ask, "If possible, guess the correct action and let users pick it from a small list of fixes" (https://www.nngroup.com/articles/error-message-guidelines/, read 2026-11-29). The note now names the range and the step and leaves the user to type again (`PL-KCQX`).
@@ -33,5 +36,7 @@ Four details follow from the list being a pop-up window. It opens with no step s
 Each new test failed on the code before these fixes. The command was `QT_QPA_PLATFORM=offscreen uv run pytest -q -p no:randomly tests/integration/test_qt_widgets.py tests/unit/test_dashboard_frame.py -k "keyboard_applies or down_arrow or list_follows or slipped or offers_the_steps_nearest"` with `src/` stashed. It failed with `assert ['"6.55" falls between two steps. ...'] == []` for the keyboard selection, `assert (800,) == ()` for "18" on the vaporizer, and `assert (2,) == ()` for "0" in the flow box.
 
 **Done when.** After Return on a number that is not a step, the note offers the nearest steps as choices that a pointer and the keyboard can pick, a pick applies only that step, and nothing applies until the user picks. A test shows each of these.
+
+**Docs checked 2026-12-07.** `docs/INTERFACE.md` § "A preview of an unapplied setting" (item 4, which describes the list, and its note for developers, which names the new tests), `docs/VERIFICATION.md`'s hazard table (a new row for a setting applied from the list that the user did not mean), and `README.md`, `docs/ARCHITECTURE.md` and `ROADMAP.md`, which say nothing about the list.
 
 **How it was found.** Checking `PL-KCQX`'s wording against the guidelines above, 2026-11-29.
