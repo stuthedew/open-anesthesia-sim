@@ -2803,6 +2803,21 @@ def test_typed_text_that_is_not_a_step_is_refused_for_one_named_reason(
     assert (typed_setting_position(text, setting) is None) is (fault is not None)
 
 
+@pytest.mark.parametrize(("text", "positions"), (("8.01", (800,)), ("18", ()), ("80", ())))
+def test_a_slipped_decimal_point_on_the_vaporizer_offers_no_step(
+    text: str, positions: tuple[int, ...]
+) -> None:
+    """`PL-C33C`: "18" typed for 1.8% is not offered the dial's top setting of 8.00%.
+
+    The expected positions are counts of 0.01%, read off the typed number by
+    hand: 8.01% is one step past the 8.00% end, and 18% and 80% are far past it.
+    """
+
+    setting = _typed(ControlInput.DELIVERED, 0.0, 8.0)
+
+    assert typed_setting_nearest_positions(text, setting) == positions
+
+
 @pytest.mark.parametrize(
     ("text", "positions"),
     (
@@ -2813,11 +2828,19 @@ def test_typed_text_that_is_not_a_step_is_refused_for_one_named_reason(
         # Every typed digit counts, so a number just under a step is between
         # the step below and that step.
         ("6.4999999999999999999999999999", (64, 65)),
-        # Outside the 0.2 to 15.0 L/min range: the nearer end.
+        # No more than one 0.1 L/min step outside the 0.2 to 15.0 L/min
+        # range: the nearer end.
         ("0.1", (2,)),
-        ("0", (2,)),
+        ("0.15", (2,)),
         ("15.05", (150,)),
-        ("999999", (150,)),
+        ("15.1", (150,)),
+        # More than one step outside it: none, because such a number is more
+        # likely a slipped decimal point than a near miss.
+        ("0.09", ()),
+        ("0", ()),
+        ("15.11", ()),
+        ("150", ()),
+        ("999999", ()),
         # A step, text that is not a number, and an empty box offer none.
         ("6.5", ()),
         ("6,5", ()),
@@ -2868,8 +2891,7 @@ def test_a_typed_number_that_is_not_a_step_offers_the_steps_nearest_it(
             1.0,
             10.0,
             "12",
-            '"12" is outside the range. Enter 1.0 L/min to 10.0 L/min, in steps of 0.1 L/min. '
-            "Or select the nearest step from the list: 10.0 L/min.",
+            '"12" is outside the range. Enter 1.0 L/min to 10.0 L/min, in steps of 0.1 L/min.',
             'Setting refused — the cardiac output box held "12", which is outside the range. '
             "Enter 1.0 L/min to 10.0 L/min, in steps of 0.1 L/min",
         ),

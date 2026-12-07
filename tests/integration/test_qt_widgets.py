@@ -1533,18 +1533,23 @@ def test_return_on_a_number_that_is_not_a_step_lists_the_nearest_steps_and_appli
 
 @pytest.mark.parametrize(("downs", "applied"), [(1, 6.5), (2, 6.6)])
 def test_a_step_selected_from_the_list_with_the_keyboard_applies_that_step_once(
-    application: QApplication, downs: int, applied: float
+    application: QApplication, monkeypatch: pytest.MonkeyPatch, downs: int, applied: float
 ) -> None:
     """`PL-C33C`: the Down Arrow moves into the list and Return applies the step it reaches.
 
     The keys go to the list, which takes the keyboard while it is open, as
     they do in the running application. The step applies once, as a typed
-    step does at Return, and the box closes.
+    step does at Return, and the box closes. The refusal of "6.55" is not
+    read out again: before the card handled Return in the list, the box
+    received that Return first and read the refusal out to a screen reader
+    just after the step had applied.
     """
 
     typing = _TypingCard(application)
     typing.enter("6.55")
     QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+    typing.settle()
+    recorded = record_announcements(monkeypatch)
     view = typing.card.nearest_list
 
     for _ in range(downs):
@@ -1557,6 +1562,7 @@ def test_a_step_selected_from_the_list_with_the_keyboard_applies_that_step_once(
     assert not typing.card.entry.isVisible()
     assert not view.isVisible()
     assert not typing.card.entry_note.isVisible()
+    assert [a.message for a in recorded if '"6.55"' in a.message] == []
 
 
 def test_a_step_clicked_in_the_list_applies_that_step_once(application: QApplication) -> None:
@@ -1613,6 +1619,92 @@ def test_escape_closes_the_list_and_keeps_the_box_open_with_its_text(
     assert typing.card.entry.isVisible()
     assert typing.card.entry.text() == "6.55"
     assert typing.card.entry.hasFocus()
+
+
+def test_the_down_arrow_in_the_box_opens_the_list_again_on_its_first_step(
+    application: QApplication,
+) -> None:
+    """`PL-C33C`: the note still offers its steps after Escape, so the Down Arrow reaches them.
+
+    In a combo box the Down Arrow moves into the list wherever the list is
+    available, onto its first entry ("Combobox Pattern", W3C ARIA Authoring
+    Practices Guide). Return then applies that step.
+    """
+
+    typing = _TypingCard(application)
+    typing.enter("6.55")
+    typing.settle()
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+    view = typing.card.nearest_list
+    QTest.keyClick(view, Qt.Key.Key_Escape)
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Down)
+
+    assert view.isVisible()
+    assert view.currentIndex().row() == 0
+    assert typing.signals == []
+
+    QTest.keyClick(view, Qt.Key.Key_Return)
+    typing.settle()
+
+    assert typing.signals == [("started",), ("applied", 6.5, DialInput.STEP)]
+
+
+def test_the_down_arrow_in_the_box_opens_no_list_once_the_text_changes(
+    application: QApplication,
+) -> None:
+    """`PL-C33C`: a key typed after Return hides the note, and with it the steps it offered."""
+
+    typing = _TypingCard(application)
+    typing.enter("6.55")
+    typing.settle()
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+    QTest.keyClick(typing.card.nearest_list, Qt.Key.Key_Escape)
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_End)
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_1)
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Down)
+
+    assert not typing.card.nearest_list.isVisible()
+    assert typing.card.entry.text() == "6.551"
+
+
+def test_the_list_follows_the_note_when_the_widgets_around_the_box_move(
+    application: QApplication,
+) -> None:
+    """`PL-C33C`: the list stays below the note when the page moves the box, as the note does.
+
+    The window's margins grow, which moves the card as a run's banner opening
+    above the Areas does (`test_the_note_follows_its_box_when_the_widgets_around_the_box_move`).
+    """
+
+    typing = _TypingCard(application)
+    typing.window.resize(700, 800)
+    typing.enter("6.55")
+    typing.settle()
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+    typing.settle()
+    view = typing.card.nearest_list
+    note = typing.card.entry_note
+    shown_at = view.mapToGlobal(QPoint(0, 0))
+    layout = typing.window.layout()
+    assert layout is not None
+    margins = layout.contentsMargins()
+    layout.setContentsMargins(
+        margins.left() + 40, margins.top() + 60, margins.right(), margins.bottom()
+    )
+    typing.settle()
+
+    box = typing.card.entry
+    box_and_note = QRect(box.mapToGlobal(QPoint(0, 0)), box.size()).united(
+        QRect(note.mapToGlobal(QPoint(0, 0)), note.size())
+    )
+    list_at = QRect(view.mapToGlobal(QPoint(0, 0)), view.size())
+
+    assert view.isVisible()
+    assert list_at.topLeft() != shown_at
+    # Below the note, or above the box where the screen has no room below:
+    # beside them either way, and over neither.
+    assert not list_at.intersects(box_and_note)
+    assert list_at.left() == box_and_note.left()
 
 
 def test_a_focus_move_past_the_open_list_leaves_the_box_as_a_tab_does(

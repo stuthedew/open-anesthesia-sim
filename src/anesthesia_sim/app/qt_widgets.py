@@ -2375,9 +2375,11 @@ class EntryNote(QFrame):
     Attributes:
         label: The note's text.
         dismissed: Emitted when a note that was showing hides.
+        placed: Emitted each time the note is placed beside its box.
     """
 
     dismissed = Signal()
+    placed = Signal()
 
     def __init__(self) -> None:
         super().__init__()
@@ -2459,6 +2461,7 @@ class EntryNote(QFrame):
         y = below if room_below else max(0, top_left.y() - self.height())
         x = max(0, min(top_left.x(), window.width() - width))
         self.move(x, y)
+        self.placed.emit()
 
     def _watch(self, watched: tuple[QObject, ...]) -> None:
         for old in self._watched:
@@ -2701,6 +2704,7 @@ class ParameterSlider(QWidget):
         self.entry_row.setHidden(True)
         column.addWidget(self.entry_row)
         self.value_label.installEventFilter(self)
+        self.entry.installEventFilter(self)
 
         self.slider.input_started.connect(self._on_slider_input_started)
         self.slider.entry_requested.connect(self.open_entry)
@@ -2715,6 +2719,8 @@ class ParameterSlider(QWidget):
         self.entry_note.dismissed.connect(self._name_entry)
         # The list belongs to the note, so whatever hides the note hides it.
         self.entry_note.dismissed.connect(self.nearest_list.hide)
+        # The list keeps beside the note when the note follows its box.
+        self.entry_note.placed.connect(self._keep_nearest_list_beside_note)
         self.nearest_steps.activated.connect(self._on_nearest_step_selected)
         application = QApplication.instance()
 
@@ -2869,13 +2875,22 @@ class ParameterSlider(QWidget):
         self.slider.setHidden(True)
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # Qt spells this in camelCase.
-        """Open the box at a click on the value above the slider, and close only the list at Escape.
+        """Open the box at a click on the value above the slider, and handle the list's keys.
 
-        The list of the nearest steps hands every key on to the box once it
-        has handled it (`QCompleter`), so Escape would close the box as well
-        and drop what the user typed. In a combo box, Escape in its list
-        closes the list and returns the focus to the box ("Combobox Pattern",
-        Listbox Popup Keyboard Interaction, read 2026-12-07).
+        The list of the nearest steps hands Return and Escape to the box
+        before it handles them itself (`QCompleter` in qtbase 6.11.2, read
+        2026-12-07). Return in the box would show the note again and read
+        the refusal out to a screen reader just before the selected step
+        applied, and Escape would close the box and drop what the user typed.
+        So the card handles both keys in the list. Return applies the step
+        selected, or closes the list where none is. Escape closes only the
+        list, as in a combo box, where Escape in its list closes the list and
+        returns the focus to the box ("Combobox Pattern", Listbox Popup
+        Keyboard Interaction, read 2026-12-07). The Down Arrow in the box
+        opens the list again while the note offers its steps, because in a
+        combo box the Down Arrow "moves focus into the popup" wherever the
+        popup is available, onto its first element (the same page, Combobox
+        Keyboard Interaction).
 
         While the list is open it takes every mouse press, so a click outside
         the list and the box reaches the list first, and the window's press
@@ -2887,13 +2902,19 @@ class ParameterSlider(QWidget):
         """
 
         if watched is self.nearest_list:
-            if (
-                event.type() == QEvent.Type.KeyPress
-                and isinstance(event, QKeyEvent)
-                and event.key() == Qt.Key.Key_Escape
-            ):
-                self.nearest_list.hide()
-                return True
+            if event.type() == QEvent.Type.KeyPress and isinstance(event, QKeyEvent):
+                if event.key() == Qt.Key.Key_Escape:
+                    self.nearest_list.hide()
+                    return True
+
+                if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+                    selected = self.nearest_list.currentIndex()
+                    self.nearest_list.hide()
+
+                    if selected.isValid():
+                        self._on_nearest_step_selected(str(selected.data()))
+
+                    return True
 
             if (
                 event.type() == QEvent.Type.MouseButtonPress
@@ -2906,6 +2927,20 @@ class ParameterSlider(QWidget):
                     self._on_press_outside_entry(target)
 
             return False
+
+        if (
+            watched is self.entry
+            and event.type() == QEvent.Type.KeyPress
+            and isinstance(event, QKeyEvent)
+            and event.key() == Qt.Key.Key_Down
+            and event.modifiers() == Qt.KeyboardModifier.NoModifier
+            and self._nearest_positions
+            and not self.entry_note.isHidden()
+            and not self.nearest_list.isVisible()
+        ):
+            self._place_nearest_list()
+            self.nearest_list.setCurrentIndex(self.nearest_list.model().index(0, 0))
+            return True
 
         if (
             watched is self.value_label
@@ -3012,14 +3047,14 @@ class ParameterSlider(QWidget):
     def _offer_nearest_steps(self) -> None:
         """List the steps nearest a typed number that is not one, for the user to select.
 
-        The list opens below the note, and below the box where the note
-        stands above it. It is the list of an editable combo box, as the W3C's
+        The list opens beside the box and its note (`_place_nearest_list`).
+        It is the list of an editable combo box, as the W3C's
         ARIA Authoring Practices Guide describes one ("Combobox Pattern",
         https://www.w3.org/WAI/ARIA/apg/patterns/combobox/, read 2026-12-07).
         The Down Arrow moves into the list, Return selects a step, Escape
         closes the list, and a click selects a step. No step is selected
         when the list opens, so a second Return on the same text selects
-        nothing and shows the note again. Nothing applies until the user
+        nothing and closes the list. Nothing applies until the user
         selects a step (`_on_nearest_step_selected`, `PL-C33C`). The focus
         stays in the box while the list is open, and the list is a window of
         its own, so a click in it is not a click outside the box.
@@ -3034,16 +3069,37 @@ class ParameterSlider(QWidget):
         self._nearest_texts.setStringList(
             [typed_setting_step_text(position, self._setting) for position in positions]
         )
+        self._place_nearest_list()
+        self.nearest_list.setCurrentIndex(QModelIndex())
+
+    def _place_nearest_list(self) -> None:
+        """Show the list beside the box and its note together, so that it covers neither.
+
+        Qt puts the list below the region it is given, or above it where the
+        screen has no room below, so the region is the box and the note
+        together, whichever side of the box the note stands on. Qt lays the
+        list over the region's last row of pixels, or its first where the list
+        goes above (`QCompleterPrivate::showPopup` in qtbase 6.11.2, read
+        2026-12-07), so the region is given one row taller at each edge. The
+        step selected stays selected.
+        """
+
         note = self.entry_note
         window = self.entry.window()
-        note_below = note.y() >= self.entry.mapTo(window, QPoint(0, self.entry.height())).y()
-        above_list = (
-            QRect(self.entry.mapFrom(window, note.pos()), note.size())
-            if note_below
-            else self.entry.rect()
+        box_and_note = (
+            self.entry.rect()
+            .united(QRect(self.entry.mapFrom(window, note.pos()), note.size()))
+            .adjusted(0, -1, 0, 1)
         )
-        self.nearest_steps.complete(above_list)
-        self.nearest_list.setCurrentIndex(QModelIndex())
+        selected = self.nearest_list.currentIndex()
+        self.nearest_steps.complete(box_and_note)
+        self.nearest_list.setCurrentIndex(selected)
+
+    def _keep_nearest_list_beside_note(self) -> None:
+        """Move an open list with the note, as the note follows its box when the page moves."""
+
+        if self.nearest_list.isVisible():
+            self._place_nearest_list()
 
     def _on_focus_moved_past_list(self, old: QWidget | None, new: QWidget | None) -> None:
         """Leave the box when the focus moves out of it while the list of nearest steps is open.

@@ -2492,12 +2492,19 @@ def typed_setting_nearest_positions(text: str, setting: SettingReadout) -> tuple
     """Return the slider positions nearest a typed number that is not a step, lowest first.
 
     A number between two steps has the two steps on either side of it, so
-    "6.55" L/min gives 6.5 and 6.6 L/min. A number outside the range has the
-    end of the range nearer it, so "16" L/min gives 15.0 L/min where the
-    range ends there. Text that is not a number, or an empty box, has none,
-    because a step offered for it would be a guess at what the user meant
-    (`PL-C33C`). Nothing is applied here: the box offers the positions for
-    the user to select.
+    "6.55" L/min gives 6.5 and 6.6 L/min. A number no more than one step
+    past an end of the range has that end, so "15.05" L/min gives 15.0 L/min
+    where the range ends there. A number further out has none, because it is
+    more likely a slip of the decimal point, such as "18" typed for 1.8%
+    sevoflurane, than a near miss, and the end of the range offered for it
+    would put the dial's highest setting one key away. A smart infusion pump
+    likewise makes a value past a hard limit be entered again rather than
+    offering the limit (Health Services Safety Investigations Body,
+    "Procurement, usability and adoption of 'smart' infusion pumps",
+    paragraph 1.4, read 2026-12-07). Text that is not a number, or an empty
+    box, has none either, because a step offered for it would be a guess at
+    what the user meant (`PL-C33C`). Nothing is applied here: the box offers
+    the positions for the user to select.
 
     Args:
         text: The box's text, as the user typed it.
@@ -2505,7 +2512,8 @@ def typed_setting_nearest_positions(text: str, setting: SettingReadout) -> tuple
 
     Returns:
         One or two positions, in counts of the setting's display resolution,
-        or none where the text is a step, is not a number or is empty.
+        or none where the text is a step, lies more than one step outside
+        the range, is not a number or is empty.
     """
 
     fault = typed_setting_fault(text, setting)
@@ -2522,10 +2530,10 @@ def typed_setting_nearest_positions(text: str, setting: SettingReadout) -> tuple
     highest = slider_position(setting.maximum, setting.decimals)
 
     if steps < lowest:
-        return (lowest,)
+        return (lowest,) if steps >= lowest - 1 else ()
 
     if steps > highest:
-        return (highest,)
+        return (highest,) if steps <= highest + 1 else ()
 
     below = int(steps.to_integral_value(rounding=ROUND_FLOOR))
 
