@@ -215,7 +215,7 @@ def test_an_agent_change_while_held_follows_the_new_case(application: QApplicati
     view.present(False)
     frame = _frame(_concentration(view))
 
-    assert frame.runs[0].agent_id == "desflurane"
+    assert frame.runs[0].agent_display_name == "Desflurane"
     assert not frame.held
     assert frame.start_s == 0.0
     assert _concentration(view)._window.held_row.isHidden()
