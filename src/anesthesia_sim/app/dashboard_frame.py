@@ -2526,18 +2526,20 @@ def typed_setting_nearest_positions(text: str, setting: SettingReadout) -> tuple
         return ()
 
     steps = _typed_steps(figure, setting.decimals)
-    lowest = slider_position(setting.minimum, setting.decimals)
-    highest = slider_position(setting.maximum, setting.decimals)
 
-    if steps < lowest:
-        return (lowest,) if steps >= lowest - 1 else ()
+    if fault is TypedSettingFault.BETWEEN_STEPS:
+        below = int(steps.to_integral_value(rounding=ROUND_FLOOR))
 
-    if steps > highest:
-        return (highest,) if steps <= highest + 1 else ()
+        return (below, below + 1)
 
-    below = int(steps.to_integral_value(rounding=ROUND_FLOOR))
+    # Outside the range: the nearer end, where it is no more than one step away.
+    ends = (
+        slider_position(setting.minimum, setting.decimals),
+        slider_position(setting.maximum, setting.decimals),
+    )
+    nearer_end = min(ends, key=lambda end: abs(steps - end))
 
-    return (below, below + 1)
+    return (nearer_end,) if abs(steps - nearer_end) <= 1 else ()
 
 
 def typed_setting_step_text(position: int, setting: SettingReadout) -> str:
