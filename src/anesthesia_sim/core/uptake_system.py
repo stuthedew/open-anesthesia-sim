@@ -54,7 +54,12 @@ from anesthesia_sim.core.governing_equations import (
     require_canonical_state,
 )
 from anesthesia_sim.core.mac import mac_for_patient
-from anesthesia_sim.core.matrix_exponential import Matrix, matrix_exponential, propagate
+from anesthesia_sim.core.matrix_exponential import (
+    Matrix,
+    matrix_exponential,
+    propagate,
+    squarings_for,
+)
 from anesthesia_sim.core.parameters import (
     load_agent_parameters,
     load_reference_adult_parameters,
@@ -97,9 +102,9 @@ class UptakeStepResult:
             step wrote to its compartment. The two amounts are the delivered
             and the exhausted agent since the case began.
         compensation: The compensation terms of the delivered and the
-            exhausted totals at the end of the step
-            (`AgentUptakeSystem.accounting_compensation`). A run stores them
-            beside `state`.
+            exhausted totals, and the squaring allowance, at the end of the
+            step (`AgentUptakeSystem.accounting_compensation`). A run stores
+            them beside `state`.
     """
 
     fresh_gas_exchange: FreshGasExchange
@@ -167,12 +172,19 @@ class AgentUptakeSystem:
     settings and a rollback never changes them, so the cache is still correct
     for whatever state the rollback left.
     """
+    _propagator_squarings: int = field(default=0, init=False, repr=False, compare=False)
+    """How many squarings the cached propagator took, which the agent balance's limit reads.
+
+    `_step_propagator` writes it with the propagator, from the same matrix, so
+    it is cached and kept as the propagator is (`PL-TLKY`).
+    """
 
     def __getstate__(self) -> dict[str, object]:
         """Return the system's four parts by name, for a pickle or a copy (`PL-HXNL`).
 
-        The cached propagator and its key are left out. They are a cache,
-        and the next step builds them again from the settings.
+        The cached propagator, its key and its count of squarings are left
+        out. They are a cache, and the next step builds them again from the
+        settings.
         """
 
         return {name: getattr(self, name) for name in _PART_TYPES}
@@ -211,6 +223,7 @@ class AgentUptakeSystem:
 
         self._propagator = None
         self._propagator_key = None
+        self._propagator_squarings = 0
 
         require_within_input_ceiling(
             "delivered_concentration_percent", self.circuit.delivered_concentration_percent
@@ -321,9 +334,9 @@ class AgentUptakeSystem:
             The constructor, a copy and a pickle write each part onto a system
             that has none yet, so those writes are accepted if the part has
             the right type. The cached
-            propagator and its key are not parts. `_step_propagator` writes them
-            at any step, and they are keyed by the settings they were built
-            from.
+            propagator, its key and its count of squarings are not parts.
+            `_step_propagator` writes them at any step, and they are keyed by
+            the settings they were built from.
 
             Raises:
                 SimulationConfigurationError: `name` names a part, and the
@@ -710,6 +723,7 @@ class AgentUptakeSystem:
             delivered_agent_l=fresh_gas_exchange.delivered_agent_l,
             exhausted_agent_l=fresh_gas_exchange.exhausted_agent_l,
         )
+        self.agent_simulation_validator.record_step_squarings(self._propagator_squarings)
 
         accounting_check = self.agent_simulation_validator.require_valid_agent_accounting(
             currently_stored_agent_l=self.total_stored_agent_l
@@ -807,13 +821,18 @@ class AgentUptakeSystem:
         propagator was built. Any change to any of the values, through a setter
         or written directly onto a compartment, changes the key, and the
         rebuild below validates before it builds.
+
+        The rebuild also counts the squarings the propagator took
+        (`squarings_for`), which `_advance_step` passes to the agent balance
+        (`PL-TLKY`).
         """
 
         key = self.settings_key()
 
         if self._propagator is None or self._propagator_key != key:
-            settings = self.equation_settings()
-            propagator = matrix_exponential(build_system_matrix(settings), SIMULATION_STEP_S)
+            matrix = build_system_matrix(self.equation_settings())
+            propagator = matrix_exponential(matrix, SIMULATION_STEP_S)
+            self._propagator_squarings = squarings_for(matrix, SIMULATION_STEP_S)
             self._propagator = propagator
             self._propagator_key = key
 
@@ -929,10 +948,11 @@ class AgentUptakeSystem:
         return self._with_case_totals(self.state_vector())
 
     def accounting_compensation(self) -> TotalsCompensation:
-        """Return the compensation terms of the delivered and the exhausted totals.
+        """Return the totals' compensation terms and the squaring allowance.
 
-        A run stores the pair beside each state, so that a branch opened from
-        that state adds to the totals exactly as its parent did (`resume_at`).
+        A run stores them beside each state, so that a branch opened from that
+        state adds to the totals exactly as its parent did, and is held to the
+        same limit (`resume_at`).
         """
 
         return self.agent_simulation_validator.compensation
@@ -1026,10 +1046,12 @@ class AgentUptakeSystem:
         fork (`StoredStates.compensation_at`). The branch's next step then
         adds to each total exactly as its parent's next step did, so the
         branch's totals equal its parent's bit for bit while no setting
-        differs. The default, `UNCOMPENSATED`, holds a term of zero for each
-        total. That is the exact term of a total that was written whole and
-        not summed, which is what a state from any other source holds. A run
-        built on a record checks the system's terms against that record
+        differs. The squaring allowance comes with the pair, so the branch's
+        next step is held to the same limit as its parent's (`PL-TLKY`). The
+        default, `UNCOMPENSATED`, holds a term of zero for each total and no
+        allowance. That is what a total written whole and not summed carries,
+        which is what a state from any other source holds. A run built on a
+        record checks the system's terms against that record
         (`SimulationState`).
 
         `initial_agent_l` is the anchor of that same accounting period: the
@@ -1086,6 +1108,7 @@ class AgentUptakeSystem:
                     exhausted_agent_l=state[EXHAUSTED_AGENT_L],
                     delivered_compensation_l=compensation.delivered_l,
                     exhausted_compensation_l=compensation.exhausted_l,
+                    squaring_allowance=compensation.squaring_allowance,
                 )
             )
             resumed = True

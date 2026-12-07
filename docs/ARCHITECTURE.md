@@ -379,7 +379,7 @@ with oracles that do not read `core/`.
 **A run stores the state of every second it reaches** (PL-MH9J). Each step
 appends the state it wrote to the run's `StoredStates` (`core/stored_states.py`),
 one state for each whole second, with the compensation terms of the two running
-totals beside it. Every reader of a reached second takes that state: the
+totals and the agent balance's squaring allowance beside it. Every reader of a reached second takes that state: the
 readouts, the chart through `SimulationController.drawn_window`, the test of a
 mark, and a branch's opening. Nothing computes such a state a second time, so
 two readers cannot disagree. `docs/INTERFACE.md` § "Each second has one stored

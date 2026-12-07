@@ -37,6 +37,7 @@ import math
 from collections.abc import Callable
 
 import pytest
+from test_numerical_envelope import _squarings
 
 from anesthesia_sim.core.agent_simulation_validation import (
     AgentSimulationValidator,
@@ -252,6 +253,49 @@ def test_two_systems_resumed_at_one_state_step_identically() -> None:
             system.advance()
 
     assert left.state_vector() == right.state_vector()
+
+
+def test_a_branch_is_held_to_its_parent_s_widened_limit_and_steps_as_its_parent_does() -> None:
+    """A branch opened from a stored second carries the squaring allowance its parent reached.
+
+    Each step of the run widens the agent balance's limit by what its
+    squarings add (`PL-TLKY`). The record stores the allowance beside each
+    second's state, and the branch resumes with it, so the branch's next step
+    is held to the same limit as its parent's. A branch that started from no
+    allowance would be held to a tighter limit, and identical steps could pass
+    in the parent and halt in the branch. The allowance is worked out here
+    from the squarings that the test counts itself, and the bound of
+    10 times (2**s - 1) times 2**-52 for each step.
+    """
+
+    system = _fresh_system()
+    run = SimulationState(uptake_system=system)
+    squarings = _squarings(build_system_matrix(system.equation_settings()), SIMULATION_STEP_S)
+
+    for _ in range(300):
+        run.advance()
+
+    fork_s = CaseInstant(300)
+    carried = run.stored_states.compensation_at(fork_s)
+
+    assert squarings == 2
+    assert carried.squaring_allowance == pytest.approx(
+        300 * 10.0 * (2.0**squarings - 1.0) * 2.0**-52, rel=1e-12
+    )
+
+    branch = _like(system)
+    branch.resume_at(
+        run.stored_states.state_at(fork_s),
+        initial_agent_l=system.agent_simulation_validator.initial_agent_l,
+        compensation=carried,
+    )
+
+    assert branch.agent_simulation_validator.relative_limit == (
+        system.agent_simulation_validator.relative_limit
+    )
+
+    for _ in range(60):
+        assert branch.advance() == system.advance()
 
 
 # --- The accounting continues the case ---------------------------------------
@@ -484,7 +528,7 @@ def test_a_refused_resume_leaves_the_accounting_period_as_it_was(
     system_parent, opening = _run()
     system = _like(system_parent)
 
-    held = TotalsCompensation(delivered_l=3e-18, exhausted_l=-2e-18)
+    held = TotalsCompensation(delivered_l=3e-18, exhausted_l=-2e-18, squaring_allowance=4.7e-14)
     system.resume_at(opening.state, initial_agent_l=0.125, compensation=held)
 
     restore = AgentSimulationValidator.restore_state
@@ -519,19 +563,25 @@ def test_resuming_with_compensation_terms_puts_them_in_the_accounting() -> None:
 
     system_parent, opening = _run()
     system = _like(system_parent)
-    terms = TotalsCompensation(delivered_l=6.9e-18, exhausted_l=-1.1e-18)
+    terms = TotalsCompensation(
+        delivered_l=6.9e-18, exhausted_l=-1.1e-18, squaring_allowance=1.6e-14
+    )
 
     system.resume_at(opening.state, initial_agent_l=0.0, compensation=terms)
 
     assert system.accounting_compensation() == terms
     assert system.agent_simulation_validator.delivered_compensation_l == 6.9e-18
     assert system.agent_simulation_validator.exhausted_compensation_l == -1.1e-18
+    assert system.agent_simulation_validator.squaring_allowance == 1.6e-14
+    assert system.agent_simulation_validator.relative_limit == 1e-9 + 1.6e-14
     assert system.agent_simulation_validation.delivered_agent_l == opening.state[DELIVERED_AGENT_L]
     assert system.agent_simulation_validation.exhausted_agent_l == opening.state[EXHAUSTED_AGENT_L]
 
     system.resume_at(opening.state, initial_agent_l=0.0)
 
-    assert system.accounting_compensation() == TotalsCompensation(delivered_l=0.0, exhausted_l=0.0)
+    assert system.accounting_compensation() == TotalsCompensation(
+        delivered_l=0.0, exhausted_l=0.0, squaring_allowance=0.0
+    )
     assert system.agent_simulation_validation.delivered_agent_l == opening.state[DELIVERED_AGENT_L]
 
 
@@ -560,13 +610,28 @@ def test_a_compensation_term_that_is_not_finite_cannot_be_built(
     delivered_l: float, exhausted_l: float, names: str
 ) -> None:
     with pytest.raises(SimulationConfigurationError, match=names):
-        TotalsCompensation(delivered_l=delivered_l, exhausted_l=exhausted_l)
+        TotalsCompensation(delivered_l=delivered_l, exhausted_l=exhausted_l, squaring_allowance=0.0)
 
 
 @pytest.mark.parametrize("term", ["0.0", None, True])
 def test_a_compensation_term_that_is_not_a_number_cannot_be_built(term: object) -> None:
     with pytest.raises(TypeError):
-        TotalsCompensation(delivered_l=0.0, exhausted_l=term)  # type: ignore[arg-type]
+        TotalsCompensation(delivered_l=0.0, exhausted_l=term, squaring_allowance=0.0)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("allowance", "message"),
+    [
+        (-1e-15, "squaring_allowance must be nonnegative and finite, and -1e-15 is negative"),
+        (float("nan"), "nan is not finite"),
+        (float("inf"), "inf is not finite"),
+    ],
+)
+def test_a_squaring_allowance_that_is_negative_or_not_finite_cannot_be_built(
+    allowance: float, message: str
+) -> None:
+    with pytest.raises(SimulationConfigurationError, match=message):
+        TotalsCompensation(delivered_l=0.0, exhausted_l=0.0, squaring_allowance=allowance)
 
 
 # --- The cached propagator ---------------------------------------------------

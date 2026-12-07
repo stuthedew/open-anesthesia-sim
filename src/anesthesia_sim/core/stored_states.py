@@ -13,9 +13,9 @@ amounts are totals for the case, where the vector that a step propagates
 holds only that step's own delivered and exhausted agent.
 
 The states are stored as one `array` of `STATE_SIZE` doubles per second. A
-24-hour run holds 86 401 states, about 6.2 MB, and its compensation terms take
-1.4 MB more. The same states as tuples took 30 MB (`PL-7CY5`, measured
-2026-11-21). `numpy` is not available to `core/`
+24-hour run holds 86 401 states, about 6.2 MB. The values carried beside them
+take 2.1 MB more (measured 2026-12-07). The same states as tuples took 30 MB
+(`PL-7CY5`, measured 2026-11-21). `numpy` is not available to `core/`
 (`tools/import_boundary_check.py`).
 
 The record is indexed by the case's own clock. A branch's record is a copy of
@@ -34,6 +34,12 @@ can differ in its last bit. The accounting panel shows each total to
 between two displayed values. So a
 branch restarts from the stored total and its stored term, and repeats
 its parent's totals bit for bit (`PL-FST0`).
+
+**Each second also stores the squaring allowance of the accounting period.**
+The agent balance's limit widens by what each step's squarings add to its
+rounding (`AgentSimulationValidator.relative_limit`, `PL-TLKY`). A branch
+continues from the stored allowance, so its next step is held to the same
+limit as its parent's.
 """
 
 from __future__ import annotations
@@ -55,8 +61,33 @@ from anesthesia_sim.core.governing_equations import (
 )
 from anesthesia_sim.core.supported_ranges import CaseInstant, require_case_instant
 
-COMPENSATION_SIZE = 2
-"""How many compensation terms a second stores: one for each of the two running totals."""
+CARRIED_SIZE = 3
+"""How many values a second stores beside its state: the `TotalsCompensation` it carries.
+
+They are the compensation terms of the two running totals and the squaring
+allowance of the accounting period, in that order.
+"""
+
+
+def _carried(compensation: TotalsCompensation) -> tuple[float, float, float]:
+    """Return the values a second stores for `compensation`, in `CARRIED_SIZE` order."""
+
+    return (compensation.delivered_l, compensation.exhausted_l, compensation.squaring_allowance)
+
+
+def _carried_at(carried: array[float], first: int) -> TotalsCompensation:
+    """Return the `TotalsCompensation` whose values start at `carried[first]`.
+
+    Raises:
+        SimulationConfigurationError: the values are not a `TotalsCompensation`
+            (its checks).
+    """
+
+    return TotalsCompensation(
+        delivered_l=carried[first],
+        exhausted_l=carried[first + 1],
+        squaring_allowance=carried[first + 2],
+    )
 
 
 @restored_through_checks
@@ -108,7 +139,7 @@ class StoredStates:
         opened_at_s: The second of the case at which the record opens. It is 0
             for a run that starts a case.
         compensation: The compensation terms of the delivered and the
-            exhausted totals at `opening`
+            exhausted totals, and the squaring allowance, at `opening`
             (`AgentUptakeSystem.accounting_compensation`).
 
     Raises:
@@ -129,7 +160,7 @@ class StoredStates:
 
         self._opened_at_s = opened_at_s
         self._values = array("d", opening)
-        self._compensations = array("d", (compensation.delivered_l, compensation.exhausted_l))
+        self._compensations = array("d", _carried(compensation))
 
     @property
     def opened_at_s(self) -> CaseInstant:
@@ -144,7 +175,7 @@ class StoredStates:
         return CaseInstant(self._opened_at_s + len(self._values) // STATE_SIZE - 1)
 
     def append(self, state: tuple[float, ...], compensation: TotalsCompensation) -> None:
-        """Store the state of the second after `reached_s`, and the totals' compensation terms.
+        """Store the state of the second after `reached_s`, and the `TotalsCompensation` beside it.
 
         Raises:
             TypeError: `compensation` is not a `TotalsCompensation`.
@@ -156,7 +187,7 @@ class StoredStates:
         require_canonical_state(state)
         require_totals_compensation(compensation)
         self._values.extend(state)
-        self._compensations.extend((compensation.delivered_l, compensation.exhausted_l))
+        self._compensations.extend(_carried(compensation))
 
     def state_at(self, instant_s: CaseInstant) -> tuple[float, ...]:
         """Return the state stored for `instant_s`, bit for bit as its step wrote it.
@@ -175,9 +206,9 @@ class StoredStates:
         return tuple(self._values[first : first + STATE_SIZE])
 
     def compensation_at(self, instant_s: CaseInstant) -> TotalsCompensation:
-        """Return the compensation terms of the two running totals at `instant_s`.
+        """Return the two totals' compensation terms and the squaring allowance at `instant_s`.
 
-        A branch continues its totals from them
+        A branch continues its totals and its agent balance's limit from them
         (`AgentUptakeSystem.resume_at`).
 
         Raises:
@@ -188,11 +219,7 @@ class StoredStates:
 
         self._require_stored(instant_s)
 
-        first = (instant_s - self._opened_at_s) * COMPENSATION_SIZE
-
-        return TotalsCompensation(
-            delivered_l=self._compensations[first], exhausted_l=self._compensations[first + 1]
-        )
+        return _carried_at(self._compensations, (instant_s - self._opened_at_s) * CARRIED_SIZE)
 
     def through(self, instant_s: CaseInstant) -> StoredStates:
         """Return a new record that holds this record's seconds up to and including `instant_s`.
@@ -213,7 +240,7 @@ class StoredStates:
         shortened = StoredStates.__new__(StoredStates)
         shortened._opened_at_s = self._opened_at_s
         shortened._values = self._values[: seconds * STATE_SIZE]
-        shortened._compensations = self._compensations[: seconds * COMPENSATION_SIZE]
+        shortened._compensations = self._compensations[: seconds * CARRIED_SIZE]
 
         return shortened
 
@@ -332,9 +359,9 @@ class StoredStates:
                 two arrays are not arrays of `float`, or `opened_at_s` is not a
                 `CaseInstant`.
             SimulationConfigurationError: the arrays do not hold one whole
-                state and one pair of compensation terms for each of the same
-                number of seconds, at least one, or a saved state is not one
-                that the equations can be applied to.
+                state and one `TotalsCompensation` for each of the same number
+                of seconds, at least one, or a saved state or
+                `TotalsCompensation` is refused by its checks.
         """
 
         by_name = require_state_by_name(self, state, ("opened_at_s", "values", "compensations"))
@@ -357,23 +384,20 @@ class StoredStates:
         if (
             seconds < 1
             or len(values) != seconds * STATE_SIZE
-            or len(compensations) != seconds * COMPENSATION_SIZE
+            or len(compensations) != seconds * CARRIED_SIZE
         ):
             raise SimulationConfigurationError(
                 f"the saved record holds {len(values)} state values and {len(compensations)} "
-                f"compensation terms, which is not {STATE_SIZE} values and "
-                f"{COMPENSATION_SIZE} terms for each of the same number of seconds, at least one"
+                f"carried values, which is not {STATE_SIZE} state values and "
+                f"{CARRIED_SIZE} carried values for each of the same number of seconds, "
+                "at least one"
             )
 
         def saved(second: int) -> tuple[tuple[float, ...], TotalsCompensation]:
-            """Return the state and the compensation terms saved for the `second`-th second."""
+            """Return the state and the `TotalsCompensation` saved for the `second`-th second."""
 
-            first = second * COMPENSATION_SIZE
-
-            return tuple(values[second * STATE_SIZE : (second + 1) * STATE_SIZE]), (
-                TotalsCompensation(
-                    delivered_l=compensations[first], exhausted_l=compensations[first + 1]
-                )
+            return tuple(values[second * STATE_SIZE : (second + 1) * STATE_SIZE]), _carried_at(
+                compensations, second * CARRIED_SIZE
             )
 
         opening, compensation = saved(0)
@@ -406,4 +430,4 @@ class StoredStates:
 
         self._opened_at_s = opened_at_s
         self._values = array("d", opening)
-        self._compensations = array("d", (compensation.delivered_l, compensation.exhausted_l))
+        self._compensations = array("d", _carried(compensation))

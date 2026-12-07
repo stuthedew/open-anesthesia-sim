@@ -6,7 +6,7 @@ effort: M
 status: ready
 classes: safety
 feature: floating-point-domain
-touches: src/anesthesia_sim/core/rounding.py, src/anesthesia_sim/core/agent_simulation_validation.py, src/anesthesia_sim/core/uptake_system.py, src/anesthesia_sim/core/matrix_exponential.py, src/anesthesia_sim/core/stored_states.py, docs/MODEL.md, docs/VERIFICATION.md, tests/unit/test_numerical_envelope_sweep.py
+touches: src/anesthesia_sim/core/rounding.py, src/anesthesia_sim/core/agent_simulation_validation.py, src/anesthesia_sim/core/uptake_system.py, src/anesthesia_sim/core/matrix_exponential.py, src/anesthesia_sim/core/stored_states.py, docs/MODEL.md, docs/VERIFICATION.md, docs/INTERFACE.md, docs/ARCHITECTURE.md, .claude/rules/run-is-its-definition.md, tests/unit/test_numerical_envelope_sweep.py, tests/unit/test_agent_simulation_validation.py, tests/unit/test_bare_numbers.py, tests/unit/test_generated_runs.py, tests/unit/test_matrix_exponential.py, tests/unit/test_record_writes.py, tests/unit/test_resume_at.py, tests/unit/test_rounding.py, tests/unit/test_state_capture.py, tests/unit/test_stored_states.py
 deferred-from: v0.7.0 - not live: checked 2026-11-22 at d4e8200c: the fixed limit refuses only at the envelope's stiffest corners (alveolar volume 0.01 L, blood:gas coefficient 10 000), which no shipped agent or patient file reaches; a shipped agent's step needs at most three squarings and its 24-hour residual was at most 9.8e-12, and the limit errs only toward a halt, so no user can see a wrong value now
 added: 2026-11-21
 payoff: The check that halts a run whose agent does not add up neither halts a correct run nor lets a real accounting error pass, at every step a run can take.
@@ -34,7 +34,7 @@ payoff: The check that halts a run whose agent does not add up neither halts a c
 
 **Answered 2026-11-22 (project owner, 2026-11-22, ratified, over keeping the fixed 1e-9 for every run).** The owner asked that each item needing him be settled by standard practice. The limit widens by what the run's own squarings add, `PL-D88N`'s option C, and 1e-9 stays the least it can be. Standard practice in floating-point work is that a tolerance for a computed quantity comes from a rounding error analysis of the computation, not from a fixed number chosen once. `core/rounding.py` already derives the propagator's bound that way, from the model in Higham and Mary, "A new approach to probabilistic rounding error analysis", MIMS EPrint 2018.33, eq. 1.2 and Lemma 2.2 (cited in that module and read there on 2026-11-22). The owner's rule of 2026-11-14 is that published error bounds are derived and measured values serve only as checks. A fixed limit below the derived bound breaks that rule. For a shipped agent's longest run the limit becomes at most 2.3e-9, as worked out above. A real accounting error larger than the derived bound still halts the run.
 
-**Done when, as answered.** The agent balance's limit is the larger of 1e-9 and the derived rounding bound for the run's own squarings and step count, read from `core/rounding.py`. `docs/MODEL.md` states the limit and its reason. A test shows that a correct one-second step at the stiffest envelope corners passes, and that an imbalance just above the derived bound still halts.
+**Done when, as answered.** The agent balance's limit is 1e-9 plus 10 times (2**s - 1) times 2**-52 for each step of the accounting period, where s is the number of squarings that step needs, read from `core/rounding.py`. `docs/MODEL.md` states the limit and its reason. A test shows that a correct one-second step at the stiffest envelope corners passes, and that an imbalance just above the widened limit still halts. (Corrected 2026-12-07 from "the larger of 1e-9 and the derived rounding bound", which was `PL-D88N`'s option A, as the 2026-11-23 note below explains.)
 
 **Checked 2026-11-23, before building (thread for the v0.7.0 P1 items).** Two
 findings change the work, so it was not started in that thread.
@@ -62,3 +62,69 @@ findings change the work, so it was not started in that thread.
    `core/stored_states.py`, the record-write and restore registries in
    `tests/unit/`, and `docs/VERIFICATION.md` § "Mass-balance identity". It is
    M, not S.
+
+**Built 2026-12-07 (thread for the floating-point P1 items).** Option C, as
+answered and as corrected above.
+
+1. `core/rounding.py` gains `squaring_allowance(s)`, which is
+   `PROPAGATOR_ROUNDING_UNITS * (2**s - 1) * MACHINE_EPSILON`. It refuses the
+   same counts `propagator_rounding` refuses, through one shared check.
+2. `core/matrix_exponential.py` gains `squarings_for(matrix, interval_s)`,
+   which returns the count `matrix_exponential` uses and refuses what it
+   refuses. `AgentUptakeSystem` caches the count beside the propagator and
+   records it on the validator each step (`record_step_squarings`), before the
+   balance check.
+3. `AgentSimulationValidator.relative_limit` is 1e-9 plus the summed
+   allowance, and each check result carries the limit it was held to. The
+   halt message names that limit.
+4. The summed allowance is run state. It rides in `TotalsCompensation` beside
+   the two compensation terms, is captured and restored with them, is stored
+   for every second by `StoredStates` (three carried values a second, 2.1 MB
+   for 24 h), and is passed by `AgentUptakeSystem.resume_at`, so a branch is
+   held to its parent's limit and steps bit for bit as its parent does. The
+   session kept the class name, because renaming it would touch the
+   application's controller and simulation modules for no change in
+   behavior. A separate `record_step_squarings` call left the 37 test callers
+   of `record_external_agent_transfer` unchanged.
+
+**Failing first.** The fix's code with only the comparison put back to the
+fixed limit (`relative_error <= AGENT_ACCOUNTING_RELATIVE_TOLERANCE` in
+`AgentSimulationValidator.check`), then
+`uv run pytest -q -p no:randomly tests/unit/test_numerical_envelope_sweep.py -k every_core_operation_holds`:
+1 failed, `AgentSimulationValidationError: ... relative_error=1.712484e-09 against
+a relative limit of 1.031322e-08` (the message prints the widened limit that
+the reverted comparison ignored). `uv run pytest -q -p no:randomly
+tests/unit/test_generated_runs.py`: 1 failed, `relative_error=1.499467e-09`,
+on the `PL-D88N` example at the stiffest corner, which now takes all 50 steps.
+
+**Measured 2026-12-07.** A scratch script ran sevoflurane from empty at 8%,
+the widest flows, the reference adult's and circuit's other volumes and every
+tissue:blood coefficient at 1, for 24 h. With the limit fixed at 1e-9 it
+reproduced the 2026-11-21 halts exactly (11 s, 765 s, 904 s), and found that
+alveolar gas 0.01 L with blood:gas 12 halts at 9 597 s, past the hour the
+earlier table covered. With the widened limit no run halts within 24 h, and
+at every step the imbalance is at most 3.3% of that step's limit. At the
+stiffest corner (22 squarings) the limit reaches 8.0e-4 after 24 h, so there
+the check catches only a large accounting error. No shipped profile is near:
+`test_every_shipped_agent_steps_with_at_most_three_squarings_at_any_supported_setting`
+holds a shipped step to three squarings and its longest run's limit to
+2.4e-9. Three 24-hour runs took 9.8 s together, about 38 microseconds a step,
+which sizes `PL-GJ1W` part (c).
+
+**The limit is never below the summed bound of a supported run.** The summed
+bound gains 10 times 2**-52 more than the limit on each step, 1.9e-10 over
+86 400 steps, less than the 1e-9 the limit starts from. It would stop holding
+past 450 359 steps. `test_the_widened_limit_is_never_below_the_summed_bound_of_a_supported_run`
+holds it.
+
+**Docs checked.** `docs/VERIFICATION.md` § "Mass-balance identity", the list
+of limits under § "Supported simulation step", the sweep paragraph and the
+reasons for the envelope's limits under § "The numerical envelope", § "The
+mass-balance check at the hardest corners" (rewritten, with the re-measured
+table), and § "How far a computed value can be from the exact one" (table row
+and the agent-balance paragraph). `docs/MODEL.md` § "Conservation of agent"
+now states the limit and its reason. `docs/INTERFACE.md` § "A run of the
+supported length fits in memory" (size updated) and its branch paragraph
+(unchanged, still true). `docs/ARCHITECTURE.md` on stored states (updated)
+and on `resumed_at` (unchanged, still true). `.claude/rules/run-is-its-definition.md`
+(updated). `README.md` and `docs/PARAMETERS.md` state no figure for the limit.

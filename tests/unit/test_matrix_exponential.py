@@ -27,6 +27,7 @@ from anesthesia_sim.core.matrix_exponential import (
     matrix_exponential,
     multiply,
     propagate,
+    squarings_for,
 )
 
 WORST_RELATIVE_ERROR_MEASURED = {
@@ -333,6 +334,46 @@ def test_rejects_a_matrix_it_cannot_exponentiate(matrix: Matrix, message: str) -
     with pytest.raises(SimulationConfigurationError, match=message):
         matrix_exponential(matrix, 0.1)
 
+    with pytest.raises(SimulationConfigurationError, match=message):
+        squarings_for(matrix, 0.1)
+
+
+# A matrix whose shifted form has a largest row sum of exactly 1 per second: the
+# shift is the rate of 1 on the diagonal, and each shifted row sums to 1. So the
+# series argument's norm is the interval itself, in seconds.
+UNIT_ROW_SUM = ((-1.0, 1.0), (0.0, 0.0))
+
+
+@pytest.mark.parametrize(
+    ("interval_s", "squarings"),
+    [
+        (MAXIMUM_SERIES_ARGUMENT_NORM, 0),
+        (2.0 * MAXIMUM_SERIES_ARGUMENT_NORM, 1),
+        (3.0 * MAXIMUM_SERIES_ARGUMENT_NORM, 2),
+        (2.0**22 * MAXIMUM_SERIES_ARGUMENT_NORM, 22),
+        (2.0**MAXIMUM_SQUARINGS * MAXIMUM_SERIES_ARGUMENT_NORM, MAXIMUM_SQUARINGS),
+    ],
+)
+def test_the_count_of_squarings_halves_the_norm_to_the_series_bound(
+    interval_s: float, squarings: int
+) -> None:
+    """The count is the least s for which the norm over 2**s is at most the series bound.
+
+    `squarings_for` reports the count that `matrix_exponential` performs, and
+    the agent balance's limit widens by what it adds (`PL-TLKY`). Each expected
+    count is worked out from the norm, which is the interval for this matrix.
+    """
+
+    assert squarings_for(UNIT_ROW_SUM, interval_s) == squarings
+
+
+def test_a_count_above_the_cap_is_refused_as_the_exponential_refuses_it() -> None:
+    interval_s = 2.0 ** (MAXIMUM_SQUARINGS + 1) * MAXIMUM_SERIES_ARGUMENT_NORM
+
+    for compute in (matrix_exponential, squarings_for):
+        with pytest.raises(SimulationConfigurationError, match="takes 33 squarings"):
+            compute(UNIT_ROW_SUM, interval_s)
+
 
 def test_rejects_a_negative_off_diagonal_entry() -> None:
     """A negative transfer rate is refused, not shifted around.
@@ -358,6 +399,9 @@ def test_rejects_a_negative_off_diagonal_entry() -> None:
 def test_rejects_an_interval_that_is_not_a_positive_duration(interval_s: float) -> None:
     with pytest.raises(SimulationConfigurationError, match="interval_s"):
         matrix_exponential(((0.0,),), interval_s)
+
+    with pytest.raises(SimulationConfigurationError, match="interval_s"):
+        squarings_for(((0.0,),), interval_s)
 
 
 def test_propagate_rejects_a_state_of_the_wrong_length() -> None:

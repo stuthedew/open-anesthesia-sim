@@ -24,12 +24,20 @@ AFTER_ONE = (0.011, 0.0052, 0.0007, 0.0013, 3.1e-05, 1.7e-06, 0.1 / 3.0, 0.01, 1
 AFTER_TWO = (0.012, 0.0061, 0.0009, 0.0016, 4.2e-05, 2.3e-06, 0.2 / 3.0, 0.02, 1.0)
 AFTER_THREE = (0.013, 0.0068, 0.0011, 0.0019, 5.5e-05, 3.1e-06, 0.3 / 3.0, 0.03, 1.0)
 
-# The compensation terms stored beside each state, in liters. Each is the
-# size of a rounding error in its total, and a term may be negative.
-NO_TERMS = TotalsCompensation(delivered_l=0.0, exhausted_l=0.0)
-TERMS_AFTER_ONE = TotalsCompensation(delivered_l=6.9e-18, exhausted_l=-1.1e-18)
-TERMS_AFTER_TWO = TotalsCompensation(delivered_l=-2.3e-17, exhausted_l=5.4e-17)
-TERMS_AFTER_THREE = TotalsCompensation(delivered_l=7.6e-17, exhausted_l=1.1e-17)
+# The compensation terms stored beside each state, in liters, and the squaring
+# allowance, a share of the agent handled. Each term is the size of a rounding
+# error in its total, and a term may be negative. The allowances differ from
+# second to second, as a run's do when its steps take squarings (`PL-TLKY`).
+NO_TERMS = TotalsCompensation(delivered_l=0.0, exhausted_l=0.0, squaring_allowance=0.0)
+TERMS_AFTER_ONE = TotalsCompensation(
+    delivered_l=6.9e-18, exhausted_l=-1.1e-18, squaring_allowance=1.6e-14
+)
+TERMS_AFTER_TWO = TotalsCompensation(
+    delivered_l=-2.3e-17, exhausted_l=5.4e-17, squaring_allowance=3.1e-14
+)
+TERMS_AFTER_THREE = TotalsCompensation(
+    delivered_l=7.6e-17, exhausted_l=1.1e-17, squaring_allowance=4.7e-14
+)
 
 
 def _record_of_four(opened_at_s: int) -> StoredStates:

@@ -730,6 +730,107 @@ def test_the_relative_tolerance_admits_a_residual_exactly_at_the_threshold() -> 
     validator.require_valid_agent_accounting(check.currently_stored_agent_l)  # Does not raise.
 
 
+# What one step of 22 squarings adds to the relative limit, worked out here from
+# the bound on one propagator's rounding, 10 times 2**s times 2**-52, less the
+# same bound with no squaring (`PL-TLKY`). 22 is the most squarings any step in
+# the numerical envelope needs. It is 9.3e-9.
+STIFFEST_STEP_WIDENING = 10.0 * (2.0**22 - 1.0) * 2.0**-52
+
+
+def test_the_relative_limit_widens_by_what_each_steps_squarings_add() -> None:
+    """A step with no squaring leaves the limit at 1e-9, and each squared step adds its share.
+
+    This is `PL-D88N`'s option C, as the project owner chose it on 2026-11-22
+    (`PL-TLKY`). Three steps of 22 squarings widen the limit by three times
+    one step's widening, and `reset` starts a new period at 1e-9 again.
+    """
+
+    validator = AgentSimulationValidator(initial_agent_l=1.0)
+
+    validator.record_step_squarings(0)
+
+    assert validator.relative_limit == DOCUMENTED_RELATIVE_TOLERANCE
+
+    for _ in range(3):
+        validator.record_step_squarings(22)
+
+    assert validator.relative_limit == pytest.approx(
+        DOCUMENTED_RELATIVE_TOLERANCE + 3 * STIFFEST_STEP_WIDENING, rel=1e-12
+    )
+    assert validator.check_agent_accounting(1.0).relative_limit == validator.relative_limit
+
+    validator.reset(initial_agent_l=1.0)
+
+    assert validator.squaring_allowance == 0.0
+    assert validator.relative_limit == DOCUMENTED_RELATIVE_TOLERANCE
+
+
+def test_a_residual_just_inside_the_widened_limit_passes_and_just_outside_it_halts() -> None:
+    """After a step of 22 squarings, 10% inside the widened limit passes and 10% outside halts.
+
+    The widened limit is 1e-9 + 9.3e-9 of the agent handled. Both residuals are
+    above the fixed share of 1e-9, so the first passes only because the limit
+    widened. With 1 L handled the absolute branch is out of reach.
+    """
+
+    widened = DOCUMENTED_RELATIVE_TOLERANCE + STIFFEST_STEP_WIDENING
+
+    for probe, passes in ((INSIDE_THE_THRESHOLD, True), (OUTSIDE_THE_THRESHOLD, False)):
+        residual_l = probe * widened * RELATIVE_BRANCH_DELIVERED_L
+        validator, _ = _period_short_by(RELATIVE_BRANCH_DELIVERED_L, residual_l)
+        validator.record_step_squarings(22)
+        check = validator.check_agent_accounting(RELATIVE_BRANCH_DELIVERED_L - residual_l)
+
+        assert check.relative_error > DOCUMENTED_RELATIVE_TOLERANCE
+        assert check.absolute_error_l > DOCUMENTED_ABSOLUTE_TOLERANCE_L
+        assert check.passes_validation is passes
+
+        if passes:
+            validator.require_valid_agent_accounting(check.currently_stored_agent_l)
+        else:
+            with pytest.raises(
+                AgentSimulationValidationError, match=r"against a relative limit of 1\.031\d+e-08"
+            ):
+                validator.require_valid_agent_accounting(check.currently_stored_agent_l)
+
+
+@pytest.mark.parametrize(
+    ("squarings", "error", "message"),
+    [
+        (True, TypeError, "squarings must be an int, not a bool"),
+        (1.0, TypeError, "squarings must be an int, not a float"),
+        (-1, SimulationConfigurationError, "squarings must be at least zero, and -1 is not"),
+        (33, SimulationConfigurationError, "squarings must be at most 32, and 33 is not"),
+    ],
+)
+def test_a_count_of_squarings_the_propagator_cannot_take_is_refused_and_changes_nothing(
+    squarings: object, error: type[Exception], message: str
+) -> None:
+    validator = AgentSimulationValidator(initial_agent_l=1.0)
+    validator.record_step_squarings(3)
+    held = astuple(validator)
+
+    with pytest.raises(error, match=f"^{message}"):
+        validator.record_step_squarings(squarings)  # type: ignore[arg-type]
+
+    assert astuple(validator) == held
+
+
+def test_a_squaring_allowance_that_is_negative_or_not_finite_is_refused_where_it_is_written() -> (
+    None
+):
+    validator = AgentSimulationValidator()
+
+    for value in (-1e-15, nan, inf):
+        with pytest.raises(
+            SimulationConfigurationError,
+            match="^squaring_allowance must be nonnegative and finite" + REFUSAL_REASON,
+        ):
+            validator.squaring_allowance = value
+
+    assert validator.squaring_allowance == 0.0
+
+
 def test_the_scale_floor_carries_the_relative_error_before_anything_is_delivered() -> None:
     """`MINIMUM_RELATIVE_SCALE_L` is the denominator when the accounting scale is zero.
 

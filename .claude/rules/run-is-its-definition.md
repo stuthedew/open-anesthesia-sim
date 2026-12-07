@@ -61,9 +61,10 @@ record. It is a copy of its parent's record up to the fork
 reached.
 
 The record also stores, for each second, the compensation terms of the
-delivered and the exhausted totals (`TotalsCompensation`). A branch continues
-both totals from the terms stored for the fork, so its totals equal its
-parent's bit for bit while no setting differs. Code that places a system at
+delivered and the exhausted totals and the agent balance's squaring allowance
+(`TotalsCompensation`). A branch continues all three from the values stored
+for the fork, so its totals and its balance limit equal its parent's bit for
+bit while no setting differs. Code that places a system at
 a stored state passes the terms stored beside it
 (`AgentUptakeSystem.resume_at`).
 

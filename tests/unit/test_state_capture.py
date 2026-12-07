@@ -177,7 +177,9 @@ COMPARTMENTS = (
         # current accounting period, and `reset()` writes it. Everywhere else
         # in `core/`, `reset()` is what clears run state. The two compensation
         # terms are run state too, because a running total is not complete
-        # without its own compensation term (`PL-XST1`).
+        # without its own compensation term (`PL-XST1`). The squaring allowance
+        # is run state as well: it is part of the limit the next step is held
+        # to, and reset() clears it with the period (`PL-TLKY`).
         run_state_fields=frozenset(
             {
                 "initial_agent_l",
@@ -185,6 +187,7 @@ COMPARTMENTS = (
                 "exhausted_agent_l",
                 "delivered_compensation_l",
                 "exhausted_compensation_l",
+                "squaring_allowance",
             }
         ),
         setting_fields=frozenset(),
@@ -366,10 +369,10 @@ def test_the_patient_state_covers_every_patient_compartment() -> None:
     assert "cardiac_output_l_min" not in {f.name for f in fields(PatientCompartmentsState)}
 
 
-DERIVED_SYSTEM_FIELDS = frozenset({"_propagator", "_propagator_key"})
+DERIVED_SYSTEM_FIELDS = frozenset({"_propagator", "_propagator_key", "_propagator_squarings"})
 """The system's fields that carry no trajectory and are deliberately not captured.
 
-Both belong to the cached propagator, which is a function of the settings
+All three belong to the cached propagator, which is a function of the settings
 alone. A step never writes the settings, and a rollback never restores them,
 so the cache is still correct for whatever state a rollback leaves. The fields
 are named here rather than filtered out by a rule, so that adding a field is
