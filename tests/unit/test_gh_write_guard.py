@@ -1,11 +1,14 @@
-"""Tests for `.claude/hooks/gh_write_guard.py`, which limits `gh` in Bash to reading (`PL-3986`).
+"""Tests for `.claude/hooks/gh_write_guard.py`, which keeps `gh` in Bash to screened calls.
 
-The email guard checks MCP calls only, so it never saw a pull request body
-published through `gh` in Bash. These tests check that the hook refuses the
-three `gh` spellings that `PL-3986` names, but lets through the search for
-which the harness gives a session `gh`. They also check that each refusal
-names the MCP route, and that the hook is wired on Bash calls and refuses from
-its own script.
+The MCP email guard never saw a pull request body published through `gh` in
+Bash (`PL-3986`). These tests check that the hook refuses the three `gh`
+spellings that `PL-3986` names, but lets through the search for which the
+harness gives a session `gh`. Since the GitHub MCP tools were retired, a `gh
+api` write to this repository's pull requests goes through once every word
+and file it sends has been screened for an email address (`PL-WBL6`), so the
+tests check both sides of each condition the hook sets. They also check that
+the hook is wired on Bash calls and that it refuses, and admits, from its own
+script.
 """
 
 from __future__ import annotations
@@ -32,6 +35,18 @@ def _payload(command: str) -> str:
 
 def _verdict(command: str) -> str | None:
     return gh_write_guard.judge(_payload(command))
+
+
+#: The repository the tests stand in for, so no test asks git which one this is.
+SLUG = "owner/name"
+
+#: A person's address, made here so this file's text holds none.
+PERSON = "a.person" + "@" + "clinic.org"
+
+
+@pytest.fixture(autouse=True)
+def _repository(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(gh_write_guard, "repository", lambda: SLUG)
 
 
 #: Each `gh` call that changes GitHub, and each one this hook cannot show only
@@ -71,7 +86,7 @@ def test_a_gh_call_that_could_write_is_refused(command: str) -> None:
     assert refusal is not None, command
     decision = json.loads(refusal)["hookSpecificOutput"]
     assert decision["permissionDecision"] == "deny"
-    assert "merge_pull_request" in decision["permissionDecisionReason"]
+    assert "PL-WBL6" in decision["permissionDecisionReason"]
 
 
 #: Each `gh` call that only reads, the search the harness gives first.
@@ -168,6 +183,102 @@ def test_the_script_lets_a_read_through() -> None:
     ran = subprocess.run(
         ["bash", str(HOOK), GUARD],
         input=_payload("gh pr view 1991"),
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=REPO,
+    )
+    assert ran.stdout == ""
+
+
+#: Each `gh api` write to this repository's pull requests that the screen lets through.
+ADMITTED = (
+    "gh api -X PATCH repos/owner/name/pulls/7 -f title='PL-K7QX: plain title'",
+    "gh api -X PUT repos/owner/name/pulls/7/merge -f merge_method=squash "
+    "-f commit_message='Co-authored-by: Claude <noreply@anthropic.com>'",
+    "gh api -X POST repos/Owner/Name/pulls/7/ccr/ready_for_review",
+    "gh api -X PUT /repos/owner/name/pulls/7/update-branch -f expected_head_sha=abc",
+    "gh api -X PUT repos/owner/name/pulls/7/ccr/auto_merge -f merge_method=squash",
+    "gh api repos/owner/name/pulls -f title=t -f head=b -f base=main",
+)
+
+
+@pytest.mark.parametrize("command", ADMITTED)
+def test_a_screened_write_to_this_repositorys_pull_requests_goes_through(command: str) -> None:
+    assert _verdict(command) is None, command
+
+
+#: Each `gh api` write the screen refuses, with words that its refusal must name.
+REFUSED = (
+    ("gh api -X PATCH repos/owner/name/issues/7 -f title=t", "not under"),
+    ("gh api -X DELETE repos/owner/name/git/refs/heads/x", "not under"),
+    ("gh api -X PUT repos/owner/other/pulls/7/merge", "not under"),
+    ("gh api -X PUT repos/owner/name/pulls/../../issues/7", "not under"),
+    ("gh api -X PUT repos/owner/name/pulls%2F..%2Fissues/7", "not under"),
+    ("gh api -X PATCH repos/owner/name -f description=d", "not under"),
+    (f"gh api -X PATCH repos/owner/name/pulls/7 -f body='from {PERSON}'", PERSON),
+    ('gh api -X PATCH repos/owner/name/pulls/7 -f body="$(cat body.md)"', "expands"),
+    ("gh api -X PATCH repos/owner/name/pulls/7 -F body=@body.md", "absolute"),
+    ("gh api -X PATCH repos/owner/name/pulls/7 -F body=@-", "absolute"),
+    ("gh api -X PATCH repos/owner/name/pulls/7 --input -", "absolute"),
+    ("gh api -X PATCH repos/owner/name/pulls/7 -F body=@/no/such/file", "could not read"),
+    ("echo 7 | xargs gh api -X PUT repos/owner/name/pulls/7/merge", "only a `gh api` write"),
+)
+
+
+@pytest.mark.parametrize(("command", "named"), REFUSED)
+def test_an_unscreened_write_is_refused_with_its_reason(command: str, named: str) -> None:
+    refusal = _verdict(command)
+
+    assert refusal is not None, command
+    assert named in json.loads(refusal)["hookSpecificOutput"]["permissionDecisionReason"]
+
+
+@pytest.mark.parametrize(
+    ("option", "text", "admitted"),
+    [
+        ("-F body=@{path}", "A plain body.", True),
+        ("-F body=@{path}", f"Asked by {PERSON}.", False),
+        ("--input {path}", '{"commit_message": "Plain."}', True),
+        ("--input {path}", f'{{"commit_message": "From {PERSON}."}}', False),
+    ],
+)
+def test_a_file_the_write_sends_is_screened(
+    tmp_path: Path, option: str, text: str, admitted: bool
+) -> None:
+    sent = tmp_path / "body.md"
+    sent.write_text(text, encoding="utf-8")
+    command = f"gh api -X PATCH repos/owner/name/pulls/7 {option.format(path=sent)}"
+
+    assert (_verdict(command) is None) is admitted
+
+
+def test_a_write_is_refused_where_git_cannot_name_the_repository(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(gh_write_guard, "repository", lambda: None)
+
+    refusal = _verdict("gh api -X POST repos/owner/name/pulls/7/ccr/ready_for_review")
+
+    assert refusal is not None
+    assert "could not name" in json.loads(refusal)["hookSpecificOutput"]["permissionDecisionReason"]
+
+
+def test_the_script_lets_a_screened_write_through() -> None:
+    """Run as Claude Code runs it, a screened write to this checkout's repository passes.
+
+    The write path imports `open_pull_requests` and `email_screen`, which a
+    read never loads. Where either fails to load, the guard refuses every
+    `gh` call it could not judge, and only this test would show it.
+    """
+    import open_pull_requests
+
+    slug = open_pull_requests.repo_slug()
+    if slug is None:
+        pytest.skip("this checkout's origin is not a GitHub repository")
+    ran = subprocess.run(
+        ["bash", str(HOOK), GUARD],
+        input=_payload(f"gh api -X POST repos/{slug}/pulls/1/ccr/ready_for_review"),
         capture_output=True,
         text=True,
         check=True,
