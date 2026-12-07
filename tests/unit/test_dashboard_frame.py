@@ -186,6 +186,7 @@ from anesthesia_sim.app.dashboard_frame import (
     trunk_reset_question,
     typed_setting_fault,
     typed_setting_hint,
+    typed_setting_nearest_positions,
     typed_setting_note,
     typed_setting_position,
     typed_setting_refusal,
@@ -2802,6 +2803,68 @@ def test_typed_text_that_is_not_a_step_is_refused_for_one_named_reason(
     assert (typed_setting_position(text, setting) is None) is (fault is not None)
 
 
+@pytest.mark.parametrize(("text", "positions"), (("8.01", (800,)), ("18", ()), ("80", ())))
+def test_a_slipped_decimal_point_on_the_vaporizer_offers_no_step(
+    text: str, positions: tuple[int, ...]
+) -> None:
+    """`PL-C33C`: "18" typed for 1.8% is not offered the dial's top setting of 8.00%.
+
+    The expected positions are counts of 0.01%, read off the typed number by
+    hand: 8.01% is one step past the 8.00% end, and 18% and 80% are far past it.
+    """
+
+    setting = _typed(ControlInput.DELIVERED, 0.0, 8.0)
+
+    assert typed_setting_nearest_positions(text, setting) == positions
+
+
+@pytest.mark.parametrize(
+    ("text", "positions"),
+    (
+        # Between two of the flow's 0.1 L/min steps: the step on each side.
+        ("6.55", (65, 66)),
+        ("6.51", (65, 66)),
+        (" 0.25 ", (2, 3)),
+        # Every typed digit counts, so a number just under a step is between
+        # the step below and that step.
+        ("6.4999999999999999999999999999", (64, 65)),
+        # No more than one 0.1 L/min step outside the 0.2 to 15.0 L/min
+        # range: the nearer end.
+        ("0.1", (2,)),
+        ("0.15", (2,)),
+        ("15.05", (150,)),
+        ("15.1", (150,)),
+        # More than one step outside it: none, because such a number is more
+        # likely a slipped decimal point than a near miss.
+        ("0.09", ()),
+        ("0", ()),
+        ("15.11", ()),
+        ("150", ()),
+        ("999999", ()),
+        # A step, the ends of the range among them, text that is not a
+        # number, and an empty box offer none.
+        ("6.5", ()),
+        ("0.2", ()),
+        ("15.0", ()),
+        ("6,5", ()),
+        ("6 L/min", ()),
+        ("", ()),
+    ),
+)
+def test_a_typed_number_that_is_not_a_step_offers_the_steps_nearest_it(
+    text: str, positions: tuple[int, ...]
+) -> None:
+    """`PL-C33C`: the steps offered are worked out here from the flow's range and step.
+
+    The expected positions are counts of 0.1 L/min, read off the typed number
+    by hand.
+    """
+
+    setting = _typed(ControlInput.FRESH_GAS_FLOW, 0.2, 15.0)
+
+    assert typed_setting_nearest_positions(text, setting) == positions
+
+
 @pytest.mark.parametrize(
     ("control", "lowest", "highest", "text", "note", "refusal"),
     (
@@ -2821,7 +2884,8 @@ def test_typed_text_that_is_not_a_step_is_refused_for_one_named_reason(
             0.0,
             8.0,
             " 1.805 ",
-            '"1.805" falls between two steps. Enter 0.00% to 8.00%, in steps of 0.01%.',
+            '"1.805" falls between two steps. Enter 0.00% to 8.00%, in steps of 0.01%. '
+            "Or select the nearest step from the list: 1.80% or 1.81%.",
             'Setting refused — the vaporizer box held "1.805", which falls between two steps. '
             "Enter 0.00% to 8.00%, in steps of 0.01%",
         ),
