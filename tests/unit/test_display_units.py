@@ -15,11 +15,7 @@ from pathlib import Path
 import pytest
 
 from anesthesia_sim.app import dashboard_frame, display_units
-from anesthesia_sim.app.agent_cost import (
-    LIQUID_CAPTION_TEMPLATE,
-    UNIT_CHOICES,
-    VAPOUR_CAPTION_TEMPLATE,
-)
+from anesthesia_sim.app.agent_cost import LIQUID_CAPTION, UNIT_CHOICES, VAPOUR_CAPTION
 from anesthesia_sim.app.compartment_schematic import AMOUNT_UNIT_TEXT
 from anesthesia_sim.app.control_record import (
     CONTROL_INPUT_DISPLAY_UNITS,
@@ -289,5 +285,5 @@ def test_every_agent_amount_unit_names_the_reference_condition() -> None:
         f"Liters of equivalent pure agent gas,\nat 20 °C and 1 atm.\n{body}"
     )
     assert AMOUNT_UNIT_TEXT == "Amounts are milliliters of vapor at 20 °C and 1 atm."
-    assert VAPOUR_CAPTION_TEMPLATE.endswith(" at 20 °C and 1 atm.")
-    assert LIQUID_CAPTION_TEMPLATE.endswith(" at 20 °C.")
+    assert VAPOUR_CAPTION.endswith(" at 20 °C and 1 atm.")
+    assert LIQUID_CAPTION.endswith(" at 20 °C.")
