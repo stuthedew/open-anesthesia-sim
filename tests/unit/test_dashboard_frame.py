@@ -190,6 +190,7 @@ from anesthesia_sim.app.dashboard_frame import (
     typed_setting_position,
     typed_setting_refusal,
     typed_setting_text,
+    typed_setting_too_long_note,
     typed_setting_unapplied,
     unmarked_changes_lines,
     wash_in_state,
@@ -2943,6 +2944,43 @@ def test_a_typed_step_has_no_note_and_no_refusal() -> None:
 
     assert typed_setting_note("6.5", setting) is None
     assert typed_setting_refusal("6.5", setting) is None
+
+
+@pytest.mark.parametrize(
+    ("control", "lowest", "highest", "text", "note"),
+    (
+        (ControlInput.FRESH_GAS_FLOW, 0.2, 15.0, "6.5" + "0" * 29, None),
+        (ControlInput.FRESH_GAS_FLOW, 0.2, 15.0, " " * 32, None),
+        (
+            ControlInput.FRESH_GAS_FLOW,
+            0.2,
+            15.0,
+            "6.5" + "0" * 30,
+            "Nothing was entered, because the box would have held 33 characters and it takes "
+            "at most 32. Enter 0.2 L/min to 15.0 L/min, in steps of 0.1 L/min.",
+        ),
+        (
+            ControlInput.DELIVERED,
+            0.0,
+            18.0,
+            "9" * 400,
+            "Nothing was entered, because the box would have held 400 characters and it takes "
+            "at most 32. Enter 0.00% to 18.00%, in steps of 0.01%.",
+        ),
+    ),
+)
+def test_a_box_takes_32_characters_and_the_note_for_more_names_the_length_and_the_limit(
+    control: ControlInput, lowest: float, highest: float, text: str, note: str | None
+) -> None:
+    """`PL-YXBZ`: 32 characters fit, and the note for more names both counts and the range.
+
+    Every character counts, spaces included, because the limit is on what
+    the box holds. The note does not quote the text, which can be as long as
+    whatever was on the clipboard. It names the values the box takes, as the
+    other notes do, because a refusal should say what the user can do next.
+    """
+
+    assert typed_setting_too_long_note(text, _typed(control, lowest, highest)) == note
 
 
 def test_a_control_whose_label_another_shows_is_named_with_which_one_it_is() -> None:

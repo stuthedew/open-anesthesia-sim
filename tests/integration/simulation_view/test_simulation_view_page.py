@@ -972,6 +972,64 @@ def test_a_workspace_switch_from_the_keyboard_applies_a_flow_typed_in_its_box(
     assert view.runs[0]._notice_text.notice() is None
 
 
+def test_a_long_paste_in_the_flow_box_leaves_the_window_as_wide_as_it_was(
+    application: QApplication,
+) -> None:
+    """`PL-YXBZ`: the box refuses a long paste, and its longest text keeps the banner in the window.
+
+    The note below the box and the run's banner quote the box's text, and a
+    run of digits has no space to break at. Before the fix, 400 pasted digits
+    left in the flow box by a Tab made the banner 2,085 px wide in Induction
+    at 1440 by 900, and the window grew to 2,357 px, so the values drawn past
+    the screen's edge were out of view. The box now refuses the paste whole
+    and keeps what it held. Thirty-two digits, the most the box takes, give a
+    note and a banner that both stay inside the window.
+    """
+
+    view = _shipped_view_at(application, "Induction", 1440, 900)
+    window = view.window()
+    (flow,) = (
+        card
+        for card in view.findChildren(ParameterSlider)
+        if card.isVisible() and card.name_label.text() == "Fresh gas flow"
+    )
+
+    flow.open_entry()
+    _settle(application)
+    held = flow.entry.text()
+    QApplication.clipboard().setText("1" * 400)
+    flow.entry.selectAll()
+    flow.entry.paste()
+    QTest.keyClick(flow.entry, Qt.Key.Key_Tab)
+    _settle(application)
+    view.present(False)
+    _settle(application)
+
+    assert flow.entry.text() == held
+    assert window.width() == 1440
+
+    flow.open_entry()
+    _settle(application)
+    flow.entry.setText("1" * 32)
+    QTest.keyClick(flow.entry, Qt.Key.Key_Return)
+    _settle(application)
+
+    assert flow.entry_note.isVisible()
+    assert window.rect().contains(flow.entry_note.geometry())
+
+    QTest.keyClick(flow.entry, Qt.Key.Key_Tab)
+    _settle(application)
+    view.present(False)
+    _settle(application)
+    banner = view.runs[0]._notice_text
+    shown = banner.notice()
+
+    assert shown is not None
+    assert shown.startswith(f'Setting refused — the fresh gas flow box held "{"1" * 32}"')
+    assert window.width() == 1440
+    assert window.rect().contains(QRect(banner.mapTo(window, QPoint(0, 0)), banner.size()))
+
+
 @pytest.mark.parametrize(("workspace", "width_px", "height_px"), _LESSON_WHOLE_SCREENS_PX)
 def test_each_area_s_header_is_as_wide_as_its_area_where_the_page_does_not_scroll_sideways(
     application: QApplication, workspace: str, width_px: int, height_px: int

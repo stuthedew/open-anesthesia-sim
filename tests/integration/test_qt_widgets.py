@@ -18,7 +18,7 @@ The widgets render on Qt's `offscreen` platform, which `tests/conftest.py` selec
 
 import dataclasses
 import math
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 import pytest
 import shiboken6
@@ -1481,25 +1481,28 @@ def test_the_note_below_the_box_takes_no_room_on_the_card_and_stands_below_the_b
     assert typing.card.entry.accessibleDescription() == f"{_FLOW_STEPS}."
 
 
-def test_the_note_keeps_a_long_typed_value_whole_and_keeps_inside_the_window(
+def test_the_note_keeps_a_long_word_whole_and_keeps_inside_the_window(
     application: QApplication,
 ) -> None:
-    """`PL-KCQX`: a pasted run of 40 digits is quoted whole, and the note stays in the window.
+    """`PL-KCQX`: a note holding a run of 40 digits shows it whole, and stays in the window.
 
     A wrapped line breaks only between words, so a quoted value wider than the
     note's usual width was cut off at its right edge. The note now widens to
-    its longest word. At the window's least size there is no room for the
-    note below the box or to the right of the box's left edge, so the note
-    stands above the box and moves left to keep inside the window.
+    its longest word. A setting's box no longer takes 40 characters
+    (`PL-YXBZ`), so the note is given the 40 digits directly here, because it
+    must still keep any word whole. At the window's least size there is no
+    room for the note below the box or to the right of the box's left edge,
+    so the note stands above the box and moves left to keep inside the
+    window.
     """
 
     typing = _TypingCard(application)
     typing.window.resize(700, 600)
-    typing.enter("1234567890" * 4)
-    typing.settle()
-    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+    typing.open()
     typing.settle()
     note = typing.card.entry_note
+    note.show_below(typing.card.entry, f'"{"1234567890" * 4}" is outside the range.')
+    typing.settle()
 
     assert note.isVisible()
     assert note.label.width() >= note.label.minimumSizeHint().width()
@@ -1578,6 +1581,136 @@ def test_typed_text_that_looks_like_a_tag_is_quoted_as_typed_in_the_note_and_the
 
     assert str(refusal).startswith('Setting refused — the fresh gas flow box held "<b>6.5"')
     assert banner.textFormat() == Qt.TextFormat.PlainText
+
+
+# 6.5 L/min written with 32 characters, the most a setting's box takes, so
+# that one more character is too many (`PL-YXBZ`).
+_FULL_BOX = "6.5" + "0" * 29
+
+
+def _key_past_the_limit(typing: _TypingCard) -> None:
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_End)
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_0)
+
+
+def _paste_past_the_limit(typing: _TypingCard) -> None:
+    clipboard = QApplication.clipboard()
+    clipboard.setText("9" * 400)
+    typing.card.entry.selectAll()
+    typing.card.entry.paste()
+
+
+def _screen_reader_value_past_the_limit(typing: _TypingCard) -> None:
+    node = QAccessible.queryAccessibleInterface(typing.card.entry)
+    assert node is not None
+    node.setText(QAccessible.Text.Value, "7" * 60)
+
+
+def _screen_reader_insertion_past_the_limit(typing: _TypingCard) -> None:
+    node = QAccessible.queryAccessibleInterface(typing.card.entry)
+    assert node is not None
+    editable = node.editableTextInterface()
+    assert editable is not None
+    editable.insertText(len(_FULL_BOX), "0")
+
+
+def _set_text_past_the_limit(typing: _TypingCard) -> None:
+    typing.card.entry.setText("1" * 40)
+
+
+@pytest.mark.parametrize(
+    ("enter_too_much", "length"),
+    [
+        (_key_past_the_limit, 33),
+        (_paste_past_the_limit, 400),
+        (_screen_reader_value_past_the_limit, 60),
+        (_screen_reader_insertion_past_the_limit, 33),
+        (_set_text_past_the_limit, 40),
+    ],
+    ids=["key", "paste", "screen reader value", "screen reader insertion", "setText"],
+)
+def test_an_entry_that_would_fill_the_box_past_32_characters_puts_nothing_in_it(
+    application: QApplication,
+    monkeypatch: pytest.MonkeyPatch,
+    enter_too_much: Callable[[_TypingCard], None],
+    length: int,
+) -> None:
+    """`PL-YXBZ`: the box keeps what it held, and a note says why, with the limit.
+
+    A run of digits that the note or the run's banner quoted whole could widen
+    the window past the screen's edge. So the box takes at most 32
+    characters. An entry that would pass that limit is refused whole, and
+    never cut to the limit, because a cut number can be a different step.
+    Each route by which text reaches the box is tried: a key, a paste, and the
+    three ways a screen reader writes. Before the fix, each one put the text
+    in the box. A `QValidator` would refuse the key and the paste but let the
+    screen reader's insertion through, and Return would then do nothing. The
+    step the box held still applies at Return. The note is read out to a
+    screen reader once control returns to the
+    event loop, as every announcement is (`qt_widgets.announce`).
+    """
+
+    note = (
+        f"Nothing was entered, because the box would have held {length} characters "
+        f"and it takes at most 32. {_FLOW_STEPS}."
+    )
+    typing = _TypingCard(application)
+    typing.enter(_FULL_BOX)
+    typing.settle()
+    recorded = record_announcements(monkeypatch)
+
+    enter_too_much(typing)
+    typing.settle()
+
+    assert typing.card.entry.text() == _FULL_BOX
+    assert typing.signals == [("preview", 6.5)]
+    assert typing.card.entry_note.isVisible()
+    assert typing.card.entry_note.label.text().replace("\N{NO-BREAK SPACE}", " ") == note
+    assert typing.card.entry.accessibleDescription() == note
+    assert recorded == [Announcement(note, ASSERTIVE)]
+
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+
+    assert typing.signals == [
+        ("preview", 6.5),
+        ("started",),
+        ("applied", 6.5, DialInput.RELEASE),
+        ("ended",),
+    ]
+
+
+def test_a_refused_entry_leaves_the_selection_and_the_cursor_where_they_were(
+    application: QApplication,
+) -> None:
+    """`PL-YXBZ`: an entry the box refuses changes nothing in the box, the cursor included.
+
+    A paste into the middle of "6.5" leaves the cursor where the paste was
+    made, and a paste over the whole text leaves the whole text selected, so
+    the user can carry on as if the refused entry had not been made. The
+    next key the user types is taken as usual, and hides the note.
+    """
+
+    typing = _TypingCard(application)
+    typing.enter("6.5")
+    QApplication.clipboard().setText("9" * 400)
+    typing.card.entry.setCursorPosition(1)
+    typing.card.entry.paste()
+
+    assert typing.card.entry.text() == "6.5"
+    assert typing.card.entry.cursorPosition() == 1
+    assert not typing.card.entry.hasSelectedText()
+    assert typing.card.entry_note.isVisible()
+
+    typing.card.entry.selectAll()
+    typing.card.entry.paste()
+
+    assert typing.card.entry.text() == "6.5"
+    assert typing.card.entry.selectedText() == "6.5"
+
+    QTest.keyClicks(typing.card.entry, "7")
+
+    assert typing.card.entry.text() == "7"
+    assert not typing.card.entry_note.isVisible()
 
 
 def test_a_wait_for_the_mouse_release_calls_back_once_the_release_or_a_key_press_is_handled(

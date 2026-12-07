@@ -450,6 +450,34 @@ TYPED_SETTING_EMPTY_NOTE_TEMPLATE: Final = "The box is empty. {hint}"
 # "System messages should use consistent grammatical construction".
 TYPED_SETTING_REFUSAL_TEMPLATE: Final = 'the {setting} box held "{typed}", which {fault}. {range}'
 TYPED_SETTING_EMPTY_REFUSAL_TEMPLATE: Final = "the {setting} box was left empty. {range}"
+# The most characters a setting's box holds (`PL-YXBZ`). Microsoft's guidelines
+# for text boxes say "Limit the length of the input text when you can", and
+# "Consider format flexibility when choosing the maximum input length" ("Text
+# Boxes", Windows desktop UX guidelines, read 2026-12-07). The longest step of
+# any setting, 18.00 on the desflurane dial, has five characters. The box also
+# takes spaces around the number and trailing zeros
+# (`typed_setting_position`). 32 leaves room for all of these, and for a long
+# number such as the 30 characters of 6.4999999999999999999999999999, which the
+# box refuses rather than rounding it onto a step (`PL-LS34`). The note and the
+# run's banner quote the box's text, so the limit also keeps them narrower than
+# the window. A banner that quoted 40 digits was 223 px wide (measured
+# 2026-11-29).
+TYPED_SETTING_MOST_CHARACTERS: Final = 32
+# The note shown below a setting's box when a key, a paste or a screen reader
+# would make the box hold more than `TYPED_SETTING_MOST_CHARACTERS`. The box
+# then takes nothing and keeps what it held. Microsoft's guidelines for text
+# boxes ask the same of a character a box cannot take: "ignore the character
+# and display an input problem balloon that explains the valid characters"
+# (read 2026-12-07). A box that cut the text to the limit instead could hold a
+# different number from the one pasted. Thimbleby and Cairns block over-long
+# number entry for that reason (J R Soc Interface 2010, doi:10.1098/rsif.2010.0112,
+# full text read 2026-12-07). The note does not quote the text, which can be as
+# long as whatever was on the clipboard. It names the length the box would have
+# held and the limit, then the values the box takes, as the other notes do.
+TYPED_SETTING_TOO_LONG_NOTE_TEMPLATE: Final = (
+    "Nothing was entered, because the box would have held {length} characters "
+    "and it takes at most {most}. {hint}"
+)
 # What the run's banner says when a setting's box closes holding a step that the
 # user never applied, because the program hid the box, such as when its Area
 # became too small for its View (`PL-69MQ`). The step is not a refusal, so the
@@ -2518,6 +2546,36 @@ def typed_setting_note(text: str, setting: SettingReadout) -> str | None:
 
     return TYPED_SETTING_NOTE_TEMPLATE.format(
         typed=text.strip(), fault=TYPED_SETTING_FAULT_TEXTS[fault], hint=hint
+    )
+
+
+def typed_setting_too_long_note(text: str, setting: SettingReadout) -> str | None:
+    """Return the note for an entry that would make a setting's box hold too many characters.
+
+    The box takes nothing that would make it hold more than
+    `TYPED_SETTING_MOST_CHARACTERS` characters, and keeps what it held
+    (`PL-YXBZ`). It asks this function on each change of its text, with the
+    text that the change would leave in it. An example of the note is "Nothing
+    was entered, because the box would have held 400 characters and it takes
+    at most 32. Enter 0.2 L/min to 15.0 L/min, in steps of 0.1 L/min."
+
+    Args:
+        text: The box's text, as the change would leave it.
+        setting: The control as drawn this tick.
+
+    Returns:
+        The note, or None where the box can hold `text`.
+
+    Raises:
+        SimulationConfigurationError: If the dial's range is not a percent
+            from 0 to 100 (`setting_value_text`).
+    """
+
+    if len(text) <= TYPED_SETTING_MOST_CHARACTERS:
+        return None
+
+    return TYPED_SETTING_TOO_LONG_NOTE_TEMPLATE.format(
+        length=len(text), most=TYPED_SETTING_MOST_CHARACTERS, hint=typed_setting_hint(setting)
     )
 
 

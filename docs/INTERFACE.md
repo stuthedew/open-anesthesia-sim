@@ -7097,6 +7097,28 @@ on its way to a step, such as "." on the way to ".5", is not called wrong.
    to start a new run, which keeps every setting", and the dropped step must
    not read as one of those settings. A step equal to the setting in force is
    dropped with no report, because the run already uses it.
+7. **An entry that would make the box hold more than 32 characters.** A key,
+   a paste or a screen reader's write that would leave more than 32
+   characters in the box puts nothing in it. The box keeps the text, the
+   selection and the cursor that it had, and a note below the box says why.
+   A screen reader reads the note out. For a paste of 400 digits into the
+   flow box it reads:
+
+   > Nothing was entered, because the box would have held 400 characters and
+   > it takes at most 32. Enter 0.0 L/min to 10.0 L/min, in steps of
+   > 0.1 L/min.
+
+   <!-- provenance: core/supported_ranges.py MAXIMUM_FRESH_GAS_FLOW_L_MIN = 10.0 -->
+
+   The note and the run's banner quote the box's text, and a run of digits
+   has no space at which to break. So a longer text could widen the window
+   past the edge of the screen and put the values drawn there out of view.
+   The box never cuts a text to 32 characters, because the cut text could be
+   another step: 6.5 followed by thirty zeros and a 1 would become 6.5. The
+   longest step of any setting has five characters, so 32 leaves room for
+   spaces, for trailing zeros, and for a number such as
+   6.4999999999999999999999999999, which the box refuses rather than
+   rounding.
 
 **A stopped run accepts no new setting and draws no preview.** A run stops when
 it fails or reaches the end of the longest run the simulator supports.
@@ -7205,7 +7227,13 @@ While a mouse button is down, it waits until the click has ended
 so shown at the press it moved a button such as Start out from under the
 pointer, and Start's own setting change then cleared it. The note and the
 banner are plain-text labels, so typed text that looks like a tag is shown as
-typed. A
+typed. `dashboard_frame.TYPED_SETTING_MOST_CHARACTERS` is the box's limit, and
+`typed_setting_too_long_note` words the note for an entry past it.
+`ParameterSlider._on_entry_edited` enforces the limit on each change of the
+box's text, and `_SettingEntry.put_back` restores what the box held. A
+`QValidator` is not used, because a screen reader's insertion through Qt's
+accessible editable-text interface passes it, and Return on that text then
+does nothing (`PL-YXBZ`). A
 click on a control that takes no focus, such as a button on macOS, moves no
 focus out of the box. So `_PressWatch` watches the window for a press outside
 the box instead of waiting for the focus to leave. An Area that grows to hold
@@ -7234,9 +7262,11 @@ are in `tests/integration/test_qt_widgets.py`
 `test_escape_drops_a_typed_value_and_closes_the_box`,
 `test_text_that_is_not_one_of_the_slider_s_steps_shows_a_note_only_at_return`,
 `test_the_note_below_the_box_takes_no_room_on_the_card_and_stands_below_the_box`,
-`test_the_note_keeps_a_long_typed_value_whole_and_keeps_inside_the_window`,
+`test_the_note_keeps_a_long_word_whole_and_keeps_inside_the_window`,
 `test_the_note_follows_its_box_when_the_widgets_around_the_box_move`,
 `test_typed_text_that_looks_like_a_tag_is_quoted_as_typed_in_the_note_and_the_banner`,
+`test_an_entry_that_would_fill_the_box_past_32_characters_puts_nothing_in_it`,
+`test_a_refused_entry_leaves_the_selection_and_the_cursor_where_they_were`,
 `test_a_wait_for_the_mouse_release_calls_back_once_the_release_or_a_key_press_is_handled`,
 `test_a_click_outside_the_box_applies_the_typed_value_even_where_it_moves_no_focus`,
 `test_a_tab_out_of_the_box_with_text_that_is_not_a_step_drops_it_and_reports_it`,
@@ -7260,11 +7290,14 @@ and `test_a_click_on_reset_leaves_the_box_so_the_typed_flow_applies_before_the_r
 wording of each refusal
 (`test_typed_text_that_is_not_one_of_the_slider_s_steps_is_refused`,
 `test_typed_text_that_is_not_a_step_is_refused_for_one_named_reason`,
-`test_a_refused_typed_value_s_note_and_banner_quote_it_say_why_and_name_the_range`
-and `test_a_typed_step_that_the_program_dropped_is_named_with_its_unit_in_the_banner`).
+`test_a_refused_typed_value_s_note_and_banner_quote_it_say_why_and_name_the_range`,
+`test_a_typed_step_that_the_program_dropped_is_named_with_its_unit_in_the_banner`
+and `test_a_box_takes_32_characters_and_the_note_for_more_names_the_length_and_the_limit`).
 `test_each_shipped_workspace_shows_its_lesson_whole_and_uncovered_while_a_typed_value_is_refused`
 in `tests/integration/simulation_view/test_simulation_view_page.py` holds the
-note clear of each shipped Workspace's lesson.
+note clear of each shipped Workspace's lesson, and
+`test_a_long_paste_in_the_flow_box_leaves_the_window_as_wide_as_it_was` in the
+same file holds the window's width.
 
 The 2 px minimum width for a preview curve is there because an antialiased line
 thinner than 2 px has less than 3:1 contrast against the panel
