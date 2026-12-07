@@ -289,3 +289,103 @@ def test_the_script_lets_a_screened_write_through() -> None:
         assert "could not name" in ran.stdout
     else:
         assert ran.stdout == ""
+
+
+def _note(command: str) -> str | None:
+    """Return the note that the hook adds beside `command`, or `None` where it adds none."""
+
+    output = gh_write_guard.decide(_payload(command))
+    if not output:
+        return None
+    fields = json.loads(output)["hookSpecificOutput"]
+    assert "permissionDecision" not in fields, command
+    note = fields["additionalContext"]
+    assert isinstance(note, str)
+    return note
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "gh api repos/owner/name/pulls -f title=t -f head=b -f base=main",
+        "gh api -X PATCH repos/owner/name/pulls/7 -f title='PL-K7QX: plain title'",
+        "git push -q origin b && gh api -X PATCH repos/owner/name/pulls/7 --raw-field=body=b",
+    ],
+    ids=["create", "edit the title", "edit the body after a push"],
+)
+def test_a_write_that_sends_a_title_or_a_body_is_told_to_read_it_back(command: str) -> None:
+    assert _note(command) == gh_write_guard.GH_API_READ_BACK_NOTE
+
+
+def test_a_body_sent_from_a_file_is_told_to_read_it_back(tmp_path: Path) -> None:
+    sent = tmp_path / "body.md"
+    sent.write_text("A plain body.", encoding="utf-8")
+
+    assert _note(f"gh api -X PATCH repos/owner/name/pulls/7 -F body=@{sent}") is not None
+
+
+@pytest.mark.parametrize(
+    ("text", "noted"),
+    [
+        ('{"title": "t", "body": "b"}', True),
+        ('{"commit_message": "Plain."}', False),
+        ("not JSON", False),
+    ],
+)
+def test_an_input_file_is_noted_by_the_fields_it_holds(
+    tmp_path: Path, text: str, noted: bool
+) -> None:
+    sent = tmp_path / "request.json"
+    sent.write_text(text, encoding="utf-8")
+
+    assert (_note(f"gh api -X PATCH repos/owner/name/pulls/7 --input {sent}") is not None) is noted
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "gh api -X PUT repos/owner/name/pulls/7/ccr/auto_merge -f merge_method=squash",
+        "gh api -X PUT repos/owner/name/pulls/7/merge -f commit_title=t -f commit_message=m",
+        "gh api -X POST repos/owner/name/pulls/7/ccr/ready_for_review",
+        "gh api repos/owner/name/pulls/7 --jq '.title, .body'",
+        "gh api -X POST repos/owner/name/pulls/7/reviews -f body=b -f event=COMMENT",
+        "gh api -X POST repos/owner/name/pulls/7/comments -f body=b -f path=p -F line=1",
+        "echo title=t body=b",
+    ],
+    ids=["arm", "merge", "ready", "a read of the title", "a review", "a review comment", "no gh"],
+)
+def test_a_call_that_sends_neither_field_gets_no_note(command: str) -> None:
+    assert _note(command) is None
+
+
+def test_a_refused_write_gets_the_refusal_and_not_the_note() -> None:
+    output = gh_write_guard.decide(_payload("gh api -X PATCH repos/owner/name/issues/7 -f title=t"))
+
+    fields = json.loads(output)["hookSpecificOutput"]
+    assert fields["permissionDecision"] == "deny"
+    assert gh_write_guard.GH_API_READ_BACK_NOTE not in output
+
+
+def test_the_script_adds_the_read_back_note() -> None:
+    """Run as Claude Code runs it, a let-through write that sends a title carries the note.
+
+    `guard.py` merges each guard's note into the hook's output, so this shows
+    that the note survives that merge as well as `decide`. In a clone whose
+    `origin` is not on GitHub, the script refuses the write instead, and says
+    that git could not name the repository.
+    """
+    import open_pull_requests
+
+    slug = open_pull_requests.repo_slug()
+    ran = subprocess.run(
+        ["bash", str(HOOK), GUARD],
+        input=_payload(f"gh api -X PATCH repos/{slug or SLUG}/pulls/1 -f title=t"),
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=REPO,
+    )
+    if slug is None:
+        assert "could not name" in ran.stdout
+    else:
+        assert gh_write_guard.GH_API_READ_BACK_NOTE in ran.stdout
