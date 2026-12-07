@@ -652,7 +652,9 @@ def test_a_flow_layout_hides_a_widget_it_withholds_while_the_row_is_too_narrow_f
     The item holds a label and a control 120 px wide, as the schematic's
     axis top does. The row hides the item, label and all, while it is
     narrower than the control, says so before it hides it, and shows it again
-    once the row is wide enough. A widget that someone else hid stays hidden.
+    once the row is wide enough. A widget that someone else hid stays hidden,
+    and one shown again by someone else while the row is too narrow is hidden
+    again.
     """
 
     host = QWidget()
@@ -688,6 +690,14 @@ def test_a_flow_layout_hides_a_widget_it_withholds_while_the_row_is_too_narrow_f
     assert item.isHidden() and not control.isVisible()
     assert other.isHidden()
 
+    # Shown again by its owner while the row is still too narrow, the item is
+    # hidden again rather than drawn cut.
+    item.show()
+    host.resize(118, 100)
+    application.processEvents()
+
+    assert item.isHidden()
+
     host.resize(200, 100)
     application.processEvents()
 
@@ -700,7 +710,7 @@ def test_a_flow_layout_hides_a_widget_it_withholds_while_the_row_is_too_narrow_f
     host.resize(119, 100)
     application.processEvents()
 
-    assert withheld == [item]
+    assert withheld == [item, item]
     host.close()
 
 

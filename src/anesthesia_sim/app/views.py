@@ -734,11 +734,27 @@ def _show_ceiling_notice(notice: QLabel, tick: ViewTick) -> None:
     )
 
 
+#: The name of the property set on a pinned row's notice while the row
+#: withholds the control the notice is about (`_panel_row`).
+_WITHHELD_WITH_ITS_CONTROL = "withheldWithItsControl"
+
+
 def _show_notice(notice: QLabel, text: str | None) -> None:
-    """Write a conditional line built by `_state_notice`, and hide it while `text` is None."""
+    """Write a conditional line built by `_state_notice`, and hide it while `text` is None.
+
+    A notice whose control its pinned row withholds stays hidden until the
+    control shows again (`_panel_row`).
+    """
 
     notice.setText(text or "")
-    notice.setHidden(text is None)
+    notice.setHidden(text is None or bool(notice.property(_WITHHELD_WITH_ITS_CONTROL)))
+
+
+def _withhold_notice(notice: QLabel, withheld: bool) -> None:
+    """Hide `notice` while its control is withheld, and show it again with its text after."""
+
+    notice.setProperty(_WITHHELD_WITH_ITS_CONTROL, withheld)
+    notice.setHidden(withheld or not notice.text())
 
 
 def _saved_state() -> SavedState:
@@ -792,6 +808,8 @@ def _panel_row(
     shows again once the part is wide enough (`FlowLayout.withhold_where_narrower`).
     So the control is never drawn cut, which could show the axis top's number
     without its "×MAC" (`PL-BMBB`). `whole` is `control` itself by default.
+    The `notice` is hidden and shown with the control, because it tells the
+    user to use the control, such as "Choose a top to replace it."
     """
 
     row = QWidget()
@@ -811,6 +829,14 @@ def _panel_row(
         words.add_stretch()
         words.addWidget(control)
         words.withhold_where_narrower(control, control if whole is None else whole)
+
+        if notice is not None:
+            # The row signals from inside its own layout pass. A line shown
+            # there kept the zero height it had while hidden (measured
+            # 2026-12-07), so the line is hidden or shown once that pass ends.
+            queued = Qt.ConnectionType.QueuedConnection
+            words.withholding.connect(lambda _control: _withhold_notice(notice, True), queued)
+            words.restored.connect(lambda _control: _withhold_notice(notice, False), queued)
 
     column.addWidget(line)
 

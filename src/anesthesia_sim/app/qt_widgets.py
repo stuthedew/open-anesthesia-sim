@@ -1309,7 +1309,10 @@ class FlowLayout(QLayout):
     def _withhold(self, width: int) -> None:
         """Hide each widget that a row `width` px wide withholds, and show again each that fits.
 
-        A widget that someone else has hidden is left hidden.
+        A widget that someone else hid before the row withheld it is left
+        hidden. While the row withholds a widget, the row decides whether it
+        shows: a widget shown again by someone else while the row is too
+        narrow is hidden again, so it is never drawn cut.
         """
 
         for widget in self._whole_parts:
@@ -1317,7 +1320,7 @@ class FlowLayout(QLayout):
                 continue
 
             if self._too_narrow_for(widget, width):
-                if widget not in self._withheld and not widget.isHidden():
+                if not widget.isHidden():
                     self.withholding.emit(widget)
                     self._withheld.add(widget)
                     widget.hide()

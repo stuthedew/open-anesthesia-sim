@@ -3251,8 +3251,9 @@ view is narrower than the row's margins, the chooser's own edges and an
 ellipsis. A control, such as "Axis top", is never drawn cut, because a cut
 control could show its number without its unit, such as "4.5" of
 "4.5 ×MAC" (`PL-BMBB`). Where the part in view is narrower than the control
-and the row's margins, the control and its label are hidden. They show again
-once the part is wide enough, and the user can scroll the page to bring the
+and the row's margins, the control and its label are hidden, and so is any
+line under them that tells the user to use the control, such as "Choose a
+top to replace it." They show again once the part is wide enough, and the user can scroll the page to bring the
 whole area into view. Apple's Human Interface Guidelines, "Toolbars", read
 2026-12-07, move a toolbar's items out of the bar "when items no longer
 fit". If the hidden control had the keyboard focus, the focus moves to the
@@ -3284,7 +3285,8 @@ also requires each line of the header, of the pinned row and of a run's
 heading in the schematic to be wholly in view, drawn whole, and narrower than
 its widest word only where its row is. It requires each control of the pinned
 row to be shown whole where the part in view has room for it, and hidden
-where it has not.
+where it has not. Another test there requires the line under a control to be
+hidden and shown with it, and drawn whole when it shows.
 
 Each line of the header and the pinned row is a `FlowLayout` row
 (`app/qt_widgets.py`). Its words are a label that `wrapping_label` builds,
@@ -3292,7 +3294,10 @@ which wraps where its row is narrower than its one line and ends a word wider
 than the row in an ellipsis (`wrapped_lines`). The pinned row hides its
 control where the row is narrower than the control
 (`FlowLayout.withhold_where_narrower`), and tells its area first, which moves
-the focus (`AreaFrame._withholding`). The label joins each whole
+the focus (`AreaFrame._withholding`). The row's notice under the control is
+hidden and shown after the row's layout pass ends (`_panel_row` in
+`app/views.py`), because a line shown during that pass kept the zero height it
+had while hidden. The label joins each whole
 number to the word after it with a no-break space, unless that word is a dash
 (`number_kept_with_its_unit`). Every label whose words wrap does the same,
 because it is a `NumberKeptWithUnitLabel` (`app/qt_widgets.py`), and

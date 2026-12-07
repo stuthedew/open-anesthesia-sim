@@ -208,18 +208,19 @@ def test_a_page_scrolled_sideways_keeps_each_line_of_an_area_s_header_and_pinned
 def test_a_pinned_row_gives_each_of_its_lines_the_height_its_words_need_where_it_is_drawn(
     application: QApplication, shown: list[SimulationView]
 ) -> None:
-    """`PL-BQB6`, `PL-BMBB`: a pinned row narrower than its control hides it and cuts no line.
+    """`PL-BQB6`, `PL-BMBB`: a pinned row cuts no line, and hides a control it cannot hold.
 
-    The row holds the schematic's unit lines, a control 120 px wide and the
-    line the schematic shows under its axis-top control, and is drawn 90 px
-    wide, as an Area's heading draws it where the Area's part in view is that
-    narrow. Qt's box layout measures a line's height at no less than the
-    line's least width. So the row measures each of its lines at the width it
-    is drawn (`_panel_row`). Without that, the row's first line was given the
-    height its words take at a wider width, and the line under it was cut.
-    The control cannot be drawn whole in the row, so it is hidden rather than
-    cut at the row's edge (`PL-BMBB`), and it shows again once the row is
-    wide enough for it.
+    The row holds the schematic's unit lines, a control 80 px wide and the
+    line the schematic shows under its axis-top control. Qt's box layout
+    measures a line's height at no less than the line's least width. So the
+    row measures each of its lines at the width it is drawn (`_panel_row`).
+    Without that, the row's first line was given the height its words take at
+    a wider width, and the line under it was cut. Drawn 90 px wide, as an
+    Area's heading draws it where the Area's part in view is that narrow, the
+    row's 14 px margins leave less room than the control. So the control is
+    hidden rather than cut at the row's edge, and so is the line under it,
+    which tells the user to use the control (`PL-BMBB`). At 110 px both show,
+    and each line has the height its words need.
     """
 
     label = wrapping_label(
@@ -227,7 +228,7 @@ def test_a_pinned_row_gives_each_of_its_lines_the_height_its_words_need_where_it
     )
     notice = wrapping_label(UNSAVED_CHART_CEILING_TEXT, color=MUTED, italic=True)
     control = QPushButton("Axis top")
-    control.setFixedWidth(120)
+    control.setFixedWidth(80)
     row = _panel_row(label, "test_pinned_row", control, notice)
     host = QWidget()
     column = QVBoxLayout(host)
@@ -240,19 +241,21 @@ def test_a_pinned_row_gives_each_of_its_lines_the_height_its_words_need_where_it
     try:
         application.processEvents()
 
-        # The premise: the row is drawn narrower than its control.
-        assert row.width() == 90 < control.width()
+        # The premise: the row is drawn narrower than its control and margins.
+        assert row.width() == 90 < control.width() + 2 * 14
+
+        assert not control.isVisible() and not notice.isVisible()
+        drawn = _clipped(host, label).height()
+        assert drawn >= label.heightForWidth(label.width()) > 0, drawn
+
+        host.resize(110, 800)
+        application.processEvents()
+
+        assert _clipped(host, control).size() == control.size()
 
         for line in (label, notice):
             drawn = _clipped(host, line).height()
             assert drawn >= line.heightForWidth(line.width()) > 0, (line.text(), drawn)
-
-        assert not control.isVisible()
-
-        host.resize(160, 800)
-        application.processEvents()
-
-        assert _clipped(host, control).size() == control.size()
     finally:
         host.close()
         host.deleteLater()
@@ -335,6 +338,26 @@ def test_the_axis_top_hidden_by_a_sideways_scroll_hands_the_focus_to_the_view_ch
 
     assert selector.isVisible()
     assert application.focusWidget() is selector
+
+    # A user who moves the focus off the chooser after the hand-over, and
+    # then back to it, keeps it on the chooser when the control shows again.
+    across.setValue(position)
+    application.processEvents()
+    assert application.focusWidget() is frame.chooser
+    other = next(
+        widget
+        for widget in view.findChildren(QWidget)
+        if widget.isVisible()
+        and widget.focusPolicy() & Qt.FocusPolicy.TabFocus
+        and widget not in (frame.chooser, selector)
+    )
+    other.setFocus(Qt.FocusReason.TabFocusReason)
+    frame.chooser.setFocus(Qt.FocusReason.BacktabFocusReason)
+    application.processEvents()
+    across.setValue(0)
+    application.processEvents()
+
+    assert application.focusWidget() is frame.chooser
 
 
 def _row_splitter(view: SimulationView) -> _AreaSplitter:
