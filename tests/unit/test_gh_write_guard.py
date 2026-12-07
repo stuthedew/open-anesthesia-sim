@@ -370,20 +370,22 @@ def test_the_script_adds_the_read_back_note() -> None:
     """Run as Claude Code runs it, a let-through write that sends a title carries the note.
 
     `guard.py` merges each guard's note into the hook's output, so this shows
-    that the note survives that merge as well as `decide`.
+    that the note survives that merge as well as `decide`. In a clone whose
+    `origin` is not on GitHub, the script refuses the write instead, and says
+    that git could not name the repository.
     """
     import open_pull_requests
 
     slug = open_pull_requests.repo_slug()
-    if slug is None:
-        pytest.skip("this clone's origin is not on GitHub, so the write is refused")
     ran = subprocess.run(
         ["bash", str(HOOK), GUARD],
-        input=_payload(f"gh api -X PATCH repos/{slug}/pulls/1 -f title=t"),
+        input=_payload(f"gh api -X PATCH repos/{slug or SLUG}/pulls/1 -f title=t"),
         capture_output=True,
         text=True,
         check=True,
         cwd=REPO,
     )
-
-    assert gh_write_guard.GH_API_READ_BACK_NOTE in ran.stdout
+    if slug is None:
+        assert "could not name" in ran.stdout
+    else:
+        assert gh_write_guard.GH_API_READ_BACK_NOTE in ran.stdout
