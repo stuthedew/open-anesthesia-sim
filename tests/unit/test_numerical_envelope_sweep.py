@@ -446,14 +446,55 @@ def _step_passing_the_balance_check(system: AgentUptakeSystem) -> UptakeStepResu
     squarings = _squarings(build_system_matrix(system.equation_settings()), SIMULATION_STEP_S)
     result = system.advance()
 
-    # A numerical limit: the fixed share plus what the step's squarings add to
-    # one propagator's rounding bound, worked out here from that bound.
+    # The expected value is the fixed share plus what the step's squarings add
+    # to one propagator's rounding bound, worked out here from that bound. The
+    # limit is numerical, from the rounding of the sums: the code and this line
+    # make three additions between them, and each rounds by at most half of
+    # MACHINE_EPSILON of its sum. abs=0 because pytest.approx otherwise also
+    # allows 1e-12, whatever rel says.
     assert result.agent_accounting.relative_limit == pytest.approx(
-        1e-9 + propagator_rounding(squarings) - propagator_rounding(0), rel=1e-12
+        1e-9 + propagator_rounding(squarings) - propagator_rounding(0),
+        rel=4 * MACHINE_EPSILON,
+        abs=0,
     )
     assert result.agent_accounting.passes_validation
 
     return result
+
+
+def test_a_step_after_a_settings_change_widens_the_limit_by_the_new_settings_squarings() -> None:
+    """The step after a change of settings adds what its own propagator's squarings add.
+
+    The system counts the squarings when it rebuilds the propagator for new
+    settings (`PL-TLKY`). If the count were kept from the first propagator, the
+    step after the change would widen the limit by the old count. Fresh gas
+    flow, ventilation and cardiac output at their highest supported values
+    take more squarings than the reference settings, and this test counts both
+    numbers itself.
+    """
+
+    system = AgentUptakeSystem.for_agent("sevoflurane")
+    squarings_before = _squarings(
+        build_system_matrix(system.equation_settings()), SIMULATION_STEP_S
+    )
+    system.advance()
+
+    system.set_fresh_gas_flow(FreshGasFlow(MAXIMUM_FRESH_GAS_FLOW_L_MIN))
+    system.set_alveolar_ventilation(AlveolarVentilation(MAXIMUM_ALVEOLAR_VENTILATION_L_MIN))
+    system.set_cardiac_output(CardiacOutput(MAXIMUM_CARDIAC_OUTPUT_L_MIN))
+    squarings_after = _squarings(build_system_matrix(system.equation_settings()), SIMULATION_STEP_S)
+    held = system.agent_simulation_validator.squaring_allowance
+    system.advance()
+
+    assert squarings_after != squarings_before
+    # A numerical limit from the rounding of the sums: one addition in the run
+    # and one subtraction here, each at most half of MACHINE_EPSILON of its result.
+    # abs=0 because pytest.approx otherwise also allows 1e-12, whatever rel says.
+    assert system.agent_simulation_validator.squaring_allowance - held == pytest.approx(
+        propagator_rounding(squarings_after) - propagator_rounding(0),
+        rel=2 * MACHINE_EPSILON,
+        abs=0,
+    )
 
 
 def _require_the_system(corner: Corner) -> None:
@@ -917,8 +958,9 @@ def test_every_shipped_agent_steps_with_at_most_three_squarings_at_any_supported
     `AgentUptakeSystem.advance` refuses a step whose agent balance is off by
     more than its limit: one part in 10**9 of the agent handled, widened by
     what each step's squarings add to its rounding bound (`PL-TLKY`). A step
-    of three squarings adds 1.6e-14, so the limit for a shipped agent's
-    longest run, 86 400 steps, is at most 2.3e-9 (`LONGEST_SHIPPED_RUN_LIMIT`).
+    of three squarings adds 1.55e-14, so the limit for a shipped agent's
+    longest run, 86 400 steps, is 2.34e-9, at most 2.4e-9
+    (`LONGEST_SHIPPED_RUN_LIMIT`).
     Each further squaring doubles what a step adds, and a looser limit lets a
     larger real accounting error pass.
 

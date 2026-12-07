@@ -270,31 +270,47 @@ def _require_squarings(squarings: int) -> None:
         )
 
 
-MOST_SQUARING_ALLOWANCE: Final = (
-    MAXIMUM_STEP_COUNT
-    * squaring_allowance(MOST_STEP_SQUARINGS)
-    * (1.0 + MAXIMUM_STEP_COUNT * MACHINE_EPSILON)
-)
+def largest_squaring_allowance(steps: StepCount) -> float:
+    """Return the largest squaring allowance that `steps` steps can carry.
+
+    Like the allowance, it is a share of the agent handled. The allowance is
+    the sum of `squaring_allowance` over the steps checked in an accounting
+    period. The agent balance refuses a step of more than `MOST_STEP_SQUARINGS`
+    squarings, the most that the one-second step needs inside the numerical
+    envelope. So the exact sum over `steps` steps is at most `steps` times
+    `squaring_allowance(MOST_STEP_SQUARINGS)`.
+
+    The validator adds one step's share at a time, and each addition rounds
+    once. All the shares are nonnegative, so the computed sum of n of them is
+    at most the exact sum times (1 + g), where g = (n - 1) u / (1 - (n - 1) u)
+    and u = 2**-53 (Higham and Mary, Lemma 2.2, cited under
+    `PROPAGATOR_ROUNDING_UNITS`). The factor returned here, 1 + n
+    `MACHINE_EPSILON`, is larger than 1 + g for every n up to
+    `MAXIMUM_STEP_COUNT`.
+
+    A run takes one step a second, and its accounting period starts no earlier
+    than the case's second 0. So the allowance stored for second t has at most
+    t steps behind it, and `StoredStates` refuses one above this bound for t
+    (`PL-TLKY`).
+
+    Raises:
+        TypeError: `steps` was not built as a `StepCount`.
+    """
+
+    require_step_count(steps)
+
+    return steps * squaring_allowance(MOST_STEP_SQUARINGS) * (1.0 + steps * MACHINE_EPSILON)
+
+
+MOST_SQUARING_ALLOWANCE: Final = largest_squaring_allowance(StepCount(MAXIMUM_STEP_COUNT))
 """The largest squaring allowance that the agent balance can carry, about 8.0e-4.
 
-The allowance is the sum of `squaring_allowance` over the steps checked in an
-accounting period. A period holds at most `MAXIMUM_STEP_COUNT` steps, because a
-run takes no step past the supported run length. The agent balance refuses a
-step of more than `MOST_STEP_SQUARINGS` squarings, the most that the one-second
-step needs inside the numerical envelope. So the exact sum is at most
-`MAXIMUM_STEP_COUNT` times `squaring_allowance(MOST_STEP_SQUARINGS)`.
-
-The validator adds one step's share at a time, and each addition rounds once.
-All the shares are nonnegative, so the computed sum of n of them is at most
-the exact sum times (1 + g), where g = (n - 1) u / (1 - (n - 1) u) and
-u = 2**-53 (Higham and Mary, Lemma 2.2, cited under
-`PROPAGATOR_ROUNDING_UNITS`). The last factor, 1 + n `MACHINE_EPSILON`, is
-larger than 1 + g for every n up to the supported run length.
-
-The validator refuses an allowance above this one wherever it is written
+It is `largest_squaring_allowance` for `MAXIMUM_STEP_COUNT` steps, because a
+run takes no step past the supported run length. The validator refuses an
+allowance above this one wherever it is written
 (`AgentSimulationValidator.__setattr__`, `TotalsCompensation`). So an
-allowance that no supported run could reach, handed to a branch or a restore,
-cannot widen the limit until a real loss of agent passes (`PL-TLKY`).
+allowance that no supported run could reach cannot widen the limit until a
+real loss of agent passes (`PL-TLKY`).
 """
 
 
@@ -316,7 +332,7 @@ widening is the part of the derived bound (`propagator_rounding`) that the
 squarings add. A step that needs no squaring widens nothing.
 
 For a shipped agent's longest run, 86 400 steps of 3 squarings, the limit is
-at most 1e-9 + 86 400 times 1.6e-14, which is 2.3e-9. A measurement checks
+at most 1e-9 + 86 400 times 1.55e-14, which is 2.34e-9. A measurement checks
 it: a correct 24-hour run of a shipped agent left a residual of at most
 9.8e-12 (2026-11-21, `PL-SZ6G`). At the hardest corner of the numerical
 envelope a step needs 22 squarings, and the limit grows by 9.3e-9 a step.

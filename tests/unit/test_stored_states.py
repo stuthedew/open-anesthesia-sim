@@ -6,6 +6,7 @@ reads its expected value back from the record it exercises.
 
 import copy
 import pickle
+from array import array
 from collections.abc import Callable
 
 import pytest
@@ -229,13 +230,20 @@ def test_a_state_the_equations_cannot_use_is_refused_and_nothing_is_stored(
 
 def test_restarting_a_record_discards_every_state_it_held() -> None:
     record = _record_of_four(opened_at_s=600)
+    # A record that opens at 0 s has no step behind it, so its squaring
+    # allowance is zero (`PL-TLKY`). The compensation terms are kept.
+    terms = TotalsCompensation(
+        delivered_l=TERMS_AFTER_TWO.delivered_l,
+        exhausted_l=TERMS_AFTER_TWO.exhausted_l,
+        squaring_allowance=0.0,
+    )
 
-    record.restart_from(AFTER_TWO, CaseInstant(0), TERMS_AFTER_TWO)
+    record.restart_from(AFTER_TWO, CaseInstant(0), terms)
 
     assert record.opened_at_s == 0
     assert record.reached_s == 0
     assert record.state_at(CaseInstant(0)) == AFTER_TWO
-    assert record.compensation_at(CaseInstant(0)) == TERMS_AFTER_TWO
+    assert record.compensation_at(CaseInstant(0)) == terms
 
     with pytest.raises(SimulationConfigurationError, match="no state at 600 s"):
         record.state_at(CaseInstant(600))
@@ -251,6 +259,72 @@ def test_a_refused_restart_leaves_the_record_as_it_was() -> None:
     assert record.opened_at_s == 600
     assert record.state_at(CaseInstant(603)) == AFTER_THREE
     assert record.compensation_at(CaseInstant(603)) == TERMS_AFTER_THREE
+
+
+# The most that the squarings of 10 one-second steps can add to the agent
+# balance's limit, worked out here: 10 steps of 22 squarings, each adding
+# 10 times (2**22 - 1) times 2**-52, times 1 + 10 times 2**-52 for the rounding
+# of their sum. It is about 9.3e-8 (`PL-TLKY`).
+TEN_STIFFEST_STEPS = 10 * 10.0 * (2.0**22 - 1.0) * 2.0**-52 * (1.0 + 10 * 2.0**-52)
+
+
+def _with_allowance(allowance: float) -> TotalsCompensation:
+    return TotalsCompensation(delivered_l=0.0, exhausted_l=0.0, squaring_allowance=allowance)
+
+
+def test_a_second_s_allowance_above_what_the_steps_before_it_can_add_is_refused() -> None:
+    """A record refuses, at every way in, an allowance its second's steps could not reach.
+
+    A run's accounting period starts no earlier than 0 s and takes one step a
+    second, so at 10 s at most 10 steps lie behind the allowance. An allowance
+    of 5e-4 there would hold the next step to a limit 50 000 times wider than
+    10 steps of the stiffest corner explain, and a loss of a ten-thousandth of
+    the agent would pass. The bound itself is accepted, so no correct run is
+    refused.
+    """
+
+    refused = r"^the squaring allowance stored for 10 s must be at most 9\.3\d+e-08, what 10 steps "
+
+    with pytest.raises(SimulationConfigurationError, match=refused):
+        StoredStates(OPENING, CaseInstant(10), _with_allowance(5e-4))
+
+    record = StoredStates(OPENING, CaseInstant(9), NO_TERMS)
+
+    with pytest.raises(SimulationConfigurationError, match=refused):
+        record.append(AFTER_ONE, _with_allowance(5e-4))
+
+    assert record.reached_s == 9
+
+    with pytest.raises(SimulationConfigurationError, match=refused):
+        record.restart_from(OPENING, CaseInstant(10), _with_allowance(5e-4))
+
+    assert record.opened_at_s == 9
+
+    saved = record.__getstate__()
+    saved["compensations"] = array("d", (0.0, 0.0, 0.0, 0.0, 0.0, 5e-4))
+    saved["values"] = array("d", OPENING + AFTER_ONE)
+    loaded = StoredStates.__new__(StoredStates)
+
+    with pytest.raises(SimulationConfigurationError, match=refused):
+        loaded.__setstate__(saved)
+
+    # An allowance exactly at the bound is the largest a run can reach, and is kept.
+    record.append(AFTER_ONE, _with_allowance(TEN_STIFFEST_STEPS))
+
+    assert record.compensation_at(CaseInstant(10)).squaring_allowance == TEN_STIFFEST_STEPS
+
+
+def test_a_record_opened_at_0_s_holds_no_allowance() -> None:
+    """No step lies behind the case's first second, so its allowance must be zero."""
+
+    with pytest.raises(SimulationConfigurationError) as refused:
+        StoredStates(OPENING, CaseInstant(0), _with_allowance(1.6e-14))
+
+    assert str(refused.value) == (
+        "the squaring allowance stored for 0 s must be at most 0.0, what 0 steps of 22 "
+        "squarings add, and 1.6e-14 is not; a run's accounting period starts no earlier "
+        "than 0 s and takes one step a second (largest_squaring_allowance in core/rounding.py)"
+    )
 
 
 def _pickled(record: StoredStates) -> StoredStates:

@@ -133,7 +133,7 @@ that carries nothing of its own (`AgentUptakeSystem.resume_at`).
 
 
 def require_totals_compensation(compensation: TotalsCompensation) -> None:
-    """Require a value built as a `TotalsCompensation`, which has checked its two terms.
+    """Require a value built as a `TotalsCompensation`, which has checked its three values.
 
     Raises:
         TypeError: `compensation` is anything else.
@@ -142,8 +142,9 @@ def require_totals_compensation(compensation: TotalsCompensation) -> None:
     if not isinstance(compensation, TotalsCompensation):
         raise TypeError(
             f"compensation has type {type(compensation).__name__}, not TotalsCompensation: "
-            "the compensation terms of the running totals are built as a TotalsCompensation, "
-            "which checks that each is a finite number of liters"
+            "the compensation terms of the running totals and the squaring allowance are "
+            "built as a TotalsCompensation, which checks that each term is a finite number "
+            "of liters and that the allowance is one a supported run can reach"
         )
 
 
@@ -205,7 +206,7 @@ class AgentSimulationValidationResult:
 @restored_through_checks
 @dataclass(frozen=True, slots=True)
 class AgentSimulationValidatorState:
-    """A validator's run state holds three totals and two compensation terms.
+    """A validator's run state holds three totals, two compensation terms and one allowance.
 
     The three totals belong to one accounting period, and all three are
     captured, including `initial_agent_l`. That total is the anchor of the
@@ -318,7 +319,7 @@ class AgentSimulationValidator:
         # (`PL-LBQY`, found at review).
 
         def __setattr__(self, name: str, value: object) -> None:
-            """Write a total or a compensation term, refusing a value that cannot be one.
+            """Write a total, a compensation term or the allowance, refusing an impossible value.
 
             Each total is stored in one place, its slot, and every write to a slot
             passes through this method. So the one check made here covers the

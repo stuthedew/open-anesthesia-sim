@@ -39,7 +39,8 @@ its parent's totals bit for bit (`PL-FST0`).
 The agent balance's limit widens by what each step's squarings add to its
 rounding (`AgentSimulationValidator.relative_limit`, `PL-TLKY`). A branch
 continues from the stored allowance, so its next step is held to the same
-limit as its parent's.
+limit as its parent's. The record refuses an allowance larger than the steps
+before its second could add (`_require_reachable_allowance`).
 """
 
 from __future__ import annotations
@@ -52,6 +53,7 @@ from anesthesia_sim.core.agent_simulation_validation import (
     TotalsCompensation,
     require_totals_compensation,
 )
+from anesthesia_sim.core.checked_number import shown
 from anesthesia_sim.core.checked_record import require_state_by_name, restored_through_checks
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.governing_equations import (
@@ -59,7 +61,10 @@ from anesthesia_sim.core.governing_equations import (
     STATE_SIZE,
     require_canonical_state,
 )
-from anesthesia_sim.core.supported_ranges import CaseInstant, require_case_instant
+from anesthesia_sim.core.numerical_envelope import MOST_STEP_SQUARINGS
+from anesthesia_sim.core.rounding import largest_squaring_allowance
+from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
+from anesthesia_sim.core.supported_ranges import CaseInstant, StepCount, require_case_instant
 
 CARRIED_SIZE = 3
 """How many values a second stores beside its state: the `TotalsCompensation` it carries.
@@ -73,6 +78,33 @@ def _carried(compensation: TotalsCompensation) -> tuple[float, float, float]:
     """Return the values a second stores for `compensation`, in `CARRIED_SIZE` order."""
 
     return (compensation.delivered_l, compensation.exhausted_l, compensation.squaring_allowance)
+
+
+def _require_reachable_allowance(compensation: TotalsCompensation, instant_s: int) -> None:
+    """Require a squaring allowance that the steps before `instant_s` could have added.
+
+    A run's accounting period starts no earlier than the case's second 0, and
+    a run takes one step a second. So the allowance stored for a second has at
+    most that second's number of steps behind it, and it cannot be above
+    `largest_squaring_allowance` for that many. A record that stored a larger
+    one, loaded from a pickle for example, would widen the agent balance's
+    limit past what its steps explain (`PL-TLKY`).
+
+    Raises:
+        SimulationConfigurationError: the allowance is above that bound.
+    """
+
+    steps = instant_s // SIMULATION_STEP_S
+    largest = largest_squaring_allowance(StepCount(steps))
+
+    if compensation.squaring_allowance > largest:
+        raise SimulationConfigurationError(
+            f"the squaring allowance stored for {instant_s} s must be at most {shown(largest)}, "
+            f"what {steps} steps of {MOST_STEP_SQUARINGS} squarings add, and "
+            f"{shown(compensation.squaring_allowance)} is not; a run's accounting period "
+            "starts no earlier than 0 s and takes one step a second "
+            "(largest_squaring_allowance in core/rounding.py)"
+        )
 
 
 def _carried_at(carried: array[float], first: int) -> TotalsCompensation:
@@ -146,7 +178,9 @@ class StoredStates:
         TypeError: `opened_at_s` is not a `CaseInstant`, or `compensation` is
             not a `TotalsCompensation`.
         SimulationConfigurationError: `opening` is not a state that the
-            equations can be applied to (`require_canonical_state`).
+            equations can be applied to (`require_canonical_state`), or the
+            squaring allowance is more than the steps before `opened_at_s`
+            can add (`_require_reachable_allowance`).
     """
 
     __slots__ = ("_compensations", "_opened_at_s", "_values")
@@ -157,6 +191,7 @@ class StoredStates:
         require_case_instant("opened_at_s", opened_at_s)
         require_canonical_state(opening)
         require_totals_compensation(compensation)
+        _require_reachable_allowance(compensation, opened_at_s)
 
         self._opened_at_s = opened_at_s
         self._values = array("d", opening)
@@ -180,12 +215,15 @@ class StoredStates:
         Raises:
             TypeError: `compensation` is not a `TotalsCompensation`.
             SimulationConfigurationError: `state` is not a state that the
-                equations can be applied to (`require_canonical_state`).
-                Nothing is stored when either is refused.
+                equations can be applied to (`require_canonical_state`), or
+                the squaring allowance is more than the steps before that
+                second can add (`_require_reachable_allowance`). Nothing is
+                stored when any of them is refused.
         """
 
         require_canonical_state(state)
         require_totals_compensation(compensation)
+        _require_reachable_allowance(compensation, self.reached_s + 1)
         self._values.extend(state)
         self._compensations.extend(_carried(compensation))
 
@@ -330,7 +368,7 @@ class StoredStates:
         return self.__copy__()
 
     def __getstate__(self) -> dict[str, object]:
-        """Return the record's opening second, states and compensation terms, by name, for a pickle.
+        """Return the record's opening second, states and carried values, by name, for a pickle.
 
         A copy does not use this pair. `__copy__` copies arrays that this
         record's own methods filled, and each of them checked every state
@@ -348,8 +386,8 @@ class StoredStates:
         """Rebuild an unpickled record by storing each saved second again, through its checks.
 
         The record opens from the first saved state, as the constructor opens
-        it, and then appends each later second's state and compensation terms
-        with `append`. So every state passes `require_canonical_state` again,
+        it, and then appends each later second's state and carried values with
+        `append`. So every state passes `require_canonical_state` again,
         and the record is refused where the constructor or `append` would
         refuse it (`PL-HXNL`).
 
@@ -420,13 +458,15 @@ class StoredStates:
             TypeError: `opened_at_s` is not a `CaseInstant`, or `compensation`
                 is not a `TotalsCompensation`.
             SimulationConfigurationError: `opening` is not a state that the
-                equations can be applied to. The record is unchanged when
-                either is refused.
+                equations can be applied to, or the squaring allowance is
+                more than the steps before `opened_at_s` can add. The record
+                is unchanged when any of them is refused.
         """
 
         require_case_instant("opened_at_s", opened_at_s)
         require_canonical_state(opening)
         require_totals_compensation(compensation)
+        _require_reachable_allowance(compensation, opened_at_s)
 
         self._opened_at_s = opened_at_s
         self._values = array("d", opening)

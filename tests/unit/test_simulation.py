@@ -618,6 +618,37 @@ def test_an_opening_record_is_refused_where_the_system_holds_other_compensation_
         SimulationState(uptake_system=system, step_count=StepCount(60), opening_record=record)
 
 
+def test_an_opening_record_is_refused_where_the_system_holds_another_squaring_allowance() -> None:
+    """A system with the record's terms but a smaller allowance would hold a tighter limit.
+
+    The system is placed at the state the record stores for second 60, with the
+    two compensation terms the record stores and an allowance of zero. Only the
+    allowance differs, so the next step would be held to a narrower limit than
+    the parent's next step, and the run is refused, naming the allowance
+    (`PL-TLKY`).
+    """
+
+    parent = _stepped_straight_through(duration_s=60)
+    record = parent.stored_states.through(CaseInstant(60))
+    stored = record.compensation_at(CaseInstant(60))
+
+    # The stored allowance is not zero at this second, or the refusal below
+    # would have nothing to detect.
+    assert stored.squaring_allowance > 0.0
+
+    system = AgentUptakeSystem.default()
+    system.resume_at(
+        record.state_at(CaseInstant(60)),
+        initial_agent_l=0.0,
+        compensation=TotalsCompensation(
+            delivered_l=stored.delivered_l, exhausted_l=stored.exhausted_l, squaring_allowance=0.0
+        ),
+    )
+
+    with pytest.raises(SimulationConfigurationError, match="its squaring allowance"):
+        SimulationState(uptake_system=system, step_count=StepCount(60), opening_record=record)
+
+
 def test_an_opening_record_of_the_wrong_type_is_refused() -> None:
     parent = _stepped_straight_through(duration_s=5)
     state = parent.stored_states.state_at(CaseInstant(5))
@@ -836,14 +867,37 @@ def test_a_run_opened_from_a_system_already_holding_agent_steps_and_copies() -> 
     for _ in range(30):
         system.advance()
 
-    state = SimulationState(uptake_system=system)
+    # The run's clock counts the 30 steps, because the squaring allowance the
+    # system carries has 30 steps behind it, and a record refuses an allowance
+    # that more steps than its second could have added (`PL-TLKY`).
+    state = SimulationState(uptake_system=system, step_count=StepCount(30))
     duplicate = copy.deepcopy(state)
     state.advance()
     duplicate.advance()
 
-    assert state.stored_states.state_at(CaseInstant(1)) == duplicate.stored_states.state_at(
-        CaseInstant(1)
+    assert state.stored_states.state_at(CaseInstant(31)) == duplicate.stored_states.state_at(
+        CaseInstant(31)
     )
+
+
+def test_a_run_opened_at_0_s_from_a_system_that_has_stepped_is_refused() -> None:
+    """A system that stepped before the run opened carries an allowance no second-0 record holds.
+
+    Opening it at 0 s would put steps behind the case's first second that its
+    clock does not count, so the record refuses it, naming the allowance
+    (`PL-TLKY`).
+    """
+
+    system = AgentUptakeSystem.for_agent("sevoflurane")
+
+    for _ in range(30):
+        system.advance()
+
+    with pytest.raises(
+        SimulationConfigurationError,
+        match=r"^the squaring allowance stored for 0 s must be at most 0\.0, what 0 steps",
+    ):
+        SimulationState(uptake_system=system)
 
 
 _DIRECTLY_WRITTEN_ALVEOLAR_AMOUNTS_L = [0.001 + step * 0.0049 for step in range(40)]

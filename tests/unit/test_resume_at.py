@@ -58,7 +58,7 @@ from anesthesia_sim.core.governing_equations import (
     build_system_matrix,
 )
 from anesthesia_sim.core.matrix_exponential import matrix_exponential, propagate
-from anesthesia_sim.core.rounding import AGENT_ACCOUNTING_ABSOLUTE_TOLERANCE_L
+from anesthesia_sim.core.rounding import AGENT_ACCOUNTING_ABSOLUTE_TOLERANCE_L, MACHINE_EPSILON
 from anesthesia_sim.core.simulation import SimulationState
 from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
 from anesthesia_sim.core.stored_states import Keyframe
@@ -279,8 +279,11 @@ def test_a_branch_is_held_to_its_parent_s_widened_limit_and_steps_as_its_parent_
     carried = run.stored_states.compensation_at(fork_s)
 
     assert squarings == 2
+    # A numerical limit from the rounding of the sum: the run makes 300
+    # additions, and each rounds by at most half of MACHINE_EPSILON of the sum.
+    # abs=0 because pytest.approx otherwise also allows 1e-12, whatever rel says.
     assert carried.squaring_allowance == pytest.approx(
-        300 * 10.0 * (2.0**squarings - 1.0) * 2.0**-52, rel=1e-12
+        300 * 10.0 * (2.0**squarings - 1.0) * 2.0**-52, rel=300 * MACHINE_EPSILON, abs=0
     )
 
     branch = _like(system)

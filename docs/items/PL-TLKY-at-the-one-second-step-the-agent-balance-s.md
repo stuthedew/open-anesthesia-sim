@@ -6,7 +6,7 @@ effort: M
 status: ready
 classes: safety
 feature: floating-point-domain
-touches: src/anesthesia_sim/core/rounding.py, src/anesthesia_sim/core/agent_simulation_validation.py, src/anesthesia_sim/core/uptake_system.py, src/anesthesia_sim/core/matrix_exponential.py, src/anesthesia_sim/core/stored_states.py, src/anesthesia_sim/core/numerical_envelope.py, tests/integration/approved_interface_strings.json, tests/unit/test_numerical_envelope.py, docs/MODEL.md, docs/VERIFICATION.md, docs/INTERFACE.md, docs/ARCHITECTURE.md, .claude/rules/run-is-its-definition.md, tests/unit/test_numerical_envelope_sweep.py, tests/unit/test_agent_simulation_validation.py, tests/unit/test_bare_numbers.py, tests/unit/test_generated_runs.py, tests/unit/test_matrix_exponential.py, tests/unit/test_record_writes.py, tests/unit/test_resume_at.py, tests/unit/test_rounding.py, tests/unit/test_state_capture.py, tests/unit/test_stored_states.py
+touches: src/anesthesia_sim/core/rounding.py, src/anesthesia_sim/core/agent_simulation_validation.py, src/anesthesia_sim/core/uptake_system.py, src/anesthesia_sim/core/matrix_exponential.py, src/anesthesia_sim/core/stored_states.py, src/anesthesia_sim/core/numerical_envelope.py, tests/integration/approved_interface_strings.json, tests/unit/test_numerical_envelope.py, docs/MODEL.md, docs/VERIFICATION.md, docs/INTERFACE.md, docs/ARCHITECTURE.md, .claude/rules/run-is-its-definition.md, tests/unit/test_numerical_envelope_sweep.py, tests/unit/test_agent_simulation_validation.py, tests/unit/test_bare_numbers.py, tests/unit/test_generated_runs.py, tests/unit/test_matrix_exponential.py, tests/unit/test_record_writes.py, tests/unit/test_resume_at.py, tests/unit/test_rounding.py, tests/unit/test_state_capture.py, tests/unit/test_stored_states.py, src/anesthesia_sim/core/simulation.py, tests/unit/test_simulation.py, tests/unit/test_uptake_system_failure.py, tests/unit/test_record_restores.py
 deferred-from: v0.7.0 - not live: checked 2026-11-22 at d4e8200c: the fixed limit refuses only at the envelope's stiffest corners (alveolar volume 0.01 L, blood:gas coefficient 10 000), which no shipped agent or patient file reaches; a shipped agent's step needs at most three squarings and its 24-hour residual was at most 9.8e-12, and the limit errs only toward a halt, so no user can see a wrong value now
 added: 2026-11-21
 payoff: The check that halts a run whose agent does not add up neither halts a correct run nor lets a real accounting error pass, at every step a run can take.
@@ -89,7 +89,7 @@ answered and as corrected above.
 
 **Failing first.** The fix's code with only the comparison put back to the
 fixed limit (`relative_error <= AGENT_ACCOUNTING_RELATIVE_TOLERANCE` in
-`AgentSimulationValidator.check`), then
+`AgentSimulationValidator.check_agent_accounting`), then
 `uv run pytest -q -p no:randomly tests/unit/test_numerical_envelope_sweep.py -k every_core_operation_holds`:
 1 failed, `AgentSimulationValidationError: ... relative_error=1.712484e-09 against
 a relative limit of 1.031322e-08` (the message prints the widened limit that
@@ -171,3 +171,97 @@ check at the hardest corners" gains a paragraph on the cap. `docs/MODEL.md`
 § "Conservation of agent" states no figure that the cap changes.
 `docs/INTERFACE.md` states no squaring count. `README.md` and
 `docs/PARAMETERS.md` state no figure for the limit.
+
+**Deep review 2026-12-07.** Three more review passes read the change after the
+fold: one on how the allowance moves through a run's state, one on the
+derivations and the documents' figures, and one on whether the tests catch
+wrong behavior (30 mutations of `src/`). Each finding and what was done:
+
+1. Should fix, state pass: a record accepted any allowance up to the day's
+   cap at any second, so a saved run of 10 s edited to hold 5e-4 loaded, and
+   a loss of 1e-4 of the agent then passed. `core/rounding.py` now has
+   `largest_squaring_allowance(steps)`, the most that `steps` steps of 22
+   squarings can add with the rounding of their sum, and
+   `MOST_SQUARING_ALLOWANCE` is its value for 86 400 steps. `StoredStates`
+   refuses an allowance above it for the second it is stored at, in the
+   constructor, `append`, `restart_from` and a load, because a run's
+   accounting period starts no earlier than 0 s and takes one step a second.
+   The reviewer's two other checks, that the allowance never falls and that
+   it grows by at most one stiff step's widening a second, were not added.
+   For a record that opens at 0 s they give the same largest allowance at
+   every second as the per-second bound, and an allowance that falls only
+   narrows the limit. They would be tighter only for a record that opens
+   later, after a reset or at a fork, and the application saves no runs to
+   disk, so no record reaches a run from outside it.
+2. Should fix, documents pass: three passages of `docs/VERIFICATION.md` still
+   said a run at the hardest corners halts. Rerun on 2026-12-07, a run held
+   at the 0.99 ceiling at the hardest corner completes 24 h and ends at
+   0.990101965229242. The three passages now say so, and the accuracy
+   paragraph states the summed bound `run_rounding`, 8.0e-4 at 22 squarings,
+   that every run stays within.
+3. Should fix, documents and tests passes: the shipped agents' 24-hour limit,
+   2.343e-9, was written "at most 2.3e-9" in `docs/MODEL.md`,
+   `core/rounding.py` and a test docstring. Each now says 2.34e-9, at most
+   2.4e-9.
+4. Optional, documents pass: `docs/MODEL.md` said the allowance grows by all
+   the rounding a second can add, and `docs/VERIFICATION.md` gave 9.3e-9 where
+   it read as the limit. Both are reworded: the allowance grows by the
+   squarings' part only, and the limit at 22 squarings is 10.3 parts in 10^9.
+5. Not taken, documents pass (suspected): the reviewer asked for a sentence
+   linking the propagator bound's scale to the balance check's. The module
+   docstring of `core/rounding.py` already says that, with every number
+   nonnegative, a relative bound holds for each number through the sums and
+   products, which is the link.
+6. Should fix, tests pass: no test refused a branch whose system holds the
+   record's state and compensation terms but another allowance, and the
+   refusal did not name the allowance.
+   `test_an_opening_record_is_refused_where_the_system_holds_another_squaring_allowance`
+   is the test, and the message now names the allowance.
+7. Should fix, tests pass: `docs/VERIFICATION.md` cited a test constant this
+   change removed. It now cites `MOST_STEP_SQUARINGS` in
+   `core/numerical_envelope.py`.
+8. Should fix, tests pass: four tolerances had no stated reason. Each is now a
+   multiple of `MACHINE_EPSILON` with the count of roundings behind it, and
+   passes `abs=0`. Writing the fifth test showed why that is needed:
+   `pytest.approx` adds an absolute limit of 1e-12 whatever `rel` says, so a
+   comparison of values near 1e-14 passed whatever the code computed.
+9. Optional, tests pass: nothing tested the length check of a saved record's
+   carried values, or that the cap itself is accepted, or that a settings
+   change refreshes the squaring count. Three tests do now, and each fails on
+   the mutation it is for (below).
+10. Optional, tests pass: stale wording that said "two terms" or "compensation
+    terms" where the allowance is now included, in
+    `core/agent_simulation_validation.py`, `core/stored_states.py`,
+    `core/uptake_system.py` and `core/simulation.py`. All reworded.
+11. Not taken, tests pass (suspected): a `SquaringAllowance` type. One helper,
+    `_require_squaring_allowance`, is the single check, and both records call
+    it. Renaming `TotalsCompensation` was not taken either, because the
+    application's controller and simulation modules use the name and no
+    behavior would change.
+
+**Failing first, for the deep review.** Each new test was run against a copy of
+`src/` with one change, with `PYTHONPATH` pointing at the copy.
+
+- The count kept from the first propagator
+  (`self._propagator_squarings = self._propagator_squarings or squarings_for(...)`):
+  `test_a_step_after_a_settings_change_widens_the_limit_by_the_new_settings_squarings`
+  failed with `assert 6.661338147750939e-15 == 1.55431223447...e-14 ± 6.9e-30`.
+  Before it passed `abs=0`, the same test passed on this mutant.
+- The carried-length check made `<` instead of `!=`:
+  `test_saved_stored_states_with_carried_values_of_the_wrong_length_are_refused`
+  failed with `Failed: DID NOT RAISE SimulationConfigurationError`.
+- The cap made inclusive (`>=`):
+  `test_an_allowance_exactly_at_the_cap_is_accepted_where_it_is_written`
+  failed with the refusal "squaring_allowance must be at most
+  0.000804662512636672 ... and 0.000804662512636672 is not".
+- `stands_at` comparing only the two compensation terms:
+  `test_an_opening_record_is_refused_where_the_system_holds_another_squaring_allowance`
+  failed with `Failed: DID NOT RAISE SimulationConfigurationError`.
+- The per-second bound removed from `StoredStates`: the two new refusal tests
+  in `tests/unit/test_stored_states.py` failed with `DID NOT RAISE`.
+
+**Docs checked, for the deep review.** `docs/VERIFICATION.md` § "The numerical
+envelope", § "The mass-balance check at the hardest corners", § "The margin
+between 0.99 and 1" and § "How far a computed value can be from the exact
+one". `docs/MODEL.md` § "Conservation of agent". `docs/INTERFACE.md`,
+`README.md` and `docs/PARAMETERS.md` state no figure that this changes.

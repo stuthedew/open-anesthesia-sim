@@ -21,6 +21,7 @@ import inspect
 import io
 import json
 import pickle
+from array import array
 from collections.abc import Callable
 from enum import Enum
 from pathlib import Path
@@ -522,6 +523,32 @@ def test_saved_stored_states_with_a_state_cut_short_are_refused(protocol: int) -
 
     with pytest.raises(SimulationConfigurationError, match="for each of the same number"):
         _load_forged(record, protocol, "values", forged)
+
+
+@pytest.mark.parametrize("protocol", _PROTOCOLS)
+@pytest.mark.parametrize("change", [1, -1], ids=["one carried value too many", "one short"])
+def test_saved_stored_states_with_carried_values_of_the_wrong_length_are_refused(
+    protocol: int, change: int
+) -> None:
+    """Each stored second carries three values, which `StoredStates` checks on load.
+
+    The three are the two compensation terms and the squaring allowance
+    (`PL-TLKY`). A record of 4 seconds therefore carries 12, and one more or
+    one fewer is refused with the counts it found.
+    """
+
+    record = _saved_record()
+    carried = record.__getstate__()["compensations"]
+    forged = carried + array("d", [0.0]) if change > 0 else carried[:-1]
+
+    with pytest.raises(SimulationConfigurationError) as refusal:
+        _load_forged(record, protocol, "compensations", forged)
+
+    assert str(refusal.value) == (
+        f"the saved record holds {4 * STATE_SIZE} state values and {12 + change} carried "
+        f"values, which is not {STATE_SIZE} state values and 3 carried values for each of "
+        "the same number of seconds, at least one"
+    )
 
 
 def test_saved_stored_states_that_are_not_arrays_of_float_are_refused() -> None:

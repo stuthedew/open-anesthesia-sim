@@ -447,11 +447,12 @@ where $`\varepsilon_M`$ is the numerical residual of the mass balance.
 run if it does not close.** It allows a residual of one part in a billion of the agent
 handled, which is the agent present at the start plus the agent delivered. The
 arithmetic of each second rounds a little, and it rounds more where agent moves
-between compartments fastest. The allowance therefore grows by the most that
-rounding can add in each second of the run, so that a correct run is not stopped
-for its own rounding. For the shipped agents, patient and machine, the allowance after
-24 hours is at most 2.3 parts in a billion.
+between compartments fastest. The allowance therefore grows, in each second of
+the run, by the extra rounding that fast movement of agent can add, so that a
+correct run is not stopped for its own rounding. For the shipped agents, patient
+and machine, the allowance after 24 hours is at most 2.4 parts in a billion.
 <!-- provenance: core/supported_ranges.py MAXIMUM_ELAPSED_SIMULATION_TIME_S = 86400 -->
+<!-- not-restated: 2.4 -->
 
 ### Time constants
 

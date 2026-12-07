@@ -963,7 +963,7 @@ class AgentUptakeSystem:
         It is true where every compartment already holds the amount that
         `state`'s fraction writes to it, the delivered and exhausted agent
         since the case began are `state`'s, and the totals' compensation
-        terms are `compensation`. A run uses it to accept a record of
+        terms and the squaring allowance are `compensation`'s. A run uses it to accept a record of
         stored states that it did not build from this system
         (`core/simulation.py`).
 

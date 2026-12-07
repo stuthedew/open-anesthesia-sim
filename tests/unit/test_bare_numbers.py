@@ -360,6 +360,7 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
         ),
         "matrix_exponential": ("squarings_for -> return",),
         "rounding": (
+            "largest_squaring_allowance -> return",
             "propagator_rounding -> return",
             "propagator_rounding(squarings)",
             "run_rounding -> return",
@@ -401,8 +402,9 @@ BARE_NUMBERS: dict[str, str] = {
 # and the two ends of the limit it broke, which the banner shows (`PL-8QFW`).
 # The agent balance's limit widened by the squarings added eleven: the count of
 # squarings a propagator takes, the allowance it adds, the allowance each record
-# carries and the limit the check reports (`PL-TLKY`).
-MOST_BARE_NUMBERS = 184
+# carries and the limit the check reports (`PL-TLKY`). The largest allowance
+# that a number of steps can carry added one more (`PL-TLKY`).
+MOST_BARE_NUMBERS = 185
 
 
 def _names_a_bare_number(
