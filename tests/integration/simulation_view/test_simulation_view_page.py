@@ -47,9 +47,11 @@ from tests.integration.simulation_view.simulation_view_support import (
     _dials,
     _middle_of,
     _page_of,
+    _real_step_failure,
     _record_panels,
     _settle,
     _shown_view,
+    _steps,
     _take_fork,
     _wash_in,
 )
@@ -898,32 +900,24 @@ def test_each_shipped_workspace_shows_its_lesson_whole_and_uncovered_while_a_typ
         _settle(application)
 
 
-#: The window sizes at which the run's banner, shown for a refused setting,
-#: takes enough height from the Areas that the lesson scrolls inside its Area
-#: (`PL-11K6`). `docs/INTERFACE.md`'s paragraph "The run's notice banner takes
-#: its height from the Areas while it shows" says why. The test below fails if
-#: one of these comes to fit, so that the list and the document stay true.
+#: The window sizes at which the run's banner, shown for a refused setting or
+#: a halted run, takes enough height from the Areas that the lesson scrolls
+#: inside its Area (`PL-11K6`, `PL-95TL`). `docs/INTERFACE.md`'s paragraph
+#: "The run's notice banner takes its height from the Areas while it shows"
+#: says why. The test below fails if one of these comes to fit, so that the
+#: list and the document stay true.
 _BANNER_SCROLLS_THE_LESSON_PX: frozenset[tuple[str, int, int]] = frozenset(
     {("Induction", 1440, 900), ("Maintenance", 1366, 768)}
 )
 
+#: What each banner says first, so a test can tell that it shows the banner it
+#: is about.
+_BANNER_OPENINGS = {"refused setting": "Setting refused", "halted run": "Simulation stopped"}
 
-@pytest.mark.parametrize(("workspace", "width_px", "height_px"), _LESSON_WHOLE_SCREENS_PX)
-def test_the_run_s_banner_moves_each_lesson_no_further_than_its_own_height(
-    application: QApplication, workspace: str, width_px: int, height_px: int
-) -> None:
-    """`PL-11K6`: the run's banner moves the lesson by no more than its own height, inside its Area.
 
-    The banner sits above the readouts, outside the Areas, and is two lines
-    tall at these widths for a refused "6,5" in the flow box. At the sizes in
-    `_BANNER_SCROLLS_THE_LESSON_PX` the lesson's Area loses the banner's
-    height and the page's spacing under it, and the lesson then scrolls
-    inside its Area. Scrolling that Area alone, by no more than that height,
-    brings the lesson whole into view. At every other size the lesson stays
-    whole.
-    """
+def _refuse_a_typed_flow(application: QApplication, view: SimulationView) -> None:
+    """Type "6,5" in the flow box and press Tab, which the box refuses."""
 
-    view = _shipped_view_at(application, workspace, width_px, height_px)
     (flow,) = (
         card
         for card in view.findChildren(ParameterSlider)
@@ -934,47 +928,202 @@ def test_the_run_s_banner_moves_each_lesson_no_further_than_its_own_height(
     flow.entry.setText("6,5")
     QTest.keyClick(flow.entry, Qt.Key.Key_Tab)
     _settle(application)
+
+
+def _halt_the_run(
+    application: QApplication, view: SimulationView, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Halt the shown run on the failure the core raises for a broken step.
+
+    The banner then names the failure, and the line under it offers the
+    details (`FailureDetails`).
+    """
+
+    run = view.runs[0]
+    error = _real_step_failure()
+
+    def advance() -> None:
+        raise error
+
+    monkeypatch.setattr(run.controller, "advance", advance)
+    _steps(run, 1)
+    _settle(application)
+
+
+def _show_the_banner(
+    application: QApplication, view: SimulationView, banner: str, monkeypatch: pytest.MonkeyPatch
+) -> QWidget:
+    """Show the run's banner of kind `banner`, a key of `_BANNER_OPENINGS`, and return it."""
+
+    if banner == "refused setting":
+        _refuse_a_typed_flow(application, view)
+    else:
+        _halt_the_run(application, view, monkeypatch)
+
     view.present(False)
     _settle(application)
-    banner = view.runs[0].build_notice()
-    found = _lesson_widgets(view)
+    shown = view.runs[0].build_notice()
 
-    assert banner.isVisible()
-    assert view.runs[0]._notice_text.notice().startswith("Setting refused")
+    assert shown.isVisible()
+    assert view.runs[0]._notice_text.notice().startswith(_BANNER_OPENINGS[banner])
 
-    if (workspace, width_px, height_px) not in _BANNER_SCROLLS_THE_LESSON_PX:
-        for name, widget in found.items():
-            assert _wholly_in_view(view, widget), (
-                f"the {name} is not wholly on screen in {workspace} with the banner showing"
-            )
-        return
+    return shown
 
-    assert not all(_wholly_in_view(view, widget) for widget in found.values()), (
-        f"the lesson now fits in {workspace} at {width_px} by {height_px} with the banner "
-        "showing, so take that size out of _BANNER_SCROLLS_THE_LESSON_PX and the document"
-    )
+
+def _lesson_scroll(view: SimulationView, lesson: dict[str, QWidget]) -> QScrollArea:
+    """Return the scroll box of the Area that holds the lesson's widgets."""
+
     (scroll,) = {
         box
-        for widget in found.values()
+        for widget in lesson.values()
         for box in view.findChildren(area_layout.ViewScroll)
         if box.isAncestorOf(widget)
     }
+
+    return scroll
+
+
+def _scrolled_to_the_lesson(
+    application: QApplication, view: SimulationView, lesson: dict[str, QWidget]
+) -> int:
+    """Scroll the lesson's Area down until its widgets' feet are in view, and return by how far."""
+
+    scroll = _lesson_scroll(view, lesson)
     below = max(
         widget.mapTo(scroll.viewport(), QPoint(0, 0)).y()
         + widget.height()
         - scroll.viewport().height()
-        for widget in found.values()
+        for widget in lesson.values()
     )
-
-    assert 0 < below <= banner.height() + PAGE_SPACING
-
     bar = scroll.verticalScrollBar()
     bar.setValue(bar.value() + below)
     _settle(application)
 
+    return below
+
+
+@pytest.mark.parametrize("banner", sorted(_BANNER_OPENINGS))
+@pytest.mark.parametrize(("workspace", "width_px", "height_px"), _LESSON_WHOLE_SCREENS_PX)
+def test_the_run_s_banner_moves_each_lesson_no_further_than_its_own_height(
+    application: QApplication,
+    monkeypatch: pytest.MonkeyPatch,
+    workspace: str,
+    width_px: int,
+    height_px: int,
+    banner: str,
+) -> None:
+    """`PL-11K6`, `PL-95TL`: the run's banner moves the lesson by no more than its own height.
+
+    The banner sits above the readouts, outside the Areas. A refused "6,5" in
+    the flow box gives a banner two lines tall at these widths. A halted run
+    gives one three lines tall, with the line that offers its details under
+    it. At the sizes in `_BANNER_SCROLLS_THE_LESSON_PX` the lesson's Area loses
+    the banner's height and the page's spacing under it, and the lesson then
+    scrolls inside its Area. Scrolling that Area alone, by no more than that
+    height, brings the lesson whole into view. At every other size the lesson
+    stays whole.
+    """
+
+    view = _shipped_view_at(application, workspace, width_px, height_px)
+    shown = _show_the_banner(application, view, banner, monkeypatch)
+    found = _lesson_widgets(view)
+
+    if (workspace, width_px, height_px) not in _BANNER_SCROLLS_THE_LESSON_PX:
+        for name, widget in found.items():
+            assert _wholly_in_view(view, widget), (
+                f"the {name} is not wholly on screen in {workspace} with the {banner} banner"
+            )
+        return
+
+    assert not all(_wholly_in_view(view, widget) for widget in found.values()), (
+        f"the lesson now fits in {workspace} at {width_px} by {height_px} with the {banner} "
+        "banner, so take that size out of _BANNER_SCROLLS_THE_LESSON_PX and the document"
+    )
+
+    below = _scrolled_to_the_lesson(application, view, found)
+
+    assert 0 < below <= shown.height() + PAGE_SPACING
+
     for name, widget in found.items():
         assert _wholly_in_view(view, widget), (
-            f"the {name} is not wholly on screen in {workspace} with the banner showing "
+            f"the {name} is not wholly on screen in {workspace} with the {banner} banner "
+            f"and its Area scrolled down by {below} px"
+        )
+
+
+@pytest.mark.parametrize(("workspace", "width_px", "height_px"), _LESSON_WHOLE_SCREENS_PX)
+def test_a_halted_run_s_open_details_move_each_lesson_no_further_than_the_banner_s_height(
+    application: QApplication,
+    monkeypatch: pytest.MonkeyPatch,
+    workspace: str,
+    width_px: int,
+    height_px: int,
+) -> None:
+    """`PL-95TL`: with a halted run's details open, the lesson scrolls or its Area says it is short.
+
+    The user opens the details with "Show details", which makes the banner
+    about 140 to 150 px tall. The lesson then stays whole, or scrolls inside
+    its Area by no more than the banner's height and the page's spacing.
+    Where the schematic's Area is left too short to show a whole row of
+    containers, the Area shows its too-small notice in place of the schematic
+    (`PL-GWTR`). Where the Area is taller than a row of containers but
+    shorter than the whole lesson, the user scrolls the Area through the
+    lesson. Which sizes do which depends on the font, so the test checks each
+    size for one of these, rather than a list of sizes.
+    """
+
+    view = _shipped_view_at(application, workspace, width_px, height_px)
+    shown = _show_the_banner(application, view, "halted run", monkeypatch)
+    details = view.runs[0]._failure_details
+    details.toggle.click()
+    _settle(application)
+    view.present(False)
+    _settle(application)
+    found = _lesson_widgets(view)
+
+    # The premise: the details are open, so the banner is taller than closed.
+    assert details.details_text.isVisible()
+    assert shown.height() > 2 * details.toggle.height()
+
+    if not found:
+        notices = [
+            frame.too_small_notice
+            for frame in view.findChildren(area_layout.AreaFrame)
+            if frame.too_small_notice is not None and frame.too_small_notice.isVisible()
+        ]
+        assert workspace == "Maintenance" and notices, (
+            f"no lesson and no too-small notice in {workspace} at {width_px} by {height_px}"
+        )
+
+        # Closing the details gives the schematic back.
+        details.toggle.click()
+        _settle(application)
+        view.present(False)
+        _settle(application)
+
+        assert _lesson_widgets(view), f"the lesson stays hidden in {workspace}"
+        return
+
+    if all(_wholly_in_view(view, widget) for widget in found.values()):
+        return
+
+    scroll = _lesson_scroll(view, found)
+    tops = [widget.mapTo(scroll.viewport(), QPoint(0, 0)).y() for widget in found.values()]
+    feet = [top + widget.height() for top, widget in zip(tops, found.values(), strict=True)]
+
+    # Where the lesson is taller than its Area's view, the user scrolls the
+    # Area through it, and a container the edge cuts is not drawn (`PL-GWTR`).
+    if max(feet) - min(tops) > scroll.viewport().height():
+        assert scroll.verticalScrollBar().maximum() > 0
+        return
+
+    below = _scrolled_to_the_lesson(application, view, found)
+
+    assert 0 < below <= shown.height() + PAGE_SPACING
+
+    for name, widget in found.items():
+        assert _wholly_in_view(view, widget), (
+            f"the {name} is not wholly on screen in {workspace} with the details open "
             f"and its Area scrolled down by {below} px"
         )
 
