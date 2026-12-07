@@ -2449,9 +2449,7 @@ def nearest_wash_in_point(
         quantities=(RecordedQuantity.WASH_IN_RATIO,),
         readings=tuple(
             HoverReading(
-                run=run_index,
-                time_s=stretch.times_s[column],
-                value=stretch.ratios[column],
+                run=run_index, time_s=stretch.times_s[column], value=stretch.ratios[column]
             )
             for run_index, _, stretch, column in answering
         ),
