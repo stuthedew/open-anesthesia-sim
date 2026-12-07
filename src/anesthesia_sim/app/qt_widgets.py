@@ -33,10 +33,10 @@ Those lines held the chart column to 1220 px and pushed the sidebar off a
 `FlowLayout` follows the shape of Qt's documented Flow Layout example, and
 `qt_chart` lays out every legend row in one.
 
-**Every colour comes from `app/theme.py`** (decision D10, `PL-Y4YX`). A
-colour reaches a widget through a stylesheet that `app/stylesheets.py`
+**Every color comes from `app/theme.py`** (decision D10, `PL-Y4YX`). A
+color reaches a widget through a stylesheet that `app/stylesheets.py`
 composes from the theme name. So the palette that `tools/contrast_check.py`
-checks is the palette drawn. A colour for a palette role that no stylesheet
+checks is the palette drawn. A color for a palette role that no stylesheet
 can reach is declared on the palette instead, by
 `declare_interface_colours`.
 """
@@ -238,11 +238,11 @@ def styled_label(
     italic: bool = False,
     wrap: bool = False,
 ) -> QLabel:
-    """A label in one of the theme's colours, at one of its sizes.
+    """A label in one of the theme's colors, at one of its sizes.
 
     Args:
         text: What the label says.
-        color: The value of a `theme.py` colour name. It is applied to the
+        color: The value of a `theme.py` color name. It is applied to the
             label through `foreground_stylesheet`, never as a literal.
         size_px: The theme's pixel size for this line, or None for the
             application default.
@@ -271,7 +271,7 @@ def style_label(
     italic: bool = False,
     wrap: bool = False,
 ) -> None:
-    """Give a label one of the theme's colours and sizes, as `styled_label` does.
+    """Give a label one of the theme's colors and sizes, as `styled_label` does.
 
     Use this for a class that is itself a label, which `styled_label` cannot
     build. The arguments are the same as `styled_label`'s.
@@ -332,14 +332,14 @@ def _fix_width_to_entry(selector: QComboBox, entry: str) -> None:
     selector.setFixedWidth(entry_px + entry_px - field.width())
 
 
-#: The palette roles this interface declares, and the `app/theme.py` colour
+#: The palette roles this interface declares, and the `app/theme.py` color
 #: declared for each. `Base` and `Text` paint an entry's fill and the text
 #: typed into it, a list's rows, and a check box's indicator and its tick.
 #: `Button` and `ButtonText` paint a spin box's steppers and their arrows.
 #: `PlaceholderText` paints the word shown where no name has been typed yet.
 #: `Highlight` and `HighlightedText` paint a selected row. `Window` and
 #: `WindowText` paint the surface a dialog draws, and anything on it that
-#: declares no colour of its own.
+#: declares no color of its own.
 _DECLARED_ROLES: Final = (
     (QPalette.ColorRole.Window, PANEL),
     (QPalette.ColorRole.WindowText, INK),
@@ -355,9 +355,9 @@ _DECLARED_ROLES: Final = (
 
 
 def declare_interface_colours(widget: QWidget) -> None:
-    """Draw one widget's palette-painted parts in this interface's colours.
+    """Draw one widget's palette-painted parts in this interface's colors.
 
-    This interface declares the colours of every surface it draws, such as a
+    This interface declares the colors of every surface it draws, such as a
     panel, a badge, a button or a slider. A widget that declares nothing
     paints from Qt's palette instead, and that palette follows the *host
     appearance* rather than this interface. The transport buttons' labels had
@@ -378,14 +378,14 @@ def declare_interface_colours(widget: QWidget) -> None:
     sub-control and only recolours it. `popup_stylesheet` is the one place
     where the opposite choice applies, and its docstring says why.
 
-    **The `Disabled` colour group is left exactly as the platform supplied
+    **The `Disabled` color group is left exactly as the platform supplied
     it.** That is what makes this function allowed at all.
-    `.claude/rules/ui-color.md` requires a disabled colour to be the
+    `.claude/rules/ui-color.md` requires a disabled color to be the
     platform's, with one declared exception: `transport_button_stylesheet`'s
     MUTED label. `tools/contrast_check.py` refuses a second exception. This
     function writes only the `Active` and `Inactive` groups, starting from
     the widget's own palette. So nothing in this interface chooses a disabled
-    colour that no contrast requirement measures. `test_dark_appearance.py`
+    color that no contrast requirement measures. `test_dark_appearance.py`
     tests this. Nothing this function is applied to is disabled today. The
     controls that are disabled elsewhere are the agent selector, the three
     transport buttons, some menu entries, and the fork panel's point
@@ -393,25 +393,25 @@ def declare_interface_colours(widget: QWidget) -> None:
     panel's three controls are each hidden by the same expression that
     disables them.
 
-    The colours come from `app/theme.py`, and the contrast of every pair they
+    The colors come from `app/theme.py`, and the contrast of every pair they
     make is already measured. `tools/contrast_check.py` checks INK on PANEL
     for the text a user types and the rows of a list, MUTED on PANEL for
     the placeholder, and PANEL on PRIMARY for a selected row.
 
     Args:
-        widget: The widget to declare colours for. Its own palette is the
+        widget: The widget to declare colors for. Its own palette is the
             starting point. So a role this interface does not name keeps
-            whatever colour it already resolved to, and the `Disabled` group
-            keeps all of its colours.
+            whatever color it already resolved to, and the `Disabled` group
+            keeps all of its colors.
     """
 
     widget.setPalette(_with_declared_roles(widget.palette()))
 
 
 def declare_application_colours(application: QApplication) -> None:
-    """Draw the chrome that no stylesheet or widget palette reaches in this interface's colours.
+    """Draw the chrome that no stylesheet or widget palette reaches in this interface's colors.
 
-    `declare_interface_colours` declares the colours of one widget. This
+    `declare_interface_colours` declares the colors of one widget. This
     function declares the palette that every widget falls back to. Qt's
     application palette follows the *host appearance*. So on a machine set to
     Dark, the parts of the window that this interface never names were drawn
@@ -419,7 +419,7 @@ def declare_application_colours(application: QApplication) -> None:
     project owner's decision (`PL-KRZW`, 2026-09-20, ratified). It was chosen
     over leaving the host appearance alone, and over adding a second palette
     for dark support. A second palette would mean re-measuring all 27
-    contrast requirements and re-picking the six trace colours against dark
+    contrast requirements and re-picking the six trace colors against dark
     surfaces. The light theme is the one declared because of the contrast
     checks. Every requirement in `tools/contrast_check.py` is measured on the
     light theme's own surfaces: PANEL, BACKGROUND, the three agent fills and
@@ -427,21 +427,21 @@ def declare_application_colours(application: QApplication) -> None:
     measured against surfaces that are not on screen.
 
     **A palette rather than `styleHints().setColorScheme`.** Qt 6.8 documents
-    its colour scheme as a hint, and says that "overriding the color scheme is
+    its color scheme as a hint, and says that "overriding the color scheme is
     not supported on all platforms". On 2026-09-20 the hint was observed being
     ignored outright: `styleHints().colorScheme()` still reported `Unknown`
     after it was set. So nothing may depend on it. An application palette
     always takes effect, at any depth. It is also the only thing that reaches
     a widget below an ancestor that has a stylesheet. A stylesheet makes every
-    widget beneath it take its colours from the *application* palette rather
+    widget beneath it take its colors from the *application* palette rather
     than from the styled widget. That is why a list's scroll bar and three
     selector popups could not be reached from the widget containing them
     (`PL-0NVN`).
 
-    **The light colour scheme is requested as well** (`PL-YZ9L`). The palette
+    **The light color scheme is requested as well** (`PL-YZ9L`). The palette
     does not reach how macOS draws each letter. Qt draws a glyph with a black
-    fill unless the host's colour scheme is Dark, and with a white fill when
-    it is, and macOS thickens the strokes by the fill colour
+    fill unless the host's color scheme is Dark, and with a white fill when
+    it is, and macOS thickens the strokes by the fill color
     (`QCoreTextFontEngine::imageForGlyph`, Qt 6.11). So under Dark, the
     interface's dark lettering on its light surfaces was drawn heavier than
     under Light. On macOS, `setColorScheme(Light)` sets the application's
@@ -453,16 +453,16 @@ def declare_application_colours(application: QApplication) -> None:
 
     **What it covers, measured.** Under the dark host palette that
     `tests/integration/test_dark_appearance.py` supplies, the scroll bar of
-    the page's scroll area went from 94.3% of its pixels darker than mid-grey
+    the page's scroll area went from 94.3% of its pixels darker than mid-gray
     to 0%.
 
     **What it does not cover, and why that follows the rule rather than
-    leaving a gap.** The `Disabled` colour group is left exactly as the
+    leaving a gap.** The `Disabled` color group is left exactly as the
     platform supplied it, for the reason `declare_interface_colours` gives.
-    So a disabled control with no colour of its own keeps drawing the
-    platform's colours. On a platform that honours the light request above,
+    So a disabled control with no color of its own keeps drawing the
+    platform's colors. On a platform that honors the light request above,
     those are its light palette's; on one that ignores it, they follow the
-    host appearance. Declaring a disabled colour is a decision under
+    host appearance. Declaring a disabled color is a decision under
     `.claude/rules/ui-color.md`, not a style choice. This interface declares
     exactly one, and it is measured.
 
@@ -473,7 +473,7 @@ def declare_application_colours(application: QApplication) -> None:
     test would fail if the only declaration were the global one.
 
     Args:
-        application: The application to declare colours for. Call this
+        application: The application to declare colors for. Call this
             immediately after the application is constructed and before any
             widget exists, so that nothing is built under the host's palette.
             The application's current palette is the starting point. So the
@@ -486,16 +486,16 @@ def declare_application_colours(application: QApplication) -> None:
 
 
 def _with_declared_roles(existing: QPalette) -> QPalette:
-    """Return a copy of `existing` with this interface's colours in its live groups.
+    """Return a copy of `existing` with this interface's colors in its live groups.
 
     This function is the one place that enforces the rule that only the
     `Active` and `Inactive` groups are written. So the widget declaration and
     the application declaration cannot drift apart on that rule. Both of
-    their docstrings say why the `Disabled` group keeps the platform's colours.
+    their docstrings say why the `Disabled` group keeps the platform's colors.
 
     Args:
         existing: The palette to start from. Every role that `_DECLARED_ROLES`
-            does not name keeps the colour it already resolved to.
+            does not name keeps the color it already resolved to.
 
     Returns:
         The copy. `existing` is not modified.
@@ -569,7 +569,7 @@ class ClauseWrappingLabel(QLabel):
 
     Args:
         text: The words on one line.
-        color: The value of a `theme.py` colour name, for the words.
+        color: The value of a `theme.py` color name, for the words.
     """
 
     def __init__(self, text: str, *, color: str) -> None:
@@ -986,7 +986,7 @@ class OneLineWhereRoomLabel(NumberKeptWithUnitLabel):
 def wrapping_label(
     text: str, *, color: str, size_px: int | None = None, bold: bool = False, italic: bool = False
 ) -> OneLineWhereRoomLabel:
-    """A label in one of the theme's colours and sizes, on one line where it has room.
+    """A label in one of the theme's colors and sizes, on one line where it has room.
 
     Where it has less room, its words wrap between words, and a word wider
     than the label ends in an ellipsis (`OneLineWhereRoomLabel`). Use it for
@@ -1075,7 +1075,7 @@ class FlowLayout(QLayout):
     wraps only where the outer row gives it less (`PL-BQB6`).
 
     An item stands at the top of its line, unless its alignment, set with
-    `setAlignment`, centres it on the line. A stretch, added with
+    `setAlignment`, centers it on the line. A stretch, added with
     `add_stretch`, takes the free space of the line it ends up on, so the
     items after it on that line stand at the line's right end. The CSS
     Flexible Box Layout Module Level 1 (W3C Candidate Recommendation Draft,
@@ -1093,7 +1093,7 @@ class FlowLayout(QLayout):
         """Build an empty row.
 
         Args:
-            horizontal_spacing: The gap between neighbours on one line. A
+            horizontal_spacing: The gap between neighbors on one line. A
                 stretch adds no gap of its own.
             vertical_spacing: The gap between lines.
             parent: The widget this layout manages, if it is the top layout.
@@ -1309,7 +1309,7 @@ class MetricPanel(QFrame):
     **Each reading is named for assistive technology** (`PL-N5JB`). A screen
     reader can reach the value or the second line on its own, away from the
     name above it, so each carries an accessible name built by
-    `spoken_reading`: the panel's name, whether it is modelled, the run while
+    `spoken_reading`: the panel's name, whether it is modeled, the run while
     runs are compared, and the line itself. The names are rewritten whenever
     a line or the run name changes.
 
@@ -1462,7 +1462,7 @@ class ReadoutRow(QWidget):
     new width, given the row's own measured reservations and the grid's own
     spacing between them. The grid is then laid out again with that many
     columns. Every column gets equal stretch and a minimum width, so no panel
-    gets more of the row than its neighbours and none is laid out outside the
+    gets more of the row than its neighbors and none is laid out outside the
     row. Each column's minimum width is the widest reservation among the
     panels in it. So the clock's wide elapsed form does not cost the six
     compartment columns its width, and seven columns fit across a
@@ -1686,8 +1686,8 @@ class _SettingSlider(QSlider):
     applies the value at the pointer, and then it marks the handle as held,
     which emits `sliderPressed`. `ParameterSlider` starts a preview of an
     unapplied value on `sliderPressed`. So without this class, a click on the
-    track applied a value and then drew it labelled "not applied". A press on
-    the handle off its centre also moved the handle to the pointer, and so
+    track applied a value and then drew it labeled "not applied". A press on
+    the handle off its center also moved the handle to the pointer, and so
     applied a value before any drag.
 
     This class handles the two cases apart. A press on the track applies the
@@ -1699,7 +1699,7 @@ class _SettingSlider(QSlider):
     Qt measures the drag that follows from where the handle would have jumped
     to, and keeps that distance where this class cannot reach it. Left to
     Qt, the first movement of the drag, even one pixel, would bring the
-    handle's centre under the pointer and change the setting by up to half
+    handle's center under the pointer and change the setting by up to half
     the handle's width. So this class measures that drag itself, from where
     the pointer pressed the handle, and the handle moves only as far as the
     pointer does.
@@ -1726,7 +1726,7 @@ class _SettingSlider(QSlider):
     would repeat into the run with no announcement, and its steps would be
     counted as part of the drag.
 
-    **A hold on the handle can be cancelled** (`cancel_hold`, `PL-HPD0`). The
+    **A hold on the handle can be canceled** (`cancel_hold`, `PL-HPD0`). The
     handle goes back to the value the slider holds, the rest of the gesture
     moves nothing, and its release applies nothing.
 
@@ -1770,7 +1770,7 @@ class _SettingSlider(QSlider):
         self._grab_offset: int | None = None
         self._ignored_keys: set[int] = set()
         self._ignoring_swipe = False
-        # True from a cancelled hold until the release of the mouse button that
+        # True from a canceled hold until the release of the mouse button that
         # held the handle (`cancel_hold`).
         self._hold_cancelled = False
 
@@ -1888,7 +1888,7 @@ class _SettingSlider(QSlider):
             event.accept()
             return
 
-        # No button was down, so no cancelled hold is still going on.
+        # No button was down, so no canceled hold is still going on.
         self._hold_cancelled = False
         self.input_started.emit()
         button = event.button().value
@@ -2147,7 +2147,7 @@ class _SettingEntry(QLineEdit):
             a widget does not take.
         left: Called with the reason each time the focus leaves the box.
         hidden: Called when the box, or a widget that holds it, is hidden.
-            A window that the window system minimises is not reported,
+            A window that the window system minimizes is not reported,
             because the box is shown again as it was.
     """
 
@@ -2654,7 +2654,7 @@ class ParameterSlider(QWidget):
         )
         # An entry field paints its fill and its text from the palette, which
         # follows the host's appearance unless the field declares this
-        # interface's colours (`PL-R51H`).
+        # interface's colors (`PL-R51H`).
         declare_interface_colours(self.entry)
         self.entry_unit_label = styled_label(setting.unit, color=INK)
         self.entry_note = EntryNote()
@@ -3221,15 +3221,15 @@ class NoticeLabel(NumberKeptWithUnitLabel):
     """The banner above a run's values: a stopped run or a refused setting, or nothing.
 
     The banner is word-wrapped and bold. It is drawn in `theme.WARNING`, the
-    one warning colour this interface has, unless the caller names another
-    colour for a banner that reports no fault. It is hidden rather than blank
+    one warning color this interface has, unless the caller names another
+    color for a banner that reports no fault. It is hidden rather than blank
     when there is nothing to say, so an empty line never takes up the space a
     warning would.
 
     A new banner is also announced to assistive technology, because a screen
     reader says nothing when a label's text changes. WCAG 2.2 SC 4.1.3
     (Status Messages) asks that such a message reach a screen reader without
-    taking the focus (`PL-J7Z5`). A banner in the warning colour, a failure
+    taking the focus (`PL-J7Z5`). A banner in the warning color, a failure
     or a refused request, interrupts what is being read, because it asks the
     user to act. Any other banner, such as the
     countdown to the supported run length or the stop there, waits until
@@ -3280,7 +3280,7 @@ class NoticeLabel(NumberKeptWithUnitLabel):
         Args:
             text: The banner this tick, such as `dashboard_frame.notice`'s
                 result.
-            color: A theme colour. `theme.WARNING` unless the banner reports
+            color: A theme color. `theme.WARNING` unless the banner reports
                 no fault, such as a stop at the supported run length.
             topic: What the banner is about, where its text changes while its
                 topic does not, as `dashboard_frame.Notice.topic` gives it.
@@ -3289,7 +3289,7 @@ class NoticeLabel(NumberKeptWithUnitLabel):
         """
 
         # A stylesheet write restyles the label, so it is made only when the
-        # colour changes rather than on every frame.
+        # color changes rather than on every frame.
         if color != self._color:
             self.setStyleSheet(foreground_stylesheet(color))
             self._color = color
@@ -3535,7 +3535,7 @@ class FailureDetails(QWidget):
         """Show the details of a failure, or hide the widget when the run has not failed.
 
         The link to the issue page is drawn in the line's own `INK`, and Qt
-        underlines it, so the host appearance does not choose its colour.
+        underlines it, so the host appearance does not choose its color.
 
         Args:
             details: `dashboard_frame.failure_details`'s result this tick.
@@ -3660,8 +3660,8 @@ class NewCaseDialog(QDialog):
     `tools/contrast_check.py` measures them against (`PL-R3KB`). Since
     `PL-RKRY`, the surface is declared as a palette rather than as a
     one-rule stylesheet. A stylesheet on a dialog stops everything inside it
-    from inheriting the dialog's own colours. So a control added here later
-    would paint in the host appearance's colours, however this surface was
+    from inheriting the dialog's own colors. So a control added here later
+    would paint in the host appearance's colors, however this surface was
     set.
 
     Attributes:
@@ -4076,14 +4076,14 @@ class ForkPanel(QWidget):
     It calls `setDisabled` beside `setHidden` with the same operand, and
     shows the reason where the control was. So a control that cannot be used
     is not drawn at all, and a user is never left guessing what a
-    greyed-out button needed.
+    grayed-out button needed.
 
     **A lock and a refusal get two different lines, because they are two
     different things.** A lock is a mode the user can leave, and it is
     written as an ordinary caption where the control was. A refusal is the
     case rejecting what was asked for, and it is a `NoticeLabel` like every
-    other refusal on this dashboard. Writing the lock in the notice's colour
-    would spend this interface's one alarm colour on a state that is working
+    other refusal on this dashboard. Writing the lock in the notice's color
+    would spend this interface's one alarm color on a state that is working
     as intended.
 
     **Two controls offer three kinds of branch point, because the points
@@ -4211,7 +4211,7 @@ class ForkPanel(QWidget):
         place.** The button carries its instant in its own label, so there is
         no selection for a user to lose, as there is with the selector. In
         a frame in which the trunk is running, the button is taken off the
-        panel. A live button is never left labelled with an instant that has
+        panel. A live button is never left labeled with an instant that has
         passed. The button is disabled by the same expression that hides it,
         which is the pairing `tools/agent_identity_check.py` requires of
         every control on this dashboard.
@@ -4259,7 +4259,7 @@ def _form_grid(*rows: tuple[QWidget | None, ...]) -> QGridLayout:
     """Lay out a form on a grid, with its rows in the order they are given.
 
     Each row lists the widget in each of its columns, from left to right, with
-    None for an empty cell. The same widget listed in neighbouring columns of
+    None for an empty cell. The same widget listed in neighboring columns of
     one row spans those columns. So each widget's row and column come from its
     position in the arguments, and the code that builds a form writes no row or
     column number.
@@ -4454,7 +4454,7 @@ class MarkEditor(QWidget):
     under its form, so the refusal is in sight of the button that was
     pressed.
 
-    **Each input control declares its own colours, as a palette**
+    **Each input control declares its own colors, as a palette**
     (`PL-RKRY`). Their fills and the spin boxes' steppers paint from palette
     roles. The View that holds the editor declares its surface with a
     stylesheet, and a stylesheet on a parent makes the controls under it take
@@ -4704,7 +4704,7 @@ class MarkEditor(QWidget):
 
 
 def initial_window_geometry(available: QRect, minimum: QSize, fraction: float) -> QRect:
-    """The normal geometry: a fraction of the available screen, centred, never below its minimum.
+    """The normal geometry: a fraction of the available screen, centered, never below its minimum.
 
     The geometry is sized from the screen rather than from a pixel count, so
     the window is fully visible on every display and never full screen
@@ -4712,7 +4712,7 @@ def initial_window_geometry(available: QRect, minimum: QSize, fraction: float) -
     this geometry is what a user gets back on un-maximizing, not the size
     first drawn. A minimum wider or taller than the fraction wins, because a
     window that cannot show its own content is worse than one that overhangs
-    the screen. The window is still centred on the available area.
+    the screen. The window is still centered on the available area.
 
     Args:
         available: The screen's available geometry, which is what is left
@@ -4928,13 +4928,13 @@ class FocusRing(QWidget):
 
     Args:
         control: The control to mark. The ring becomes its child.
-        colour: The ring's colour, a `theme.py` colour. None draws it in the
-            text colour that the control's style sheet sets, which the agent
-            selector needs because its text colour follows the running agent.
+        color: The ring's color, a `theme.py` color. None draws it in the
+            text color that the control's style sheet sets, which the agent
+            selector needs because its text color follows the running agent.
         radius: The corner radius of the control's edge, in px.
         inset: The width of the control's own edge, in px. The ring is drawn
             inside that edge. So every pixel of the ring changes from the
-            control's fill to the ring's colour. WCAG 2.2 SC 2.4.13 (Level
+            control's fill to the ring's color. WCAG 2.2 SC 2.4.13 (Level
             AAA) asks for that change to be at least 3:1 over an area as
             large as a 2 px perimeter.
     """
@@ -4979,7 +4979,7 @@ class FocusRing(QWidget):
         )
 
     def colour(self) -> QColor:
-        """Return the colour the ring is drawn in now."""
+        """Return the color the ring is drawn in now."""
 
         if self._colour is None:
             return self._control.palette().color(QPalette.ColorRole.ButtonText)
@@ -5055,7 +5055,7 @@ def paint_focus_ring(
     pen.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
     painter.setPen(pen)
     painter.setBrush(Qt.BrushStyle.NoBrush)
-    # A pen is centred on its path, so the path runs half the pen's width
+    # A pen is centered on its path, so the path runs half the pen's width
     # inside the control's edge, and the whole ring lies inside that edge.
     ring_inset = inset + FOCUS_RING_WIDTH / 2
     ring_radius = max(radius - inset, 0)
@@ -5065,18 +5065,18 @@ def paint_focus_ring(
 
 
 class SelectorComboBox(QComboBox):
-    """A combo box that draws the arrow marking its list in its own text colour.
+    """A combo box that draws the arrow marking its list in its own text color.
 
     `selector_stylesheet` and `agent_selector_stylesheet` stop the platform
     style drawing the drop-down button, whose edge showed through the rounded
     frame (`PL-9389`). A style sheet cannot draw an arrow without an image
     file, so this class paints one into the space the sheet leaves for it. The
     arrow is a triangle `MENU_ARROW_SIZE` px wide, the size of the View
-    chooser's, in the colour the style sheet gives the text. So it is
+    chooser's, in the color the style sheet gives the text. So it is
     the running agent's foreground on the agent selector. It is drawn without
-    smoothing, so each of its pixels is the text colour.
+    smoothing, so each of its pixels is the text color.
 
-    The selector also carries a `FocusRing`, in that same text colour, inside
+    The selector also carries a `FocusRing`, in that same text color, inside
     its edge.
 
     Attributes:

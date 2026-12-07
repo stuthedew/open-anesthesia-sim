@@ -102,11 +102,11 @@ def _run(conclusion: str | None, number: int = 1550, sha: str = "abcdef1234") ->
 
 class TestPickRun:
     def test_passes_over_a_cancelled_run_to_the_newest_real_verdict(self) -> None:
-        """A cancelled run never stands in for a verdict.
+        """A canceled run never stands in for a verdict.
 
         Reading `cancelled` as an answer would report nothing about a red
         `main`, which is exactly the blindness the script exists to remove.
-        The cancelled run gets a line of its own instead (`PL-JTHW`).
+        The canceled run gets a line of its own instead (`PL-JTHW`).
         """
         runs = [_run("cancelled", 1555), _run(None, 1554), _run("failure", 1553)]
         assert main_ci_status.pick_run(runs)["run_number"] == 1553
@@ -124,7 +124,7 @@ class TestPickRun:
 
 
 class TestPickUnjudged:
-    """The cancelled run that earns a line: the newest one above every verdict (`PL-JTHW`)."""
+    """The canceled run that earns a line: the newest one above every verdict (`PL-JTHW`)."""
 
     def test_takes_a_cancelled_run_newer_than_every_verdict(self) -> None:
         runs = [_run("cancelled", 1555), _run("success", 1553)]
@@ -165,7 +165,7 @@ class TestUnjudgedAdvisory:
         It sat in `VERDICTS`, so a run GitHub held for an action printed "main
         is red" while the same conclusion on a check run did not hold a pull
         request back. Now neither reads it as a failure, and this says the
-        commit has no verdict, as it does for a cancelled run.
+        commit has no verdict, as it does for a canceled run.
         """
         runs = [_run("action_required", 1555, "c0ffee9900"), _run("success", 1553, "abcdef1234")]
 
@@ -322,7 +322,7 @@ class TestMain:
     def test_a_cancelled_main_run_is_reported(
         self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        """`main`'s newest run was cancelled, so its commit has no verdict.
+        """`main`'s newest run was canceled, so its commit has no verdict.
 
         The green verdict below it is about an older commit, and printing
         nothing handed that answer to a reader as `main`'s - true of that
@@ -574,7 +574,7 @@ class TestAdvisoryNamesTheCause:
         assert main_ci_status.PARTS_GATE_STEP not in line
 
     def test_names_the_parts_gate_when_it_is_the_only_failing_step(self) -> None:
-        """A part that was cancelled leaves the gate as the run's one clue."""
+        """A part that was canceled leaves the gate as the run's one clue."""
         pairs = _pairs([("Set up job", "success"), (main_ci_status.PARTS_GATE_STEP, "failure")])
         assert main_ci_status.failing_steps(pairs) == (main_ci_status.PARTS_GATE_STEP,)
 
@@ -681,7 +681,7 @@ class TestFetchJobs:
 
 
 # Run #4805's one job as the Actions API returned it on 2026-10-05: GitHub
-# cancelled it 15 minutes after creating it, having given it no runner, so it
+# canceled it 15 minutes after creating it, having given it no runner, so it
 # has no steps, `runner_id` 0 and an empty `runner_name`.
 _RUN_4805_JOB = {
     "id": 52700000000,

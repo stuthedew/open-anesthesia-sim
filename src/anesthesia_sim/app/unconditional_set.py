@@ -171,7 +171,7 @@ def compartment_value(quantity: RecordedQuantity) -> UnconditionalValue:
 
 @dataclass(frozen=True, slots=True)
 class SubstanceInstance:
-    """The per-substance tier for one kind of modelled substance.
+    """The per-substance tier for one kind of modeled substance.
 
     `docs/INTERFACE.md` § "The unconditional values" states the tier as a
     test, not as a list: a value belongs to it when a user could misread the
@@ -257,7 +257,7 @@ class UnconditionalSet:
 
 
 def unconditional_set(substance: SubstanceInstance) -> UnconditionalSet:
-    """The unconditional set for a run modelling `substance`.
+    """The unconditional set for a run modeling `substance`.
 
     Args:
         substance: The per-substance tier that the run's substance model

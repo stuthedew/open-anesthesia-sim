@@ -157,7 +157,7 @@ def _forced_decay(rate_per_s: float) -> Matrix:
 
     Every forcing term in the uptake system has this form: a state driven
     toward a level that the constant state supplies, as the circuit is driven
-    toward the dialled fraction. Starting from `x = 0`, its closed form over an
+    toward the dialed fraction. Starting from `x = 0`, its closed form over an
     interval `t` is `x(t) = level (1 - exp(-rate t))`. That is the forcing
     column's entry, and the constant's row is the identity's row.
     """

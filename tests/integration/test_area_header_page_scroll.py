@@ -3,7 +3,7 @@
 A window smaller than the dashboard scrolls the whole page, Areas and all. The
 page can carry an Area's top past the window's edge while the lower part of
 its View stays in view. The Area's header names the View, and the row the View
-keeps above its scroll box states its units and that its values are modelled
+keeps above its scroll box states its units and that its values are modeled
 (`PL-26BZ`). So a value seen without them could be read in the wrong unit or
 taken for a measurement (`PL-DKQ5`). NUREG-0700 Rev. 3 (U.S. Nuclear
 Regulatory Commission, 2020), guideline 1.5-15, p. 1-59, asks that general
@@ -125,7 +125,7 @@ def test_a_page_scrolled_down_keeps_each_area_s_header_and_pinned_row_over_its_v
     starts to show a pinned run's name. Before the fix, the page carried the
     header and the pinned row above the window's edge with the View's lower
     part still in view: the wash-in plot without its line saying it is
-    modelled, for one.
+    modeled, for one.
     """
 
     layout, size = (

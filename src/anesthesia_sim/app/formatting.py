@@ -33,7 +33,7 @@ is formed. So a finer count changes the model's inputs, not only the displayed
 text.
 
 The precision of an agent amount depends on its unit as well as on the amount
-(`PL-0S0V`). The same amount shown in litres of vapour and in millilitres of
+(`PL-0S0V`). The same amount shown in liters of vapor and in milliliters of
 liquid needs two derivations, one for each unit. So
 `AGENT_AMOUNT_DISPLAY_PRECISION` holds one entry for each pair of amount and
 unit, and formatting an amount in a unit with no entry is refused.
@@ -171,7 +171,7 @@ CONCENTRATION_DISPLAY_RESOLUTION_PERCENT: Final = DECIMAL_BASE**-CONCENTRATION_D
 # Decimals shown on a flow readout and on the flow sliders' drag labels.
 #
 # **A choice, and revisable** (`PL-88GQ`). No model bound sets it. A flow is a
-# setting that the user dialled, not a modelled output being rounded. One
+# setting that the user dialed, not a modeled output being rounded. One
 # decimal is used because flowmeters are read at that resolution, so the number
 # on screen matches what the same setting looks like on a machine. Changing it
 # re-derives nothing in `core/`.
@@ -207,7 +207,7 @@ class AgentAmount(Enum):
             of two significant figures for it (`PL-2881`). A count of decimals
             cannot express that precision, so this amount has no entry in the
             table of decimal counts. `format_compartment_amount` shows it in
-            millilitres of vapour, the only unit for which its precision was
+            milliliters of vapor, the only unit for which its precision was
             derived (`PL-RNYV`).
     """
 
@@ -227,16 +227,16 @@ class AgentAmountUnit(Enum):
     `docs/INTERFACE.md` § "The compartment schematic: what its heights, amounts
     and share bar assert" sets the spellings "mL vapor" and
     "mL of liquid". A spelling is added to `DisplayUnit` by the first View
-    that prints it. Each member's name says whether it measures vapour or
-    liquid. About 183 mL of sevoflurane vapour come from 1 mL of liquid, so a
+    that prints it. Each member's name says whether it measures vapor or
+    liquid. About 183 mL of sevoflurane vapor come from 1 mL of liquid, so a
     bare "mL" cannot say which is meant.
 
     Attributes:
-        LITRES_OF_VAPOUR: Litres of pure agent vapour at the model's reference
+        LITRES_OF_VAPOUR: Liters of pure agent vapor at the model's reference
             condition (`docs/MODEL.md` § "Agent amount").
-        MILLILITRES_OF_LIQUID: Millilitres of the liquid agent that the vapour
+        MILLILITRES_OF_LIQUID: Milliliters of the liquid agent that the vapor
             came from, converted with `AgentParameters.vapour_volume_per_liquid_volume`.
-        MILLILITRES_OF_VAPOUR: Millilitres of pure agent vapour at the same
+        MILLILITRES_OF_VAPOUR: Milliliters of pure agent vapor at the same
             reference condition.
     """
 
@@ -246,7 +246,7 @@ class AgentAmountUnit(Enum):
 
 
 # How each agent amount unit is written on screen, taken from its `DisplayUnit`
-# member. Every member names vapour or liquid, so no amount is printed with a
+# member. Every member names vapor or liquid, so no amount is printed with a
 # bare "mL" or "L" beside it (`docs/INTERFACE.md` § "The compartment schematic: what
 # its heights, amounts and share bar assert"). It is defined here, before the
 # precision table, because a refusal of a unit with no derived precision names
@@ -264,22 +264,22 @@ AGENT_AMOUNT_UNIT_DISPLAY: Final[Mapping[AgentAmountUnit, DisplayUnit]] = Mappin
 # § "Displayed precision" derives for one agent amount in one unit. That section
 # holds the figures behind each count.
 #
-# - A run total in litres of vapour has one decimal (`PL-TG60`). After 24 h at
+# - A run total in liters of vapor has one decimal (`PL-TG60`). After 24 h at
 #   1 MAC with the reference flows, one step is a sixth to a seventh of the
 #   shift that one SD of the muscle coefficient causes, and at each agent's
 #   dial maximum a twenty-first to a twenty-eighth (`PL-0P3F`). That spread
 #   between patients does not set the step (project owner, 2026-11-14,
 #   `PL-W51N`). All three totals use one decimal, so the accounting panel
 #   shows them on one scale.
-# - The delivered total in millilitres of liquid has no decimals (project
-#   owner, 2026-11-04, ratified, over keeping a tenth of a millilitre and over
+# - The delivered total in milliliters of liquid has no decimals (project
+#   owner, 2026-11-04, ratified, over keeping a tenth of a milliliter and over
 #   four significant figures, `PL-SP6H`). Its only uncertainty is the measured
 #   density's, which grows with the total. At the largest supported total, a
 #   step of 1 mL is about 0.3 SD, and 0.1 mL would be about a thirtieth.
-# - The exhausted total in millilitres of liquid has no decimals. One step of
-#   the litre display, 0.1 L of vapour, is about half a millilitre of liquid
+# - The exhausted total in milliliters of liquid has no decimals. One step of
+#   the liter display, 0.1 L of vapor, is about half a milliliter of liquid
 #   for every shipped agent. 1 mL is the finest power of ten that is no finer
-#   than that step. So the litre and millilitre displays claim the same
+#   than that step. So the liter and milliliter displays claim the same
 #   resolution for the same amount.
 #
 # A pair of amount and unit with no entry has no derivation behind it, so it is
@@ -489,7 +489,7 @@ MAX_MAC_AXIS_INTERVALS: Final = 10
 # device limit. At Mapleson's MAC at age 40, 6.6%, the dial maximum is 2.73
 # MAC, so desflurane's plot has an empty band from 18% to the 19.8% top. The
 # ceiling stayed at three, because it is the same ruler for every agent and
-# a 2.73 MAC top would put no labelled MAC value at the top of the axis
+# a 2.73 MAC top would put no labeled MAC value at the top of the axis
 # (`PL-LBVN`). A ceiling of three also puts 1 MAC at one third of the plot height,
 # comfortably inside the plot rather than on its frame. Unlike a 2 MAC
 # ceiling, it also keeps on the plot the 2-3x MAC range in which overpressure
@@ -504,7 +504,7 @@ MAX_MAC_AXIS_INTERVALS: Final = 10
 # Because the axis stays where the user put it across runs, two consecutive
 # runs can be compared as well.
 #
-# Sevoflurane and isoflurane can be dialled above this ceiling. For example,
+# Sevoflurane and isoflurane can be dialed above this ceiling. For example,
 # 8 % sevoflurane is 4.44 MAC at age 40 and is a common inhalational-induction
 # setting. So a trace
 # can leave the top of the plot. The interface reports that, rather than
@@ -840,7 +840,7 @@ def mac_awake_band_percent(
 
     The stored value is a fraction of the agent's own MAC. The chart plots
     percent of one atmosphere. This function makes that one multiplication,
-    in one place, so the band's height on a labelled axis can be tested
+    in one place, so the band's height on a labeled axis can be tested
     without a chart around it. `docs/INTERFACE.md` § "MAC-awake and 1 MAC as
     chart references" states what the band asserts and which trace it is read
     against.
@@ -936,7 +936,7 @@ def format_mac_awake_reference(
         mac_percent: That agent's 1 MAC as a percent of one atmosphere.
 
     Returns:
-        A one-line statement of the band's centre and its edges.
+        A one-line statement of the band's center and its edges.
 
     Raises:
         TypeError, ValueError: For the inputs that `mac_awake_band_percent`
@@ -1076,12 +1076,12 @@ def format_wash_in_ratio(wash_in_ratio: float) -> str:
 
 
 def format_flow(flow_l_min: float) -> str:
-    """Render a flow setting in litres per minute, at the slider's own resolution.
+    """Render a flow setting in liters per minute, at the slider's own resolution.
 
     There is one definition for the three flow settings rather than one per
     display site. The readout above a slider, the slider's own drag label
     and the control-input timeline are three renderings of one number. If two
-    of them disagreed by half a litre a minute, that would be the same class
+    of them disagreed by half a liter a minute, that would be the same class
     of failure as a concentration shown at two resolutions. That is why
     `FLOW_DISPLAY_DECIMALS` exists, and why no other code should write
     `:.1f` beside it.
@@ -1595,11 +1595,11 @@ def format_delivered_label(agent_display_name: str) -> str:
 
 
 def format_agent_volume(litres: float) -> str:
-    """Render an agent amount from the accounting panel in litres of agent gas.
+    """Render an agent amount from the accounting panel in liters of agent gas.
 
     The amount is rendered at the precision that
-    `AGENT_AMOUNT_DISPLAY_PRECISION` holds for the run totals in litres of
-    vapour. `docs/INTERFACE.md` § "Displayed precision" derives it (`PL-TG60`).
+    `AGENT_AMOUNT_DISPLAY_PRECISION` holds for the run totals in liters of
+    vapor. `docs/INTERFACE.md` § "Displayed precision" derives it (`PL-TG60`).
     This function follows the same three rules as `format_percent`, for the
     same reasons. First, it rounds rather than truncates. Second, it marks a
     positive value that rounds to zero as below the resolution, rather than
@@ -1613,7 +1613,7 @@ def format_agent_volume(litres: float) -> str:
     amount before a run starts.
 
     Args:
-        litres: The amount, in litres of equivalent pure agent gas.
+        liters: The amount, in liters of equivalent pure agent gas.
 
     Returns:
         The amount at the displayed resolution with its unit, or the
@@ -1640,11 +1640,11 @@ def format_delivered_agent(amount: float, unit: AgentAmountUnit) -> str:
 
     The agent cost View shows this text (`PL-B396`). The precision is the one
     that `docs/INTERFACE.md` § "Displayed precision" derives for the delivered agent
-    in that unit. It is a whole millilitre of liquid, or a tenth of a litre of
-    vapour as on the accounting panel. The text follows `format_agent_volume`'s
+    in that unit. It is a whole milliliter of liquid, or a tenth of a liter of
+    vapor as on the accounting panel. The text follows `format_agent_volume`'s
     rounding rules. A positive amount that rounds to zero is shown as less than
     the resolution, such as `<1 mL of liquid`. An amount of exactly zero is
-    shown as zero. The unit always says whether it is vapour or liquid, spelled
+    shown as zero. The unit always says whether it is vapor or liquid, spelled
     as `DisplayUnit` spells it.
 
     Args:
@@ -1698,7 +1698,7 @@ def format_agent_residual(litres: float) -> str:
     **The decade is the only meaningful digit in the value** (`PL-3PJZ`). A
     passing residual is the rounding error left over from summing four
     amounts. Its mantissa and its sign are set by the order in which the
-    arithmetic ran, not by anything modelled, and a correct last-bit change
+    arithmetic ran, not by anything modeled, and a correct last-bit change
     to the propagator changes them. `docs/INTERFACE.md` § "Displayed precision"
     has the measurement. Any finer form would print a digit that is noise.
     The signed values are still recorded when
@@ -1712,7 +1712,7 @@ def format_agent_residual(litres: float) -> str:
     into a plausible reading.
 
     Args:
-        litres: The residual, in litres of equivalent pure agent gas.
+        liters: The residual, in liters of equivalent pure agent gas.
 
     Returns:
         The bound with its unit, such as `<10⁻¹³ L`, or `0 L` for exactly zero.
@@ -1734,9 +1734,9 @@ def format_agent_residual(litres: float) -> str:
 
 
 # A compartment's amount is shown to two significant figures, and never finer
-# than 0.01 mL of vapour. `docs/INTERFACE.md` § "Displayed precision" gives the
+# than 0.01 mL of vapor. `docs/INTERFACE.md` § "Displayed precision" gives the
 # reasons for the two figures and the floor (`PL-2881`). The amounts span from a fraction
-# of a millilitre to several litres, so the precision is a count of
+# of a milliliter to several liters, so the precision is a count of
 # significant figures rather than of decimals, and the amount has no entry in
 # `AGENT_AMOUNT_DISPLAY_PRECISION`. These two constants are the only place that
 # states its precision. The floor of two decimals is a legibility choice. It is
@@ -1746,7 +1746,7 @@ COMPARTMENT_AMOUNT_FINEST_DECIMALS: Final = 2
 
 
 def format_compartment_amount(litres: float) -> str:
-    """Render one compartment's agent amount in millilitres of vapour, for the schematic.
+    """Render one compartment's agent amount in milliliters of vapor, for the schematic.
 
     The amount is rounded to `COMPARTMENT_AMOUNT_SIGNIFICANT_FIGURES`
     significant figures, and never to more than
@@ -1764,12 +1764,12 @@ def format_compartment_amount(litres: float) -> str:
     `<0.01 mL vapour`, so a compartment that holds agent never looks empty.
     Exactly zero is shown as `0 mL vapour`, the amount before agent arrives.
     The unit is `DisplayUnit.AGENT_VAPOUR_MILLILITRES`, never a bare "mL",
-    because a millilitre of liquid gives about 180 to 210 mL of vapour
+    because a milliliter of liquid gives about 180 to 210 mL of vapor
     (`docs/INTERFACE.md` § "The compartment schematic: what its heights, amounts
     and share bar assert").
 
     Args:
-        litres: The amount, in litres of equivalent pure agent vapour, as the
+        liters: The amount, in liters of equivalent pure agent vapor, as the
             snapshot's `compartment_agent_amounts` records it.
 
     Returns:
@@ -1864,7 +1864,7 @@ def format_compartment_share(share: float) -> str:
     return f"{percent:.{COMPARTMENT_SHARE_DECIMALS}f}%"
 
 
-# A price per millilitre of liquid is shown to four significant figures
+# A price per milliliter of liquid is shown to four significant figures
 # (`docs/INTERFACE.md` § "Agent amounts in milliliters, and the cost",
 # `PL-1P15`). A cost's decimals come from its currency, through
 # `minor_unit_decimals`, so no constant here states them (`PL-7R8S`).
@@ -1910,7 +1910,7 @@ def cost_is_exact_to_its_minor_unit(cost: float, currency: str) -> bool:
     """Return whether `cost` is held finely enough to be shown to its currency's minor unit.
 
     A float holds about 16 significant digits. Above about 3.5e13 USD, two
-    neighbouring floats are more than half a cent apart, so the cents shown
+    neighboring floats are more than half a cent apart, so the cents shown
     would come from the float's rounding, not from the price. `cost_shown`
     shows no cost for such a cost, and `format_agent_cost` refuses one.
     The caller checks that `cost` is finite first.
@@ -1973,17 +1973,17 @@ def format_agent_cost(cost: float, currency: str) -> str:
 
 
 def format_price_per_liquid_ml(price_per_ml: float, currency: str) -> str:
-    """Render a price per millilitre of liquid agent, with its currency code and its unit.
+    """Render a price per milliliter of liquid agent, with its currency code and its unit.
 
     The price is rounded to `PRICE_PER_LIQUID_ML_SIGNIFICANT_FIGURES`
     significant figures, with halves rounded to even, and with no limit on
     the decimals. So 0.2047 is shown as `USD 0.2047 per mL of liquid`, and
     0.961360 as `USD 0.9614 per mL of liquid`. The unit says liquid, because
-    a price per millilitre of vapour would be about 180 to 210 times smaller
+    a price per milliliter of vapor would be about 180 to 210 times smaller
     (`docs/INTERFACE.md` § "A cost at the user's price").
 
     Args:
-        price_per_ml: The price of one millilitre of liquid agent, in
+        price_per_ml: The price of one milliliter of liquid agent, in
             `currency`. It is positive, because the store refuses a bottle
             price or a bottle volume that is not.
         currency: The price's ISO 4217 alphabetic code.

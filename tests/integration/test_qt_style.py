@@ -1,12 +1,12 @@
 """Four control edges that Qt's Fusion style draws below 3:1, and how `InterfaceStyle` fixes them.
 
 WCAG 2.2 SC 1.4.11 asks 3:1 of the visual information that identifies a
-control, against the colours beside it. Fusion, the platform style on Linux and
+control, against the colors beside it. Fusion, the platform style on Linux and
 in CI, derives four such edges from the declared palette at 1.1 to 2.0:1: a
 scroll bar's handle against its groove, and the edge of a check box, an entry
 and a spin box against the panel. `InterfaceStyle` draws over each one.
 
-Fusion marks the focus by drawing the edge in a shade of the highlight colour,
+Fusion marks the focus by drawing the edge in a shade of the highlight color,
 which differs from the new edge by only 1.6:1. So the style draws the
 interface's focus ring instead, and the focus tests ask that the pixels the
 ring covers change by 3:1 or more when the focus arrives. That is the change
@@ -91,7 +91,7 @@ def _drawn(
 ) -> QImage:
     """Draw `control` in `style` on a panel, and return the panel's pixels.
 
-    The control is laid out on a page whose colours are the interface's, as
+    The control is laid out on a page whose colors are the interface's, as
     every panel's are. A button above it holds the focus, unless `focused`
     asks for the control to hold it. The pointer gives it the focus, unless
     `by_keyboard` asks for Tab to move the focus from the button to it.
@@ -242,7 +242,7 @@ def test_a_focused_check_box_keeps_its_resting_edge(
     """A check box with the focus keeps the edge it has at rest, at 3:1, however the focus came.
 
     Fusion draws a check box that the keyboard focused with an edge in its
-    focus colour, and leaves a clicked one with its faint resting edge. The
+    focus color, and leaves a clicked one with its faint resting edge. The
     style draws the same edge in all three cases, and shows the focus round
     the label instead. The guard checks that plain Fusion fails one of the
     two assertions.
@@ -326,7 +326,7 @@ def test_a_date_field_tabbed_into_shows_no_line_of_fusion_s_beside_its_arrow(
 ) -> None:
     """A date field that the keyboard focused looks as at rest inside its ring, around the arrow.
 
-    Fusion draws a line in the highlight colour down the left of the arrow
+    Fusion draws a line in the highlight color down the left of the arrow
     when the keyboard gives the field the focus. The arrow's rectangle, less
     the ring along its top, right and bottom, is compared with the same
     rectangle at rest. The guard checks that plain Fusion's differs.
@@ -564,7 +564,7 @@ def _bar(orientation: Qt.Orientation) -> QScrollBar:
 
 
 def _handle_and_groove(bar: QScrollBar) -> tuple[QPoint, QPoint]:
-    """Return the centre of a scroll bar's handle, and a groove pixel beyond it.
+    """Return the center of a scroll bar's handle, and a groove pixel beyond it.
 
     The value is 0, so the handle is at the start of the bar and the groove
     pixel is halfway along it.
@@ -606,9 +606,9 @@ def test_a_scroll_bar_handle_meets_3_to_1_against_its_groove(
 def test_the_handle_drawn_covers_the_whole_of_fusion_s_handle(
     orientation: Qt.Orientation, application: QApplication
 ) -> None:
-    """Every pixel of Fusion's handle along the bar's middle is drawn in the new handle's colour.
+    """Every pixel of Fusion's handle along the bar's middle is drawn in the new handle's color.
 
-    Fusion's handle is found as the run of pixels around its centre that
+    Fusion's handle is found as the run of pixels around its center that
     differ from the groove. The run is looked for from one pixel before the
     groove to one pixel after it, because Fusion's handle reaches one pixel
     past each end of its own rectangle. A handle drawn short or out of place
@@ -663,7 +663,7 @@ def _handle_drawn(
 ) -> tuple[QImage, QPoint, QPoint]:
     """Draw a vertical scroll bar in a state.
 
-    Return the image, the centre of the handle and a pixel of the groove.
+    Return the image, the center of the handle and a pixel of the groove.
     """
 
     bar = _bar(Qt.Orientation.Vertical)
@@ -703,7 +703,7 @@ def test_a_handle_under_the_pointer_or_dragged_turns_ink(
 def test_a_handle_stays_as_at_rest_while_the_pointer_is_over_the_groove(
     application: QApplication,
 ) -> None:
-    """The handle keeps its resting colour, which is not INK, while the pointer is off it."""
+    """The handle keeps its resting color, which is not INK, while the pointer is off it."""
 
     resting, handle, _ = _handle_drawn(QStyle.StateFlag.State_None, QStyle.SubControl.SC_None)
     elsewhere, _, _ = _handle_drawn(
@@ -720,7 +720,7 @@ def test_the_pixels_past_a_handle_s_ends_keep_their_resting_colour_under_the_poi
     """The rows that Fusion's handle reaches past the ends of its own rectangle stay as at rest.
 
     The bar repaints only the handle's own rectangle when the pointer moves on
-    or off the handle, so a colour that changed past its ends would be left
+    or off the handle, so a color that changed past its ends would be left
     behind.
     """
 

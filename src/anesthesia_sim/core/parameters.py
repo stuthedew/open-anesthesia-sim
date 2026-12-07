@@ -140,7 +140,7 @@ MACHINE_SCHEMA_VERSIONS = SupportedSchemaVersions(
 )
 
 # Two places enforce the rule that the tissue perfusion fractions sum to 1, and
-# both should keep doing so, because defence in depth is the point. This module
+# both should keep doing so, because defense in depth is the point. This module
 # checks the data file. `PatientCompartments` checks direct construction and
 # each write of a fraction. Both call `require_perfusion_fractions_sum_to_one`
 # below, so the error it raises is written once (`PL-TCW5`, `PL-YHWH`). The
@@ -313,7 +313,7 @@ def mac_awake_band_fractions(
 
     Every argument is keyword-only. The mean and its standard deviation are
     two dimensionless numbers of the same magnitude, so a positional call is
-    one transposition away from a band centred on the spread.
+    one transposition away from a band centered on the spread.
 
     Raises:
         ValueError: If either number is not finite, if the lower edge is not
@@ -379,8 +379,8 @@ class AgentParameters:
 
     `molar_mass_g_mol` and `liquid_density` describe the agent as a liquid.
     No uptake equation uses them. `vapour_volume_per_liquid_volume` is
-    derived from them, and it converts an amount of agent vapour into the
-    millilitres of liquid it came from (`core/liquid_agent.py`, `PL-KZ99`).
+    derived from them, and it converts an amount of agent vapor into the
+    milliliters of liquid it came from (`core/liquid_agent.py`, `PL-KZ99`).
 
     Raises:
         TypeError: a partition coefficient was not built as a
@@ -410,7 +410,7 @@ class AgentParameters:
             Also raised when a tissue:blood coefficient is outside the
             numerical envelope, when `molar_mass_g_mol` is not positive and
             finite, or when the density and the molar mass give a
-            vapour-to-liquid ratio that is not a positive finite number. A zero
+            vapor-to-liquid ratio that is not a positive finite number. A zero
             MAC cannot reach this record, because a `MacPercent` refuses zero
             when it is built. For a shipped file, the loader's
             `PositivePercent` refuses a zero MAC before that. Every MAC multiple
@@ -478,7 +478,7 @@ class AgentParameters:
                 f"{shown(self.liquid_density)} has type {type(self.liquid_density).__name__}"
             )
 
-        # Compute the vapour-per-liquid volume ratio once here, just as the tissue:blood
+        # Compute the vapor-per-liquid volume ratio once here, just as the tissue:blood
         # quotients are computed above. A density and a molar mass whose ratio is not a
         # positive finite number are then rejected when this record is built, not at
         # the first conversion that uses the ratio. Computing the ratio also checks that
@@ -487,7 +487,7 @@ class AgentParameters:
 
     @property
     def vapour_volume_per_liquid_volume(self) -> float:
-        """Derive the millilitres of vapour that one millilitre of this liquid agent gives."""
+        """Derive the milliliters of vapor that one milliliter of this liquid agent gives."""
 
         return vapour_volume_per_liquid_volume(self.liquid_density, self.molar_mass_g_mol)
 

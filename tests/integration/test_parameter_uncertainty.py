@@ -154,7 +154,7 @@ def two_figures(value: float) -> float:
 
 @dataclass(frozen=True)
 class Sample:
-    """The six displayed fractions, the six amounts in litres of vapour, and the exhausted total."""
+    """The six displayed fractions, the six amounts in liters of vapor, and the exhausted total."""
 
     time_s: int
     fractions: tuple[float, ...]
@@ -358,7 +358,7 @@ def test_one_sd_is_a_third_of_a_count_to_ninety_nine_counts_of_the_last_digit() 
 
 # The exhausted total's shift from one SD, as `docs/INTERFACE.md`
 # § "The agent-accounting panel" states it: the largest over the four
-# coefficients, in litres of vapour, at 1 h and at 24 h.
+# coefficients, in liters of vapor, at 1 h and at 24 h.
 EXHAUSTED_SHIFT_L = {
     (False, "desflurane"): (0.097, 0.74),
     (False, "sevoflurane"): (0.030, 0.55),
@@ -467,7 +467,7 @@ LARGEST_RELATIVE_AMOUNT_SHIFT_PERCENT = {
 
 
 def test_one_sd_shifts_each_compartment_s_amount_by_the_share_the_section_states() -> None:
-    """The largest relative shift in each compartment, and the largest shift in millilitres."""
+    """The largest relative shift in each compartment, and the largest shift in milliliters."""
 
     largest = {
         compartment: max(
@@ -490,7 +490,7 @@ def test_one_sd_shifts_each_compartment_s_amount_by_the_share_the_section_states
 
 
 def _displayed_step_ml(amount_ml: float) -> float:
-    """Return the step of the schematic's amount label at `amount_ml`, in millilitres.
+    """Return the step of the schematic's amount label at `amount_ml`, in milliliters.
 
     The label rounds to `COMPARTMENT_AMOUNT_SIGNIFICANT_FIGURES` significant
     figures, never finer than `COMPARTMENT_AMOUNT_FINEST_DECIMALS` decimals,

@@ -5,7 +5,7 @@
 the screen allows. On a 1366 px laptop that is seven readouts across, which the
 fraction of the screen described below missed by a few pixels. Behind the
 maximized state, the window also has a normal geometry. That geometry is a
-fraction of the screen's available area, centred on it (`PL-005`), and never a
+fraction of the screen's available area, centered on it (`PL-005`), and never a
 fixed pixel size. `qt_widgets.initial_window_geometry` derives it from the
 screen that the application is given, and the user gets it back when they
 un-maximize the window. Maximized is not full screen. The title bar and window
@@ -29,13 +29,13 @@ unrelated sessions (`docs/ARCHITECTURE.md` § "What a branch is"). So the case
 is built here, at the entry point, and the dashboard opens on the case's
 trunk. The user adds the second run themselves, by taking a branch.
 
-**The interface's colours are declared on the application before the first
+**The interface's colors are declared on the application before the first
 widget exists** (`PL-KRZW`). Qt's palette follows the host's appearance, but
-every colour that this interface declares is a light-theme value. So, without
+every color that this interface declares is a light-theme value. So, without
 the declaration, the parts of the window that no stylesheet applies to, such as
-the page's scroll bars, were drawn in a dark host's colours around a light
+the page's scroll bars, were drawn in a dark host's colors around a light
 window. `qt_widgets.declare_application_colours` makes that declaration, and
-its docstring explains why it is a palette rather than a colour-scheme hint.
+its docstring explains why it is a palette rather than a color-scheme hint.
 This module owns only the ordering, in `style_application`: a widget built
 before the call would be laid out under the host's palette.
 `qt_style.install_interface_style` is called first, so that no widget is
@@ -236,7 +236,7 @@ def open_dashboard(
 
 
 def style_application(application: QApplication) -> None:
-    """Install this interface's style on `application`, then declare its colours.
+    """Install this interface's style on `application`, then declare its colors.
 
     Call it before the first widget is built. The module docstring says why
     the order matters.

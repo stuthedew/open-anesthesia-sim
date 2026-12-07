@@ -183,7 +183,7 @@ def test_the_widest_window_shows_an_induction_and_a_minute_grid_as_printed() -> 
 
 
 def test_the_mac_awake_band_takes_the_share_of_the_plot_printed() -> None:
-    """The band is one standard deviation each side of its centre, over the axis's MAC span.
+    """The band is one standard deviation each side of its center, over the axis's MAC span.
 
     On the 3 ×MAC axis that is 3.33% of the plot for sevoflurane and 4.20% for
     desflurane, and on a 4 MAC axis 2.50% for sevoflurane.
@@ -403,11 +403,11 @@ def test_the_circuit_goes_off_the_schematic_s_scale_at_the_dial_maximum() -> Non
 
 
 def test_the_vapour_per_liquid_figures_are_the_derived_ratios() -> None:
-    """1 mL of liquid gives about 183, 196 and 210 mL of vapour, so about 180 to 210.
+    """1 mL of liquid gives about 183, 196 and 210 mL of vapor, so about 180 to 210.
 
     Each ratio is derived from the agent's stored density and molar mass at
     20 °C, which `test_published_vapour_to_liquid.py` holds to published
-    constants. The text rounds each to a whole millilitre, and the range to
+    constants. The text rounds each to a whole milliliter, and the range to
     tens.
     """
 
@@ -474,7 +474,7 @@ def test_fat_s_container_drawn_to_scale_takes_the_width_printed() -> None:
 def test_a_swapped_bottle_price_and_volume_moves_the_cost_by_the_share_printed() -> None:
     """At 240.34 per 250 mL, typing each in the other's field changes the cost by 8%.
 
-    The price per millilitre is the bottle price over the bottle volume, so
+    The price per milliliter is the bottle price over the bottle volume, so
     a swap multiplies it by the square of their ratio.
     """
 
@@ -490,12 +490,12 @@ def test_a_swapped_bottle_price_and_volume_moves_the_cost_by_the_share_printed()
 
 
 def test_the_figures_shown_beside_a_cost_multiply_as_printed() -> None:
-    """The rounded liquid volume times the price per millilitre gives the products printed.
+    """The rounded liquid volume times the price per milliliter gives the products printed.
 
     The cost itself is computed from the unrounded figures, which
     `test_the_cost_is_computed_from_the_unrounded_figures_not_the_ones_shown`
     in `tests/unit/test_agent_cost.py` checks. This test checks the
-    arithmetic the paragraph prints, and each price per millilitre against
+    arithmetic the paragraph prints, and each price per milliliter against
     its bottle.
     """
 
@@ -518,11 +518,11 @@ def test_the_costs_beside_the_rounded_figures_are_the_unrounded_products() -> No
     """Exercise 14-1's 60 min and the desflurane example cost what the section prints.
 
     Each delivered amount is worked out by hand: the dial's fraction times
-    the fresh gas flow times the time is the vapour delivered, and the
-    agent's stored vapour-to-liquid ratio turns it into liquid. Exercise 14-1
+    the fresh gas flow times the time is the vapor delivered, and the
+    agent's stored vapor-to-liquid ratio turns it into liquid. Exercise 14-1
     of the *Workbook for Gas Man* runs isoflurane at 2 % and 8 L/min for
     13 min, then at 1.5 % for 47 min (printed pp. 133-134). The price per
-    millilitre is the section's own.
+    milliliter is the section's own.
     """
 
     heading = "#### What the cost readout shows"

@@ -49,7 +49,7 @@ again (`PL-391Y`).
 
 **What is not here yet.** Taking an Area into its own window is a later
 operation in `ROADMAP.md` item 34. Closing an Area is a join that gives its
-place to a neighbour, and the adapter's Area menu asks `join` for it
+place to a neighbor, and the adapter's Area menu asks `join` for it
 (`PL-2KXB`). `PL-WV9K` covers what a Workspace carries beyond its layout, and
 `PL-SSQW` covers the file.
 """
@@ -107,7 +107,7 @@ MAIN_WINDOW: Final = 0
 
 @dataclass(frozen=True, slots=True)
 class Handle:
-    """A border between two neighbouring children of one split, which a user drags.
+    """A border between two neighboring children of one split, which a user drags.
 
     A handle is addressed by where it sits in one layout value. It names the
     window, the path of child indices from that window's tree down to the
@@ -155,7 +155,7 @@ class Rectangle:
 
 
 class Side(Enum):
-    """Which side of an Area a neighbour lies on."""
+    """Which side of an Area a neighbor lies on."""
 
     LEFT = "left"
     ABOVE = "above"
@@ -379,7 +379,7 @@ class LayoutModel:
     def neighbours(self, area_id: AreaId) -> tuple[Neighbour, ...]:
         """Return the Areas whose edge meets an edge of this Area for some length, by side.
 
-        Two Areas that touch only at a corner are not neighbours. The result
+        Two Areas that touch only at a corner are not neighbors. The result
         is ordered by side: left, above, right, then below. Along each side, it
         is ordered from the top or from the left. A menu uses the result to
         list the Areas that this Area can be joined with, and to show the ones
@@ -620,7 +620,7 @@ class LayoutModel:
         )
 
     def join(self, keep: AreaId, remove: AreaId) -> LayoutModel:
-        """Merge two neighbouring Areas into one: `keep` takes `remove`'s space.
+        """Merge two neighboring Areas into one: `keep` takes `remove`'s space.
 
         `keep` keeps its View. `remove` and its View leave the layout, and the
         id of `remove` is not handed out again. Two Areas can join when they
@@ -788,7 +788,7 @@ class LayoutModel:
 
         **With `alone`, only `handle` moves**, and the other handles on its
         line stay where they are. This is a drag with Shift held. `PL-RQT1` Q3
-        chose it to keep Blender's behaviour, on a reading of the Blender
+        chose it to keep Blender's behavior, on a reading of the Blender
         Manual as saying that Shift moves only the border under the pointer.
         The Manual and Blender's source say that Shift moves more borders
         (read 2026-11-14), so this is the reverse of Blender's Shift.
@@ -1030,7 +1030,7 @@ def _dragged(
     window. Each split's extent along its axis is wherever its parent now
     places it. A split gets new sizes when its extent changed or when it holds
     a moved handle. Each new size is the distance between a pair of
-    neighbouring borders, with the moved borders at `position`, divided by the
+    neighboring borders, with the moved borders at `position`, divided by the
     split's new extent. Every other split keeps its sizes and is left out of
     the result.
 

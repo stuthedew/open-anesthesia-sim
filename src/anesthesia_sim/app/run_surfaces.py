@@ -56,9 +56,9 @@ from anesthesia_sim.app.theme import (
 
 __all__ = ["AccountingPanel", "ParameterControls", "emphasis_color", "emphasised", "panel_frame"]
 
-#: The theme colour each status emphasis is drawn in. `dashboard_frame` names
-#: only the role, so that it declares no colour. This table is the one place
-#: where each role is given a colour from the palette.
+#: The theme color each status emphasis is drawn in. `dashboard_frame` names
+#: only the role, so that it declares no color. This table is the one place
+#: where each role is given a color from the palette.
 _EMPHASIS_COLOR: Final[Mapping[Emphasis, str]] = {
     Emphasis.MUTED: MUTED,
     Emphasis.ACCENT: ACCENT_TEXT,
@@ -67,10 +67,10 @@ _EMPHASIS_COLOR: Final[Mapping[Emphasis, str]] = {
 
 
 def panel_frame(object_name: str) -> QFrame:
-    """Build a rounded frame in the PANEL colour.
+    """Build a rounded frame in the PANEL color.
 
     Its stylesheet is scoped to the frame's object name, so its children keep
-    their own colours.
+    their own colors.
     """
 
     frame = QFrame()
@@ -81,13 +81,13 @@ def panel_frame(object_name: str) -> QFrame:
 
 
 def emphasis_color(emphasis: Emphasis) -> str:
-    """Return the theme colour that `emphasis` is drawn in."""
+    """Return the theme color that `emphasis` is drawn in."""
 
     return _EMPHASIS_COLOR[emphasis]
 
 
 def emphasised(label: QLabel, word: StatusWord) -> None:
-    """Write a status word and the colour of its emphasis."""
+    """Write a status word and the color of its emphasis."""
 
     label.setText(word.text)
     label.setStyleSheet(foreground_stylesheet(_EMPHASIS_COLOR[word.emphasis]))

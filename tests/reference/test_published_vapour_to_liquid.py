@@ -1,7 +1,7 @@
-"""Compare the vapour-to-liquid conversion with published figures that it was not derived from.
+"""Compare the vapor-to-liquid conversion with published figures that it was not derived from.
 
-`core/liquid_agent.py` derives each agent's millilitres of vapour per
-millilitre of liquid from the stored liquid density and molar mass
+`core/liquid_agent.py` derives each agent's milliliters of vapor per
+milliliter of liquid from the stored liquid density and molar mass
 (`PL-KZ99`). Two sources publish that ratio directly, and one of them also
 publishes worked costs that depend on it. None of them supplied a stored
 value, so each is an independent check:
@@ -9,7 +9,7 @@ value, so each is an independent check:
 - Biro 2014, which gives one ratio per agent, with no temperature stated in
   the abstract.
 - The Gas Man Workbook, which gives one ratio per agent, rounded to a whole
-  millilitre and stated at 20 °C.
+  milliliter and stated at 20 °C.
 - The Gas Man Workbook's Exercises 14-1 and 14-2, which print the cost of the
   isoflurane delivered in two hour-long anesthetics.
 
@@ -90,7 +90,7 @@ def test_the_derived_ratio_is_within_half_a_percent_of_gas_mans_20_celsius_const
 ) -> None:
     """Each derived ratio is within 0.5 % of Gas Man's, which is stated at 20 °C.
 
-    Gas Man rounds each ratio to a whole millilitre, which can change these
+    Gas Man rounds each ratio to a whole milliliter, which can change these
     ratios by up to 0.27 %. The sevoflurane and isoflurane differences are
     within that rounding: 182.8 against 183, and 195.8 against 196. Desflurane
     is 209.7 against 209, a difference of 0.35 %, which is more than rounding
@@ -128,21 +128,21 @@ def test_the_conversion_reproduces_gas_mans_published_delivered_costs(
 
     The project owner asked on 2026-10-26 for a sanity check on a calculated
     price. This test applies that check to the part of the price that
-    `PL-KZ99` builds, which converts delivered vapour into liquid. `PL-1P15`
+    `PL-KZ99` builds, which converts delivered vapor into liquid. `PL-1P15`
     builds the price on screen and checks it end to end against the same
     four figures.
 
     Gas Man computes the delivered amount as "the product of fresh gas flow
     (FGF) and the vaporizer setting (DEL)" (Chapter 14, printed p. 132), and
     the cost as "DELIVERED Flow x Cost/mL vapor" (Appendix D, printed
-    p. 174). So the test works out the delivered vapour by hand. Each stretch
+    p. 174). So the test works out the delivered vapor by hand. Each stretch
     is a period of fixed flow and setting, given as its flow in L/min, its
     setting in percent and its length in minutes.
 
     The first assertion checks that the test reads the exercise correctly.
     With Gas Man's own ratio, 196, the calculation must give the printed cost
     to the cent. The second assertion checks this model's conversion. Gas
-    Man's 196 is rounded to a whole millilitre, which can move a cost by up to
+    Man's 196 is rounded to a whole milliliter, which can move a cost by up to
     0.26 %, and the printed cost is rounded to the cent. So the model's cost
     may differ from the printed one by that much. With this model's ratio,
     195.8, the two hour-long costs come out at $8.07 and $2.01.
@@ -218,7 +218,7 @@ def _places(value: float, printed: str) -> str:
 
 
 def _molar_volume_l_mol(celsius: float) -> float:
-    """V_m = R T / p at one standard atmosphere, in litres per mole."""
+    """V_m = R T / p at one standard atmosphere, in liters per mole."""
 
     kelvin = celsius + liquid_agent.CELSIUS_ZERO_K
 
@@ -231,7 +231,7 @@ def _molar_volume_l_mol(celsius: float) -> float:
 
 
 def _vapour_ml_per_liquid_ml(density_g_ml: float, molar_mass_g_mol: float, celsius: float) -> float:
-    """Millilitres of vapour from 1 mL of liquid: density over molar mass times V_m."""
+    """Milliliters of vapor from 1 mL of liquid: density over molar mass times V_m."""
 
     return density_g_ml / molar_mass_g_mol * _molar_volume_l_mol(celsius) * MILLILITRES_PER_LITRE
 

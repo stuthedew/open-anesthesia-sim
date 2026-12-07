@@ -444,7 +444,7 @@ def _with_a_price_set(application: QApplication, _patch: pytest.MonkeyPatch) -> 
 
 
 def _a_refused_setting(application: QApplication, _patch: pytest.MonkeyPatch) -> list[str]:
-    """Isoflurane at 2 min, with 50% dialled past the vaporizer's maximum, which is refused."""
+    """Isoflurane at 2 min, with 50% dialed past the vaporizer's maximum, which is refused."""
 
     controller = SimulationController(agent_id="isoflurane")
     _run_to(controller, 2 * _SECONDS_PER_MINUTE)

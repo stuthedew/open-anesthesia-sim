@@ -25,7 +25,7 @@ from anesthesia_sim.core.rounding import (
 from anesthesia_sim.core.validation import require_nonnegative_finite
 
 MINIMUM_RELATIVE_SCALE_L = 1e-15
-"""The least amount of agent, in litres, that the relative error is divided by.
+"""The least amount of agent, in liters, that the relative error is divided by.
 
 Before any agent is delivered to a run that opened empty, the agent handled is
 zero, and this floor keeps the relative error from being 0/0. It is not an
@@ -45,7 +45,7 @@ _COMPENSATION_TERMS = frozenset({"delivered_compensation_l", "exhausted_compensa
 @restored_through_checks
 @dataclass(frozen=True, slots=True)
 class TotalsCompensation:
-    """The compensation terms of the delivered and the exhausted totals, in litres.
+    """The compensation terms of the delivered and the exhausted totals, in liters.
 
     Each total is a running sum of one transfer per step, kept by compensated
     summation (`_compensated_sum`). Its term carries the rounding error of

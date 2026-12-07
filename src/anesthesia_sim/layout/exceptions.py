@@ -13,7 +13,7 @@ Each subclass means something different to a caller, and an interface acts on
 that difference:
 
 - `LayoutRefused` - the layout cannot perform an operation. Examples are a join
-  that the tree cannot express, a border moved past its neighbour, and a cut
+  that the tree cannot express, a border moved past its neighbor, and a cut
   outside the Area being split. Nothing is wrong with the layout. The layout is
   a value and stays unchanged. The message gives the reason as a sentence that
   a menu can show beside the unavailable entry (`PL-M352`).

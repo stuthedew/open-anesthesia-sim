@@ -1,7 +1,7 @@
 """The dashboard, driven headless against real runs.
 
 These tests cover that every control on the dashboard and in each dialog it opens
-declares its own foreground colour, that every selector draws its own arrow, and
+declares its own foreground color, that every selector draws its own arrow, and
 that every label whose words wrap keeps each number on the line of its unit.
 
 `simulation_view_support.py` describes the whole suite.
@@ -155,17 +155,17 @@ FOREGROUND_NOT_DECLARED: dict[str, str] = {
     ),
 }
 
-#: A six-digit sRGB hex literal, the form every colour in `app/theme.py`
+#: A six-digit sRGB hex literal, the form every color in `app/theme.py`
 #: takes and the form `QColor.name` returns.
-# regex: a hex colour is a token of fixed shape. `QColor.isValidColorName`
-# would also accept a colour name and the short and alpha forms.
+# regex: a hex color is a token of fixed shape. `QColor.isValidColorName`
+# would also accept a color name and the short and alpha forms.
 _HEX_COLOUR = re.compile(r"#[0-9A-Fa-f]{6}")
 
-#: A foreground colour that nothing in this interface declares, installed on
+#: A foreground color that nothing in this interface declares, installed on
 #: the application palette before the dashboard is built. A control that
-#: declares no colour of its own resolves to this one. That makes
+#: declares no color of its own resolves to this one. That makes
 #: "undeclared" a value to read rather than an absence to infer. It also
-#: stops a host whose own default happened to match a theme colour from
+#: stops a host whose own default happened to match a theme color from
 #: making the walk prove nothing.
 _ALIEN_FOREGROUND = "#FF00FF"
 
@@ -214,10 +214,10 @@ _PLAIN_LINE_SHAPES = (
 
 
 def _declared_colours() -> frozenset[str]:
-    """Every colour `app/theme.py` declares, including both agent pairs.
+    """Every color `app/theme.py` declares, including both agent pairs.
 
-    The colours are read from the module rather than listed here.
-    `contrast_check`'s `check_colors_live_in_the_theme` requires every colour
+    The colors are read from the module rather than listed here.
+    `contrast_check`'s `check_colors_live_in_the_theme` requires every color
     to be declared there, so the module holds the complete set by
     construction.
     """
@@ -373,11 +373,11 @@ def test_every_control_that_paints_its_own_content_declares_a_foreground(
     test asks, and the question needs a built tree rather than an `ast` walk.
     Qt, not the source, decides which widget a stylesheet actually applies to.
 
-    So every foreground role is set to a colour this interface never uses,
+    So every foreground role is set to a color this interface never uses,
     the dashboard is built under it, and each content-painting widget is asked
-    what colour it resolves to. A declared control returns its own colour.
+    what color it resolves to. A declared control returns its own color.
     Qt folds a stylesheet's `color` into the widget's palette when it polishes
-    the widget. Qt also passes the colour down from an ancestor's stylesheet,
+    the widget. Qt also passes the color down from an ancestor's stylesheet,
     exactly as it would on screen. That is why no rule here has to parse CSS
     or decide which selector applied to which widget.
     """

@@ -1,6 +1,6 @@
 r"""The $`F_A/F_I`$ ratio that the uptake literature plots, and the range where it is valid.
 
-This module is pure arithmetic over two modelled fractions. It imports no
+This module is pure arithmetic over two modeled fractions. It imports no
 interface toolkit. Nothing here reads simulation state, builds a control, or
 formats a string.
 
@@ -12,7 +12,7 @@ specifies the quantity, and this module implements that specification, as
 `app/formatting.py` implements § "Displayed precision". Its
 tests are in `tests/unit/test_wash_in.py`.
 
-$`F_A`$ is the modelled alveolar fraction, and $`F_I`$ is the modelled
+$`F_A`$ is the modeled alveolar fraction, and $`F_I`$ is the modeled
 *inspired* fraction. In this model $`F_I`$ is identical to the
 breathing-circuit fraction, $`F_C \equiv F_I`$. That holds because the model
 contains one ideal, perfectly mixed circuit with no dead space and no separate
@@ -74,8 +74,8 @@ ventilation a ratio above one is no more elimination than one below it is
 uptake. Rule 2 comes last.
 
 `WASH_IN_EQUILIBRIUM_RATIO` is the boundary that rule 2 uses. It is a
-*modelled* value, not a plotting choice, because it is where net uptake stops.
-That is why the chart draws it as a labelled reference line and ends the trace
+*modeled* value, not a plotting choice, because it is where net uptake stops.
+That is why the chart draws it as a labeled reference line and ends the trace
 on it, rather than at the top of a frame.
 
 No rule invents a value, substitutes a default, or clamps a value into range.
@@ -213,7 +213,7 @@ class WashInDomain(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class WashInReading:
-    """The wash-in display's reading of one pair of modelled fractions.
+    """The wash-in display's reading of one pair of modeled fractions.
 
     Attributes:
         domain: Which of `WashInDomain`'s four cases this pair falls in.

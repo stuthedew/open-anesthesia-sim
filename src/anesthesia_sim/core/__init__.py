@@ -22,7 +22,7 @@ checks that exactness for each of the three methods by comparing one 60 s step
 with six hundred 0.1 s steps (`tests/unit/test_compartment_primitives.py`).
 
 Such a method must not break the rule that `alveolar.py` states: nothing
-outside the governing equations may move agent between two modelled
+outside the governing equations may move agent between two modeled
 compartments. Solving one compartment against a boundary input does not break
 that rule, but composing several such solutions does. A former method,
 `PatientCompartments.advance()`, broke it. It stepped the three tissue groups

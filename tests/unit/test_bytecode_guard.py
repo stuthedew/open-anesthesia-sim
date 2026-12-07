@@ -15,7 +15,7 @@ Each import runs in a fresh interpreter started with `-E`, which ignores every
 stop demonstrating anything, and the guarded run would pass whether or not the
 root `conftest.py` did its job.
 
-The unguarded case asserts CPython's own behaviour. If it ever fails, the
+The unguarded case asserts CPython's own behavior. If it ever fails, the
 interpreter has stopped serving a same-second cache, and the guard may no
 longer be needed - which is worth knowing, rather than a reason to delete it.
 

@@ -398,10 +398,10 @@ def test_clean_repository_reports_nothing(tmp_path: Path) -> None:
 
 @cache
 def _this_repository() -> doc_check.Report:
-    """The real tree's report, analysed once in each process that asks for it.
+    """The real tree's report, analyzed once in each process that asks for it.
 
     Three tests read the real tree, and one analysis of it took 46 to 51 s in
-    an eight-worker run on four cores, so analysing it for each was about 150
+    an eight-worker run on four cores, so analyzing it for each was about 150
     test-seconds of CI's pytest step (`PL-H9KW`). Each reads the report and
     none changes it. It reads the families and the provenance table's document
     as `tools/doc_check.py` defines them, not as
@@ -2323,7 +2323,7 @@ def test_a_source_file_the_running_interpreter_cannot_parse_is_reported_not_skip
 
 
 def test_a_source_file_with_a_byte_order_mark_is_read_not_declined(tmp_path: Path) -> None:
-    """Python reads source as bytes and honours the mark, so this has to as well.
+    """Python reads source as bytes and honors the mark, so this has to as well.
 
     Decoding the text first leaves U+FEFF in front of the module, which the
     parser rejects, and the file would be declined with advice to run a newer
@@ -2778,9 +2778,9 @@ def test_candidates_find_a_title_cited_across_a_line_wrap(
 def test_candidate_line_is_labelled_with_the_most_specific_term(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """A line kept once has to be labelled by one of the terms that found it.
+    """A line kept once has to be labeled by one of the terms that found it.
 
-    Keeping whichever arrived first labelled it by the sort order: a changed
+    Keeping whichever arrived first labeled it by the sort order: a changed
     `thing.py` contributes both `thing` and `thing.py`, `thing` sorts first,
     and a line plainly about the module printed as `(thing)` (`PL-Z0G0`).
     """
@@ -3307,7 +3307,7 @@ docket:
 
 
 def _with_make(tmp_path: Path, *, makefile: str = MAKEFILE, mentions: str = "") -> Path:
-    """A repository whose README names make commands the Makefile must honour."""
+    """A repository whose README names make commands the Makefile must honor."""
     root = _repo(tmp_path, readme=README + mentions)
     (root / "Makefile").write_text(makefile, encoding="utf-8")
     return root
@@ -8211,7 +8211,7 @@ def test_a_paragraph_stating_a_figure_in_pixels_is_a_numeric_paragraph_member() 
 def test_a_millilitre_figure_is_read_in_litres_and_a_percentage_point_stays_one(
     number: str, unit: str, figure: tuple[float, str]
 ) -> None:
-    """A stored volume is in litres, so a volume in millilitres is compared in litres.
+    """A stored volume is in liters, so a volume in milliliters is compared in liters.
 
     A percentage point is the difference between two percents, so it is never
     compared with a stored percent.
@@ -8768,7 +8768,7 @@ def test_candidates_gives_the_range_of_a_bound_paragraph_that_names_a_change(
 # its entries, and it is the only such count in the file that can be checked at
 # all: `docket` reads `not-delegable:` off each item, so the number is a query
 # over a field rather than a judgment about what an entry's work touches.
-# `PL-GLBF` records why its two neighbours in the same section - "the two
+# `PL-GLBF` records why its two neighbors in the same section - "the two
 # entries that change repository configuration" and "three entries reach into
 # `src/`" - are left to the reader instead.
 

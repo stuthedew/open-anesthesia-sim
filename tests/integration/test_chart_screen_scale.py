@@ -131,7 +131,7 @@ def _coverage_limit_device_px(width_device_px: float) -> float:
 
 
 def _runs_device_px(image: QImage) -> list[int]:
-    """The on and off run lengths along the line's centre row, in device pixels."""
+    """The on and off run lengths along the line's center row, in device pixels."""
 
     y = image.height() // 2
     row = [QColor.fromRgba(image.pixel(x, y)).alpha() > 0 for x in range(image.width())]
@@ -173,7 +173,7 @@ def test_each_dash_and_gap_is_painted_at_its_specified_length_at_every_screen_sc
     """`PL-FSRR`: each dash and gap keeps its length in device-independent pixels.
 
     The dash pattern is what separates the compartment traces for a user with
-    a colour-vision deficiency. Painted without antialiasing, each edge of a
+    a color-vision deficiency. Painted without antialiasing, each edge of a
     dash falls on a whole device pixel, so a run can differ from its length by
     at most one device pixel, and the rounding does not add up over a period.
     """
@@ -277,7 +277,7 @@ def _line_items(chart: ConcentrationChart | WashInChart) -> list[tuple[object, Q
 def _assert_every_line_drawn_for(chart: ConcentrationChart | WashInChart, ratio: float) -> int:
     """Every line the plot strokes is held, and is stroked with its specified pen for `ratio`.
 
-    The whole pen is compared, colour and dash included, so a line whose pen
+    The whole pen is compared, color and dash included, so a line whose pen
     was set without `_ScreenPens.hold` fails here, although `drawn_pen` and
     `preview_pen` would still report the pen that was held.
     """
@@ -311,7 +311,7 @@ def test_every_line_on_a_plot_is_kept_to_scale_and_follows_a_move_to_another_scr
     Qt sends `DevicePixelRatioChange` to every widget of a window that moves to
     a screen with another ratio. This process has one screen, so the test gives
     the plot a new ratio and sends the event itself. The axis titles are read
-    as well, because pyqtgraph sets an axis title's colour when its pen is set.
+    as well, because pyqtgraph sets an axis title's color when its pen is set.
     """
 
     chart = chart_type()

@@ -209,7 +209,7 @@ class AdjustmentGrouping:
     the comparison depends on it.
 
     This cache must not use length as its key, and the reason is a
-    displayed value, not a missed optimisation.
+    displayed value, not a missed optimization.
     `SimulationController._record_control_change` *replaces* the newest
     entry when one control moves twice inside a single simulation step,
     because the run was integrated only under the value in place when the

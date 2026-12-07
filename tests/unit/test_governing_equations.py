@@ -690,7 +690,7 @@ def test_a_zero_flow_is_a_zero_rate_and_needs_no_branch(flow: Flow) -> None:
 
     if zeroed == "fresh_gas_flow_l_min":
         # The circuit's own inflow, not only the counter that totals it, must
-        # stop, or vapour would still enter while the delivered total read zero.
+        # stop, or vapor would still enter while the delivered total read zero.
         assert matrix[INSPIRED_FRACTION][UNIT_STATE] == 0.0
         assert matrix[DELIVERED_AGENT_L][UNIT_STATE] == 0.0
         assert matrix[EXHAUSTED_AGENT_L][INSPIRED_FRACTION] == 0.0
@@ -843,7 +843,7 @@ def test_flows_from_fractions_at_the_edge_of_the_perfusion_allowance_are_accepte
 def test_a_tissue_flow_mismatch_is_stated_in_litres_per_minute() -> None:
     """The refusal names both flows in the unit every dial and readout shows, as they were set.
 
-    The comparison is made in litres per second, the unit the balances are
+    The comparison is made in liters per second, the unit the balances are
     written in. The message used to name the flows in that unit too, 0.13 L/s
     against 0.156 L/s here, while every setting, readout and other refusal
     names a flow in L/min. The message reaches a user through the

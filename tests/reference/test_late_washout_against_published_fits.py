@@ -33,10 +33,10 @@ tables were read at the source on 2026-09-27: *Anesth Analg* 1991;72:316-24
 p. 321 through the text layer of the private corpus, and *Anesthesiology*
 1991;74:489-98 pp. 494-95 as page images. `PublishedWashoutFit.ratio_at()`
 builds the curve from the mean coefficients. The curve is compared as
-published, without normalising it. At discontinuation the amplitudes sum to
+published, without normalizing it. At discontinuation the amplitudes sum to
 less than 1, because they are means of per-subject fits. `docs/VERIFICATION.md`
 § "The first 24 hours of elimination against the published mean curves" gives
-each cohort's sum. Normalising would raise every fitted value, and lower every ratio here, by 7
+each cohort's sum. Normalizing would raise every fitted value, and lower every ratio here, by 7
 to 10%.
 
 The model runs the same protocol as the gate. It runs the shipped 30-minute
@@ -101,7 +101,7 @@ the driver emptied the shipped circuit every 0.1 s. Sevoflurane's were then
 were 1.04 at 240 minutes and 0.79 at 400 minutes.
 
 **The crossing hours mark three stretches of the comparison.** In the shipped
-condition, the modelled tail crosses the fitted curve four times in the run.
+condition, the modeled tail crosses the fitted curve four times in the run.
 At five minutes it sits above the fitted curve, and this excess is the
 apparatus term that the gate records. It falls below the curve at 6 to 13
 minutes and stays below until 0.8 to 2.0 hours. The gap is largest around 15
@@ -191,8 +191,8 @@ every fitted fat time constant.
 
 **How much of the gap sevoflurane's missing metabolism could account for:
 little, and in the wrong direction over the middle stretch.** This model has
-no metabolism. A human does metabolise the agent, and for sevoflurane the
-metabolised share is 2 to 5% of the absorbed dose (Kharasch 1995, cited under
+no metabolism. A human does metabolize the agent, and for sevoflurane the
+metabolized share is 2 to 5% of the absorbed dose (Kharasch 1995, cited under
 `docs/INTERFACE.md` § "Supported run length"). `_metabolise()` below is a
 test-only first-order sink on the vessel-rich group. It sits where the papers'
 own mammillary model places hepatic elimination (*Anesth Analg* p. 318, "the
@@ -367,7 +367,7 @@ class PublishedWashoutFit:
         )
 
     def ratio_at(self, minutes: float) -> float:
-        """F_A/F_A0 on the published mean coefficients, un-normalised."""
+        """F_A/F_A0 on the published mean coefficients, un-normalized."""
 
         return sum(self.term_at(index, minutes) for index in range(5))
 
@@ -469,7 +469,7 @@ class RecordedComparison:
 
 
 # Model outputs, not published values. They are kept apart from
-# `PUBLISHED_FITS` for the same reason that the gate keeps its modelled ratios
+# `PUBLISHED_FITS` for the same reason that the gate keeps its modeled ratios
 # out of its published rows. When a number measured from the model sits among
 # published ones, a later reader comes to cite it as a human measurement.
 #
@@ -805,7 +805,7 @@ class WashoutCurve:
             gate's five-minute point.
         agent_taken_up_l: the agent the patient held at discontinuation plus
             what the sink had already removed. This sum is the uptake over the
-            administration, and the metabolised share below is taken of it.
+            administration, and the metabolized share below is taken of it.
         muscle_agent_at_discontinuation_l: the agent that the muscle group
             alone held at discontinuation, which is the store its return draws
             on.
@@ -894,8 +894,8 @@ def _metabolise(system: AgentUptakeSystem, rate_constant_per_min: float) -> floa
     as exhausted agent, because the validator has no column for a metabolic
     loss. Agent that is removed and recorded nowhere would count as agent the
     model lost, and that halts the next `advance()`. `_discard_circuit_contents()`
-    honours the same conservation identity. So the exhausted total of a run with this sink
-    includes what the sink metabolised. The curve keeps its own metabolised
+    honors the same conservation identity. So the exhausted total of a run with this sink
+    includes what the sink metabolized. The curve keeps its own metabolized
     total separately.
     """
 
@@ -1363,11 +1363,11 @@ def test_the_run_ends_at_the_supported_run_length() -> None:
 def test_the_published_coefficients_sum_below_one_at_discontinuation(
     fit: PublishedWashoutFit,
 ) -> None:
-    """Record that the curves are compared un-normalised, and by how much.
+    """Record that the curves are compared un-normalized, and by how much.
 
     The amplitudes are means of per-subject fits and sum to less than 1. The
     module compares the curve as published. The module docstring says that
-    normalising would move every ratio by 7 to 10%. This test holds each sum
+    normalizing would move every ratio by 7 to 10%. This test holds each sum
     between 0.91 and 0.94, so that the sums that `docs/VERIFICATION.md`
     § "The first 24 hours of elimination against the published mean curves"
     gives cannot drift far from the coefficients.

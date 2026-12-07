@@ -68,7 +68,7 @@ comes back unchanged (measured 2026-10-12).
 **A full approach lands on the equilibrium exactly.** Suppose the step were
 formed from the amount held for every step length. Where `g` rounds to 1.0,
 the sum is `M(t) + fl(M_eq - M(t))`. The subtraction can round exactly half an
-ulp of `M_eq` high, and the sum then rounds to the even neighbour, one ulp past
+ulp of `M_eq` high, and the sum then rounds to the even neighbor, one ulp past
 the equilibrium. The sevoflurane reference patient's vessel-rich group has a
 capacity of `6.0 * 1.1`, which is 6.6000000000000005 L. Formed that way, a
 full approach lands one ulp over that capacity when it starts from 9.6% of the

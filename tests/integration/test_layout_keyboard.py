@@ -13,7 +13,7 @@ tab's menu, which Shift+F10 on the tab opens, and again in the Layout menu's
 The first test drives the whole set with key presses. It gives each control
 the focus in code, as the Tab key would. The tab-order tests check that each
 control is in the tab order, and that Tab reaches the controls in reading
-order. No test here presses, moves or releases the mouse, so none synthesises
+order. No test here presses, moves or releases the mouse, so none synthesizes
 a drag. Each test works out its expected layout or size from pixel
 measurements or from the operation itself. It never reads its expected values
 back from `AreaLayout`, the code under test. The tests render
@@ -410,12 +410,12 @@ def test_every_layout_operation_is_reachable_from_the_keyboard(
     assert areas.model.rectangle(first) != place
     assert len(areas.model.areas()) == started + 1
 
-    # Join: the first Area takes a neighbour's place, so one Area fewer.
+    # Join: the first Area takes a neighbor's place, so one Area fewer.
     label = _entry(view, first, JOIN_WITH_LABEL)
     _choose_in_area_menu(application, view, first, (JOIN_WITH_LABEL, label))
     assert len(areas.model.areas()) == started
 
-    # Close: a neighbour takes the closed Area's place, so there is one Area fewer again.
+    # Close: a neighbor takes the closed Area's place, so there is one Area fewer again.
     survivor = next(area.id for area in areas.model.areas() if area.id != first)
     _choose_in_area_menu(application, view, survivor, (CLOSE_AREA_LABEL,))
     assert len(areas.model.areas()) == started - 1

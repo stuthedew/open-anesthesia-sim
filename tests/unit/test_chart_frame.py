@@ -188,7 +188,7 @@ class _CaseAtTwentyMinutes:
     vaporizer off, as in a case's emergence. The other raises the dial to
     1.9%, which keeps its alveolar point inside the hover radius of the
     trunk's. The examples in `docs/INTERFACE.md` were once typed from a run at
-    a 2.0% dial labelled as 1 MAC, and these runs replace them (`PL-JP7P`).
+    a 2.0% dial labeled as 1 MAC, and these runs replace them (`PL-JP7P`).
     """
 
     trunk_alveolar: float
@@ -708,7 +708,7 @@ def test_each_axis_is_labelled_at_round_values_of_its_own_unit(
     Each expected list is worked by hand. The MACs are Mapleson 1996's at age
     40 (PMID 8777094, abstract). The percent step is the finest of 1, 2 and 5
     times a power of ten that gives no more intervals than the MAC axis has,
-    so isoflurane at the standard top, 3.51%, is labelled 0 to 3 in whole
+    so isoflurane at the standard top, 3.51%, is labeled 0 to 3 in whole
     percent rather than at its half-MAC values, 0.585 and 1.755 (`PL-BNMZ`).
     Each label sits at the value it names.
     """
@@ -1868,7 +1868,7 @@ def test_every_compartment_of_one_run_answers_at_one_instant() -> None:
     The retired rule kept, for each trace, the drawn point nearest the
     pointer in pixels. A steep trace and a flat one inside one radius were
     therefore reported at different columns, and the pointer's height decided
-    which. One box then labelled two compartments of one run with two
+    which. One box then labeled two compartments of one run with two
     different instants. On the single-run chart, 70.1% of the boxes holding
     two or more of one run's readings mixed instants. The instants were up to
     72 s apart on the 60-minute axis and up to 15 minutes apart on the 12-hour
@@ -1974,7 +1974,7 @@ def test_a_vertical_hand_movement_never_moves_the_instant_a_hover_reports(compar
     ]
     heights = [y_px * reach["percent_per_pixel"] for y_px in range(0, 361, 2)]
 
-    # In this region, the retired rule labelled values with an instant that
+    # In this region, the retired rule labeled values with an instant that
     # the pointer's time does not name.
     assert any(
         _retired_nearest_instant(run, quantity, time_s, percent, reach)
@@ -2528,7 +2528,7 @@ def test_a_single_run_is_drawn_exactly_as_the_compartment_table_says() -> None:
 
 
 def test_two_runs_differ_only_in_width_and_the_first_is_the_wider() -> None:
-    """`PL-HLD5`: style and colour show the compartment, and width shows the run.
+    """`PL-HLD5`: style and color show the compartment, and width shows the run.
 
     The width only has to tell apart two adjacent curves of one compartment, so
     it is read locally rather than across the plot. The first run is widened,

@@ -159,7 +159,7 @@ def test_an_f_string_literal_part_is_read_around_the_interpolation(tmp_path: Pat
 
 
 def test_a_translation_table_key_is_not_a_displayed_string(tmp_path: Path) -> None:
-    """PL-5XKP. A normaliser that strips the arrow names it, and shows only the replacement."""
+    """PL-5XKP. A normalizer that strips the arrow names it, and shows only the replacement."""
 
     app = (
         'ARROWLESS = str.maketrans({"→": "->"})\n'

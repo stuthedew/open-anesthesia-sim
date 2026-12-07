@@ -88,9 +88,9 @@ class UptakeStepResult:
     Attributes:
         fresh_gas_exchange: The agent delivered and exhausted during the step.
         circuit_to_alveolar_agent_l: The agent that ventilation carried from
-            the circuit to the alveoli during the step, in litres.
+            the circuit to the alveoli during the step, in liters.
         patient_agent_change_l: The change in the agent that the patient
-            holds, in litres.
+            holds, in liters.
         agent_accounting: The mass-balance check made at the end of the step.
         state: The state at the end of the step, as a run stores it
             (`core/stored_states.py`). Each fraction is the value that the
@@ -565,7 +565,7 @@ class AgentUptakeSystem:
         whose record cannot be built is not. The same record is rejected on every later step,
         and by anything else that builds it, including a Reset. As a `SimulationNumericalError`,
         the failure tells the caller that the run has to stop. The message gives the tissues'
-        total flow and the cardiac output, both in litres per minute, the unit in which the
+        total flow and the cardiac output, both in liters per minute, the unit in which the
         cardiac output was set (`PL-M4M0`).
 
         Raises:
@@ -733,12 +733,12 @@ class AgentUptakeSystem:
         of a run is replayed from the settings that the compartments actually
         held, rather than from a second copy kept beside them.
 
-        Flows are passed on in litres per minute, the unit that the compartments
+        Flows are passed on in liters per minute, the unit that the compartments
         hold and that a clinician sets. Nothing here converts them. The
-        settings record derives the litres per second in which `docs/VERIFICATION.md`
+        settings record derives the liters per second in which `docs/VERIFICATION.md`
         § "Time" is written. So the value that a run records is
         the value that was set (`PL-SM5V`). For the same reason, the delivered
-        concentration is passed on in the percent to which it was dialled, and
+        concentration is passed on in the percent to which it was dialed, and
         the settings record derives the fraction (`PL-NJPB`). The vaporizer
         maximum is passed on with it, read from the circuit that owns it. So
         the record rejects what the circuit rejects, and a stretch of a run
@@ -847,8 +847,8 @@ class AgentUptakeSystem:
         propagator per run, when a run's maximum differs from the previous
         run's (`PL-BBMG`).
 
-        The key's flows are in litres per minute. The settings have also held
-        flows in litres per minute since `PL-SM5V`. The tissue flows are
+        The key's flows are in liters per minute. The settings have also held
+        flows in liters per minute since `PL-SM5V`. The tissue flows are
         computed by the same `TissueGroup.blood_flow_l_min_at` call as the
         settings' tissue flows (`PL-HQF5`). The delivered concentration is the
         percent that the circuit holds, which the settings have also used since

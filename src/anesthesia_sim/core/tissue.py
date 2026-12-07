@@ -350,7 +350,7 @@ class TissueGroup:
         5e-296 L (`PL-GKG4`).
 
         The seconds-per-minute factor appears here because $`Q_i`$ is given in
-        litres per minute, while every time in the model is in seconds.
+        liters per minute, while every time in the model is in seconds.
 
         The simulation step does not call this method.
         `core/governing_equations.py` represents the same quantity as

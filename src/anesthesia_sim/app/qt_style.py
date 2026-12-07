@@ -14,13 +14,13 @@ asks of a control's edge (`PL-NVT4`, which holds the measurements).
 `InterfaceStyle` lets Fusion draw each control in full and then draws over
 that one edge, with the same geometry Fusion used. So every state Fusion draws
 is kept, such as a check box's tick or a partly checked box. The edge takes
-`MUTED`, the edge colour of the interface's own selectors
+`MUTED`, the edge color of the interface's own selectors
 (`selector_stylesheet`). The handle takes `INK` under the pointer and while it
 is dragged, as Start, Pause and Reset do when pressed
 (`transport_button_stylesheet`).
 
 **The focus is drawn as the interface's focus ring.** Fusion marks the focus
-by drawing the edge in a dark shade of the highlight colour. Against a `MUTED`
+by drawing the edge in a dark shade of the highlight color. Against a `MUTED`
 edge that shade measures only 1.6:1, so the mark would barely change. So a
 control that Fusion marks gets the ring that every other control in the
 interface shows, from `paint_focus_ring`: `theme.FOCUS_RING_WIDTH` px wide,
@@ -80,7 +80,7 @@ _FUSION_EDGE_OFFSET: Final = 0.5
 
 
 class InterfaceStyle(QProxyStyle):
-    """Fusion, with the four control edges drawn in the interface's edge colour.
+    """Fusion, with the four control edges drawn in the interface's edge color.
 
     The module docstring lists the four edges and the states left to Fusion.
     """
@@ -133,7 +133,7 @@ class InterfaceStyle(QProxyStyle):
         if control == QStyle.ComplexControl.CC_ComboBox and _is_date_field(option):
             assert isinstance(option, QStyleOptionComboBox)
             # Fusion marks a date field that the keyboard focused with a line
-            # in the highlight colour beside its arrow, as well as at its
+            # in the highlight color beside its arrow, as well as at its
             # edge. The ring drawn below replaces both, so Fusion draws the
             # field without the focus.
             at_rest = QStyleOptionComboBox(option)

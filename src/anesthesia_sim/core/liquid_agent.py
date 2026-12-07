@@ -1,22 +1,22 @@
-"""Convert an amount of agent vapour into the volume of liquid agent it came from.
+"""Convert an amount of agent vapor into the volume of liquid agent it came from.
 
-The model represents every amount of agent as a volume of pure agent vapour at
+The model represents every amount of agent as a volume of pure agent vapor at
 one reference condition: dry gas at 20 °C and one standard atmosphere
 (`docs/MODEL.md` § "Agent amount"). A vaporizer is filled with liquid, and an
 agent is bought by the bottle of liquid. So a figure that a user acts on,
-such as what the delivered agent cost, needs the vapour converted into
+such as what the delivered agent cost, needs the vapor converted into
 liquid.
 
-One millilitre of liquid agent weighs rho grams, where rho is the liquid's
+One milliliter of liquid agent weighs rho grams, where rho is the liquid's
 density in g/mL. Dividing by the molar mass M, in g/mol, gives the moles in
-that millilitre. Each mole of vapour, treated as an ideal gas, fills the molar
-volume V_m = R T / p at the reference condition. So one millilitre of liquid
+that milliliter. Each mole of vapor, treated as an ideal gas, fills the molar
+volume V_m = R T / p at the reference condition. So one milliliter of liquid
 gives
 
-    vapour per liquid = (rho / M) x V_m
+    vapor per liquid = (rho / M) x V_m
 
-millilitres of vapour, with V_m in millilitres per mole. For sevoflurane that
-is about 183 mL of vapour from each millilitre of liquid.
+milliliters of vapor, with V_m in milliliters per mole. For sevoflurane that
+is about 183 mL of vapor from each milliliter of liquid.
 
 Each agent's data file stores rho and M with their sources, and stores rho
 with the temperature at which it was measured (`PL-KZ99`). The literature
@@ -26,8 +26,8 @@ when its source states one, and Biro 2014's abstract states none. Instead,
 `tests/reference/test_published_vapour_to_liquid.py` compares the derived
 ratios with the published ones.
 
-Treating the vapour as an ideal gas is part of how the model defines its unit
-of amount. It is not a claim about real vapour. The unit is the volume that
+Treating the vapor as an ideal gas is part of how the model defines its unit
+of amount. It is not a claim about real vapor. The unit is the volume that
 the agent would fill as an ideal gas at the reference condition, as
 `docs/MODEL.md` § "Agent amount" defines it.
 
@@ -95,7 +95,7 @@ REFERENCE_MOLAR_VOLUME_L_MOL: Final = (
     / REFERENCE_PRESSURE_PA
     * LITRES_PER_CUBIC_METRE
 )
-"""V_m = R T / p at 20 °C and one standard atmosphere, in litres per mole: about 24.055."""
+"""V_m = R T / p at 20 °C and one standard atmosphere, in liters per mole: about 24.055."""
 
 
 @restored_through_checks
@@ -106,7 +106,7 @@ class LiquidDensity:
     A liquid's density falls as it warms, so a density means nothing without
     its temperature, and this record stores the temperature with it. The
     temperature must be the model's reference temperature, 20 °C. The density
-    is converted into a volume of vapour at that temperature, so the density
+    is converted into a volume of vapor at that temperature, so the density
     must be for liquid at that temperature too. A density measured at another
     temperature is refused rather than corrected, because no correction for
     temperature is stored.
@@ -148,9 +148,9 @@ class LiquidDensity:
 def vapour_volume_per_liquid_volume(
     liquid_density: LiquidDensity, molar_mass_g_mol: float
 ) -> float:
-    """Return the millilitres of vapour that one millilitre of liquid agent gives.
+    """Return the milliliters of vapor that one milliliter of liquid agent gives.
 
-    The result is the vapour's volume at the model's reference condition, which is
+    The result is the vapor's volume at the model's reference condition, which is
     20 °C and one standard atmosphere. The module docstring gives the equation.
 
     Raises:
@@ -158,7 +158,7 @@ def vapour_volume_per_liquid_volume(
             `bool`. `require_positive_finite` raises it.
         SimulationConfigurationError: `molar_mass_g_mol` is not positive and
             finite. Also raised when the liquid density and the molar mass are
-            both positive and finite, but the vapour-to-liquid ratio they give
+            both positive and finite, but the vapor-to-liquid ratio they give
             overflows to infinity or underflows to zero. The message names
             both inputs.
     """
@@ -181,11 +181,11 @@ def vapour_volume_per_liquid_volume(
 
 
 def liquid_volume_ml(vapour_volume_l: float, vapour_per_liquid: float) -> float:
-    """Return the millilitres of liquid agent that gave `vapour_volume_l` litres of vapour.
+    """Return the milliliters of liquid agent that gave `vapour_volume_l` liters of vapor.
 
     `vapour_per_liquid` is the agent's `vapour_volume_per_liquid_volume`, in
-    millilitres of vapour per millilitre of liquid. `vapour_volume_l` is an
-    amount of agent, which the model expresses as a volume of vapour at 20 °C
+    milliliters of vapor per milliliter of liquid. `vapour_volume_l` is an
+    amount of agent, which the model expresses as a volume of vapor at 20 °C
     and one standard atmosphere. The result is exact for an amount delivered,
     an amount exhausted or an amount in the circuit. It is too high for an
     amount in the alveoli, in venous blood or in a tissue, by the factor

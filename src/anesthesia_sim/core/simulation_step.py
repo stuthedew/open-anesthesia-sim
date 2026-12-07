@@ -43,8 +43,8 @@ from typing import Final
 #
 # The tolerance was measured on 2026-11-22 in percentage points (pp) of one
 # atmosphere, as the largest difference in any displayed compartment between
-# a manoeuvre made on time and the same manoeuvre made one second late. The
-# case opening, which is dialling from off to 1 MAC at the reference adult's
+# a maneuver made on time and the same maneuver made one second late. The
+# case opening, which is dialing from off to 1 MAC at the reference adult's
 # own flows, displaces a compartment by at most 7.3e-2 pp, with desflurane the
 # worst agent. In the first hour at 1 MAC, one standard deviation of a single
 # measured partition coefficient displaces a compartment by up to 4.0e-2 pp
@@ -54,7 +54,7 @@ from typing import Final
 # uncertainties, larger than the vessel-rich and fat ones, and more than ten
 # times smaller than the largest of them.
 #
-# This tolerance does not cover an abrupt manoeuvre. A ventilator start made
+# This tolerance does not cover an abrupt maneuver. A ventilator start made
 # one second late displaces the alveolar reading by up to 1.3 pp, which is
 # more than one standard deviation of any single coefficient moves a readout
 # in the first hour. A user who needs a change timed more finely than one

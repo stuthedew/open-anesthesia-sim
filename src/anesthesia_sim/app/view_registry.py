@@ -398,7 +398,7 @@ _LEAST_HEIGHT_PX: Final = 110
 # carries `whole`, so its Area is held at the least height of the View's whole
 # content, read from the View's own layout: the heading, the key, every
 # advisory shown above the plot and the plot (`PL-D5J4`). The chart's Area so
-# keeps the plot whole, and a neighbour gives up the room (`PL-CBYS`, project
+# keeps the plot whole, and a neighbor gives up the room (`PL-CBYS`, project
 # owner, 2026-11-11: the long plot is kept). The Area grows while an advisory
 # or a second run's notice is shown. Keeping room for every advisory all the
 # time would leave the plot unmoved, but Induction at 1366 by 768 with two
@@ -409,7 +409,7 @@ _LEAST_HEIGHT_PX: Final = 110
 # row was measured at 106 px with the offscreen font and rounded up (`PL-4JCC`).
 # The View's entry carries `whole`, so its Area also grows to hold a second
 # run's row. A shipped Workspace that gives the View a small share holds its
-# Area at that height at every window size, and its neighbours take the rest.
+# Area at that height at every window size, and its neighbors take the rest.
 _CONTROLS_LEAST_HEIGHT_PX: Final = 110
 
 #: Every View kind this build can draw, in the order the View chooser lists

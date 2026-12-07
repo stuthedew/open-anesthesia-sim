@@ -1,4 +1,4 @@
-"""The breathing circuit, modelled as an ideal, well-mixed gas volume.
+"""The breathing circuit, modeled as an ideal, well-mixed gas volume.
 
 The circuit receives fresh gas at a set delivered concentration. On every step
 it exchanges agent with the alveolar compartment (`alveolar.py`).
@@ -280,7 +280,7 @@ class FreshGasExchange:
 
 
 def _agent_held_l(circuit_volume_l: float, inspired_partial_pressure_fraction: float) -> float:
-    """Return the agent a circuit of this volume holds at this fraction, in litres."""
+    """Return the agent a circuit of this volume holds at this fraction, in liters."""
 
     return circuit_volume_l * inspired_partial_pressure_fraction
 
@@ -329,7 +329,7 @@ class BreathingCircuitState:
 
     @property
     def agent_amount_l(self) -> float:
-        """Return the agent the circuit held when this record was captured, in litres."""
+        """Return the agent the circuit held when this record was captured, in liters."""
 
         return _agent_held_l(self.circuit_volume_l, self.inspired_partial_pressure_fraction)
 
@@ -363,7 +363,7 @@ class BreathingCircuit:
     counterpart at all.
 
     `fresh_gas_flow_l_min` is the flow at the common gas outlet: the carrier
-    gas plus the vapour that the vaporizer added. It is not the flowmeter
+    gas plus the vapor that the vaporizer added. It is not the flowmeter
     setting, although a user may read it as one. The outlet flow is larger than
     the flowmeter setting by a factor of 1/(1 - `delivered_partial_pressure_fraction`).
     At desflurane's 18% dial maximum, the difference is 22%.
@@ -377,7 +377,7 @@ class BreathingCircuit:
     stored record. `delivered_partial_pressure_fraction`, which the governing
     equations use, is computed from it by `fraction_from_percent` each time it
     is read. If the fraction were stored instead, the setting could not be
-    recovered as dialled. In binary floating point, a fraction times a hundred
+    recovered as dialed. In binary floating point, a fraction times a hundred
     does not return the percent it came from for 126 of the 801 settings that a
     0 to 8% dial makes in 0.01% steps. For example, 0.9% reads back as
     0.9000000000000001. The equations lose nothing by this. They still receive
@@ -577,7 +577,7 @@ class BreathingCircuit:
 
     @property
     def agent_amount_l(self) -> float:
-        """Return the agent stored in the circuit, in litres of equivalent agent gas."""
+        """Return the agent stored in the circuit, in liters of equivalent agent gas."""
 
         return _agent_held_l(self.circuit_volume_l, self.inspired_partial_pressure_fraction)
 
@@ -709,7 +709,7 @@ class BreathingCircuit:
         self.inspired_partial_pressure_fraction = inspired_partial_pressure_fraction
 
     def set_agent_amount(self, agent_amount_l: float) -> None:
-        """Set the circuit's state from an amount of agent, in litres of equivalent gas.
+        """Set the circuit's state from an amount of agent, in liters of equivalent gas.
 
         Raises:
             TypeError: the amount is not an `int` or a `float`.
@@ -784,7 +784,7 @@ class BreathingCircuit:
         # Of the gas that leaves, `starting_gas_out_l` was in the circuit at
         # the start of the step and `fresh_gas_out_l` is fresh gas. The
         # inspired fraction stays between the circuit's starting fraction and
-        # the dial's fraction. So every litre that leaves carries at least the
+        # the dial's fraction. So every liter that leaves carries at least the
         # lower of the two fractions. The excess above that lower fraction is
         # carried by whichever gas started above it: the fresh gas in a
         # wash-in, and the circuit's own gas in a washout. So no term can be
@@ -811,7 +811,7 @@ class BreathingCircuit:
     def advance(self, simulation_step_s: float) -> None:
         """Preserve the original v0.0.2 circuit interface.
 
-        This method keeps the old name and adds no behaviour. `docs/VERIFICATION.md`
+        This method keeps the old name and adds no behavior. `docs/VERIFICATION.md`
         § "Preserved circuit reference tests" requires the v0.0.2 analytic
         wash-in and washout tests to pass *unchanged*, and
         `tests/reference/test_circuit_wash_in.py` calls the circuit by this

@@ -4,7 +4,7 @@
 value, rather than as the state of the legend's boxes (`PL-VN6M`). The safety
 argument rests on two properties, and these tests check both. First, no
 selection over the cap can be built, so the boxes and the curves drawn from one
-selection cannot disagree. Second, a user's click is honoured, and the
+selection cannot disagree. Second, a user's click is honored, and the
 longest-standing compartment makes room for it. The second property is checked
 against every selection a user can reach, not a handful of examples.
 """

@@ -5,7 +5,7 @@ These tests check what it promises. Each split in the model is a splitter,
 and each Area holds its View. The splitters take the model's sizes. A
 user's drag changes the model, and every widget follows the model. A layout
 that the model rejects changes nothing. An Area whose View kind the registry
-does not hold shows only the failure notice, while its neighbours draw as
+does not hold shows only the failure notice, while its neighbors draw as
 usual (`PL-R1WQ`). Each Area's View is built by its registry entry's factory.
 The tests also check that the adapter keeps its side of the View contract
 (`PL-TH35`): every Area gets a View of its own, a View's state is kept when
@@ -741,7 +741,7 @@ def _texts(widget: QWidget) -> list[str]:
 def test_an_area_of_an_unknown_kind_shows_the_notice_and_nothing_else(
     application: QApplication, shown: list[AreaLayout]
 ) -> None:
-    """The middle Area of three fails alone, and its neighbours draw their Views."""
+    """The middle Area of three fails alone, and its neighbors draw their Views."""
 
     model = _layout(_row((0.25, 0.5, 0.25), _area(1), Area(AreaId(2), _UNKNOWN), _area(3)), 4)
     container = _show(application, shown, model, (800 + 2 * AREA_HANDLE_WIDTH, 400))
@@ -1599,7 +1599,7 @@ def test_a_chooser_narrower_than_its_title_wraps_the_title_at_the_left_and_grows
     belong to the title. Each of the title's two lines starts at the left of
     the space inside the chooser's edge and padding, as Microsoft's
     "Typography in Windows" asks ("Align left by default"). The style alone
-    would centre each line, which would start the shorter line about half
+    would center each line, which would start the shorter line about half
     the difference in the two words' widths further right.
     """
 
@@ -1678,7 +1678,7 @@ def test_a_chooser_s_title_stays_where_it_is_as_the_chooser_narrows_until_it_wra
 ) -> None:
     """`PL-BQB6`: narrowing the chooser by 1 px moves its title by no more than 1 px.
 
-    The style centres a title on one line, and the chooser draws a wrapped
+    The style centers a title on one line, and the chooser draws a wrapped
     title at the left. Before the fix, the chooser drew the title itself as
     soon as it was narrower than its full width, so the title jumped 6 px to
     the left as the page scrolled the Area 1 px further out of view. Every
@@ -1829,10 +1829,10 @@ def test_a_right_click_on_the_header_or_its_chooser_opens_the_area_menu(
 def test_the_menu_offers_each_operation_and_shows_a_join_the_layout_cannot_make(
     application: QApplication, shown: list[AreaLayout]
 ) -> None:
-    """A neighbour along part of an edge is listed and unavailable, never left out (`PL-2KXB`).
+    """A neighbor along part of an edge is listed and unavailable, never left out (`PL-2KXB`).
 
     Each other Area is named as a screen reader hears it, with its number
-    among the Areas of its kind. So the two neighbours on the right, which
+    among the Areas of its kind. So the two neighbors on the right, which
     show one kind of View, are told apart (`PL-XV64`).
     """
 
@@ -1888,7 +1888,7 @@ def test_join_split_swap_and_close_each_draw_the_layout_worked_out_by_hand(
     container.perform(_operation(container, 4, CLOSE_AREA_LABEL))
     application.processEvents()
 
-    # Area 4's first neighbour sharing a whole edge is Area 1 on its left.
+    # Area 4's first neighbor sharing a whole edge is Area 1 on its left.
     assert container.model == _layout(_row((0.5, 0.5), _area(1), _area(2)), 5)
 
     view_of_1 = _content(container.frame(AreaId(1)))
@@ -1981,7 +1981,7 @@ def test_a_lone_area_can_be_split_and_nothing_else(
 def test_the_drawn_menu_disables_each_unavailable_entry_and_says_why(
     application: QApplication, shown: list[AreaLayout]
 ) -> None:
-    """The user sees the entry, greyed, with its reason as the tooltip."""
+    """The user sees the entry, grayed, with its reason as the tooltip."""
 
     container = _show(application, shown, _LEFT_AND_STACK, size=(800, 600))
     menu = container.frame(AreaId(1)).menu
@@ -2500,7 +2500,7 @@ def test_an_area_held_at_its_floor_shows_its_whole_notice(
 
     The window is 170 by 300 px. The Big view's Area has a tenth of the window's height,
     far less than the 227 px its View needs. So that Area is held at its floor, and the
-    neighbouring Area takes the rest of the height. The floor used to hold only the header
+    neighboring Area takes the rest of the height. The floor used to hold only the header
     and one line, so the notice's title label and body label were both laid out 0 px tall.
     Now the floor holds the title and the short statement of the two sizes, each at the
     height that its wrapped text needs.
@@ -2753,7 +2753,7 @@ def test_a_wide_stacked_area_holds_a_lower_floor(
     onto more lines than at 800 px, so the wide Area's floor is lower. The wide notice
     still shows its title and its statement of the two sizes in full.
 
-    The room that this saves goes to a neighbour. Two Big views stacked in a window 800 by
+    The room that this saves goes to a neighbor. Two Big views stacked in a window 800 by
     350 px cannot both have their 227 px. The one that gives way is held at its floor.
     With its notice wrapped at 800 px, that floor is low enough for the other to keep its
     227 px. When the notice was wrapped at the floor's own width, the floor was too tall,
@@ -3052,7 +3052,7 @@ def test_a_drag_stops_where_an_area_in_a_nested_split_reaches_its_views_need(
 def test_a_drag_stops_where_an_area_reaches_its_least_size_beside_a_neighbour_held_wider(
     application: QApplication, shown: list[AreaLayout]
 ) -> None:
-    """An Area beside a neighbour held at its need is narrower than its share (`PL-501T`).
+    """An Area beside a neighbor held at its need is narrower than its share (`PL-501T`).
 
     The bottom row's three Areas share 800 px. Area 5 holds the Big view, whose
     share of 160 px is less than the 300 it needs, so it is held at 300. Areas 3
@@ -3103,7 +3103,7 @@ def test_a_view_chosen_for_an_area_too_small_for_it_is_shown_as_too_small(
     """`PL-K285` Q3: choosing it is allowed, and the Area states the size it needs.
 
     Each half of 392 px is 196. The Big view needs 300, which would leave
-    its neighbour less than its header, so the neighbour keeps its View and
+    its neighbor less than its header, so the neighbor keeps its View and
     the chosen one is too small.
     """
 
@@ -3124,7 +3124,7 @@ def test_a_view_chosen_for_an_area_too_small_for_it_is_shown_as_too_small(
 def test_a_neighbour_gives_way_to_hold_a_chosen_view_at_its_need(
     application: QApplication, shown: list[AreaLayout]
 ) -> None:
-    """A neighbour that can give the room and keep its header does so, and the model stays."""
+    """A neighbor that can give the room and keep its header does so, and the model stays."""
 
     model = _layout(_row((0.5, 0.5), _area(1), _area(2)), 3)
     container = _show_sized(application, shown, model, (_SIDE_PX, 600))
@@ -3310,7 +3310,7 @@ def test_a_one_pixel_nudge_of_a_held_border_keeps_the_stored_fraction(
 def test_a_drag_into_a_held_neighbour_lights_the_border_warning(
     application: QApplication, shown: list[AreaLayout]
 ) -> None:
-    """`PL-XX18`: a drag stopped by a held neighbour shows WARNING, as a keyboard step does.
+    """`PL-XX18`: a drag stopped by a held neighbor shows WARNING, as a keyboard step does.
 
     The row splits 800 px as 0.7 / 0.3. The Big view on the right needs 300 px, so it is
     held at 300 and the border is drawn at 500. A drag of 30 px to the right would make

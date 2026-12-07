@@ -1,4 +1,4 @@
-"""Compute how each container of the compartment schematic is filled and labelled.
+"""Compute how each container of the compartment schematic is filled and labeled.
 
 `docs/INTERFACE.md` § "The compartment schematic: what its heights, amounts and
 share bar assert" specifies the schematic (`PL-2881`). This module turns one
@@ -135,7 +135,7 @@ SCHEMATIC_HEADING: Final = "Where the agent is: each compartment's tension and a
 #: heights, amounts and share bar assert"). A container is a few tens of pixels
 #: tall and the chart's plot is several hundred, and a Workspace can show the
 #: two side by side. A fill level read across to the chart's gridlines would give the wrong
-#: tension. So each container carries a mark at each labelled MAC value of the
+#: tension. So each container carries a mark at each labeled MAC value of the
 #: chart's scale (`scale_marks`), and is read against its own marks
 #: (`PL-8W1B`). The caption names the scale's top in percent and in MAC, so a
 #: Workspace that shows no chart still says what the heights are measured
@@ -151,11 +151,11 @@ SCALE_CAPTION_TEMPLATE: Final = (
 
 #: The line that names the unit of every amount a container's label prints,
 #: and the temperature and pressure the amounts are stated at (`PL-HQPF`). Each
-#: label prints its amount in "mL vapour", which does not name the condition.
+#: label prints its amount in "mL vapor", which does not name the condition.
 #: The View keeps this line above the box that scrolls it, beside the tensions'
 #: unit, so the unit and its condition are on screen wherever any amount is
 #: (`PL-3NGZ`). NUREG-0700 Rev. 3
-#: guideline 1.5-15 asks that a scrolled display keep all of its labelling
+#: guideline 1.5-15 asks that a scrolled display keep all of its labeling
 #: information, and guideline 1.2.2-4 that a unit shared by every cell be part
 #: of the labels (O'Hara, US Nuclear Regulatory Commission, 2020, pp. 1-59 and
 #: 1-17).
@@ -166,7 +166,7 @@ AMOUNT_UNIT_TEXT: Final = (
 #: The lines that name the containers whose tension is above the top of the
 #: scale. Each such container is drawn full and marked, and its label still
 #: prints its tension. The lines say this in words, so that a user never has
-#: to tell an off-scale container by colour or shape alone. The text is two
+#: to tell an off-scale container by color or shape alone. The text is two
 #: lines for the same reason as the scale caption. The wording is a placeholder.
 OFF_SCALE_LINE_TEMPLATE: Final = (
     "Above the top of the scale: {compartments}.\n"
@@ -206,7 +206,7 @@ SCHEMATIC_CONTAINER_LINE_TEMPLATE: Final = "{name}: {lines}"
 #: Each container's label ends with this line, which gives the compartment's
 #: share of all the agent that the six containers hold at the instant shown
 #: (`PL-8PL4`). Each share sits in the label of its own container, so no share
-#: is told apart by colour and no key is needed to name it. The line is kept no
+#: is told apart by color and no key is needed to name it. The line is kept no
 #: wider than a compartment's name or amount, so it adds no width to a column.
 #: Worded "of the agent", it was the widest label, and under the font that CI
 #: draws in, the Maintenance Workspace then scrolled sideways at 1366 by 768.
@@ -276,8 +276,8 @@ class ContainerReading:
             notice uses. When it is true, the View marks the container as off
             the scale.
         tension: The tension, written as the compartment's readout writes it.
-        amount: The amount of agent in the compartment, written in millilitres
-            of vapour.
+        amount: The amount of agent in the compartment, written in milliliters
+            of vapor.
         share: The compartment's amount divided by `stored_agent_l`, all the
             agent that the six compartments hold, from 0 through 1. The
             container's share bar is filled to this share of its length. It is
@@ -641,7 +641,7 @@ def schematic_description(shown: SchematicShown) -> str:
     for the essential information the picture conveys, its scales and values
     among them (https://www.w3.org/WAI/tutorials/images/complex/, `PL-R1M6`).
     So the description names the kind of picture and how its containers are
-    joined, says that the values are modelled and gives the two units, then
+    joined, says that the values are modeled and gives the two units, then
     takes the schematic's lines in the order a user meets them on screen:
     what the shares are of, one line for each container with its name and
     the lines under it (`ContainerReading.label_lines`), the containers above

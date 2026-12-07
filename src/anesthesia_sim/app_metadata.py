@@ -52,7 +52,7 @@ def project_url(label: str) -> str | None:
 
 
 def labelled_url(lines: Iterable[object], label: str) -> str | None:
-    """Return the URL of the first `Project-URL` line labelled `label`, or None.
+    """Return the URL of the first `Project-URL` line labeled `label`, or None.
 
     Each line has the form "label, URL". The label ends at the first comma,
     because a URL may hold a comma of its own.

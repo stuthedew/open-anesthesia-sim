@@ -89,7 +89,7 @@ def test_a_round_trip_through_a_fraction_misses_the_dialled_percent_at_126_of_80
     """Converting a dial percent to a fraction and back misses it at 126 of 801 positions.
 
     `docs/VERIFICATION.md` § "Concentrations" gives these figures as the reason
-    the vaporizer setting is stored as the percent dialled. A fraction times a
+    the vaporizer setting is stored as the percent dialed. A fraction times a
     hundred is not always the percent the fraction came from. The expected
     count, the first position that misses and the value 0.9% comes back as
     are the floating-point results of dividing by a hundred and multiplying
@@ -145,7 +145,7 @@ def test_a_concentration_refuses_what_is_not_a_number_and_holds_negative_zero_as
     consistent with the flows on purpose, so that one rule covers all of them.
     `Fraction(True)` was a fraction of 1.0, and `Percent(Decimal('2.5'))` was
     accepted, although a slip like that gives a plausible concentration. A
-    string was refused in `math.isfinite`'s words, and a signalling NaN escaped
+    string was refused in `math.isfinite`'s words, and a signaling NaN escaped
     as that function's `ValueError`. `Fraction(-0.0)` stored minus zero, which
     `format_percent` printed as `-0.00%`. Each of these is now a `TypeError`
     that names the value under the name it was built with, before any
@@ -502,7 +502,7 @@ def test_a_copied_or_pickled_concentration_is_still_checked() -> None:
     A copy, a deep copy and a pickle each rebuild the value through the
     constructor rather than bypassing it. The next test checks that a pickle
     edited outside the range is refused when it is loaded.
-    `tests/unit/test_checked_number.py` checks the same behaviour for every
+    `tests/unit/test_checked_number.py` checks the same behavior for every
     checked type at every pickle protocol (`PL-5D1Z`).
     """
 

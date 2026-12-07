@@ -3,7 +3,7 @@
 These tests cover the guards separately from the compartments that call
 them, because the guard functions are the one place where the exception
 type is decided. If a guard went back to raising a bare `ValueError`, `app/`
-could no longer recognise a core failure, and no single compartment test
+could no longer recognize a core failure, and no single compartment test
 would notice. For the same reason, these tests also check what each guard
 accepts at all: a number inside the range that a `float` can represent. That
 check dates from `PL-3800`.
@@ -66,7 +66,7 @@ NOT_A_NUMBER = (
 `True` and `numpy.True_` each passed, because a comparison treats each as
 the number 1. So `BreathingCircuit(circuit_volume_l=True)` held a 1 L
 circuit. The `Decimal` was stored as given and entered the arithmetic as a
-decimal. The signalling NaN escaped as the `ValueError` from
+decimal. The signaling NaN escaped as the `ValueError` from
 `math.isfinite`, and the string escaped as its `TypeError`. Neither error
 named the field or its constraint. The first five values are the list used
 for the flows, `NOT_A_NUMBER` in `test_supported_ranges.py`. The two NumPy
@@ -88,7 +88,7 @@ def test_each_guard_refuses_what_is_not_a_number_and_an_overflowing_int_in_its_o
 
     Each value in `NOT_A_NUMBER` is rejected with a `TypeError` that names
     the field, the value and its type in the simulator's words. The
-    rejection comes before any comparison uses the value. The signalling NaN
+    rejection comes before any comparison uses the value. The signaling NaN
     and the string would each raise in a comparison or in `isfinite`, in
     Python's words, so the message shows that the rejection came first.
 

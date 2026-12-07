@@ -34,7 +34,7 @@ Here that balance is one row, and its two terms are two entries in that row.
 
 ## The state vector
 
-Six of the nine states are the modelled fractions, in the order in which
+Six of the nine states are the modeled fractions, in the order in which
 `docs/MODEL.md` § "Units and symbols" introduces them: inspired gas, alveolar
 gas, mixed venous blood, then the three tissue groups. Two more states accumulate the agent that
 crosses the system boundary, and the last state is the constant.
@@ -193,7 +193,7 @@ _ACCUMULATOR_STATE_NAMES = (
 MAXIMUM_CUMULATIVE_AGENT_L = (
     MAXIMUM_FRESH_GAS_FLOW_L_MIN * MAXIMUM_ELAPSED_SIMULATION_TIME_S / SECONDS_PER_MINUTE
 )
-"""The most agent that a case can deliver or exhaust, in litres: 14 400 L.
+"""The most agent that a case can deliver or exhaust, in liters: 14 400 L.
 
 Agent enters with the fresh gas at the delivered fraction and leaves through the
 exhaust at the circuit's fraction. Neither fraction exceeds 1, so neither total
@@ -297,7 +297,7 @@ def require_canonical_state(state: object) -> None:
 class TissueGroupEquationSettings:
     """One tissue group's parameters, as its balance equation needs them.
 
-    The blood flow is stored in litres per minute and read in litres per
+    The blood flow is stored in liters per minute and read in liters per
     second, for the reason that `UptakeEquationSettings` gives for its own
     flows. It is a `BloodFlow`, built only from a cardiac output and a
     perfusion fraction (`core/blood_flow.py`, `PL-GKG4`). So it lies between
@@ -345,7 +345,7 @@ class TissueGroupEquationSettings:
 
     @property
     def blood_flow_l_s(self) -> float:
-        """Return $`Q_i`$ in litres per second, the unit its balance equation is written in."""
+        """Return $`Q_i`$ in liters per second, the unit its balance equation is written in."""
 
         return self.blood_flow_l_min / SECONDS_PER_MINUTE
 
@@ -381,8 +381,8 @@ class UptakeEquationSettings:
     is why the record carries one field that the matrix never reads, described
     below.
 
-    **Flows are stored in the litres per minute to which they were set, and
-    read in litres per second.** The equations take every flow per second
+    **Flows are stored in the liters per minute to which they were set, and
+    read in liters per second.** The equations take every flow per second
     (`docs/VERIFICATION.md` § "Time"). So each flow has a per-second property, and
     `build_system_matrix` reads only those properties. That keeps the
     conversion out of every equation. The value as set is what is stored,
@@ -394,7 +394,7 @@ class UptakeEquationSettings:
     `docs/VERIFICATION.md` § "Time" states which of the two values is the one
     recorded.
 
-    **The delivered concentration is stored as the percent that was dialled,
+    **The delivered concentration is stored as the percent that was dialed,
     and read as a fraction**, for the same reason (`PL-NJPB`). The equations
     read $`F_D`$ through `delivered_partial_pressure_fraction`. A fraction
     multiplied by a hundred does not give back the percent it came from for
@@ -547,9 +547,9 @@ class UptakeEquationSettings:
             CARDIAC_OUTPUT_TOLERANCE_L_S
             + CARDIAC_OUTPUT_RELATIVE_TOLERANCE * self.cardiac_output_l_s
         ):
-            # The message states the flows in litres per minute, the unit in
+            # The message states the flows in liters per minute, the unit in
             # which they were set. Every dial, readout and other error message
-            # shows a clinician that unit. The comparison stays in litres per
+            # shows a clinician that unit. The comparison stays in liters per
             # second, the unit in which the balances are written. The message
             # reaches a user through the stopped-run banner, and when it
             # gave L/s figures, it named values that the screen never shows.
@@ -577,19 +577,19 @@ class UptakeEquationSettings:
 
     @property
     def fresh_gas_flow_l_s(self) -> float:
-        """Return $`\\dot V_F`$ in litres per second, as the circuit balance reads it."""
+        """Return $`\\dot V_F`$ in liters per second, as the circuit balance reads it."""
 
         return self.fresh_gas_flow_l_min / SECONDS_PER_MINUTE
 
     @property
     def alveolar_ventilation_l_s(self) -> float:
-        """Return $`\\dot V_A`$ in litres per second, as the gas-phase balances read it."""
+        """Return $`\\dot V_A`$ in liters per second, as the gas-phase balances read it."""
 
         return self.alveolar_ventilation_l_min / SECONDS_PER_MINUTE
 
     @property
     def cardiac_output_l_s(self) -> float:
-        """Return $`Q`$ in litres per second, as the alveolar and venous balances read it."""
+        """Return $`Q`$ in liters per second, as the alveolar and venous balances read it."""
 
         return self.cardiac_output_l_min / SECONDS_PER_MINUTE
 

@@ -192,7 +192,7 @@ def washout() -> Washout:
     printed = _printed()
     agent = load_agent_parameters(AGENT_ID)
     mac_percent = float(agent.mac_at_age_40_percent)
-    # The centre of the band as the chart draws it, through the function the
+    # The center of the band as the chart draws it, through the function the
     # chart calls, so a change to how the band is placed reaches this test.
     band_lower, band_upper = mac_awake_band_percent(
         fraction_of_mac=agent.mac_awake.fraction_of_mac,

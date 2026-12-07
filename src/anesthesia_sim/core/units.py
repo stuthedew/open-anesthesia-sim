@@ -1,8 +1,8 @@
 """The factors between units of time and of volume, each written once.
 
 A minute is sixty seconds and an hour is sixty minutes, by definition (SI
-Brochure, 9th edition, 2019, Table 8). A litre is a cubic decimetre, so a
-cubic metre holds a thousand litres and a litre holds a thousand millilitres.
+Brochure, 9th edition, 2019, Table 8). A liter is a cubic decimetre, so a
+cubic meter holds a thousand liters and a liter holds a thousand milliliters.
 So nothing here is a measured constant, and nothing carries a provenance note.
 The module provides one place to import the factors from. Before it existed,
 five core modules each declared `SECONDS_PER_MINUTE` in their own header, and
@@ -31,7 +31,7 @@ MILLISECONDS_PER_SECOND: Final = 1000
 """Milliseconds in one second."""
 
 LITRES_PER_CUBIC_METRE: Final = 1000.0
-"""Litres in one cubic metre."""
+"""Liters in one cubic meter."""
 
 MILLILITRES_PER_LITRE: Final = 1000.0
-"""Millilitres in one litre."""
+"""Milliliters in one liter."""

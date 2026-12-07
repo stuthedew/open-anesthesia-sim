@@ -173,7 +173,7 @@ def _tissue_blood(agent_id: str, tissue: str) -> float:
 
 
 def _molar_volume_l_mol(celsius: float) -> float:
-    """V_m = R T / p at one standard atmosphere, in litres per mole."""
+    """V_m = R T / p at one standard atmosphere, in liters per mole."""
 
     kelvin = celsius + CELSIUS_ZERO_K
 
@@ -273,7 +273,7 @@ def test_a_copy_reworded_out_of_its_pattern_fails_the_read(monkeypatch: pytest.M
     """A figure that two texts print fails when one copy no longer matches its pattern.
 
     `PL-0217` respelled the evidence section's copy of isoflurane's vapor
-    pressure from "vapour" to "vapor", and the pattern still read "vapour".
+    pressure from "vapor" to "vapor", and the pattern still read "vapor".
     That copy stopped being compared with the model, and the test still passed
     on the copy in `docs/MODEL.md` (`PL-3TJR`). This test puts the old
     spelling back in the evidence section's copy alone.
@@ -574,9 +574,9 @@ THIRTY_MINUTES_S = 1800
 
 
 def _lung_store_gas_equivalent_l(agent_id: str) -> float:
-    """The omitted lung store's capacity for an agent, in gas-equivalent litres.
+    """The omitted lung store's capacity for an agent, in gas-equivalent liters.
 
-    Lung tissue is taken at 1 kg per litre, so its capacity is its mass times
+    Lung tissue is taken at 1 kg per liter, so its capacity is its mass times
     its tissue:blood ratio times the agent's blood:gas coefficient. The blood's
     capacity is its volume times the blood:gas coefficient.
     """
@@ -591,7 +591,7 @@ def test_the_omitted_lung_store_is_the_share_of_the_fast_pool_printed() -> None:
     """The store over the alveolar gas, venous blood and vessel-rich group is 20.1, 19.7 and 23.4%.
 
     The fast pool is the capacity of the alveolar gas, the venous blood and the
-    vessel-rich group, each in gas-equivalent litres, from the stored
+    vessel-rich group, each in gas-equivalent liters, from the stored
     parameters. `docs/VERIFICATION.md` states the same shares, and the test
     holds both copies to one calculation.
     """

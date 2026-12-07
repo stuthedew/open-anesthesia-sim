@@ -77,7 +77,7 @@ same values, so a failing run reproduces exactly, and a weekly run draws new
 ones (`tests/hypothesis_profiles.py`). Some
 edges are checked on every run, whatever Hypothesis draws. For a `float` they
 are the IEEE 754 edges (the infinities, NaN, signed zero, the subnormals and
-the largest float), and each bound and its two neighbours. For a count or an
+the largest float), and each bound and its two neighbors. For a count or an
 instant they are each whole-number bound and the whole numbers beside it, and
 an integer one digit longer than CPython will print
 (`sys.get_int_max_str_digits`).

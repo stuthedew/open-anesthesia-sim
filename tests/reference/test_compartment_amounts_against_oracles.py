@@ -28,7 +28,7 @@ the amount. The shipped step matches the oracle's fractions to within 1e-12
 thirteen significant figures. So the test fails on any error as large as a
 whole capacity term: two compartments' amounts swapped, a tissue's capacity
 taken with the blood:gas coefficient instead of its own tissue:gas coefficient,
-or an amount reported in millilitres where litres are meant. An error smaller
+or an amount reported in milliliters where liters are meant. An error smaller
 than one part in a billion of an amount passes, but no displayed precision is
 fine enough to show such an error (`docs/INTERFACE.md` § "Displayed precision").
 """
@@ -181,7 +181,7 @@ def test_each_amount_matches_the_coupled_oracle(agent_id: str, duration_s: int) 
 # With no ventilation, only the fresh gas exchanges with the circuit. With
 # 6.0 L/min of fresh gas into a 6.0 L circuit, the circuit's time constant tau_C
 # is 60 s. A 2% dial is 0.02 of an atmosphere, so the circuit approaches
-# 6.0 L x 0.02 = 0.12 L of vapour.
+# 6.0 L x 0.02 = 0.12 L of vapor.
 CLOSED_FORM_FRESH_GAS_FLOW_L_MIN = 6.0
 CLOSED_FORM_TIME_CONSTANT_S = 60.0
 CLOSED_FORM_FULL_CIRCUIT_L = 0.12

@@ -422,9 +422,9 @@ def test_a_branch_taken_while_frames_fail_says_the_charts_are_withheld(
 def test_a_withheld_chart_shows_no_axis_label_of_the_discarded_frame(
     application: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """After an agent change that no frame draws, no axis is labelled from the old agent's frame.
+    """After an agent change that no frame draws, no axis is labeled from the old agent's frame.
 
-    The left axis is labelled in percent at multiples of the agent's 1 MAC.
+    The left axis is labeled in percent at multiples of the agent's 1 MAC.
     A withheld chart kept sevoflurane's percent labels and the discarded
     run's window in the time axis's title, under a panel that named
     desflurane (pass 2 F3).

@@ -86,7 +86,7 @@ from anesthesia_sim.core.checked_number import (
 )
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 
-# The smallest compartment volume, in litres, that core accepts.
+# The smallest compartment volume, in liters, that core accepts.
 #
 # The measurement in the module docstring sets this lower bound. With the alveolar
 # volume at this bound, a blood:gas coefficient of `MAXIMUM_PARTITION_COEFFICIENT` and
@@ -99,7 +99,7 @@ from anesthesia_sim.core.exceptions import SimulationConfigurationError
 # the measurement taken again at its own flows.
 MINIMUM_VOLUME_L = 1e-2
 
-# The largest compartment volume, in litres, that core accepts.
+# The largest compartment volume, in liters, that core accepts.
 #
 # A large volume slows the system, and no squaring count depends on it. So this
 # ceiling bounds only the products and quotients. It is about 300 times above
@@ -161,7 +161,7 @@ def _outside(name: str, value: float, minimum: float, maximum: float, unit: str)
 
 
 class CompartmentVolume(float, CheckedQuantity):
-    """The volume of one modelled compartment, in litres, checked against the envelope when built.
+    """The volume of one modeled compartment, in liters, checked against the envelope when built.
 
     It holds the breathing circuit's volume, the alveolar gas volume, the venous
     pool's volume and each tissue group's volume. It compares and computes as
