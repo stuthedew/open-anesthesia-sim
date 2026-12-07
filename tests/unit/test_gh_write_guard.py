@@ -269,19 +269,23 @@ def test_the_script_lets_a_screened_write_through() -> None:
 
     The write path imports `open_pull_requests` and `email_screen`, which a
     read never loads. Where either fails to load, the guard refuses every
-    `gh` call it could not judge, and only this test would show it.
+    `gh` call it could not judge, and only this test would show it. In a
+    clone whose `origin` is not on GitHub, the script refuses the write and
+    says that git could not name the repository, which also needs both
+    imports.
     """
     import open_pull_requests
 
     slug = open_pull_requests.repo_slug()
-    if slug is None:
-        pytest.skip("this checkout's origin is not a GitHub repository")
     ran = subprocess.run(
         ["bash", str(HOOK), GUARD],
-        input=_payload(f"gh api -X POST repos/{slug}/pulls/1/ccr/ready_for_review"),
+        input=_payload(f"gh api -X POST repos/{slug or SLUG}/pulls/1/ccr/ready_for_review"),
         capture_output=True,
         text=True,
         check=True,
         cwd=REPO,
     )
-    assert ran.stdout == ""
+    if slug is None:
+        assert "could not name" in ran.stdout
+    else:
+        assert ran.stdout == ""
