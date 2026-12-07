@@ -85,6 +85,18 @@ that add a mark sit below the lists and each run's standing on them. No window
 opens to edit a mark (§ "What this list requires once the layout is the
 user's").
 
+**Each list's heading stays in view while the Bookmarks View scrolls.** A MAC
+target's row has the same compartment name and the same unit as that
+compartment's readout, such as "Alveolar 0.50 ×MAC". So the heading "MAC
+targets" is what tells a user that the height was asked for rather than
+computed. In the Default Workspace on a 1366 by 768 screen, the View is taller
+than its Area and scrolls in it. Each heading stays at the top of its list's
+part in view, as each run's heading does over the compartment schematic
+(§ "The compartment schematic: what its heights, amounts and share bar
+assert"), so no row is in view without its heading. A target is listed nowhere
+else. The chart draws no target, and a run that a target stops says only that a
+mark stopped it.
+
 **The run halts on the simulation step that crossed a mark, at every playback
 rate.** Every step is tested for a crossing. At the faster rates, a halt is
 finer than anything a user can do while the run plays. A setting changed
@@ -204,6 +216,19 @@ length stops the run there
 in `tests/integration/controller/test_controller_supported_length.py`). A branch
 opened on a halting step agrees with the trunk
 (`test_a_branch_opened_on_a_halting_step_agrees_with_the_trunk`).
+
+Each list of marks is a `PinnedHeadingSection` (`MarkList` in
+`app/qt_widgets.py`, and `app/pinned_heading.py`). Three tests in
+`tests/integration/simulation_view/test_simulation_view_bookmarks.py` hold the
+paragraph on the lists' headings.
+`test_no_mark_row_is_in_view_without_its_heading_at_any_scroll_position` scrolls
+the Default Workspace's Bookmarks Area at 1366 by 768 through every position.
+`test_a_mac_target_changes_nothing_on_screen_outside_the_bookmarks_view`
+compares the text outside the View and the chart's pixels before and after a
+target is added.
+`test_a_run_stopped_on_a_mac_target_gives_no_height_in_its_status_or_branch_control`
+reads the status words and the branch control's label after a target stops a
+run.
 
 A crossing is decided from the two states that the run
 stored for the ends of the step: the second before and the second the step
@@ -4582,10 +4607,26 @@ Linux, an entry, a spin box, a date field and a check box carry the ring too,
 because Fusion's own mark changes them by less than 3:1 (`PL-NVT4`). An
 entry, a spin box and a date field show it whenever they have the focus, as
 Fusion marks them, because after a click the keys typed go into that field. A
-check box shows it round its label. A plot takes no key, so Tab does not stop
-on it (`test_every_tab_stop_on_the_dashboard_shows_the_focus` in
-`tests/integration/test_keyboard_focus.py`).
+check box shows it round its label. On a scroll area the ring runs along the
+outer edge, and each scroll bar sits inside the ring. So the ring crosses no
+scroll bar, and every pixel it covers changes by at least 3:1 when the focus
+arrives (`PL-W5J2`). The rows of a small scroll box, such as a chart's key or
+a run's record of control changes, keep 2 px of clear space inside the ring,
+as the Windows focus visual keeps beside its control. The rows still line up
+with the heading above them. The ring lies in the column's margins and in the
+gaps between its rows, and keeps the same 2 px clear of the rows above and
+below the box, as a CSS outline lies outside the content it marks
+(`PL-VBFS`). A plot takes no key, so Tab does not stop on it
+(`test_every_tab_stop_on_the_dashboard_shows_the_focus`,
+`test_no_scroll_bar_lies_under_a_scroll_box_s_focus_ring`,
+`test_a_scroll_box_s_focus_ring_keeps_clear_of_the_rows_in_it`,
+`test_a_scroll_box_s_rows_line_up_with_its_column_and_its_ring_lies_in_the_margin`
+and `test_a_scroll_box_s_edge_keeps_clear_of_the_rows_above_and_below_it` in
+`tests/integration/test_keyboard_focus.py`, and
+`test_a_scroll_box_s_ring_changes_every_pixel_it_covers_by_3_to_1` in
+`tests/integration/test_qt_style.py`).
 <!-- provenance: app/theme.py FOCUS_RING_WIDTH = 2 -->
+<!-- provenance: app/theme.py FOCUS_RING_GAP = 2 -->
 
 **A setting slider tells assistive technology the setting, with its unit**
 (`PL-9QY5`). Screen-reader support as a whole is not yet a commitment, but a
@@ -5392,7 +5433,14 @@ ISO 5360 agent colors stay as they are, because they identify an agent and
 carry no urgency.
 
 `FocusRing` in `app/qt_widgets.py` draws the keyboard
-focus ring. `tests/integration/test_keyboard_focus.py` grabs every control
+focus ring. On a scroll area it calls `keep_scroll_bars_clear_of_ring`, which
+sets the margins of the layout that holds each scroll bar. `FittedScroll`
+keeps its rows `ROWS_CLEARANCE_PX` inside its edge with viewport margins, and
+`FittedScroll.add_to` adds it to its column that much wider than its place on
+each side, so that its rows line up with the column's other rows. It is taller
+than its place too, by as much of the column's gap between rows as leaves
+`FOCUS_RING_GAP` clear of the next row.
+`tests/integration/test_keyboard_focus.py` grabs every control
 that Tab reaches, in every kind of View and in the new-case question, with
 and without the focus, and fails where the two images match. Under Fusion,
 `InterfaceStyle` draws the same ring, with the same function
@@ -5962,7 +6010,10 @@ narrower than its text. The record keeps that width however narrow the window
 is, and the readout row gives way instead by stepping down to four across. The
 version-and-model label on the readout heading line wraps between words where
 the line is short of room, so a long version label does not take width from the
-record (`PL-6XPZ`, `PL-92XM`).
+record (`PL-6XPZ`, `PL-92XM`). A wrapped label makes the heading line taller,
+and the readouts move down by the same amount. Each readout panel keeps the full
+height of its lines, so no value overlaps the multiple-of-MAC line under it
+(`PL-2DMD`).
 <!-- provenance: core/supported_ranges.py MAXIMUM_ALVEOLAR_VENTILATION_L_MIN = 12 -->
 
 **For developers.** A function sets the row's column count from its width
@@ -5975,6 +6026,11 @@ from the row instead of asserting them
 (`test_the_readout_row_reflows_where_its_panels_stop_fitting` in `tests/integration/test_qt_widgets.py`). Another enforces
 the column count and each panel's one-column span
 (`test_every_readout_reserves_a_qualifier_line_and_an_equal_column` in `tests/integration/test_qt_widgets.py`).
+A third lays the dashboard out at every width from the narrowest window to
+1366 px, and fails where a readout panel or its value is shorter than its text
+needs
+(`test_each_readout_value_keeps_its_full_height_at_every_window_width` in
+`tests/integration/simulation_view/test_simulation_view_readouts.py`).
 
 A test checks that the readouts' region stays outside the Areas
 (`test_no_unconditional_value_sits_inside_the_layout_container` in `tests/integration/simulation_view/test_simulation_view_branch_display.py`). The region
