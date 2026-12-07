@@ -1002,7 +1002,7 @@ class ConcentrationView(QWidget):
         self._legend_box = FittedScroll(
             (self.legend,), CHART_KEY_LEAST_HEIGHT, CONCENTRATION_LEGEND_NAME
         )
-        column.addWidget(self._legend_box)
+        self._legend_box.add_to(column)
         column.addWidget(self.withheld_text)
         column.addWidget(self.hidden_traces_text)
         column.addWidget(self.capped_traces_text)
@@ -1197,7 +1197,7 @@ class WashInView(QWidget):
             CHART_KEY_LEAST_HEIGHT,
             WASH_IN_LEGEND_NAME,
         )
-        column.addWidget(self._legend_box)
+        self._legend_box.add_to(column)
         column.addWidget(self.withheld_text)
         column.addWidget(self.states.holder)
         column.addWidget(self.preview_notes.holder)

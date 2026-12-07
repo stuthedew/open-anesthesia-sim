@@ -11,7 +11,9 @@ which differs from the new edge by only 1.6:1. So the style draws the
 interface's focus ring instead, and the focus tests ask that the pixels the
 ring covers change by 3:1 or more when the focus arrives. That is the change
 WCAG 2.2 SC 2.4.13 asks of a focus indicator, which `theme.FOCUS_RING_WIDTH`
-cites.
+cites. A scroll box's ring runs along the edge where Qt places the scroll bar,
+whose handle the style fills, so one test asks the same 3:1 of every pixel
+under that ring.
 
 Each test measures the pixels as drawn, with `contrast_check.contrast_ratio`,
 which computes WCAG 2.2's contrast ratio. The expected 3:1 is the criterion's
@@ -37,6 +39,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QDateEdit,
     QDoubleSpinBox,
+    QLabel,
     QLineEdit,
     QPushButton,
     QScrollBar,
@@ -51,7 +54,7 @@ from PySide6.QtWidgets import (
 )
 
 from anesthesia_sim.app.qt_style import FUSION_STYLE_NAME, InterfaceStyle, install_interface_style
-from anesthesia_sim.app.qt_widgets import declare_interface_colours
+from anesthesia_sim.app.qt_widgets import FittedScroll, declare_interface_colours
 from anesthesia_sim.app.theme import FOCUS_RING_WIDTH, INK, PANEL
 
 #: SC 1.4.11's minimum for a user-interface component, WCAG 2.2.
@@ -738,6 +741,82 @@ def test_the_pixels_past_a_handle_s_ends_keep_their_resting_colour_under_the_poi
         )
         assert resting.pixelColor(past) != resting.pixelColor(groove)
         assert hovered.pixelColor(past) == resting.pixelColor(past)
+
+
+def _scroll_box(style: QStyle) -> FittedScroll:
+    """Return a box of 30 rows, too short to show them all, so its vertical scroll bar shows.
+
+    `QWidget.setStyle` reaches no child widget, so the style is set on the
+    scroll bar too, which then fills its handle in `MUTED`.
+    """
+
+    box = FittedScroll([QLabel(f"Row {number}") for number in range(30)], 60, "Rows")
+    box.setFixedSize(160, 120)
+    box.verticalScrollBar().setStyle(style)
+
+    return box
+
+
+def _ring_band(box: QWidget) -> list[QPoint]:
+    """Return every pixel of the page that a ring `FOCUS_RING_WIDTH` px wide inside `box` covers."""
+
+    edge = box.geometry()
+    inner = edge.adjusted(FOCUS_RING_WIDTH, FOCUS_RING_WIDTH, -FOCUS_RING_WIDTH, -FOCUS_RING_WIDTH)
+
+    return [
+        QPoint(x, y)
+        for x in range(edge.left(), edge.right() + 1)
+        for y in range(edge.top(), edge.bottom() + 1)
+        if not inner.contains(x, y)
+    ]
+
+
+def _least_change_under_the_ring(application: QApplication, *, bar_at_edge: bool) -> float:
+    """Return the least change of any pixel under a scroll box's ring as the focus arrives.
+
+    `bar_at_edge` puts the scroll bar back against the box's edge, where Qt
+    places it and where it stood before `PL-W5J2`.
+    """
+
+    images = []
+    boxes = []
+
+    for focused in (False, True):
+        style = InterfaceStyle()
+        box = _scroll_box(style)
+
+        if bar_at_edge:
+            holder = box.verticalScrollBar().parentWidget()
+            assert holder is not None and holder.layout() is not None
+            holder.layout().setContentsMargins(0, 0, 0, 0)
+
+        images.append(_drawn(box, style, application, focused=focused, by_keyboard=focused))
+        boxes.append(box)
+
+    unfocused, focused_image = images
+    assert boxes[0].geometry() == boxes[1].geometry(), "the two pages differ, so no pixel compares"
+    assert boxes[1].verticalScrollBar().isVisible(), "the bar is hidden, so the ring crosses none"
+
+    return min(_change(unfocused, point, focused_image, point) for point in _ring_band(boxes[1]))
+
+
+def test_a_scroll_box_s_ring_changes_every_pixel_it_covers_by_3_to_1(
+    application: QApplication,
+) -> None:
+    """Each pixel under a scroll box's focus ring changes by 3:1, so the ring crosses no handle.
+
+    The ring runs along the box's outer edge. Where it crossed the scroll
+    bar's handle, which the style fills in `MUTED`, the focus changed those
+    pixels by only 2.3:1, and the handle turns `INK` under the pointer, so
+    that stretch of the ring vanished (`PL-W5J2`). WCAG 2.2 SC 2.4.13 asks
+    3:1 of the change. The guard puts the bar back at the box's edge and
+    finds a pixel that changes by less.
+    """
+
+    assert _least_change_under_the_ring(application, bar_at_edge=True) < NON_TEXT_MINIMUM, (
+        "the ring changes every pixel by 3:1 even over a bar at the edge, so it crosses no handle"
+    )
+    assert _least_change_under_the_ring(application, bar_at_edge=False) >= NON_TEXT_MINIMUM
 
 
 def _disabled_check_box() -> QWidget:

@@ -55,6 +55,7 @@ from tests.integration.simulation_view.simulation_view_support import (
     _ALVEOLAR_METRIC_QUALIFIER,
     _LAPTOP_WIDTH_PX,
     _TALL_WINDOW_HEIGHT_PX,
+    _WINDOW_HEIGHT_PX,
     _advance,
     _branched_case,
     _case_view,
@@ -765,6 +766,60 @@ def test_a_1280_px_window_opens_two_compared_runs_readout_row_on_seven_or_four_c
 
     assert branch._readout_row.isHidden()
     _seven_or_four_across(trunk._readout_row)
+
+
+#: The step between the window widths that the readout height test lays the
+#: dashboard out at. It is finer than the 15 px by which a wrapped heading
+#: line makes the run rows taller, so no width band that squeezes the panels
+#: can fall between two steps.
+_WIDTH_STEP_PX = 8
+
+
+def test_each_readout_value_keeps_its_full_height_at_every_window_width(
+    application: QApplication,
+) -> None:
+    """No readout panel is laid out shorter than its lines need, from the narrowest window up.
+
+    Where the window is narrow, the heading line above the readouts wraps, so
+    the run rows need more height than their preferred height. The band held
+    the run rows to their preferred height, so the readout panels were pressed
+    into less than their own height. Each value then overlapped the ×MAC line
+    under it and lost the foot of its digits. That happened from the narrowest
+    window to 1224 px wide in this container's font, and to 1320 px in the CI
+    runner's (`PL-2DMD`). The test walks every width from the narrowest the
+    window allows to a laptop's 1366 px. It compares each panel and each value
+    with the height that Qt measures for its own text, which the layout under
+    test does not set.
+    """
+
+    view = _shown_view(application, SimulationController())
+    narrowest_px = view.minimumSizeHint().width()
+    squeezed: list[str] = []
+    wrapped_widths: list[int] = []
+
+    for width_px in range(narrowest_px, _LAPTOP_WIDTH_PX + 1, _WIDTH_STEP_PX):
+        view.resize(width_px, _WINDOW_HEIGHT_PX)
+        _settle(application)
+        run_rows = view._run_rows
+
+        if run_rows.heightForWidth(run_rows.width()) > run_rows.sizeHint().height():
+            wrapped_widths.append(width_px)
+
+        for panel in view.runs[0]._readout_row.panels:
+            needed_px = panel.minimumSizeHint().height()
+            value_needed_px = panel.value_label.sizeHint().height()
+
+            if panel.height() < needed_px or panel.value_label.height() < value_needed_px:
+                squeezed.append(
+                    f"{panel.name_label.text()} at {width_px} px: panel {panel.height()} of "
+                    f"{needed_px} px, value {panel.value_label.height()} of {value_needed_px} px"
+                )
+
+    # The case the test exists for has to occur, or the walk shows nothing.
+    assert wrapped_widths, (
+        f"the heading line wraps at no width from {narrowest_px} px to {_LAPTOP_WIDTH_PX} px"
+    )
+    assert not squeezed, squeezed
 
 
 def test_two_runs_share_one_readout_block_whose_values_name_their_runs(
