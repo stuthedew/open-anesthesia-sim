@@ -339,7 +339,7 @@ def test_a_panel_that_refuses_the_first_frame_after_an_agent_change_keeps_that_f
     assert view.runs[0].controller.has_failed is True
     frame = _concentration(view).chart.frame
     assert frame is not None, "the chart withheld a frame that it had drawn"
-    assert frame.runs[0].agent_id == "desflurane"
+    assert frame.runs[0].agent_display_name == "Desflurane"
     assert _concentration(view).withheld_text.isHidden()
 
     halts: list[BaseException] = []

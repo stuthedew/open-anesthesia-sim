@@ -850,9 +850,8 @@ class RunFrame:
             stop being the same run. So it is marked, rather than left for
             the user to find by following two coincident curves until they
             part.
-        agent_id: The substance every value here belongs to, under the
-            identifier the run records it by.
-        agent_display_name: The same agent, as the hover names it.
+        agent_display_name: The substance every value here belongs to, as the
+            hover names it.
         mac_percent: The agent's 1 MAC as a percent of one atmosphere. It is
             the divisor from which every MAC multiple in the hover is
             produced. It is kept beside the values it scales, so a readout
@@ -893,7 +892,6 @@ class RunFrame:
 
     label: str
     branch_point_s: CaseInstant | None
-    agent_id: str
     agent_display_name: str
     mac_percent: MacPercent
     elapsed_s: CaseInstant
@@ -1359,7 +1357,6 @@ def _run_frame(run: RunInput, start_s: float, stop_s: float, columns: int) -> Ru
     return RunFrame(
         label=run.label,
         branch_point_s=branch_point_s,
-        agent_id=snapshot.agent_id,
         agent_display_name=snapshot.agent_display_name,
         mac_percent=snapshot.agent_mac_percent,
         elapsed_s=snapshot.elapsed_s,
@@ -2181,16 +2178,15 @@ def _hover_contended_value(
 
 @dataclass(frozen=True, slots=True)
 class HoverReading:
-    """One drawn point that a hover reports: whose it is, what it is, and where.
+    """One drawn point that a hover reports: whose it is and where.
+
+    Which trace the point is on is not stored here. The hover's text names
+    the compartment beside each value (`HoverTarget.readout`), so the user
+    never has to infer a value's trace (`PL-0RZ0`). The marker drawn at the
+    point needs only its place.
 
     Attributes:
         run: Which run, as a position in `ChartFrame.runs`.
-        quantity: Which trace the point is on: a compartment, or
-            `RecordedQuantity.WASH_IN_RATIO` on the wash-in plot. It is stored
-            on each reading rather than once for the box. More than one
-            compartment is reported where two compressed traces lie within
-            one radius of each other, and a value whose trace the user has
-            to infer is the failure that `PL-0RZ0` fixes.
         time_s: The point's simulated time. It is the run's drawn instant
             nearest the pointer in time, and every reading of one run shares
             it (`PL-1K9G`). Two runs can still differ here. Each run also
@@ -2203,7 +2199,6 @@ class HoverReading:
     """
 
     run: int
-    quantity: RecordedQuantity
     time_s: float
     value: float
 
@@ -2372,7 +2367,6 @@ def nearest_trace_point(
         readings=tuple(
             HoverReading(
                 run=run_index,
-                quantity=quantity,
                 time_s=run.times_s[column],
                 value=percent_from_fraction(run.fractions[quantity][column]),
             )
@@ -2455,10 +2449,7 @@ def nearest_wash_in_point(
         quantities=(RecordedQuantity.WASH_IN_RATIO,),
         readings=tuple(
             HoverReading(
-                run=run_index,
-                quantity=RecordedQuantity.WASH_IN_RATIO,
-                time_s=stretch.times_s[column],
-                value=stretch.ratios[column],
+                run=run_index, time_s=stretch.times_s[column], value=stretch.ratios[column]
             )
             for run_index, _, stretch, column in answering
         ),
