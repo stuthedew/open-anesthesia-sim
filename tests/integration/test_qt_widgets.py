@@ -46,6 +46,7 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QStyle,
     QStyleOptionComboBox,
+    QVBoxLayout,
     QWidget,
 )
 
@@ -83,6 +84,7 @@ from anesthesia_sim.app.qt_widgets import (
     AfterMouseRelease,
     BookmarksPanel,
     DialInput,
+    FittedScroll,
     FlowLayout,
     MarkButton,
     MarkEditor,
@@ -412,6 +414,35 @@ def test_the_readout_row_reflows_where_its_panels_stop_fitting(application: QApp
             assert geometry.x() + geometry.width() <= row.width(), (
                 f"a panel laid outside the row at {width} px, {columns} across"
             )
+
+
+def test_a_squeezed_fitted_scroll_box_keeps_its_least_height_of_rows_in_view(
+    application: QApplication,
+) -> None:
+    """A box squeezed as short as it goes still shows its least height of rows.
+
+    The rows sit inside a clear band that keeps them off the box's focus
+    ring (`PL-VBFS`). The band is added to the box's least height, so it
+    takes nothing from the rows that a chart's key or a run's record keeps
+    in view.
+    """
+
+    least_px = 30
+    holder = QWidget()
+    column = QVBoxLayout(holder)
+    column.setContentsMargins(14, 14, 14, 14)
+    column.setSpacing(6)
+    box = FittedScroll([QLabel(f"Row {number}") for number in range(30)], least_px, "Rows")
+    box.add_to(column)
+    filler = QWidget()
+    filler.setMinimumHeight(500)
+    column.addWidget(filler)
+    holder.resize(240, 120)
+    holder.show()
+    application.processEvents()
+
+    assert box.height() == box.minimumHeight(), "the box was not squeezed, so nothing is measured"
+    assert box.viewport().height() == least_px
 
 
 def test_a_narrowed_readout_row_reflows_rather_than_widening_its_scroll_area(

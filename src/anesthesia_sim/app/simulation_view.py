@@ -103,7 +103,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QSizePolicy,
     QSpinBox,
     QVBoxLayout,
     QWidget,
@@ -920,9 +919,13 @@ class SimulationView(QWidget):
         # The run rows keep their own height at the top of the band. Where the
         # records beside them need more height, the band is that tall, and the
         # rest of the run rows' side stays empty rather than stretching each
-        # run's line (`PL-HF1B`).
-        run_rows.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
-        row.addWidget(run_rows, _RUN_ROWS_STRETCH)
+        # run's line (`PL-HF1B`). The top alignment is what holds them to
+        # their own height. Their own height is the one their width needs: a
+        # heading line that wraps at a narrow window makes the rows taller.
+        # A height cap at the rows' preferred height reads that height as if
+        # nothing wrapped, and so pressed the readout panels into less than
+        # their height and cut off the foot of each value (`PL-2DMD`).
+        row.addWidget(run_rows, _RUN_ROWS_STRETCH, Qt.AlignmentFlag.AlignTop)
         row.addWidget(records, _RECORD_COLUMN_STRETCH)
         self._unconditional_region = region
         self._run_rows = run_rows
