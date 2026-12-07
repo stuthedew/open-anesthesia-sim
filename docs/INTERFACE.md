@@ -85,6 +85,18 @@ that add a mark sit below the lists and each run's standing on them. No window
 opens to edit a mark (§ "What this list requires once the layout is the
 user's").
 
+**Each list's heading stays in view while the Bookmarks View scrolls.** A MAC
+target's row has the same compartment name and the same unit as that
+compartment's readout, such as "Alveolar 0.50 ×MAC". So the heading "MAC
+targets" is what tells a user that the height was asked for rather than
+computed. In the Default Workspace on a 1366 by 768 screen, the View is taller
+than its Area and scrolls in it. Each heading stays at the top of its list's
+part in view, as each run's heading does over the compartment schematic
+(§ "The compartment schematic: what its heights, amounts and share bar
+assert"), so no row is in view without its heading. A target is listed nowhere
+else. The chart draws no target, and a run that a target stops says only that a
+mark stopped it.
+
 **The run halts on the simulation step that crossed a mark, at every playback
 rate.** Every step is tested for a crossing. At the faster rates, a halt is
 finer than anything a user can do while the run plays. A setting changed
@@ -204,6 +216,19 @@ length stops the run there
 in `tests/integration/controller/test_controller_supported_length.py`). A branch
 opened on a halting step agrees with the trunk
 (`test_a_branch_opened_on_a_halting_step_agrees_with_the_trunk`).
+
+Each list of marks is a `PinnedHeadingSection` (`MarkList` in
+`app/qt_widgets.py`, and `app/pinned_heading.py`). Three tests in
+`tests/integration/simulation_view/test_simulation_view_bookmarks.py` hold the
+paragraph on the lists' headings.
+`test_no_mark_row_is_in_view_without_its_heading_at_any_scroll_position` scrolls
+the Default Workspace's Bookmarks Area at 1366 by 768 through every position.
+`test_a_mac_target_changes_nothing_on_screen_outside_the_bookmarks_view`
+compares the text outside the View and the chart's pixels before and after a
+target is added.
+`test_a_run_stopped_on_a_mac_target_gives_no_height_in_its_status_or_branch_control`
+reads the status words and the branch control's label after a target stops a
+run.
 
 A crossing is decided from the two states that the run
 stored for the ends of the step: the second before and the second the step
@@ -4582,10 +4607,26 @@ Linux, an entry, a spin box, a date field and a check box carry the ring too,
 because Fusion's own mark changes them by less than 3:1 (`PL-NVT4`). An
 entry, a spin box and a date field show it whenever they have the focus, as
 Fusion marks them, because after a click the keys typed go into that field. A
-check box shows it round its label. A plot takes no key, so Tab does not stop
-on it (`test_every_tab_stop_on_the_dashboard_shows_the_focus` in
-`tests/integration/test_keyboard_focus.py`).
+check box shows it round its label. On a scroll area the ring runs along the
+outer edge, and each scroll bar sits inside the ring. So the ring crosses no
+scroll bar, and every pixel it covers changes by at least 3:1 when the focus
+arrives (`PL-W5J2`). The rows of a small scroll box, such as a chart's key or
+a run's record of control changes, keep 2 px of clear space inside the ring,
+as the Windows focus visual keeps beside its control. The rows still line up
+with the heading above them. The ring lies in the column's margins and in the
+gaps between its rows, and keeps the same 2 px clear of the rows above and
+below the box, as a CSS outline lies outside the content it marks
+(`PL-VBFS`). A plot takes no key, so Tab does not stop on it
+(`test_every_tab_stop_on_the_dashboard_shows_the_focus`,
+`test_no_scroll_bar_lies_under_a_scroll_box_s_focus_ring`,
+`test_a_scroll_box_s_focus_ring_keeps_clear_of_the_rows_in_it`,
+`test_a_scroll_box_s_rows_line_up_with_its_column_and_its_ring_lies_in_the_margin`
+and `test_a_scroll_box_s_edge_keeps_clear_of_the_rows_above_and_below_it` in
+`tests/integration/test_keyboard_focus.py`, and
+`test_a_scroll_box_s_ring_changes_every_pixel_it_covers_by_3_to_1` in
+`tests/integration/test_qt_style.py`).
 <!-- provenance: app/theme.py FOCUS_RING_WIDTH = 2 -->
+<!-- provenance: app/theme.py FOCUS_RING_GAP = 2 -->
 
 **A setting slider tells assistive technology the setting, with its unit**
 (`PL-9QY5`). Screen-reader support as a whole is not yet a commitment, but a
@@ -5392,7 +5433,14 @@ ISO 5360 agent colors stay as they are, because they identify an agent and
 carry no urgency.
 
 `FocusRing` in `app/qt_widgets.py` draws the keyboard
-focus ring. `tests/integration/test_keyboard_focus.py` grabs every control
+focus ring. On a scroll area it calls `keep_scroll_bars_clear_of_ring`, which
+sets the margins of the layout that holds each scroll bar. `FittedScroll`
+keeps its rows `ROWS_CLEARANCE_PX` inside its edge with viewport margins, and
+`FittedScroll.add_to` adds it to its column that much wider than its place on
+each side, so that its rows line up with the column's other rows. It is taller
+than its place too, by as much of the column's gap between rows as leaves
+`FOCUS_RING_GAP` clear of the next row.
+`tests/integration/test_keyboard_focus.py` grabs every control
 that Tab reaches, in every kind of View and in the new-case question, with
 and without the focus, and fails where the two images match. Under Fusion,
 `InterfaceStyle` draws the same ring, with the same function
@@ -5962,7 +6010,10 @@ narrower than its text. The record keeps that width however narrow the window
 is, and the readout row gives way instead by stepping down to four across. The
 version-and-model label on the readout heading line wraps between words where
 the line is short of room, so a long version label does not take width from the
-record (`PL-6XPZ`, `PL-92XM`).
+record (`PL-6XPZ`, `PL-92XM`). A wrapped label makes the heading line taller,
+and the readouts move down by the same amount. Each readout panel keeps the full
+height of its lines, so no value overlaps the multiple-of-MAC line under it
+(`PL-2DMD`).
 <!-- provenance: core/supported_ranges.py MAXIMUM_ALVEOLAR_VENTILATION_L_MIN = 12 -->
 
 **For developers.** A function sets the row's column count from its width
@@ -5975,6 +6026,11 @@ from the row instead of asserting them
 (`test_the_readout_row_reflows_where_its_panels_stop_fitting` in `tests/integration/test_qt_widgets.py`). Another enforces
 the column count and each panel's one-column span
 (`test_every_readout_reserves_a_qualifier_line_and_an_equal_column` in `tests/integration/test_qt_widgets.py`).
+A third lays the dashboard out at every width from the narrowest window to
+1366 px, and fails where a readout panel or its value is shorter than its text
+needs
+(`test_each_readout_value_keeps_its_full_height_at_every_window_width` in
+`tests/integration/simulation_view/test_simulation_view_readouts.py`).
 
 A test checks that the readouts' region stays outside the Areas
 (`test_no_unconditional_value_sits_inside_the_layout_container` in `tests/integration/simulation_view/test_simulation_view_branch_display.py`). The region
@@ -7028,7 +7084,8 @@ other text draws no preview. Nothing is shown while the user types, so a value
 on its way to a step, such as "." on the way to ".5", is not called wrong.
 
 1. **Applying it.** Return applies the typed step once. So do a Tab out of the
-   box and a click anywhere outside it, as Blender's number fields do. The
+   box and a click anywhere outside it, as Blender's number fields do, and so
+   does a Workspace switch from the keyboard. The
    frame that ends the preview already shows the run under the new setting, as
    at a drag's release. A typed value equal to the setting in force applies
    nothing.
@@ -7071,7 +7128,56 @@ on its way to a step, such as "." on the way to ".5", is not called wrong.
    the text with no report, because the user asked for each.
 6. **The focus going elsewhere.** The window losing the focus to another
    application, or to one of this application's menus, keeps the typed value.
-   A box that stays hidden drops it, because nothing could then apply it.
+   A label's shortcut out of the box leaves it as a Tab does. So does a
+   Workspace switch from the keyboard, which takes the box out of the window
+   (`PL-YX5Q`). Qt's own line edit and Microsoft's NumberBox each end an entry
+   when the field loses the focus, as at Return. A box that stays hidden in
+   the window, such as when its Area becomes too small for its View, applies
+   nothing. Nor does a move of the focus by the program that does not come
+   back to the box. In both cases the user did not leave the box, and the text
+   may be a value still being typed, such as "1" on the way to "10". So the
+   typed value is dropped, and text that is not a step is reported as at a
+   Tab. A step other than the setting in force is reported too, because the
+   user may believe it was applied (`PL-69MQ`). A screen reader that moves the
+   focus out of the box with its own navigation, rather than with Tab, reaches
+   Qt as such a move by the program, so its user's typed step is dropped and
+   reported in the same way (`PL-XMJ8`). For 6.5 in the flow box, with
+   4.0 L/min in force, the banner reads:
+
+   > Setting not applied — the fresh gas flow box closed while it held
+   > 6.5 L/min, so the fresh gas flow is still at 4.0 L/min. The simulation
+   > is unchanged and keeps its previous setting.
+
+   <!-- not-restated: 4.0 L/min -->
+
+   The report names the setting still in force, because it stays until a
+   setting is applied, so a run that stops meanwhile shows it inside its own
+   banner. There it is followed by the stopped run's way out, such as "Reset
+   to start a new run, which keeps every setting", and the dropped step must
+   not read as one of those settings. A step equal to the setting in force is
+   dropped with no report, because the run already uses it.
+7. **An entry that would make the box hold more than 32 characters.** A key,
+   a paste or a screen reader's write that would leave more than 32
+   characters in the box puts nothing in it. The box keeps the text, the
+   selection and the cursor that it had, and a note below the box says why.
+   A screen reader reads the note out. For a paste of 400 digits into the
+   flow box it reads:
+
+   > Nothing was entered, because the box would have held 400 characters and
+   > it takes at most 32. Enter 0.0 L/min to 10.0 L/min, in steps of
+   > 0.1 L/min.
+
+   <!-- provenance: core/supported_ranges.py MAXIMUM_FRESH_GAS_FLOW_L_MIN = 10.0 -->
+
+   The note and the run's banner quote the box's text, and a run of digits
+   has no space at which to break. So a longer text could widen the window
+   past the edge of the screen and put the values drawn there out of view.
+   The box never cuts a text to 32 characters, because the cut text could be
+   another step: 6.5 followed by thirty zeros and a 1 would become 6.5. The
+   longest step of any setting has five characters, so 32 leaves room for
+   spaces, for trailing zeros, and for a number such as
+   6.4999999999999999999999999999, which the box refuses rather than
+   rounding.
 
 **A stopped run accepts no new setting and draws no preview.** A run stops when
 it fails or reaches the end of the longest run the simulator supports.
@@ -7180,20 +7286,34 @@ While a mouse button is down, it waits until the click has ended
 so shown at the press it moved a button such as Start out from under the
 pointer, and Start's own setting change then cleared it. The note and the
 banner are plain-text labels, so typed text that looks like a tag is shown as
-typed. A
+typed. `dashboard_frame.TYPED_SETTING_MOST_CHARACTERS` is the box's limit, and
+`typed_setting_too_long_note` words the note for an entry past it.
+`ParameterSlider._on_entry_edited` enforces the limit on each change of the
+box's text, and `_SettingEntry.put_back` restores what the box held. A
+`QValidator` is not used, because a screen reader's insertion through Qt's
+accessible editable-text interface passes it, and Return on that text then
+does nothing (`PL-YXBZ`). A
 click on a control that takes no focus, such as a button on macOS, moves no
 focus out of the box. So `_PressWatch` watches the window for a press outside
 the box instead of waiting for the focus to leave. An Area that grows to hold
 the box hides its View for a moment while it lays itself out, and moves the
 focus to its View chooser until the View shows again
-(`AreaFrame._move_focus_out_of`). The box therefore drops a
-typed value on a hide or a focus move of that kind only if the box is still
+(`AreaFrame._move_focus_out_of`). The box therefore ends the
+entry on a hide or a focus move of that kind only if the box is still
 hidden, or the focus is still elsewhere, once control returns to the event
-loop. A Workspace switch from the keyboard deletes the box's View, but Qt
-delivers that check before the deletion, because it was posted first, so text
-that is not a step is still reported
-(`test_a_workspace_switch_from_the_keyboard_reports_a_flow_left_in_its_box` in
-`tests/integration/simulation_view/test_simulation_view_page.py`). The tests
+loop. `ParameterSlider._end_entry_out_of_reach` then reads whether the box's
+window is shown. A Workspace switch takes the old layout out of the window,
+with every View in it (`AreaLayout.load`, `AreaLayout._build`), so the box's
+window is then the old layout, which is not shown, and the entry ends as at a
+Tab. A box hidden in a window that is still shown drops its typed value, and
+`ParameterSlider._drop_entry_and_report` sends the banner's text for what was
+lost: `typed_setting_refusal`'s for text that is not a step, and
+`dashboard_frame.typed_setting_unapplied`'s for a step other than the setting
+in force. Qt deletes the old layout only after the window check, because the
+check was posted first
+(`test_a_workspace_switch_from_the_keyboard_applies_a_flow_typed_in_its_box`
+and `test_a_workspace_switch_from_the_keyboard_reports_a_flow_left_in_its_box`
+in `tests/integration/simulation_view/test_simulation_view_page.py`). The tests
 are in `tests/integration/test_qt_widgets.py`
 (`test_return_on_the_slider_opens_the_box_with_the_setting_in_force_selected`,
 `test_a_click_on_the_value_above_the_slider_opens_the_box`,
@@ -7201,9 +7321,11 @@ are in `tests/integration/test_qt_widgets.py`
 `test_escape_drops_a_typed_value_and_closes_the_box`,
 `test_text_that_is_not_one_of_the_slider_s_steps_shows_a_note_only_at_return`,
 `test_the_note_below_the_box_takes_no_room_on_the_card_and_stands_below_the_box`,
-`test_the_note_keeps_a_long_typed_value_whole_and_keeps_inside_the_window`,
+`test_the_note_keeps_a_long_word_whole_and_keeps_inside_the_window`,
 `test_the_note_follows_its_box_when_the_widgets_around_the_box_move`,
 `test_typed_text_that_looks_like_a_tag_is_quoted_as_typed_in_the_note_and_the_banner`,
+`test_an_entry_that_would_fill_the_box_past_32_characters_puts_nothing_in_it`,
+`test_a_refused_entry_leaves_the_selection_and_the_cursor_where_they_were`,
 `test_a_wait_for_the_mouse_release_calls_back_once_the_release_or_a_key_press_is_handled`,
 `test_a_click_outside_the_box_applies_the_typed_value_even_where_it_moves_no_focus`,
 `test_a_tab_out_of_the_box_with_text_that_is_not_a_step_drops_it_and_reports_it`,
@@ -7211,6 +7333,10 @@ are in `tests/integration/test_qt_widgets.py`
 `test_a_tab_out_of_the_box_applies_the_typed_value_whichever_way_it_goes`,
 `test_the_box_takes_the_slider_s_place_while_it_is_open`,
 `test_a_box_hidden_for_a_moment_keeps_the_typed_value_and_one_left_hidden_drops_it`,
+`test_a_move_of_the_focus_by_the_program_that_does_not_come_back_applies_nothing`,
+`test_a_box_the_program_closes_on_the_setting_in_force_reports_nothing`,
+`test_a_box_taken_out_of_its_window_applies_the_typed_step_once`,
+`test_a_label_s_shortcut_out_of_the_box_applies_the_typed_step_once`,
 `test_the_window_losing_the_focus_to_another_application_keeps_the_typed_value`
 and `test_a_start_over_drops_a_typed_value_and_emits_nothing`), and in
 `tests/integration/simulation_view/test_simulation_view_controls.py`
@@ -7222,11 +7348,15 @@ and `test_a_click_on_reset_leaves_the_box_so_the_typed_flow_applies_before_the_r
 `tests/unit/test_dashboard_frame.py` holds which text is a step and the
 wording of each refusal
 (`test_typed_text_that_is_not_one_of_the_slider_s_steps_is_refused`,
-`test_typed_text_that_is_not_a_step_is_refused_for_one_named_reason` and
-`test_a_refused_typed_value_s_note_and_banner_quote_it_say_why_and_name_the_range`).
+`test_typed_text_that_is_not_a_step_is_refused_for_one_named_reason`,
+`test_a_refused_typed_value_s_note_and_banner_quote_it_say_why_and_name_the_range`,
+`test_a_typed_step_that_the_program_dropped_is_named_with_its_unit_in_the_banner`
+and `test_a_box_takes_32_characters_and_the_note_for_more_names_the_length_and_the_limit`).
 `test_each_shipped_workspace_shows_its_lesson_whole_and_uncovered_while_a_typed_value_is_refused`
 in `tests/integration/simulation_view/test_simulation_view_page.py` holds the
-note clear of each shipped Workspace's lesson.
+note clear of each shipped Workspace's lesson, and
+`test_a_long_paste_in_the_flow_box_leaves_the_window_as_wide_as_it_was` in the
+same file holds the window's width.
 
 The 2 px minimum width for a preview curve is there because an antialiased line
 thinner than 2 px has less than 3:1 contrast against the panel

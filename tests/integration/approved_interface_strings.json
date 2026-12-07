@@ -1611,6 +1611,10 @@
  "typed value left refused": [
   "Setting refused — the fresh gas flow box held \"#,#\", which is not a number. Use digits, with a point for decimals. Enter #.# L/min to ##.# L/min, in steps of #.# L/min. The simulation is unchanged and keeps its previous setting."
  ],
+ "paste too long for its box": [
+  "Description of _SettingEntry: Nothing was entered, because the box would have held ### characters and it takes at most ##. Enter #.# L/min to ##.# L/min, in steps of #.# L/min.",
+  "Nothing was entered, because the box would have held ### characters and it takes at most ##. Enter #.# L/min to ##.# L/min, in steps of #.# L/min."
+ ],
  "supported run length reached": [
   "##m – late · not reached within the supported run length",
   "Description of ConcentrationChart: Modeled sevoflurane at #m: Circuit (inspired) #.##%, #.## ×MAC; Alveolar (end-tidal-equivalent) #.##%, #.## ×MAC; Mixed venous #.##%, #.## ×MAC; Vessel-rich group #.##%, #.## ×MAC; Muscle #.##%, #.## ×MAC; Fat <#.##%, <#.## ×MAC.",

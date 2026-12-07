@@ -190,6 +190,8 @@ from anesthesia_sim.app.dashboard_frame import (
     typed_setting_position,
     typed_setting_refusal,
     typed_setting_text,
+    typed_setting_too_long_note,
+    typed_setting_unapplied,
     unmarked_changes_lines,
     wash_in_state,
     wash_in_state_lines,
@@ -2870,11 +2872,115 @@ def test_a_refused_typed_value_s_note_and_banner_quote_it_say_why_and_name_the_r
     )
 
 
+@pytest.mark.parametrize(
+    ("control", "lowest", "highest", "text", "banner"),
+    (
+        (
+            ControlInput.FRESH_GAS_FLOW,
+            0.2,
+            15.0,
+            "6.5",
+            "Setting not applied — the fresh gas flow box closed while it held 6.5 L/min, "
+            "so the fresh gas flow is still at 0.2 L/min",
+        ),
+        (
+            ControlInput.DELIVERED,
+            0.0,
+            8.0,
+            "1.8",
+            "Setting not applied — the vaporizer box closed while it held 1.80%, "
+            "so the vaporizer is still at 0.00%",
+        ),
+    ),
+)
+def test_a_typed_step_that_the_program_dropped_is_named_with_its_unit_in_the_banner(
+    control: ControlInput, lowest: float, highest: float, text: str, banner: str
+) -> None:
+    """`PL-69MQ`: the banner names the setting, the dropped step and the setting still in force.
+
+    The step is not a refusal, so the banner does not open "Setting refused".
+    The dial's values are printed to two decimals, as the readout above its
+    slider prints them. The setting in force here is the lowest step, from
+    `_typed`. On a running run, `notice` adds that the run keeps its previous
+    setting. On a stopped run, it adds the stopped run's way out, and the
+    setting still in force comes before "Reset ... keeps every setting", so
+    the dropped step does not read as one of those settings (blind review of
+    `PL-69MQ`).
+    """
+
+    setting = _typed(control, lowest, highest)
+    position = typed_setting_position(text, setting)
+
+    assert position is not None
+    assert typed_setting_unapplied(position, setting) == banner
+    running = RunStatus(
+        is_running=True,
+        supported_limit_reason=None,
+        failure_reason=None,
+        failure_kind=None,
+        rejected_accounting=None,
+    )
+
+    assert notice(running, banner) == (
+        f"{banner}. The simulation is unchanged and keeps its previous setting."
+    )
+    failed = RunStatus(
+        is_running=False,
+        supported_limit_reason=None,
+        failure_reason="SimulationNumericalError: boom",
+        failure_kind=FailureKind.NUMERICAL,
+        rejected_accounting=None,
+    )
+    stopped_banner = notice(failed, banner)
+
+    assert stopped_banner is not None
+    assert stopped_banner.endswith(
+        f"{banner}. Reset to start a new run, which keeps every setting."
+    )
+
+
 def test_a_typed_step_has_no_note_and_no_refusal() -> None:
     setting = _typed(ControlInput.FRESH_GAS_FLOW, 0.2, 15.0)
 
     assert typed_setting_note("6.5", setting) is None
     assert typed_setting_refusal("6.5", setting) is None
+
+
+@pytest.mark.parametrize(
+    ("control", "lowest", "highest", "text", "note"),
+    (
+        (ControlInput.FRESH_GAS_FLOW, 0.2, 15.0, "6.5" + "0" * 29, None),
+        (ControlInput.FRESH_GAS_FLOW, 0.2, 15.0, " " * 32, None),
+        (
+            ControlInput.FRESH_GAS_FLOW,
+            0.2,
+            15.0,
+            "6.5" + "0" * 30,
+            "Nothing was entered, because the box would have held 33 characters and it takes "
+            "at most 32. Enter 0.2 L/min to 15.0 L/min, in steps of 0.1 L/min.",
+        ),
+        (
+            ControlInput.DELIVERED,
+            0.0,
+            18.0,
+            "9" * 400,
+            "Nothing was entered, because the box would have held 400 characters and it takes "
+            "at most 32. Enter 0.00% to 18.00%, in steps of 0.01%.",
+        ),
+    ),
+)
+def test_a_box_takes_32_characters_and_the_note_for_more_names_the_length_and_the_limit(
+    control: ControlInput, lowest: float, highest: float, text: str, note: str | None
+) -> None:
+    """`PL-YXBZ`: 32 characters fit, and the note for more names both counts and the range.
+
+    Every character counts, spaces included, because the limit is on what
+    the box holds. The note does not quote the text, which can be as long as
+    whatever was on the clipboard. It names the values the box takes, as the
+    other notes do, because a refusal should say what the user can do next.
+    """
+
+    assert typed_setting_too_long_note(text, _typed(control, lowest, highest)) == note
 
 
 def test_a_control_whose_label_another_shows_is_named_with_which_one_it_is() -> None:

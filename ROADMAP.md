@@ -1099,7 +1099,7 @@ classed `safety`, because it builds a unit conversion that is displayed.
 - PL-HQPF (M) The accounting panel's unit caption ('Litres of equivalent pure agent gas') and the schematic's unit ('mL vapour') do not name the condition an agent amount is stated at, 20 °C and 1 atm, so a user cannot tell that an amount held in the body is stated at room temperature and reads 5.8% high
 - PL-RJN9 (S) The agent cost View's two captions in src/anesthesia_sim/app/agent_cost.py write '20 degrees C' as text, a second copy of core/liquid_agent.py's REFERENCE_TEMPERATURE_CELSIUS, so a change to the reference temperature would leave the captions naming the old one
 
-**Cleared before v0.7.0's implementation begins, unless deferred - 222 entries**
+**Cleared before v0.7.0's implementation begins, unless deferred - 226 entries**
 
 - PL-H57W (L) Since PL-CZXN no check measures whether a branch that changes no core function weakens a core unit test, because PL-7FPD's route compares only the display modules' mutants; the same comparison over core's mutants took 538 to 968 s for one changed test file
 - PL-5B1N (M) Simulated traces should be solid and a dotted trace should mean an uncommitted predicted future, but dash pattern is already spent as the six traces' colour-blind-safe channel
@@ -1323,6 +1323,10 @@ classed `safety`, because it builds a unit conversion that is displayed.
 - PL-R17Y (S) No test proves a dropped branch's widgets leave the dashboard; the trunk-Reset test asserts Python-side state only
 - PL-L46W (S) Obtain and read the Dräger Vapor 2000 sevoflurane specification and Kelly and Kong 2011's full text, and type their locators into the test that pins the sevoflurane and isoflurane vaporizer maxima
 - PL-KCQX (M) The line under an open setting box that names the range pushes the plots out of view, and leaving the box with text that is not a step drops it with no notice
+- PL-2DMD (S) In a window 1136 by 760 px, each readout card's large value overlaps the multiple-of-MAC line under it, and the bottom of a value such as 0.00% is cut off, seen under the offscreen test font with and without PL-NVT4's style; confirm on a real display
+- PL-YX5Q (S) A typed step is applied when the user clicks a Workspace's tab but dropped with no word when the user switches Workspace from the keyboard
+- PL-YXBZ (S) A very long paste into a setting's box is quoted whole in the note and the run's banner, which can push the plots out of their Areas
+- PL-69MQ (S) A typed step in a setting's box is dropped with no word when the box's Area becomes too small for its View, where a Workspace switch now applies it
 
 ### Captures after the cut
 
@@ -1675,6 +1679,40 @@ believing a setting is in force that the run never received. The line that
 names the range also pushes the lesson out of view while the box is open. A
 `safety` finding re-enters this gate whenever it is made, and it is not
 deferred, because a user can be misled by it now.
+
+**`PL-2DMD` (`safety`) joined the frozen list on 2026-12-05, after the
+freeze, and closes in the pull request that places it.** The review of
+`PL-NVT4` found it, and the cause was present before the list froze. In a
+window narrower than about 1224 px, or 1320 px in the CI runner's font, the
+version label on the readout heading wraps, and the readout panels were pressed
+into less than their height. Each value then overlapped the multiple-of-MAC
+line under it and lost the foot of its digits, so "0.08%" could be read as
+"0.03%". It is not deferred, because a user at that width can misread a value
+now.
+
+**`PL-YX5Q` (`safety`) joined the frozen list on 2026-11-29, after the
+freeze.** The review of `PL-KCQX` found it. A setting's box drops a typed step
+with no word when the user leaves it by switching Workspace from the keyboard,
+though a click on the Workspace's tab applies the same step. A user can then
+move on believing a setting is in force that the run never received. It
+re-enters this gate for the reason `PL-KCQX` did, and it is not deferred.
+
+**`PL-YXBZ` (`safety`) joined the frozen list on 2026-12-05, after the
+freeze.** The review of `PL-KCQX` found it. Since `PL-KCQX`, the run's banner
+quotes the text a user leaves in a setting's box whole. A long run of digits
+has no space to wrap at, so the banner widens the whole window: 400 digits
+made it 2,357 px wide, measured on 2026-12-05. On a real screen the values at
+the window's right then lie past the screen's edge. It is not deferred,
+because a user can lose sight of a required value now. The owner chose on
+2026-12-07 that the box takes at most 32 characters.
+
+**`PL-69MQ` (`safety`) joined the frozen list on 2026-12-05, after the
+freeze.** The review of `PL-YX5Q` found it. A setting's box that the program
+hides in place, such as when its Area becomes too small after a sideways
+scroll or a resize of the window, drops a typed step with no word. A user can
+then move on believing a setting is in force that the run never received,
+which is the hazard `PL-YX5Q` fixed for a keyboard Workspace switch. It is not
+deferred, for the reason `PL-KCQX` gives.
 
 ### Required scope
 

@@ -49,10 +49,9 @@ where they would have given up.
 
 **Done when.** Simulated contributors have attempted the quick fixes, each hurdle is recorded with the check or document that caused it, each is classed as a quality bar to keep or a workflow convention a stranger should not have to meet, and the owner has decided which to change. The changes themselves are filed as items.
 
-**Constraint.** While any open workflow-lane item carries `generator: live`,
-no new workflow mechanism is built (`CLAUDE.md` § "What this project is").
-The simulation and its findings can run. Any new check, command or
-contributor path it recommends is captured, and built only once that pause
-lifts or the owner lifts it for this request.
+**Constraint, removed 2026-12-07.** This item was written while new workflow
+mechanisms were paused. The project owner ended that pause on 2026-12-07
+(`PL-TB24`), so a new check, command or contributor path that the findings
+recommend can be built as its own item.
 
 **Checked 2026-11-22** against `d4e8200`: still applies. The findings report and the design round have not been done, and the brief is still the owner's skeleton. Two of the hurdles it would have met are gone: #2185 removed the branch-id check and the pull request body anchor check. The pull request title check and body check (`tools/pr_title_check.py`, `tools/pr_body_check.py`) remain, and `CONTRIBUTING.md` exists.

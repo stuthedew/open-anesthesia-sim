@@ -8,9 +8,17 @@ These tests cover bookmarks.
 from typing import NoReturn
 
 import pytest
-from PySide6.QtCore import QEvent, QPoint
+from PySide6.QtCore import QEvent, QPoint, QRect
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLabel, QListWidget, QPushButton, QWidget
+from PySide6.QtWidgets import (
+    QAbstractButton,
+    QApplication,
+    QComboBox,
+    QLabel,
+    QListWidget,
+    QPushButton,
+    QWidget,
+)
 
 from anesthesia_sim.app import simulation_view as simulation_view_module
 from anesthesia_sim.app.area_layout import ViewScroll
@@ -27,6 +35,7 @@ from anesthesia_sim.app.dashboard_frame import (
     run_label,
 )
 from anesthesia_sim.app.formatting import format_elapsed, mac_multiple
+from anesthesia_sim.app.pinned_heading import in_view
 from anesthesia_sim.app.qt_widgets import BookmarksPanel, MarkEditor, MarkList, ordinary_spaces
 from anesthesia_sim.app.run_series import COMPARTMENT_QUANTITIES, RecordedQuantity
 from anesthesia_sim.app.simulation_view import SimulationView
@@ -44,7 +53,9 @@ from tests.integration.simulation_view.simulation_view_support import (
     _advance_to,
     _branched_case,
     _case_view,
+    _concentration,
     _failing_assembly,
+    _fork_panel,
     _halted_branch_view,
     _mark_editor,
     _marks_panel,
@@ -531,6 +542,178 @@ def test_the_bookmarks_view_lists_each_mark_once(application: QApplication) -> N
 
     assert sum("intubation" in text for text in texts) == 1
     assert sum("awake" in text for text in texts) == 1
+
+
+def test_no_mark_row_is_in_view_without_its_heading_at_any_scroll_position(
+    application: QApplication,
+) -> None:
+    """Wherever a mark's row is in view, its list's whole heading is in view too.
+
+    A MAC target's row has the same compartment name and the same unit as that
+    compartment's readout, so the heading "MAC targets" is what tells a reader
+    that the height was asked for rather than computed (`PL-3QSX`). In the
+    Default Workspace at 1366 by 768 the Bookmarks Area is shorter than the
+    View, so the View scrolls in it. The test lists two time bookmarks and
+    three targets, and scrolls the Area through every position. Wherever any
+    part of a row is in view and not under a heading, that row's heading is
+    wholly in view, inside its own list, so it never covers the other list's
+    rows. While the heading was laid out above the rows, it scrolled out of
+    view at positions where target rows were still in view.
+    """
+
+    controller = SimulationController()
+    controller.add_time_bookmark(TimeBookmark(CaseInstant(600), "intubation"))
+    controller.add_time_bookmark(TimeBookmark(CaseInstant(900)))
+
+    for height in (0.5, 1.0, 1.3):
+        controller.add_mac_target(MacTarget(RecordedQuantity.ALVEOLAR, MacMultiple(height)))
+
+    view = _shown_view(
+        application, controller, width_px=1366, height_px=768, workspaces=shipped_workspaces()
+    )
+    view.present(False)
+    _settle(application)
+    bookmarks = next(v for v in view.layout_container.views() if isinstance(v, BookmarksView))
+    box = bookmarks.parentWidget()
+    box = None if box is None else box.parentWidget()
+    assert isinstance(box, ViewScroll)
+    bar = box.verticalScrollBar()
+    panel = _marks_panel(view)
+    targets_scrolled_past = 0
+
+    # The premise: the Area cannot hold the View, so the test scrolls, and the
+    # rows are the targets' own words.
+    assert bar.maximum() > 0
+    assert panel.targets.heading_label.text() == "MAC targets"
+    assert [ordinary_spaces(row.text_label.text()) for row in panel.targets.rows] == [
+        "Alveolar 0.50 ×MAC",
+        "Alveolar 1.00 ×MAC",
+        "Alveolar 1.30 ×MAC",
+    ]
+
+    for position in range(bar.maximum() + 1):
+        bar.setValue(position)
+        application.processEvents()
+
+        for listed in (panel.times, panel.targets):
+            heading = listed.heading_label
+            heading_place = QRect(heading.mapTo(listed, QPoint(0, 0)), heading.size())
+
+            assert listed.rect().contains(heading_place), (position, heading.text())
+
+            if any(not in_view(row).isEmpty() for row in listed.rows):
+                assert in_view(heading) == heading.rect(), (position, heading.text())
+
+                if listed.mapTo(box.viewport(), QPoint(0, 0)).y() < 0:
+                    targets_scrolled_past += listed is panel.targets
+
+    # The scroll reached the case the heading is pinned for: target rows in
+    # view with the top of their list above the Area's top edge.
+    assert targets_scrolled_past > 0
+
+
+def test_a_run_stopped_on_a_mac_target_gives_no_height_in_its_status_or_branch_control(
+    application: QApplication,
+) -> None:
+    """A run that a MAC target stopped says only that a mark stopped it, and gives no height.
+
+    At the halt the alveolar readout stands at the target's height, in the same
+    unit as the target's row. A status line or a branch control that gave the
+    height would put a value the user asked for into the words a reader takes
+    for the run's own state (`PL-3QSX`). The trunk is paused at 60 s below
+    0.50 ×MAC alveolar. Its dial is raised to the agent's maximum, and it is
+    stepped until the target stops it, as the dashboard's timers step it.
+    """
+
+    case = _branched_case()
+    view = _case_view(application, case)
+    trunk = case.trunk
+    trunk.add_mac_target(MacTarget(RecordedQuantity.ALVEOLAR, MacMultiple(0.5)))
+    trunk.set_delivered_concentration_percent(trunk.snapshot().max_delivered_concentration_percent)
+    trunk.start()
+
+    for _ in range(_TRUNK_STEP_BUDGET):
+        if not trunk.snapshot().is_running:
+            break
+
+        trunk.advance()
+    else:
+        raise AssertionError(
+            f"the trunk ran {_TRUNK_STEP_BUDGET} steps without halting on the target; "
+            f"it stands at {trunk.snapshot().elapsed_s} s"
+        )
+
+    view.present(False)
+    halt = trunk.snapshot().bookmark_halt
+    assert halt is not None, "the trunk stopped, but not on its mark"
+    assert len(halt.mac_targets) == 1
+    assert halt.time_bookmarks == ()
+    status = view.runs[0]._status_text.text()
+    here = _fork_panel(view).here_button
+
+    assert status == "Paused — stopped on your mark"
+    assert here.isHidden() is False
+    assert here.text() == f"Branch here: {format_elapsed(halt.instant_s)}, stopped on your mark"
+
+    for words in (status, here.text(), here.accessibleName()):
+        assert "MAC" not in words, words
+        assert "0.5" not in words, words
+
+
+def test_a_mac_target_changes_nothing_on_screen_outside_the_bookmarks_view(
+    application: QApplication,
+) -> None:
+    """Adding a MAC target changes no text outside the Bookmarks View, and no pixel of the chart.
+
+    A target's height is in the same unit as the readouts and the chart's MAC
+    labels. Listed only under its heading in the Bookmarks View, it is never
+    drawn beside a computed value where it could be read as one (`PL-3QSX`).
+    The test reads the text of every label, button and selector entry outside
+    the Bookmarks View, and grabs the concentration chart View, before and
+    after a target is added through the editor.
+    """
+
+    view = _shown_view(application, SimulationController())
+    view.present(False)
+    _settle(application)
+    texts_before = _texts_outside_the_bookmarks_view(view)
+    chart_before = _concentration(view).grab().toImage()
+    editor = _mark_editor(view)
+    editor.compartment_combo.setCurrentIndex(
+        editor.compartment_combo.findData(RecordedQuantity.ALVEOLAR.value)
+    )
+    editor.height_spin.setValue(0.5)
+    editor.add_target_button.click()
+    view.present(False)
+    _settle(application)
+
+    assert ordinary_spaces(_marks_panel(view).targets.text()) == "Alveolar 0.50 ×MAC"
+    assert _texts_outside_the_bookmarks_view(view) == texts_before
+    assert _concentration(view).grab().toImage() == chart_before
+
+
+#: How many steps the trunk may take before a test that waits for a mark to
+#: stop it fails, rather than hangs. The trunk crosses 0.50 ×MAC about 50
+#: steps after 60 s at the agent's maximum.
+_TRUNK_STEP_BUDGET = 2000
+
+
+def _texts_outside_the_bookmarks_view(view: SimulationView) -> list[str]:
+    """Return the text of every label, button and selector entry that no Bookmarks View holds."""
+
+    bookmarks = [v for v in view.layout_container.views() if isinstance(v, BookmarksView)]
+    texts: list[str] = []
+
+    for child in view.findChildren(QWidget):
+        if any(held.isAncestorOf(child) for held in bookmarks):
+            continue
+
+        if isinstance(child, QLabel | QAbstractButton):
+            texts.append(child.text())
+        elif isinstance(child, QComboBox):
+            texts.extend(child.itemText(index) for index in range(child.count()))
+
+    return texts
 
 
 def test_a_wrapped_mark_row_is_told_apart_from_the_row_below_it(application: QApplication) -> None:

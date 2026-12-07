@@ -56,6 +56,7 @@ from PySide6 import QtGui
 from PySide6.QtCore import (
     QElapsedTimer,
     QEvent,
+    QMargins,
     QObject,
     QPoint,
     QRect,
@@ -89,8 +90,10 @@ from PySide6.QtGui import (
     QWheelEvent,
 )
 from PySide6.QtWidgets import (
+    QAbstractScrollArea,
     QAccessibleWidget,
     QApplication,
+    QBoxLayout,
     QComboBox,
     QDateEdit,
     QDialog,
@@ -113,6 +116,7 @@ from PySide6.QtWidgets import (
     QStyleOptionSlider,
     QVBoxLayout,
     QWidget,
+    QWidgetItem,
 )
 from shiboken6 import isValid
 
@@ -162,6 +166,8 @@ from anesthesia_sim.app.dashboard_frame import (
     typed_setting_position,
     typed_setting_refusal,
     typed_setting_text,
+    typed_setting_too_long_note,
+    typed_setting_unapplied,
     widest_fork_point_label,
 )
 from anesthesia_sim.app.formatting import (
@@ -170,7 +176,7 @@ from anesthesia_sim.app.formatting import (
     MAC_UNIT_SUFFIX,
     format_elapsed,
 )
-from anesthesia_sim.app.pinned_heading import HeadingScroll
+from anesthesia_sim.app.pinned_heading import HeadingScroll, PinnedHeadingSection
 from anesthesia_sim.app.run_series import COMPARTMENT_QUANTITIES
 from anesthesia_sim.app.stylesheets import (
     clear_scroll_area_stylesheet,
@@ -188,6 +194,7 @@ from anesthesia_sim.app.theme import (
     CONTROL_BORDER_WIDTH,
     CONTROL_ROW_SPACING,
     ENTRY_NOTE_WIDTH,
+    FOCUS_RING_GAP,
     FOCUS_RING_WIDTH,
     INK,
     MARK_ROW_BULLET,
@@ -2130,7 +2137,9 @@ class _SettingEntry(QLineEdit):
     `ParameterSlider` says what the box's text does. This class reports the
     three things that a `QLineEdit` has no signal for: Escape, the focus
     leaving the box, and the box being hidden by the program rather than by
-    the window system.
+    the window system. It also remembers the text, the selection and the
+    cursor that the box last held, so that `put_back` can restore them after
+    an entry the box refuses (`PL-YXBZ`).
 
     Args:
         escape: Called on Escape. It returns whether it used the key. A key it
@@ -2153,6 +2162,49 @@ class _SettingEntry(QLineEdit):
         self._escape = escape
         self._left = left
         self._hidden = hidden
+        # The text, selection anchor and cursor that `put_back` restores.
+        self._kept = ("", 0, 0)
+        # A move of the cursor or the selection within the kept text is kept
+        # as it happens. A change of the text is kept only by `keep`, once the
+        # box's owner has accepted it.
+        self.cursorPositionChanged.connect(self._keep_unless_text_changed)
+        self.selectionChanged.connect(self._keep_unless_text_changed)
+
+    def show_text(self, text: str) -> None:
+        """Write the program's own text into the box, without a signal, and keep it."""
+
+        with QSignalBlocker(self):
+            self.setText(text)
+
+        self.keep()
+
+    def keep(self) -> None:
+        """Remember the box's text, selection and cursor as they are now, for `put_back`."""
+
+        cursor = self.cursorPosition()
+        anchor = cursor
+
+        if self.hasSelectedText():
+            start = self.selectionStart()
+            anchor = self.selectionEnd() if cursor == start else start
+
+        self._kept = (self.text(), anchor, cursor)
+
+    def put_back(self) -> None:
+        """Restore the text, selection and cursor last kept, without a signal.
+
+        The box's undo history is cleared, as by any `setText`.
+        """
+
+        text, anchor, cursor = self._kept
+
+        with QSignalBlocker(self):
+            self.setText(text)
+            self.setSelection(anchor, cursor - anchor)
+
+    def _keep_unless_text_changed(self) -> None:
+        if self.text() == self._kept[0]:
+            self.keep()
 
     def fit_to(self, widest: str) -> None:
         """Let the box grow no wider than it needs to show `widest` and one more digit.
@@ -2538,10 +2590,12 @@ class ParameterSlider(QWidget):
             released, after `value_changed` has applied the value. It is
             also emitted when the box's preview ends, after any value the
             box applies.
-        entry_refused: Emitted with the banner's refusal
-            (`typed_setting_refusal`) when the user leaves the box by a Tab
-            or a click outside it while it holds text that is not a step,
-            after the box has dropped the text.
+        entry_refused: Emitted with the banner's first half after the box
+            has dropped what it held. That is a refusal
+            (`typed_setting_refusal`) when the box held text that is not a
+            step, and a step not applied (`typed_setting_unapplied`) when the
+            program closed the box while it held a step other than the
+            setting in force.
     """
 
     adjustment_started = Signal()
@@ -2777,6 +2831,7 @@ class ParameterSlider(QWidget):
 
         self.entry.setFocus(Qt.FocusReason.OtherFocusReason)
         self.entry.selectAll()
+        self.entry.keep()
         # The box takes the slider's place, as a Blender number field turns
         # into a text field where it stands. So opening it makes the card
         # almost no taller, and no Workspace's lesson is pushed out of its
@@ -2822,8 +2877,7 @@ class ParameterSlider(QWidget):
         text = typed_setting_text(self._in_force_position(), self._setting.decimals)
 
         if self.entry.text() != text:
-            with QSignalBlocker(self.entry):
-                self.entry.setText(text)
+            self.entry.show_text(text)
 
     def _on_entry_edited(self, text: str) -> None:
         """Preview a typed step that differs from the setting in force, and hide the note.
@@ -2832,11 +2886,28 @@ class ParameterSlider(QWidget):
         typed. It is judged at Return, or as the user leaves the box, because
         text on its way to a step, such as "." on the way to ".5", would
         otherwise be refused at every keystroke (`PL-KCQX`).
+
+        A change that would leave the box holding more characters than it
+        takes is refused at once, and the box puts back what it held. A
+        `QValidator` would refuse a key or a paste, but not every write by a
+        screen reader, and the box's text changes by every route. So the
+        limit is enforced here, on each change, and a note below the box says
+        why nothing was entered (`typed_setting_too_long_note`, `PL-YXBZ`).
+        The box never cuts the text to the limit, because the cut text could
+        be a different step from the number entered.
         """
 
         if not self._entry_open:
             return
 
+        too_long = typed_setting_too_long_note(text, self._setting)
+
+        if too_long is not None:
+            self.entry.put_back()
+            self._show_entry_note(too_long)
+            return
+
+        self.entry.keep()
         self._entry_edited = True
         self._presses.watch(True)
         position = typed_setting_position(text, self._setting)
@@ -2866,13 +2937,18 @@ class ParameterSlider(QWidget):
         note = typed_setting_note(self.entry.text(), self._setting)
 
         if note is not None:
-            self.entry_note.show_below(self.entry, note)
             self.entry.selectAll()
-            self._name_entry()
-            announce(self.entry_note.label, ordinary_spaces(note), interrupt=True)
+            self._show_entry_note(note)
             return
 
         self._apply_entry()
+
+    def _show_entry_note(self, note: str) -> None:
+        """Show `note` below the box, as the box's hint, and read it out to a screen reader."""
+
+        self.entry_note.show_below(self.entry, note)
+        self._name_entry()
+        announce(self.entry_note.label, ordinary_spaces(note), interrupt=True)
 
     def _on_entry_escape(self) -> bool:
         """Close the box and drop any typed value, and say whether the box was open."""
@@ -2887,16 +2963,16 @@ class ParameterSlider(QWidget):
     def _on_entry_left(self, reason: Qt.FocusReason) -> None:
         """Apply or drop the typed value as the focus leaves the box.
 
-        A Tab, or a click that the press watch did not see, leaves the box as
-        a click outside it does. The window losing the focus to another
-        application, or to one of this application's pop-up menus, leaves the
-        typed value as it is, because the focus comes back to the box. Any
-        other move of the focus is the program's. It drops the typed value
-        unless the focus is back in the box once control returns to the event
-        loop. An Area that grows to hold the box hides its View
-        for a moment while it lays itself out, and gives the focus back when
-        it shows the View again (`AreaFrame`, `PL-WV2L`). That must not drop
-        what the user is typing.
+        A Tab, a click that the press watch did not see, or a label's shortcut
+        leaves the box as a click outside it does. The window losing the focus
+        to another application, or to one of this application's pop-up menus,
+        leaves the typed value as it is, because the focus comes back to the
+        box. Any other move of the focus is the program's, and
+        `_end_entry_out_of_reach` decides it once control returns to the event
+        loop, unless the focus is back in the box by then. An Area that grows
+        to hold the box hides its View for a moment while it lays itself out,
+        and gives the focus back when it shows the View again (`AreaFrame`,
+        `PL-WV2L`). That must not end what the user is typing.
         """
 
         if not self._entry_open or reason in (
@@ -2905,59 +2981,93 @@ class ParameterSlider(QWidget):
         ):
             return
 
-        if not self.entry.isVisible():
-            QTimer.singleShot(0, self, self._drop_entry_unless_focused)
-        elif reason in (
+        moved_by_the_user = reason in (
             Qt.FocusReason.TabFocusReason,
             Qt.FocusReason.BacktabFocusReason,
             Qt.FocusReason.MouseFocusReason,
-        ):
+            Qt.FocusReason.ShortcutFocusReason,
+        )
+
+        if moved_by_the_user and self.entry.isVisible():
             self._leave_entry()
         else:
-            QTimer.singleShot(0, self, self._drop_entry_unless_focused)
+            QTimer.singleShot(0, self, self._end_entry_unless_focused)
 
     def _on_entry_hidden(self) -> None:
-        """Drop the typed value if the box is still hidden once control returns to the event loop.
+        """End the typed entry if the box is still hidden once control returns to the event loop.
 
-        Nothing could apply a typed value in a box that stays hidden. A box
-        hidden for a moment while its Area lays itself out keeps it
-        (`_on_entry_left`).
+        A box hidden for a moment while its Area lays itself out keeps the
+        typed value (`_on_entry_left`). `_end_entry_out_of_reach` decides a
+        box that stays hidden.
         """
 
         if self._entry_open:
-            QTimer.singleShot(0, self, self._drop_entry_unless_shown)
+            QTimer.singleShot(0, self, self._end_entry_unless_shown)
 
-    def _drop_entry_unless_focused(self) -> None:
-        """Drop the typed value unless the focus is back, and report text that is not a step."""
+    def _end_entry_unless_focused(self) -> None:
+        """End the typed entry unless the focus is back in the box."""
 
         if self._entry_open and not self.entry.hasFocus():
-            self._drop_entry_and_report()
+            self._end_entry_out_of_reach()
 
-    def _drop_entry_unless_shown(self) -> None:
-        """Drop the typed value unless the box is shown again, and report text that is not a step.
-
-        A Workspace switch from the keyboard closes the box this way, so text
-        that is not a step is reported as a Tab out of the box reports it.
-        """
+    def _end_entry_unless_shown(self) -> None:
+        """End the typed entry unless the box is shown again."""
 
         if self._entry_open and not self.entry.isVisible():
-            self._drop_entry_and_report()
+            self._end_entry_out_of_reach()
 
-    def _drop_entry_and_report(self) -> None:
-        """Drop the typed value, and report it through `entry_refused` where it is not a step.
+    def _end_entry_out_of_reach(self) -> None:
+        """End a typed entry that the user can no longer reach, by how the box went out of reach.
 
-        A typed step is dropped with no report, because the user never asked
-        for it to apply (`docs/INTERFACE.md` § "A preview of an unapplied
-        setting").
+        A Workspace switch takes the old layout out of the window, with every
+        View in it (`AreaLayout.load`, `AreaLayout._build`). The box's window
+        is then that old layout, which is not shown. The user left the box by switching,
+        so the entry ends as at a click on the Workspace's tab: a typed step
+        applies, and other text is dropped and reported (`PL-YX5Q`). A box
+        hidden where it stands, such as when its Area becomes too small for
+        its View after a sideways scroll or a resize of the window, has not
+        been left by the user. So nothing is applied that the user did not
+        confirm. The typed value is dropped, and the run's banner says what
+        was lost (`_drop_entry_and_report`).
         """
 
-        refusal = (
-            typed_setting_refusal(self.entry.text(), self._setting) if self._entry_edited else None
-        )
+        if self.window().isVisible():
+            self._drop_entry_and_report()
+        else:
+            self._leave_entry()
+
+    def _drop_entry_and_report(self) -> None:
+        """Drop the typed value, and report through `entry_refused` what the user loses.
+
+        Text that is not a step is reported as refused (`PL-KCQX`). A typed
+        step reaches here only when the program closed the box, because a
+        route the user takes applies it (`_leave_entry`). It is reported as
+        not applied, so the user is not left believing it is in force
+        (`PL-69MQ`). A step equal to the setting in force loses nothing, and
+        is not reported.
+        """
+
+        report = self._entry_report() if self._entry_edited else None
         self._drop_entry(emit=True)
 
+        if report is not None:
+            self.entry_refused.emit(report)
+
+    def _entry_report(self) -> str | None:
+        """Return the banner's text for what the box holds, or None if dropping it loses nothing."""
+
+        text = self.entry.text()
+        refusal = typed_setting_refusal(text, self._setting)
+
         if refusal is not None:
-            self.entry_refused.emit(refusal)
+            return refusal
+
+        position = typed_setting_position(text, self._setting)
+
+        if position is None or position == self._in_force_position():
+            return None
+
+        return typed_setting_unapplied(position, self._setting)
 
     def _on_press_outside_entry(self, target: QWidget | None) -> None:
         """Apply or drop the typed value at a mouse press outside the box, wherever it lands."""
@@ -3640,7 +3750,11 @@ class MarkRow(QWidget):
         self.remove_button.setAccessibleName(f"{REMOVE_MARK_LABEL} {text}")
 
 
-class MarkList(QWidget):
+#: The object name of each mark list's heading, which scopes its surface's stylesheet.
+_MARK_LIST_HEADING_NAME: Final = "markListHeading"
+
+
+class MarkList(PinnedHeadingSection):
     """One bookmark collection: a heading, a row for each mark, and why a removal was refused.
 
     The bookmarks panel uses two of these rather than one widget holding both
@@ -3650,6 +3764,14 @@ class MarkList(QWidget):
     nothing. Whether it draws the rows or the empty line is settled in
     `dashboard_frame.MarkListing.empty_line`, where a test can check it
     without a display.
+
+    The heading stays at the top of the list's part in view while the Area
+    scrolls (`PinnedHeadingSection`). A MAC target's row has the same
+    compartment name and the same unit as that compartment's readout, so the
+    heading "MAC targets" is what tells a reader that the height was asked
+    for rather than computed. In the Default Workspace at 1366 by 768 the
+    Bookmarks Area scrolls, and a heading laid out above the rows scrolled out
+    of view while the rows stayed in view (`PL-3QSX`).
 
     Each mark is a `MarkRow` of its own rather than a line in one label, so a
     user can tell a row that wraps apart from the row below it
@@ -3688,9 +3810,17 @@ class MarkList(QWidget):
     remove_requested = Signal(int)
     undo_requested = Signal()
 
-    def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self.heading_label = styled_label("", color=INK, bold=True)
+    def __init__(self) -> None:
+        heading_label = styled_label("", color=INK, bold=True)
+        heading = QWidget()
+        heading_rows = QVBoxLayout(heading)
+        # The lower margin is the gap above the first row while nothing has
+        # scrolled, and keeps a row that scrolls under the heading clear of
+        # its words.
+        heading_rows.setContentsMargins(0, 0, 0, BOOKMARK_ROW_SPACING)
+        heading_rows.addWidget(heading_label)
+        super().__init__(heading, _MARK_LIST_HEADING_NAME)
+        self.heading_label = heading_label
         self.empty_label = styled_label("", color=MUTED, size_px=METRIC_QUALIFIER_SIZE, wrap=True)
         self.rows: list[MarkRow] = []
         self.undo_label = styled_label("", color=MUTED, size_px=METRIC_QUALIFIER_SIZE, wrap=True)
@@ -3713,14 +3843,11 @@ class MarkList(QWidget):
         undo_row.addWidget(self.undo_button, 0, Qt.AlignmentFlag.AlignTop)
         self._undo_row.setHidden(True)
         self.undo_button.setDisabled(True)
-        column = QVBoxLayout(self)
-        column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(BOOKMARK_ROW_SPACING)
-        column.addWidget(self.heading_label)
-        column.addWidget(self.empty_label)
-        column.addLayout(self._rows_column)
-        column.addWidget(self._undo_row)
-        column.addWidget(self.remove_notice)
+        self.column.setSpacing(BOOKMARK_ROW_SPACING)
+        self.column.addWidget(self.empty_label)
+        self.column.addLayout(self._rows_column)
+        self.column.addWidget(self._undo_row)
+        self.column.addWidget(self.remove_notice)
 
     def set_listing(self, listing: MarkListing) -> None:
         """Draw `listing`, both its heading and its rows.
@@ -4774,6 +4901,10 @@ class FocusRing(QWidget):
     style sheet and its size, and nothing moves when the ring appears. The
     ring is `FOCUS_RING_WIDTH` px wide.
 
+    On a scroll box the ring runs along the box's outer edge, where the
+    scroll bars lie. So the ring draws each scroll bar that far inside the
+    edge, and never crosses one (`keep_scroll_bars_clear_of_ring`).
+
     The ring shows only when the focus came from the keyboard, which is when
     Qt sets `WA_KeyboardFocusChange` on the window. Fusion applies the same
     rule to the mark it draws on a button or a check box. A click that moves
@@ -4807,6 +4938,9 @@ class FocusRing(QWidget):
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setGeometry(control.rect())
         control.installEventFilter(self)
+
+        if isinstance(control, QAbstractScrollArea):
+            keep_scroll_bars_clear_of_ring(control)
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         kind = event.type()
@@ -4846,6 +4980,46 @@ class FocusRing(QWidget):
         painter = QPainter(self)
         paint_focus_ring(painter, QRectF(self.rect()), self.colour(), self._radius, self._inset)
         painter.end()
+
+
+def keep_scroll_bars_clear_of_ring(box: QAbstractScrollArea) -> None:
+    """Draw a scroll box's scroll bars `FOCUS_RING_WIDTH` px inside its outer edge.
+
+    A box's focus ring runs along its outer edge, over the band where Qt draws
+    the scroll bars. Where the ring crossed a vertical bar's handle, which
+    `qt_style.InterfaceStyle` fills in `MUTED`, the focus changed those pixels
+    by only 2.3:1. While the pointer was on the handle, the handle turned
+    `INK` and that stretch of the ring vanished into it (`PL-W5J2`). WCAG 2.2
+    SC 2.4.13 asks the pixels of the ring to change by 3:1 or more, and its
+    Understanding document places the smallest ring that counts against the
+    component's outer edge.
+
+    Qt holds each bar in a container at the box's edge, and the container's
+    layout places the bar. Its margins keep the band clear on the bar's outer
+    sides, so each bar is that much narrower and shorter. Every pixel the ring
+    covers is then the box's own surface while the box has no focus.
+
+    Raises:
+        RuntimeError: Qt placed a scroll bar in no container with a layout,
+            so the ring would still cross it.
+    """
+
+    band = FOCUS_RING_WIDTH
+
+    for bar, outer in (
+        (box.verticalScrollBar(), QMargins(0, band, band, band)),
+        (box.horizontalScrollBar(), QMargins(band, 0, band, band)),
+    ):
+        holder = bar.parentWidget()
+        holder_layout = None if holder is None else holder.layout()
+
+        if holder_layout is None:
+            raise RuntimeError(
+                f"Qt placed a scroll bar of {type(box).__name__} in no container with a "
+                "layout, so its focus ring would cross the bar"
+            )
+
+        holder_layout.setContentsMargins(outer)
 
 
 def paint_focus_ring(
@@ -5122,22 +5296,34 @@ class FittedScroll(HeadingScroll):
 
     The box asks for the height that the rows need at the width the box has,
     and takes no more. Where its space is shorter than the rows, it is
-    squeezed to `least_height_px`, and the user scrolls the rows inside
-    the box. A chart View's key, which holds the lines that qualify its plot
-    and its legend, is one such box (`PL-CBYS`). Each run's list of control
-    changes is another (`PL-HF1B`).
+    squeezed until `least_height_px` of the rows show, and the user scrolls
+    the rows inside the box. A chart View's key, which holds the lines that
+    qualify its plot and its legend, is one such box (`PL-CBYS`). Each run's
+    list of control changes is another (`PL-HF1B`).
 
     The box takes the keyboard focus so that the keyboard can scroll it, so
     it carries a name for a screen reader to say when it has the focus
     (`PL-RK9Z`). It is a `HeadingScroll`, so that a row taking the focus is
     scrolled into view in this box and in every box around it in turn.
 
+    The rows sit `ROWS_CLEARANCE_PX` inside the box's edge on every side. So
+    the box's focus ring, which runs along that edge, covers no row and keeps
+    `FOCUS_RING_GAP` px clear of the text (`PL-VBFS`). Add the box to its
+    column with `add_to`, so that its rows, not its edge, line up with the
+    column's other rows.
+
     Args:
         rows: The rows, in the order they are read.
-        least_height_px: The height the box keeps however short its space is.
+        least_height_px: The height of the rows that the box keeps in view
+            however short its space is. The clear band round the rows is
+            added to it.
         name: What a screen reader calls the box, such as the heading shown
             above it.
     """
+
+    #: How far inside the box's edge the rows sit on every side, in px: the
+    #: focus ring's width and the clear space beside it.
+    ROWS_CLEARANCE_PX: Final = FOCUS_RING_WIDTH + FOCUS_RING_GAP
 
     def __init__(self, rows: Sequence[QWidget], least_height_px: int, name: str) -> None:
         super().__init__()
@@ -5153,7 +5339,9 @@ class FittedScroll(HeadingScroll):
         self.setFrameShape(QFrame.Shape.NoFrame)
         self.setWidgetResizable(True)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.setMinimumHeight(least_height_px)
+        clear = self.ROWS_CLEARANCE_PX
+        self.setViewportMargins(clear, clear, clear, clear)
+        self.setMinimumHeight(least_height_px + 2 * clear)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
         # The box paints nothing of its own, so the panel it sits on shows
         # behind the rows. `setWidget` would otherwise fill the rows'
@@ -5174,19 +5362,128 @@ class FittedScroll(HeadingScroll):
         """
 
         least = super().minimumSizeHint()
-        width = self._body.minimumSizeHint().width() + self.verticalScrollBar().sizeHint().width()
+        width = (
+            self._body.minimumSizeHint().width()
+            + self.verticalScrollBar().sizeHint().width()
+            + 2 * self.ROWS_CLEARANCE_PX
+        )
 
         return QSize(max(least.width(), width), least.height())
 
     def sizeHint(self) -> QSize:  # Qt spells this in camelCase.
-        """The rows' width, and the height the rows need at the width the box has."""
+        """The rows' width and the height they need at the width they have, with the clear band."""
 
         hint = self._body.sizeHint()
         height = self._body.heightForWidth(self.viewport().width())
+        clear = 2 * self.ROWS_CLEARANCE_PX
 
-        return QSize(hint.width(), hint.height() if height < 0 else height)
+        return QSize(hint.width() + clear, (hint.height() if height < 0 else height) + clear)
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
         # The height that the rows need depends on the box's width.
         self.updateGeometry()
+
+    def add_to(self, column: QBoxLayout) -> None:
+        """Add the box to the end of `column`, reaching past its place there on every side.
+
+        The box reaches `ROWS_CLEARANCE_PX` past its place on the left and on
+        the right, so the column lines up the box's rows with its other rows.
+        It reaches the same distance up and down where the column's gap
+        between rows allows it and still leaves `FOCUS_RING_GAP` px clear of
+        the next row, and less where the gap is narrower. So the box takes
+        about as much of the column's height as its rows, and its focus ring
+        lies in the column's margins and gaps, outside the rows. A CSS outline
+        is drawn the same way: it takes up no space, so it does not move the
+        content that the page lines up (MDN, "outline", read 2026-12-05).
+        AppKit's alignment rectangle does the same for a view that draws round
+        its content (Apple, `NSView.alignmentRectInsets`, read 2026-12-05).
+
+        Raises:
+            ValueError: One of `column`'s margins is narrower than the
+                distance the box reaches past its place on that side, so the
+                box's edge, where its ring is drawn, would be cut off.
+        """
+
+        margins = column.contentsMargins()
+        across = self.ROWS_CLEARANCE_PX
+        down = max(min(across, column.spacing() - FOCUS_RING_GAP), 0)
+        sides = {
+            "left": (margins.left(), across),
+            "right": (margins.right(), across),
+            "top": (margins.top(), down),
+            "bottom": (margins.bottom(), down),
+        }
+        short = [
+            f"{side} ({reach_px} px past a {margin_px} px margin)"
+            for side, (margin_px, reach_px) in sides.items()
+            if margin_px < reach_px
+        ]
+
+        if short:
+            sides_text = short[0] if len(short) == 1 else f"{', '.join(short[:-1])} and {short[-1]}"
+            raise ValueError(
+                f"the box {self.accessibleName()!r} reaches past its place by more than its "
+                f"column's margin on the {sides_text}, so its focus ring would be cut off"
+            )
+
+        column.addWidget(self)
+        index = column.indexOf(self)
+        column.takeAt(index)
+        column.insertItem(index, _OverhangingItem(self, across, down))
+
+
+class _OverhangingItem(QWidgetItem):
+    """Lays out a widget larger than the place the layout gives it.
+
+    The layout sizes the place from the widget's own sizes less the
+    overhang, then gives the widget that place with `across_px` added on
+    the left and on the right, and `down_px` above and below.
+    """
+
+    def __init__(self, widget: QWidget, across_px: int, down_px: int) -> None:
+        super().__init__(widget)
+        self._across_px = across_px
+        self._down_px = down_px
+
+    def _smaller(self, size: QSize) -> QSize:
+        return QSize(
+            max(size.width() - 2 * self._across_px, 0), max(size.height() - 2 * self._down_px, 0)
+        )
+
+    def sizeHint(self) -> QSize:  # Qt spells this in camelCase.
+        return self._smaller(super().sizeHint())
+
+    def minimumSize(self) -> QSize:  # Qt spells this in camelCase.
+        return self._smaller(super().minimumSize())
+
+    def maximumSize(self) -> QSize:  # Qt spells this in camelCase.
+        return self._smaller(super().maximumSize())
+
+    def heightForWidth(self, width: int) -> int:  # Qt spells this in camelCase.
+        height = super().heightForWidth(width + 2 * self._across_px)
+
+        return height if height < 0 else max(height - 2 * self._down_px, 0)
+
+    def minimumHeightForWidth(self, width: int) -> int:  # Qt spells this in camelCase.
+        height = super().minimumHeightForWidth(width + 2 * self._across_px)
+
+        return height if height < 0 else max(height - 2 * self._down_px, 0)
+
+    def setGeometry(self, rect: QRect) -> None:  # Qt spells this in camelCase.
+        # The widget is placed directly, bounded by its own largest size.
+        # `QWidgetItem.setGeometry` would bound it by this item's smaller one.
+        widget = self.widget()
+
+        if widget is None or self.isEmpty():
+            return
+
+        across, down = self._across_px, self._down_px
+        place = rect.adjusted(-across, -down, across, down)
+        place.setSize(place.size().boundedTo(super().maximumSize()))
+        widget.setGeometry(place)
+
+    def geometry(self) -> QRect:
+        across, down = self._across_px, self._down_px
+
+        return super().geometry().adjusted(across, down, -across, -down)
