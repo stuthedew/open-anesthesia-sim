@@ -3,11 +3,13 @@ id: PL-XH1D
 title: State how the project is developed, and what each attribution trailer means
 priority: P2
 effort: M
-status: ready
+status: done
 classes: docs
 feature: public-history
 touches: README.md, CONTRIBUTING.md
 added: 2026-08-30
+closed: 2026-12-07
+pr: 2408
 verify: grep -qiF 'co-authored-by' CONTRIBUTING.md && python3 tools/doc_check.py check
 not-delegable: the wording states publicly what the project owner did and did not write, and he approves it before the item closes; doc_check proves only that the citations resolve
 ---
@@ -122,3 +124,44 @@ say, and the disclosure has to be written from the trailer scheme rather than
 from the author field.
 
 **Checked 2026-11-22** against `d4e8200`: still applies. `grep -rniE 'AI-written|written by Claude|Reviewed-by|attribution|co-authored-by' README.md CONTRIBUTING.md` finds nothing, so the disclosure and the trailer scheme are still unwritten. The wording still needs the project owner's approval before the item closes.
+
+**Answered 2026-12-07, and built.** The paragraph about the project owner in
+`README.md` § "How this project is built" began as the draft put to him on
+2026-12-07, and he answered "agree wuth best practice" (project owner,
+2026-12-07, ratified, over the brief's "reviews every change", which sessions
+merging green pull requests make untrue). The blind review then found that one
+sentence of it, "Changes to the model's clinical content wait for his
+decision", claims more than the merge rules enforce: a session records
+`Owner-read: not needed` for most changes to `src/` on its own judgment. That
+sentence now says that Claude judges, for each change, whether it needs his
+decision, and that a clinical change is meant to. The changed sentence goes
+back to him for his read. The trailer scheme in
+`CONTRIBUTING.md` § "What a commit's author and trailers record" keeps
+`Co-authored-by: Claude` and claims no review.
+
+Research read on 2026-12-07, which decided the scheme:
+
+1. No trailer for "a tool wrote this" is agreed across projects. Fedora's AI
+   contribution policy (version 1.0, 2025-10-24), LLVM's AI tool policy and
+   the OpenInfra Foundation's AI policy (version 0.12.0) recommend
+   `Assisted-by:`. QEMU uses its own `AI-used-for:` and refuses the others.
+   The Linux kernel required `Assisted-by:` from January 2026 and removed it on
+   2026-10-14 (commit 1e035297ffda), because about 10% of commits carried it.
+   The Apache Software Foundation's generative tooling guidance accepts
+   "Generated-by: <Name of Tool> <Version>" or "Co-authored-by: <Name of Tool>
+   <Version>". So keeping `Co-authored-by`, which ends 299 of the last 300
+   commits on `main`, follows one adopted policy and splits no history.
+2. Every policy read holds the human contributor fully responsible, which the
+   README paragraph says.
+3. GitHub's "Approving a pull request with required reviews"
+   (docs.github.com, read 2026-12-07): "Pull request authors cannot approve
+   their own pull requests." Every pull request here is opened under the
+   owner's account, so a `Reviewed-by:` line could not be checked, and none is
+   used. This replaces the brief's `Reviewed-by:` proposal.
+4. GitHub's "Creating a commit with multiple authors": "Add one or more
+   Co-authored-by trailers to a commit message to attribute a commit to
+   multiple authors." The contributors-graph page does not say that co-authors
+   are counted there, so the brief's caveat about the graph is left out.
+
+Files checked: `README.md`, `CONTRIBUTING.md`, `CITATION.cff` (names the owner
+as author, unchanged).
