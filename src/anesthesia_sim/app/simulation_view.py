@@ -1142,6 +1142,7 @@ class SimulationView(QWidget):
 
         run.presentation_requested.connect(self.present)
         run.input_presentation_requested.connect(self.present_input)
+        run.failure_details_toggled.connect(self._state_run_details)
         run.hold_while(self._a_question_is_open)
         readout_section = _holder(self._readout_column, (run.build_readout_section(),))
         notice = run.build_notice()
@@ -1175,6 +1176,7 @@ class SimulationView(QWidget):
 
         self._runs = (*self._runs, run)
         self._slots = (*self._slots, _RunSlots(placed))
+        self._state_run_details()
         self._fit_selection_to_run_count()
         self._owe_focus_order()
 
@@ -1398,6 +1400,7 @@ class SimulationView(QWidget):
         run.stop_timers()
         run.presentation_requested.disconnect(self.present)
         run.input_presentation_requested.disconnect(self.present_input)
+        run.failure_details_toggled.disconnect(self._state_run_details)
 
         for widget in slots.placed:
             widget.setParent(None)
@@ -1405,6 +1408,17 @@ class SimulationView(QWidget):
 
         run.setParent(None)
         run.deleteLater()
+        self._state_run_details()
+
+    @halt_gate
+    def _state_run_details(self) -> None:
+        """Tell the Areas whether any run's failure details are open above them (`PL-95TL`).
+
+        Open details make the Areas shorter, so a too-small notice names hiding
+        them (`AreaLayout.show_run_details`).
+        """
+
+        self._areas.show_run_details(any(run.failure_details_shown() for run in self._runs))
 
     def _require_unconditional_values(self, run: RunView) -> None:
         """Refuse a run whose unconditional values are not all inside the region.

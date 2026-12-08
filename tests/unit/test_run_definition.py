@@ -359,6 +359,123 @@ def test_the_reaching_stretch_is_refused_outside_the_run(instant_s: float) -> No
         _changed_at_12_and_30().reaching_segment_at(instant_s)
 
 
+def test_the_reaching_stretches_of_a_range_name_the_seconds_each_stretch_reached() -> None:
+    """Each stretch reaches the seconds after its opening, up to and including the next opening.
+
+    The run is opened at 0 s at 4 L/min, changed to 1.5 L/min at 12 s and to
+    6 L/min at 30 s, and has reached 45 s. The step that reaches 12 s runs
+    under 4 L/min, so the first stretch reaches 0 s to 12 s. The second
+    reaches 13 s to 30 s, and the third 31 s to 45 s.
+    """
+
+    definition = _changed_at_12_and_30()
+    definition.advance_to(CaseInstant(45))
+    first, second, third = definition.segments
+
+    assert definition.reaching_stretches(CaseInstant(0), CaseInstant(45)) == (
+        (first, 0, 12),
+        (second, 13, 30),
+        (third, 31, 45),
+    )
+    assert definition.reaching_stretches(CaseInstant(12), CaseInstant(13)) == (
+        (first, 12, 12),
+        (second, 13, 13),
+    )
+    assert definition.reaching_stretches(CaseInstant(31), CaseInstant(31)) == ((third, 31, 31),)
+
+
+def test_the_reaching_stretches_name_each_second_s_reaching_stretch_over_every_range() -> None:
+    """Over every range of the run, the stretches name the stretch each second reaches (`PL-N7CP`).
+
+    The chart reads a window's stretches in one call where it once asked
+    `reaching_segment_at` for each second. Expanded back into one entry per
+    second, the stretches must be what that method returns at every second,
+    for every first and last second of a run with three stretches.
+    """
+
+    definition = _changed_at_12_and_30()
+    definition.advance_to(CaseInstant(45))
+
+    for first_s in range(46):
+        for last_s in range(first_s, 46):
+            stretches = definition.reaching_stretches(CaseInstant(first_s), CaseInstant(last_s))
+            per_second = [
+                segment for segment, from_s, to_s in stretches for _ in range(from_s, to_s + 1)
+            ]
+
+            assert per_second == [
+                definition.reaching_segment_at(second) for second in range(first_s, last_s + 1)
+            ]
+
+
+def test_the_reaching_stretches_of_a_run_that_opens_after_zero_start_at_its_opening() -> None:
+    """A branch opened at 600 s and changed at 900 s: its first stretch reaches 600 s to 900 s."""
+
+    definition = _opening_after_zero()
+    first, second = definition.segments
+
+    assert definition.reaching_stretches(CaseInstant(600), CaseInstant(1200)) == (
+        (first, 600, 900),
+        (second, 901, 1200),
+    )
+
+
+def test_the_reaching_stretches_reach_the_end_of_the_supported_run_length() -> None:
+    """A range that ends on the last supported second is counted to that second and no further."""
+
+    system = AgentUptakeSystem.for_agent("sevoflurane")
+    definition = RunDefinition(system.equation_settings(), opened_at_s=CaseInstant(0))
+    definition.advance_to(CaseInstant(MAXIMUM_ELAPSED_SIMULATION_TIME_S))
+    last_s = CaseInstant(MAXIMUM_ELAPSED_SIMULATION_TIME_S)
+
+    assert definition.reaching_stretches(CaseInstant(last_s - 1), last_s) == (
+        (definition.segments[0], last_s - 1, last_s),
+    )
+
+
+@pytest.mark.parametrize(
+    ("first_s", "last_s", "message"),
+    [
+        (20, 19, "a range from 20 s to 19 s ends before it begins"),
+        (0, 31, "this run has reached 30 s, so it has been under no settings at 31 s"),
+        (601, 900, "this run has reached 30 s, so it has been under no settings at 601 s"),
+    ],
+)
+def test_reaching_stretches_are_refused_for_a_range_the_run_does_not_hold(
+    first_s: int, last_s: int, message: str
+) -> None:
+    """A range that runs backwards, or reaches past the run, has no stretches."""
+
+    with pytest.raises(SimulationConfigurationError) as refusal:
+        _changed_at_12_and_30().reaching_stretches(CaseInstant(first_s), CaseInstant(last_s))
+
+    assert str(refusal.value) == message
+
+
+def test_reaching_stretches_are_refused_before_a_run_opens() -> None:
+    with pytest.raises(SimulationConfigurationError, match="before it began"):
+        _opening_after_zero().reaching_stretches(CaseInstant(599), CaseInstant(700))
+
+
+@pytest.mark.parametrize(
+    ("first_s", "last_s", "named"),
+    [(0.0, CaseInstant(10), "first_s of 0.0"), (CaseInstant(0), 10.0, "last_s of 10.0")],
+)
+def test_reaching_stretches_refuse_a_second_not_built_as_a_case_instant(
+    first_s: float, last_s: float, named: str
+) -> None:
+    """The refusal names the bound that was not built as a `CaseInstant`, and its value."""
+
+    with pytest.raises(TypeError) as refusal:
+        _changed_at_12_and_30().reaching_stretches(first_s, last_s)  # type: ignore[arg-type]
+
+    assert str(refusal.value) == (
+        f"{named} was not built as CaseInstant, it is float: build it as CaseInstant(...) "
+        "where the instant is chosen, which checks it against the supported run length once "
+        '(docs/INTERFACE.md, "Supported run length")'
+    )
+
+
 def test_the_run_starts_where_the_system_does() -> None:
     """A definition has reached the second it opened at, and holds one stretch there."""
 

@@ -3186,23 +3186,42 @@ accounting view, so the chooser is how a user reaches it.
 (`PL-11K6`). The banner sits in the always-shown region above the readouts. An
 empty banner takes no room, so a banner that opens makes the Areas below it
 shorter by its own height and the page's spacing under it. A refused setting's
-banner is two lines tall at a laptop screen's width. In the Induction
+banner is two lines tall at a laptop screen's width, and a halted run's is
+three, with the line that offers its details under it. In the Induction
 Workspace at 1440 by 900, and in the Maintenance Workspace at 1366 by 768,
-that moves the foot of the lesson, the wash-in plot or the row of containers,
-below the edge of its Area. The lesson's Area then scrolls, and scrolling that
+either banner moves the foot of the lesson, the wash-in plot or the row of
+containers, below the edge of its Area. The lesson's Area then scrolls, and scrolling that
 Area alone, by no more than the banner's height and spacing, shows the lesson
 whole. A container, label line or share bar that the Area's edge cuts is not
 drawn, as at any other scroll (§ "The compartment schematic: what its heights,
 amounts and share bar assert"). At the other screen sizes at which each
 Workspace must show its lesson whole (`PL-D5J4`), the lesson stays whole while
-one run shows a refused setting's banner. A halted run's banner, with its
-failure details under it, and the banners of two compared runs can be taller,
-and have not been measured. The banner is not drawn over the Areas instead,
+one run shows either banner (`PL-95TL`). A user who opens a halted run's
+details with "Show details" makes the banner about 140 to 150 px tall. The
+lesson then scrolls inside its Area at more of the sizes, by no more than the
+banner's height and spacing. Where the schematic's Area is left shorter than
+the whole lesson, the user scrolls the Area through it. Where the Area is left
+too short for a whole row of containers, it shows its too-small notice until
+the details are closed. While any run's details are open, every too-small
+notice names hiding them as the first way to make room, such as "Hide the failure
+details, make the window taller, or choose a smaller View from the menu
+above." Which of these happens at 1366 by 768 depends on the font. With two
+runs compared, the lesson does not fit whole at these sizes even with no
+banner: the wash-in plot scrolls in its Area, and the Maintenance schematic
+scrolls or shows its too-small notice (`PL-CBYS`). Each run's banner then
+makes the Areas shorter still. How far two runs' banners move the lesson, and
+whether the Areas stay usable with both runs' details open, has not been
+measured. The banner is not drawn over
+the Areas instead,
 because it would then hide the top of a View, and a banner stays until the
 next applied setting clears it.
 `test_the_run_s_banner_moves_each_lesson_no_further_than_its_own_height`
 in `tests/integration/simulation_view/test_simulation_view_page.py` checks
-each size, and fails if one of the two sizes comes to fit.
+each size for both banners, and fails if one of the two sizes comes to fit.
+`test_a_halted_run_s_open_details_move_each_lesson_no_further_than_the_banner_s_height`
+checks each size with the details open, and that a too-small notice then names
+hiding them (`too_small_text` in `app/view_registry.py`,
+`AreaLayout.show_run_details` in `app/area_layout.py`).
 
 **An area's header and its view's pinned row stay in view while the page
 scrolls the area** (`PL-DKQ5`). The header names the view and any run the
@@ -7304,6 +7323,14 @@ refused setting
 in `tests/unit/test_dashboard_frame.py`). The centered time window comes from
 `chart_time_base.preview_window`, and the wording of the off-scale notice from
 `dashboard_frame.PREVIEW_OFF_SCALE_NOTICE_TEMPLATE`.
+
+`tests/benchmarks/frame_cost.py` measures how long a frame takes to draw. A
+24-hour window holds 86,400 seconds, so the controller searches them for peaks,
+troughs and wash-in crossings as whole arrays (`chart_time_base.extreme_seconds`
+and `wash_in.wash_in_quotients`) rather than one second at a time (`PL-N7CP`).
+`test_a_long_window_does_its_per_second_work_on_arrays` in
+`tests/unit/test_controller_drawn_seconds.py` fails if that work goes back to
+one call for each second.
 
 The platform's convention is the style hint `SH_Slider_AbsoluteSetButtons`.
 Qt's source at tag v6.11.2 sets it to the left and middle buttons in

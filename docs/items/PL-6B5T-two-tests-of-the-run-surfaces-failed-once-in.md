@@ -3,12 +3,14 @@ id: PL-6B5T
 title: Two tests of the run surfaces failed once in the full check with a Qt wrapper error while an old dashboard was deleted, and passed when the suite ran again
 priority: P2
 effort: M
-status: ready
+status: done
 classes: defect, test
 feature: qt-teardown-crashes
 touches: tests/integration/test_run_surfaces.py, src/anesthesia_sim/app/pinned_heading.py, src/anesthesia_sim/app/qt_widgets.py
 deferred-from: v0.7.0 - captured after the freeze, and not safety or science
 added: 2026-12-07
+closed: 2026-12-08
+pr: 2410
 filed-pr: 2393
 payoff: the full check does not fail at random on correct work, so a failure it reports is believed
 ---
@@ -26,5 +28,7 @@ payoff: the full check does not fail at random on correct work, so a failure it 
 **Done when.** The two tests no longer fail in the full check's own command, shown by a cause found and fixed with a test that fails without the fix, or the brief records what reproduction was tried and what it found, so the next session starts from there.
 
 **Generator check.** The fact misread is when a Qt object's Python wrapper may still be used after its C++ object is deleted, during the teardown of a dashboard. `PL-Q18P` and `PL-CW51`, both done, were other faults of teardown in the `qt-teardown-crashes` feature, but each had its own cause, and no head's `misread:` names this fact (`bin/docket generators --misread`, read 2026-12-07). So it is a one-off until a cause is found that the other two share.
+
+**Checked 2026-12-08: not reproduced, and one suspected mechanism ruled out.** On `main` at `fe363b39` with PySide6 6.12.0, in a 4-processor container, the full check's own test command (`uv run pytest -n 8 --dist worksteal --cov=anesthesia_sim.core --cov-branch --cov-fail-under=100 -p no:cacheprovider`) ran four times in a row. All four passed, with 13,871 tests each, so the two tests passed in every run. Two full checks the day before, on other branches, also passed both tests. A probe then tested the suspected mechanism, that an event filter receives a Python wrapper left over from an earlier event at a reused address. It kept every `QEvent` wrapper an event filter received over 3,000 resizes and child deletions. The events came from only 4 addresses, so addresses were reused 2,998 times, and each time the filter received a fresh wrapper. No kept wrapper was handed back, and no wrapper the filter received was already deleted. So the wrapper reuse that `PL-2D9Z` recorded does not reach an event filter's `event` argument in this PySide6 version, and the cause is elsewhere. The repeat script and both probes are in the project's shared folder, `v0.7.0/pl-6b5t/`. The next session should start from the failing worker's test order, which only the original run's log could give, and should test `_PinAfterResize`'s construction during a dashboard's deletion, which the first traceback names.
 
 **How it was found.** The full check of `PL-YXBZ`'s closing commit, 2026-12-07.

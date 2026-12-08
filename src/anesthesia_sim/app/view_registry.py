@@ -518,7 +518,13 @@ def too_small_title(title: str) -> str:
     return f"Too small for {title}."
 
 
-def too_small_text(needed: PixelSize, available: PixelSize, *, border_can_enlarge: bool) -> str:
+def too_small_text(
+    needed: PixelSize,
+    available: PixelSize,
+    *,
+    border_can_enlarge: bool,
+    run_details_shown: bool = False,
+) -> str:
     """The body of the notice an Area shows while it is too small for its View.
 
     `needed` is the least size the View is drawn at, and `available` is the
@@ -533,6 +539,13 @@ def too_small_text(needed: PixelSize, available: PixelSize, *, border_can_enlarg
     that can follow it (O'Hara, US Nuclear Regulatory Commission, 2020, p. 2-86),
     and a border drag that cannot enlarge the Area is not one of them.
 
+    While a halted run's failure details are open above the Areas
+    (`run_details_shown`), the body names hiding them first, because the open
+    details take the room the Area lacks (`PL-95TL`). It describes the action
+    rather than the button, as Microsoft's Writing Style Guide asks
+    ("Formatting text in instructions": "Avoid talking about UI elements.
+    Instead, describe what the customer needs to do.").
+
     Raises:
         TypeError: `needed` or `available` is not a `PixelSize`.
     """
@@ -542,6 +555,9 @@ def too_small_text(needed: PixelSize, available: PixelSize, *, border_can_enlarg
             raise TypeError(f"a size on screen is a PixelSize, not {type(size).__name__}")
 
     remedy = "Drag a border to enlarge it" if border_can_enlarge else "Make the window taller"
+
+    if run_details_shown:
+        remedy = f"Hide the failure details, {remedy[0].lower()}{remedy[1:]}"
 
     return (
         f"It needs at least {needed.width_px} by {needed.height_px} px; this Area is "
