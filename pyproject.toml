@@ -317,7 +317,7 @@ do_not_mutate = [
 pytest_add_cli_args_test_selection = [
     "@selected-tests.txt",
     "--deselect",
-    "tests/unit/test_supported_range_edges.py::test_each_guard_admits_only_what_its_functions_compute",
+    "tests/unit/test_supported_range_edges.py::test_each_checked_type_admits_only_what_its_functions_compute",
     "--deselect",
     "tests/unit/test_bare_numbers.py::test_every_bare_number_in_core_is_listed_with_its_reason",
     "--deselect",

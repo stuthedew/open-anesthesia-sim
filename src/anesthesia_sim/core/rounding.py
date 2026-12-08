@@ -56,7 +56,12 @@ from typing import Final
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.matrix_exponential import MAXIMUM_SQUARINGS
 from anesthesia_sim.core.numerical_envelope import MOST_STEP_SQUARINGS
-from anesthesia_sim.core.supported_ranges import MAXIMUM_STEP_COUNT, StepCount, require_step_count
+from anesthesia_sim.core.supported_ranges import (
+    MAXIMUM_STEP_COUNT,
+    StepCount,
+    require_step_count,
+    require_supported_step_count,
+)
 
 MACHINE_EPSILON: Final = sys.float_info.epsilon
 """The spacing of 64-bit floats just above 1, which is 2**-52, about 2.2e-16.
@@ -235,10 +240,13 @@ def run_rounding(squarings: int, steps: StepCount) -> float:
         TypeError: `steps` was not built as a `StepCount`, or `squarings`
             is not an `int`.
         SimulationConfigurationError: `squarings` is negative or above
-            `MAXIMUM_SQUARINGS`.
+            `MAXIMUM_SQUARINGS`, or `steps` is more than `MAXIMUM_STEP_COUNT`.
+            The bound is derived only for the steps of a run of the supported
+            length, and a count far past it is too large for a `float`.
     """
 
     require_step_count(steps)
+    require_supported_step_count(steps)
 
     return propagator_rounding(squarings) * steps
 
@@ -295,9 +303,14 @@ def largest_squaring_allowance(steps: StepCount) -> float:
 
     Raises:
         TypeError: `steps` was not built as a `StepCount`.
+        SimulationConfigurationError: `steps` is more than
+            `MAXIMUM_STEP_COUNT`, past which the factor above is not shown to
+            bound the rounding, and a count far past it is too large for a
+            `float`.
     """
 
     require_step_count(steps)
+    require_supported_step_count(steps)
 
     return steps * squaring_allowance(MOST_STEP_SQUARINGS) * (1.0 + steps * MACHINE_EPSILON)
 

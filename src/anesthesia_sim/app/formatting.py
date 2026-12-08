@@ -670,9 +670,10 @@ def mac_multiple(partial_pressure_fraction: Fraction, mac_percent: MacPercent) -
 
     Raises:
         TypeError: `mac_percent` was not built as a `MacPercent`. A
-            `MacPercent` is checked once, when it is built, to be above zero,
-            so a divisor of zero cannot reach this function
-            (`core/concentration.py`, `PL-F9TC`).
+            `MacPercent` is checked once, when it is built, to be above zero
+            and large enough that 100% divided by it is finite. So neither a
+            divisor of zero nor an infinite multiple can come from this
+            function (`core/concentration.py`, `PL-F9TC`, `PL-LHCL`).
         TypeError: the fraction was not built as a `Fraction`.
             `percent_from_fraction` refuses it, as `format_percent` says.
     """
@@ -762,21 +763,29 @@ def reference_percent_digits(percent: float) -> str:
     dropped. A multiple of the MAC carries the MAC's relative uncertainty, so
     the same reason applies to it.
 
+    A positive percent that rounds to zero at those decimals is returned as
+    `<0.01`, the form that `format_percent` gives a readout below the
+    resolution (`docs/INTERFACE.md` § "Displayed precision"). The shipped
+    agents never reach it: the smallest percent printed this way is
+    isoflurane's 1.17% MAC. A `MacPercent` may still be far smaller, and
+    until `PL-LHCL` such a MAC stopped the 1 MAC line with an error.
+
     Raises:
-        ValueError: `percent` is not finite, or it rounds to zero at the
-            readouts' decimals. The smallest percent printed this way is
-            isoflurane's 1.5 ×MAC top, 1.75%, so such a value is a fault
-            upstream, and printing it would show an empty or zero scale.
+        ValueError: `percent` is not finite, or it is not above zero. A
+            `MacPercent` is above zero, and so is every multiple of it that a
+            caller prints, so such a value is a fault upstream.
     """
+
+    if not (isfinite(percent) and percent > 0.0):
+        raise ValueError(
+            f"a percent stated as a multiple of the MAC must be finite and above 0%, "
+            f"got {percent!r}"
+        )
 
     rendered = f"{percent:.{CONCENTRATION_DISPLAY_DECIMALS}f}"
 
-    if not (isfinite(percent) and float(rendered) > 0.0):
-        raise ValueError(
-            f"a percent stated as a multiple of the MAC must be finite and at least "
-            f"{CONCENTRATION_DISPLAY_RESOLUTION_PERCENT:.{CONCENTRATION_DISPLAY_DECIMALS}f}%, "
-            f"got {percent!r}"
-        )
+    if float(rendered) == 0.0:
+        return f"<{CONCENTRATION_DISPLAY_RESOLUTION_PERCENT:.{CONCENTRATION_DISPLAY_DECIMALS}f}"
 
     return rendered.rstrip("0").rstrip(".")
 
@@ -817,6 +826,9 @@ def format_mac_reference(
 
     Returns:
         A one-line statement of the agent's 1 MAC in percent, with its age.
+
+    A MAC that rounds to zero at those decimals prints as `<0.01%`, as
+    `reference_percent_digits` says.
 
     Raises:
         TypeError: `mac_percent` was not built as a `MacPercent`, which

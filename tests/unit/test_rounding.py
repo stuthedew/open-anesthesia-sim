@@ -7,6 +7,7 @@ of two and from the supported ranges, and not read back from the module.
 import ast
 import math
 from decimal import ROUND_CEILING, ROUND_FLOOR, Context, Decimal, localcontext
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -41,6 +42,7 @@ from anesthesia_sim.core.rounding import (
     RUNNING_TOTAL_ROUNDING,
     SMALLEST_FULL_PRECISION_MAGNITUDE,
     WHOLE_COUNT_TOLERANCE,
+    largest_squaring_allowance,
     propagator_rounding,
     run_rounding,
     squaring_allowance,
@@ -448,6 +450,33 @@ def test_a_number_of_steps_not_built_as_a_step_count_is_refused() -> None:
 
     with pytest.raises(TypeError, match="StepCount"):
         run_rounding(0, 5)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("steps", "shown"),
+    [(MAXIMUM_STEP_COUNT + 1, "86401"), (10**5000, "<more than 4,300 digits>")],
+    ids=["one-step-past", "5001-digits"],
+)
+def test_a_bound_for_more_steps_than_the_longest_run_is_refused(steps: int, shown: str) -> None:
+    """Both bounds on a run's rounding are derived only for a run of the supported length.
+
+    Before `PL-LHCL`, 86,401 steps returned a bound that no derivation covers,
+    and a count of 5,001 digits raised `OverflowError` where it was turned
+    into a `float`. The refusal names a count that long without printing its
+    digits.
+    """
+
+    message = (
+        f"a run of {shown} steps of 1 s is past the supported run length of 86400 s (24 h), "
+        "which allows at most 86400 steps of that size; past it this model is not claimed "
+        'to represent a patient (docs/INTERFACE.md, "Supported run length")'
+    )
+
+    for bound in (partial(run_rounding, 0), largest_squaring_allowance):
+        with pytest.raises(SimulationConfigurationError) as refusal:
+            bound(StepCount(steps))
+
+        assert str(refusal.value) == message
 
 
 @given(st.integers(0, MAXIMUM_SQUARINGS), st.integers(0, STEPS_IN_THE_LONGEST_RUN))
