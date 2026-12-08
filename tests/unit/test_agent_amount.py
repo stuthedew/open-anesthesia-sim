@@ -234,6 +234,65 @@ def test_a_step_result_refuses_a_transfer_not_built_as_a_change(field: str) -> N
         replace(result, **{field: 0.0})
 
 
+def test_a_step_reports_the_transfers_that_the_circuit_and_patient_balances_give() -> None:
+    """Each transfer that a step reports agrees with a balance that the step does not use.
+
+    The step recovers the ventilatory transfer from the alveolar balance, as the
+    patient's uptake plus the change in alveolar agent. The circuit's balance
+    gives the same transfer another way: the agent delivered, less the agent
+    exhausted, less the change in the circuit's own agent. The patient's uptake
+    is checked against the changes in its venous blood and each tissue group,
+    summed here. The run is a minute into a 2% wash-in, so the alveoli and the
+    patient already hold agent. A transfer that added an amount it should
+    subtract, or the reverse, would then miss its balance by at least twice
+    the patient's uptake over the step, about 0.3 mL here, far outside the
+    limits below.
+    """
+
+    system = AgentUptakeSystem.for_agent("sevoflurane")
+    system.set_delivered_concentration_percent(Percent(2.0))
+    for _ in range(59):
+        system.advance()
+    before = system.advance().agent_accounting
+    patient = system.patient
+    circuit_before_l = system.circuit.agent_amount_l
+    held_before_l = [patient.venous_blood.agent_amount_l] + [
+        tissue.agent_amount_l for tissue in patient.tissues
+    ]
+
+    result = system.advance()
+
+    after = result.agent_accounting
+    exchange = result.fresh_gas_exchange
+    circuit_change_l = system.circuit.agent_amount_l - circuit_before_l
+    from_the_circuit_l = exchange.delivered_agent_l - exchange.exhausted_agent_l - circuit_change_l
+    held_after_l = [patient.venous_blood.agent_amount_l] + [
+        tissue.agent_amount_l for tissue in patient.tissues
+    ]
+    from_each_compartment_l = sum(
+        after_l - before_l for after_l, before_l in zip(held_after_l, held_before_l, strict=True)
+    )
+
+    # Numerical limits, from the rounding of the arithmetic. The circuit's
+    # balance and the alveolar balance differ by the change over the step in
+    # the agent that the accounting cannot place, and each end of the step
+    # reports that agent. Every amount summed here or in the accounting is at
+    # most the agent handled, and fewer than 32 of those sums round, each by
+    # at most one spacing at that total.
+    rounding_l = 32 * math.ulp(after.initial_agent_l + after.delivered_agent_l)
+    unplaced_l = abs(before.unaccounted_agent_l) + abs(after.unaccounted_agent_l)
+
+    assert before.passes_validation
+    assert after.passes_validation
+    assert result.patient_agent_change_l > 0.0
+    assert result.patient_agent_change_l == pytest.approx(
+        from_each_compartment_l, rel=0.0, abs=rounding_l
+    )
+    assert result.circuit_to_alveolar_agent_l == pytest.approx(
+        from_the_circuit_l, rel=0.0, abs=unplaced_l + rounding_l
+    )
+
+
 def test_every_amount_a_step_leaves_is_built_as_an_amount() -> None:
     """Each compartment's amount, each total and each state record's amount is an `AgentAmount`.
 

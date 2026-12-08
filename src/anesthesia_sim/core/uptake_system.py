@@ -726,12 +726,10 @@ class AgentUptakeSystem:
         )
 
         patient_agent_change_l = AgentChange(
-            self.patient.total_agent_amount_l - patient_agent_before_l,
-            name="patient_agent_change_l",
+            self.patient.total_agent_amount_l - patient_agent_before_l
         )
         circuit_to_alveolar_agent_l = AgentChange(
-            self.alveoli.agent_amount_l - alveolar_agent_before_l + patient_agent_change_l,
-            name="circuit_to_alveolar_agent_l",
+            self.alveoli.agent_amount_l - alveolar_agent_before_l + patient_agent_change_l
         )
 
         self.agent_simulation_validator.record_external_agent_transfer(

@@ -255,9 +255,7 @@ class VenousBloodCompartment:
         """
 
         require_fraction("venous partial_pressure_fraction", partial_pressure_fraction)
-        self.agent_amount_l = AgentAmount(
-            self.capacity_l * partial_pressure_fraction, name="venous agent_amount_l"
-        )
+        self.agent_amount_l = AgentAmount(self.capacity_l * partial_pressure_fraction)
 
     def advance(
         self,
@@ -308,8 +306,7 @@ class VenousBloodCompartment:
                 self.capacity_l * tissue_return_partial_pressure_fraction,
                 simulation_step_s,
                 time_constant_s,
-            ),
-            name="venous agent_amount_l",
+            )
         )
 
         return AgentChange(self.agent_amount_l - initial_amount_l)

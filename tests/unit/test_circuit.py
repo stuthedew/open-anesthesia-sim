@@ -58,6 +58,30 @@ def test_rejects_agent_amount_above_circuit_capacity() -> None:
         circuit.set_agent_amount(6.1)
 
 
+@pytest.mark.parametrize(
+    ("amount_l", "failure"), [(-0.5, "-0.5 is negative"), (nan, "nan is not finite")]
+)
+def test_rejects_an_agent_amount_that_is_negative_or_not_finite(
+    amount_l: float, failure: str
+) -> None:
+    """The refusal names the circuit's amount and the value, and nothing is written.
+
+    The whole message is compared, so a refusal that named another amount, or
+    none, fails here.
+    """
+
+    circuit = BreathingCircuit(
+        circuit_volume_l=CompartmentVolume(6.0), max_delivered_concentration_percent=Percent(100.0)
+    )
+    circuit.set_agent_amount(3.0)
+    message = f"circuit agent_amount_l must be nonnegative and finite, and {failure}"
+
+    with pytest.raises(SimulationConfigurationError, match=f"^{re.escape(message)}$"):
+        circuit.set_agent_amount(amount_l)
+
+    assert circuit.agent_amount_l == 3.0
+
+
 def test_one_time_constant_reaches_expected_fraction() -> None:
     circuit = BreathingCircuit(
         max_delivered_concentration_percent=Percent(100.0),

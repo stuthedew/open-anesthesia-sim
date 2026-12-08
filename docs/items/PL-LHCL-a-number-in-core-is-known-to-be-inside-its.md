@@ -857,3 +857,34 @@ point at what decides them, `core/checked_number.py`'s list and a subclass of
 
 **The generalist blind review of slice 4a, 2026-12-08.** `tools/blind_review.py`
 gave two passes the branch as committed in `b79efe24`. Neither found a fault.
+
+**Audit of slice 4a, 2026-12-08.** The mutation verdict ran in a one-off hosted
+job (run 48086465442, the same command as slice 1's, 2 hours 21 minutes). It
+counted 164 mutants caught and 31 not caught. It did not compare ten changed
+test files with their base versions, because those base versions fail on this
+branch's source: the branch changed what they check.
+
+1. Twenty-four changed the name given to an amount or a change built in seven
+   places where the build cannot refuse: each compartment's
+   `set_partial_pressure_fraction` and `advance`, and the two transfers in
+   `AgentUptakeSystem._advance_step`. A capacity times a fraction from 0 to 1
+   is a nonnegative finite amount. `exponential_approach` returns a value
+   between its two nonnegative amounts, as `core/exponential_approach.py`
+   says. A difference of two amounts that are each no larger than a
+   compartment's capacity is finite. So no input reaches those names. The
+   seven builds now take the type's default name, as each `advance` already
+   did for the change it returns, and those mutants no longer exist.
+2. Four changed the name in `BreathingCircuit.set_agent_amount`'s refusal of a
+   negative or non-finite amount, which no test made.
+   `test_rejects_an_agent_amount_that_is_negative_or_not_finite` in
+   `tests/unit/test_circuit.py` now compares the whole message. Each of the
+   four, written into the source by hand, fails it.
+3. Three were real gaps in what a step reports. Each flipped a sign in the
+   patient's uptake or in the ventilatory transfer. No unit test read the two
+   transfers' values. The published-data tests read them only at equilibrium,
+   where the patient's uptake is zero, so a flipped sign on it changes nothing
+   there. `test_a_step_reports_the_transfers_that_the_circuit_and_patient_balances_give`
+   in `tests/unit/test_agent_amount.py` now checks the ventilatory transfer
+   against the circuit's balance, and the uptake against the change in each
+   patient compartment, a minute into a 2% wash-in. Each of the three,
+   written into the source by hand, fails it.

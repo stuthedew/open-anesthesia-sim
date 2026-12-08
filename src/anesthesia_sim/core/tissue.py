@@ -400,9 +400,7 @@ class TissueGroup:
         """
 
         require_fraction(f"{self.name} partial_pressure_fraction", partial_pressure_fraction)
-        self.agent_amount_l = AgentAmount(
-            self.capacity_l * partial_pressure_fraction, name=f"{self.name} agent_amount_l"
-        )
+        self.agent_amount_l = AgentAmount(self.capacity_l * partial_pressure_fraction)
 
     def advance(
         self,
@@ -460,8 +458,7 @@ class TissueGroup:
                 self.capacity_l * arterial_partial_pressure_fraction,
                 simulation_step_s,
                 time_constant_s,
-            ),
-            name=f"{self.name} agent_amount_l",
+            )
         )
 
         return AgentChange(self.agent_amount_l - initial_amount_l)

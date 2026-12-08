@@ -183,9 +183,7 @@ class AlveolarCompartment:
         """
 
         require_fraction("alveolar partial_pressure_fraction", partial_pressure_fraction)
-        self.agent_amount_l = AgentAmount(
-            self.gas_volume_l * partial_pressure_fraction, name="alveolar agent_amount_l"
-        )
+        self.agent_amount_l = AgentAmount(self.gas_volume_l * partial_pressure_fraction)
 
     def capture_state(self) -> AlveolarCompartmentState:
         """Record run state so a failed step can be rolled back."""

@@ -713,7 +713,7 @@ them. So a bound that moves fails this test and is noticed. A case instant,
 a step count and a count of squarings are whole numbers, so they are in
 `WHOLE_EDGES`. Every checked type has a row here, and
 `test_supported_range_edges.py` fails on one that does not. An amount of
-agent is any nonnegative finite number of litres, and a change in one any
+agent is any nonnegative finite number of liters, and a change in one any
 finite number. How much agent a compartment can hold is a relation with its
 capacity, which the compartment checks (`core/agent_amount.py`). Two rows are
 not inputs but limits on the rounding. A squaring allowance is at most
