@@ -21,6 +21,9 @@ from math import ceil, floor, isfinite
 from types import MappingProxyType
 from typing import Final
 
+import numpy as np
+import numpy.typing as npt
+
 from anesthesia_sim.app.bookmarks import (
     BookmarkCrossing,
     BookmarkSet,
@@ -33,7 +36,6 @@ from anesthesia_sim.app.branch_controls import FORK_POINT_LABEL, HERE_FORK_NAME,
 from anesthesia_sim.app.chart_time_base import (
     drawn_seconds,
     extreme_seconds,
-    extreme_seconds_with_gaps,
     grid_spacing_s,
     wash_in_crossing_seconds,
 )
@@ -62,7 +64,12 @@ from anesthesia_sim.app.run_series import (
     DrawnWindow,
     RecordedQuantity,
 )
-from anesthesia_sim.app.wash_in import is_ventilated, is_wash_in, wash_in_quotient
+from anesthesia_sim.app.wash_in import (
+    is_ventilated,
+    is_wash_in,
+    wash_in_quotient,
+    wash_in_quotients,
+)
 from anesthesia_sim.core.agent_simulation_validation import AgentSimulationValidationResult
 from anesthesia_sim.core.concentration import (
     Fraction,
@@ -2921,7 +2928,7 @@ class SimulationController:
                 last_s,
                 times_s,
                 stored_states.fraction_series(CaseInstant(first_s), CaseInstant(last_s)),
-                self._ventilated_seconds(first_s, last_s),
+                self._ventilated_seconds(CaseInstant(first_s), CaseInstant(last_s)),
             )
 
         return DrawnWindow(
@@ -2955,26 +2962,29 @@ class SimulationController:
             instant_s
         ).settings.alveolar_ventilation_l_min
 
-    def _ventilated_seconds(self, first_s: int, last_s: int) -> tuple[bool, ...]:
+    def _ventilated_seconds(
+        self, first_s: CaseInstant, last_s: CaseInstant
+    ) -> npt.NDArray[np.bool_]:
         """Return whether a ventilated step reached each second from `first_s` to `last_s`.
 
-        Each entry reads `_reaching_alveolar_ventilation_l_min` through
-        `wash_in.is_ventilated` (rule 3). A run whose every stretch is
-        ventilated was ventilated at every second, so it looks up no stretch.
+        Each entry applies `wash_in.is_ventilated` (rule 3) to the alveolar
+        ventilation of the stretch that reached that second. That is the
+        stretch `_reaching_alveolar_ventilation_l_min` reads, and
+        `RunDefinition.reaching_stretches` returns the stretches of the whole
+        range in one pass.
 
         Raises:
-            SimulationConfigurationError: As `_reaching_alveolar_ventilation_l_min`.
+            SimulationConfigurationError: As `RunDefinition.reaching_stretches`.
         """
 
-        if all(
-            is_ventilated(segment.settings.alveolar_ventilation_l_min)
-            for segment in self._run_definition.segments
-        ):
-            return (True,) * (last_s - first_s + 1)
+        stretches = self._run_definition.reaching_stretches(first_s, last_s)
 
-        return tuple(
-            is_ventilated(self._reaching_alveolar_ventilation_l_min(second))
-            for second in range(first_s, last_s + 1)
+        return np.repeat(
+            [
+                is_ventilated(stretch.settings.alveolar_ventilation_l_min)
+                for stretch, _, _ in stretches
+            ],
+            [last_s - first_s + 1 for _, first_s, last_s in stretches],
         )
 
     def start(self) -> None:
@@ -4165,8 +4175,8 @@ def _with_extremes(
     first_s: int,
     last_s: int,
     drawn_s: tuple[CaseInstant, ...],
-    fractions: Sequence[Sequence[float]],
-    ventilated: Sequence[bool],
+    fractions: Sequence[npt.ArrayLike],
+    ventilated: npt.ArrayLike,
 ) -> tuple[CaseInstant, ...]:
     """Return `drawn_s` with the second of each peak and trough between two of them.
 
@@ -4181,12 +4191,13 @@ def _with_extremes(
     (`PL-DN13`). It can turn at a second where neither of its two fractions
     does. After the dial is raised, the inspired fraction rises faster than
     the alveolar one, so the ratio falls for some seconds and then recovers.
-    The ratio is formed at every second by `wash_in.wash_in_quotient`, which
-    `DrawnWindow.wash_in_quotients` also forms it by. It has no value at a
+    The ratio is formed at every second by `wash_in.wash_in_quotients`,
+    which gives the quotient that `DrawnWindow.wash_in_quotients` forms at a
+    column. It has no value at a
     second whose inspired fraction is too small to divide by, or that a step
     at zero alveolar ventilation reached (rule 3 of `app/wash_in.py`), and
     such a second is left out of the search
-    (`chart_time_base.extreme_seconds_with_gaps`). So after ventilation is
+    (`chart_time_base.extreme_seconds`). So after ventilation is
     restored, the first ventilated second is drawn where its ratio is the
     trace's lowest or highest before the next column. Searched with the
     apnoea's seconds in, the trace started again at that column instead,
@@ -4209,23 +4220,26 @@ def _with_extremes(
 
     Returns:
         The seconds to draw, ascending, each once.
+
+    Raises:
+        ValueError: A compartment's series or the ventilation does not hold
+            one value for each second from `first_s` to `last_s`.
     """
 
     if len(drawn_s) == last_s - first_s + 1:
         return drawn_s
 
-    extremes_s: set[int] = set()
+    traces = [np.asarray(series) for series in fractions]
+    seconds = last_s - first_s + 1
 
-    for series in fractions:
-        extremes_s |= extreme_seconds(first_s, series, drawn_s)
-
-    ratios = [
-        wash_in_quotient(alveolar, inspired, ventilated=ventilated_s)
-        for inspired, alveolar, ventilated_s in zip(
-            fractions[_INSPIRED_SERIES], fractions[_ALVEOLAR_SERIES], ventilated, strict=True
+    if any(trace.shape != (seconds,) for trace in traces):
+        raise ValueError(
+            f"each compartment's fractions must be one value for each of the {seconds} "
+            f"seconds from {first_s} s to {last_s} s, not {[trace.shape for trace in traces]}"
         )
-    ]
-    extremes_s |= extreme_seconds_with_gaps(first_s, ratios, drawn_s)
+
+    ratios = wash_in_quotients(traces[_ALVEOLAR_SERIES], traces[_INSPIRED_SERIES], ventilated)
+    extremes_s = extreme_seconds(first_s, np.vstack((*traces, ratios)), drawn_s)
     chosen_s = sorted(extremes_s.union(drawn_s))
     crossings_s = wash_in_crossing_seconds(first_s, ratios, chosen_s)
 
@@ -4289,9 +4303,12 @@ def _with_later_crossings(
         between_s = tuple(CaseInstant(second) for second in range(left_s + 1, right_s))
         between_states = predicted_states_at(settings, left_state, left_s, between_s)
         states = (left_state, *between_states, right_state)
-        crossings_s = wash_in_crossing_seconds(
-            left_s, [ratio(state) for state in states], (left_s, right_s)
+        ratios = wash_in_quotients(
+            [state[_ALVEOLAR_INDEX] for state in states],
+            [state[_INSPIRED_INDEX] for state in states],
+            [ventilated] * len(states),
         )
+        crossings_s = wash_in_crossing_seconds(left_s, ratios, (left_s, right_s))
         by_second.update((CaseInstant(second), states[second - left_s]) for second in crossings_s)
 
     ordered_s = tuple(sorted(by_second))

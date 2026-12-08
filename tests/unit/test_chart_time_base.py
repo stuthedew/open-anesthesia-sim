@@ -16,7 +16,10 @@ width.
 import math
 import re
 
+import numpy as np
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from anesthesia_sim.app.chart_time_base import (
     CHART_LIVE_HEADROOM_FRACTION,
@@ -28,7 +31,6 @@ from anesthesia_sim.app.chart_time_base import (
     drawn_seconds,
     earlier_start_s,
     extreme_seconds,
-    extreme_seconds_with_gaps,
     fit_to_run,
     fitted_window,
     following_window,
@@ -343,6 +345,9 @@ def test_a_window_with_no_spacing_or_that_ends_before_it_begins_is_refused(
         drawn_seconds(first_s, last_s, spacing_s, events_s=())
 
 
+#: The entry for a second at which a trace has no value.
+NAN = math.nan
+
 # One value for each second from 100 s to 112 s. The trace rises to a peak of
 # 9.0 at 103 s, falls to a trough of 1.0 at 107 s and rises again.
 TRACE_FROM_100_S = (2.0, 4.0, 7.0, 9.0, 8.0, 5.0, 3.0, 1.0, 2.5, 4.5, 6.0, 6.5, 7.0)
@@ -394,12 +399,95 @@ def test_neighbouring_drawn_seconds_have_nothing_between_them_to_search() -> Non
     assert extreme_seconds(100, TRACE_FROM_100_S, ()) == set()
 
 
-def test_a_trace_with_a_value_at_every_second_is_searched_as_extreme_seconds_searches_it() -> None:
-    drawn = (100, 105, 112)
+def test_several_traces_are_searched_each_on_its_own_and_their_seconds_joined() -> None:
+    """Each row is a trace, and the seconds returned are every row's together.
 
-    assert extreme_seconds_with_gaps(100, TRACE_FROM_100_S, drawn) == {103, 107}
-    assert extreme_seconds_with_gaps(100, TRACE_FROM_100_S, drawn) == extreme_seconds(
-        100, TRACE_FROM_100_S, drawn
+    The first row is `TRACE_FROM_100_S`, whose peak is at 103 s and trough
+    at 107 s. The second falls to a trough at 101 s and rises to a peak at
+    110 s. Neither row's extremes depend on the other's values.
+    """
+
+    second = (5.0, 1.0, 2.0, 3.0, 3.5, 4.0, 4.5, 5.5, 6.5, 8.0, 9.5, 9.0, 7.5)
+
+    assert extreme_seconds(100, (TRACE_FROM_100_S, second), (100, 112)) == {101, 103, 107, 110}
+
+
+def test_a_traces_array_of_more_than_two_dimensions_is_refused() -> None:
+    with pytest.raises(ValueError, match="rows of series"):
+        extreme_seconds(0, np.zeros((2, 2, 5)), (0, 4))
+
+
+def _searched_one_stretch_at_a_time(
+    first_s: int, values: list[float], drawn_s: list[int]
+) -> set[int]:
+    """Return the seconds that the rule in `extreme_seconds`'s docstring names, stretch by stretch.
+
+    This is the rule written out plainly, second by second, as a list search
+    in Python. It shares no code with the array search it checks.
+    """
+
+    found: set[int] = set()
+
+    for left_s, right_s in zip(drawn_s, drawn_s[1:], strict=False):
+        ends = [
+            end
+            for end in (values[left_s - first_s], values[right_s - first_s])
+            if not math.isnan(end)
+        ]
+        inside = values[left_s - first_s + 1 : right_s - first_s]
+        present = [value for value in inside if not math.isnan(value)]
+
+        if not present:
+            continue
+
+        highest = max(present)
+
+        if all(highest > end for end in ends):
+            found.add(left_s + 1 + inside.index(highest))
+
+        lowest = min(present)
+
+        if all(lowest < end for end in ends):
+            found.add(left_s + 1 + inside.index(lowest))
+
+    return found
+
+
+@st.composite
+def _trace_and_drawn_seconds(draw: st.DrawFn) -> tuple[int, list[float], list[int]]:
+    """A trace from a few repeated levels, some seconds with no value, and drawn seconds in it.
+
+    The values come from five levels, so ties inside a stretch and with its
+    ends are common, which is where a search that returned the last second
+    of a tie, or compared an end as equal, would differ.
+    """
+
+    first_s = draw(st.integers(min_value=0, max_value=50))
+    values = draw(
+        st.lists(st.sampled_from((0.1, 0.2, 0.3, 0.4, 0.5, NAN)), min_size=1, max_size=40)
+    )
+    drawn = sorted(
+        draw(st.sets(st.integers(min_value=0, max_value=len(values) - 1), max_size=len(values)))
+    )
+
+    return first_s, values, [first_s + index for index in drawn]
+
+
+@given(case=_trace_and_drawn_seconds())
+def test_the_array_search_returns_what_a_stretch_by_stretch_search_returns(
+    case: tuple[int, list[float], list[int]],
+) -> None:
+    """The search over whole arrays draws the same seconds as the plain rule (`PL-N7CP`).
+
+    `PL-N7CP` moved the search onto arrays so that a 24-hour window keeps up
+    with a dragged dial. A second it dropped would leave a peak undrawn, and
+    one it added would draw a point that is not a turn.
+    """
+
+    first_s, values, drawn_s = case
+
+    assert extreme_seconds(first_s, values, drawn_s) == _searched_one_stretch_at_a_time(
+        first_s, values, drawn_s
     )
 
 
@@ -412,22 +500,22 @@ def test_a_second_with_no_value_is_neither_returned_nor_compared_with() -> None:
 
     # A gap inside: the trough of 1.0 at 4 s is below both ends, and the
     # second with no value at 2 s is never returned.
-    assert extreme_seconds_with_gaps(0, (5.0, 4.0, None, 3.0, 1.0, 2.0, 6.0), (0, 6)) == {4}
+    assert extreme_seconds(0, (5.0, 4.0, NAN, 3.0, 1.0, 2.0, 6.0), (0, 6)) == {4}
     # The left end has no value. The lowest value inside, 2.0 at 1 s, is
     # compared with the right end alone, and the highest, 7.0 at 5 s, too.
-    assert extreme_seconds_with_gaps(0, (None, 2.0, 3.0, 4.0, 5.0, 7.0, 6.0), (0, 6)) == {1, 5}
+    assert extreme_seconds(0, (NAN, 2.0, 3.0, 4.0, 5.0, 7.0, 6.0), (0, 6)) == {1, 5}
     # A value inside that is below the one end with a value, but not above
     # it, adds only the low second.
-    assert extreme_seconds_with_gaps(0, (None, 2.0, 3.0, 4.0, 5.0, 5.5, 6.0), (0, 6)) == {1}
+    assert extreme_seconds(0, (NAN, 2.0, 3.0, 4.0, 5.0, 5.5, 6.0), (0, 6)) == {1}
 
 
 def test_a_stretch_whose_ends_have_no_value_returns_its_highest_and_lowest_inside() -> None:
-    assert extreme_seconds_with_gaps(0, (None, 0.3, 0.9, None, 0.1, 0.5, None), (0, 6)) == {2, 4}
+    assert extreme_seconds(0, (NAN, 0.3, 0.9, NAN, 0.1, 0.5, NAN), (0, 6)) == {2, 4}
 
 
 def test_a_stretch_with_no_value_inside_returns_nothing() -> None:
-    assert extreme_seconds_with_gaps(0, (1.0, None, None, None, 2.0), (0, 4)) == set()
-    assert extreme_seconds_with_gaps(0, (None, None, None, None, None), (0, 4)) == set()
+    assert extreme_seconds(0, (1.0, NAN, NAN, NAN, 2.0), (0, 4)) == set()
+    assert extreme_seconds(0, (NAN, NAN, NAN, NAN, NAN), (0, 4)) == set()
 
 
 def test_a_one_second_stretch_after_two_adjacent_drawn_seconds_is_still_searched() -> None:
@@ -439,7 +527,7 @@ def test_a_one_second_stretch_after_two_adjacent_drawn_seconds_is_still_searched
     or that skipped a stretch holding only one second, would return nothing.
     """
 
-    assert extreme_seconds_with_gaps(0, (0.9, 0.8, 0.2, 0.7), (0, 1, 3)) == {2}
+    assert extreme_seconds(0, (0.9, 0.8, 0.2, 0.7), (0, 1, 3)) == {2}
 
 
 def test_a_value_inside_equal_to_an_end_is_not_returned() -> None:
@@ -450,7 +538,7 @@ def test_a_value_inside_equal_to_an_end_is_not_returned() -> None:
     ends, so nothing is returned.
     """
 
-    assert extreme_seconds_with_gaps(0, (0.9, 0.9, 0.4, 0.4), (0, 3)) == set()
+    assert extreme_seconds(0, (0.9, 0.9, 0.4, 0.4), (0, 3)) == set()
 
 
 def test_a_trace_that_starts_after_zero_is_searched_only_between_the_drawn_seconds() -> None:
@@ -462,25 +550,13 @@ def test_a_trace_that_starts_after_zero_is_searched_only_between_the_drawn_secon
     is not searched.
     """
 
-    assert extreme_seconds_with_gaps(100, (0.6, 0.5, 0.7, 0.1), (100, 102)) == {101}
+    assert extreme_seconds(100, (0.6, 0.5, 0.7, 0.1), (100, 102)) == {101}
 
 
 # The ratio at each second from 200 s. It rises through equilibrium at 204 s,
 # has no value at 207 s and 208 s, and comes back into the domain at 211 s.
-RATIOS_FROM_200_S: tuple[float | None, ...] = (
-    0.90,
-    0.95,
-    0.98,
-    0.999,
-    1.01,
-    1.5,
-    3.0,
-    None,
-    None,
-    2.0,
-    1.2,
-    0.99,
-    0.97,
+RATIOS_FROM_200_S = np.array(
+    (0.90, 0.95, 0.98, 0.999, 1.01, 1.5, 3.0, NAN, NAN, 2.0, 1.2, 0.99, 0.97)
 )
 
 
@@ -507,7 +583,7 @@ def test_a_crossing_already_drawn_or_with_no_ratio_adds_nothing() -> None:
     want of a ratio rather than by crossing equilibrium.
     """
 
-    with_a_gap_first: tuple[float | None, ...] = (0.9, 0.95, None, 1.2, 1.3)
+    with_a_gap_first = np.array((0.9, 0.95, NAN, 1.2, 1.3))
 
     assert wash_in_crossing_seconds(200, RATIOS_FROM_200_S, (206, 211)) == {210}
     assert wash_in_crossing_seconds(200, RATIOS_FROM_200_S, (205, 208)) == set()
