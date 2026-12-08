@@ -313,7 +313,14 @@ do_not_mutate = [
 # fourth lists what `app/stylesheets.py` imports, and mutmut's copy of that
 # module also imports mutmut's wrapper (`PL-19M4`). The fifth lists the public
 # names of `core/simulation_step.py`, and mutmut's copy of that module also
-# defines mutmut's `MutantDict` (`PL-SZ6G`).
+# defines mutmut's `MutantDict` (`PL-SZ6G`). The sixth runs five simulations
+# of the supported length, 86 400 steps each, and replays each one. In a copy
+# in which every file is mutated, as `tools/diff_mutation.py --first-step`
+# builds it, each call into a mutated function passes through mutmut's
+# wrapper. The test then runs past the 300-second limit on one test: on four
+# cores on 2026-12-08 it took 242 s at `57a357cd` and 314 s with `PL-LHCL`
+# slice 4b, which builds more checked numbers each step. The first test in its
+# file holds runs of up to 8 000 steps to the same checks and stays in.
 pytest_add_cli_args_test_selection = [
     "@selected-tests.txt",
     "--deselect",
@@ -326,6 +333,8 @@ pytest_add_cli_args_test_selection = [
     "tests/unit/test_stylesheets.py::test_the_module_imports_nothing_but_the_theme_and_the_standard_library",
     "--deselect",
     "tests/unit/test_simulation_step.py::test_the_step_module_offers_no_other_step",
+    "--deselect",
+    "tests/unit/test_generated_runs.py::test_a_generated_run_of_the_supported_length_keeps_what_must_hold",
 ]
 # The default, `fork`, imports each test module once, unmutated, and then forks
 # a process for each mutant. A test whose expected value is computed when its

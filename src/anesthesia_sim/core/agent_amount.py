@@ -108,8 +108,10 @@ def require_agent_amount(name: str, amount_l: object) -> None:
 
     It is the run-time check of the type, for the callers that `mypy` does not
     check, as `require_compartment_volume` is for a volume. It runs wherever
-    an amount is stored: each compartment's `__setattr__` and each state
-    record that holds an amount.
+    an amount is stored: each compartment's `__setattr__`, each state record
+    that holds an amount, the accounting's totals and the records that report
+    them (`core/agent_simulation_validation.py`), and the fresh gas exchange
+    (`core/circuit.py`).
 
     Raises:
         TypeError: `amount_l` is not an `AgentAmount`. A bare `float` is
@@ -122,8 +124,10 @@ def require_agent_amount(name: str, amount_l: object) -> None:
 def require_agent_change(name: str, change_l: object) -> None:
     """Require a change that was built as an `AgentChange`, and so checked.
 
-    It runs wherever a change is stored, which is `UptakeStepResult` in
-    `core/uptake_system.py`.
+    It runs wherever a change is stored: `UptakeStepResult` in
+    `core/uptake_system.py`, and the compensation terms of the accounting's
+    running totals and the unaccounted agent of its check
+    (`core/agent_simulation_validation.py`).
 
     Raises:
         TypeError: `change_l` is not an `AgentChange`. A bare `float` is

@@ -44,6 +44,7 @@ from typing import TYPE_CHECKING
 
 from anesthesia_sim.core.agent_amount import (
     AgentAmount,
+    require_agent_amount,
     require_room_for_the_agent_held,
     require_within_the_capacity,
 )
@@ -282,10 +283,24 @@ def _require_deliverable_flow(
 @restored_through_checks
 @dataclass(frozen=True, slots=True)
 class FreshGasExchange:
-    """The agent that enters with fresh gas and leaves with the exhaust in one step."""
+    """The agent that enters with fresh gas and leaves with the exhaust in one step.
 
-    delivered_agent_l: float
-    exhausted_agent_l: float
+    The validator adds both to its running totals, and the interface shows the
+    totals. So the record checks each amount's type when it is built, and
+    neither can be NaN or negative.
+
+    Raises:
+        TypeError: an amount was not built as an `AgentAmount`
+            (`core/agent_amount.py`), which checks that it is nonnegative and
+            finite.
+    """
+
+    delivered_agent_l: AgentAmount
+    exhausted_agent_l: AgentAmount
+
+    def __post_init__(self) -> None:
+        require_agent_amount("delivered_agent_l", self.delivered_agent_l)
+        require_agent_amount("exhausted_agent_l", self.exhausted_agent_l)
 
 
 def _agent_held_l(
@@ -760,6 +775,11 @@ class BreathingCircuit:
             TypeError: `simulation_step_s` was not built as a `TimeStep`, which
                 checks it against the supported steps (`core/supported_ranges.py`,
                 `PL-WP52`, `PL-YT3T`). Nothing changes when the step is refused.
+            SimulationConfigurationError: the delivered or the exhausted agent
+                is negative or not finite. Each term of both is nonnegative, so
+                no supported setting reaches this. Nothing changes when an
+                amount is refused, because the exchange is built before the
+                fraction is written.
         """
 
         require_time_step("circuit simulation_step_s", simulation_step_s)
@@ -819,11 +839,14 @@ class BreathingCircuit:
             + (initial_fraction - lower_fraction) * starting_gas_out_l
         )
 
+        exchange = FreshGasExchange(
+            delivered_agent_l=AgentAmount(delivered_agent_l),
+            exhausted_agent_l=AgentAmount(exhausted_agent_l),
+        )
+
         self.inspired_partial_pressure_fraction = next_fraction
 
-        return FreshGasExchange(
-            delivered_agent_l=delivered_agent_l, exhausted_agent_l=exhausted_agent_l
-        )
+        return exchange
 
     def advance(self, simulation_step_s: float) -> None:
         """Preserve the original v0.0.2 circuit interface.

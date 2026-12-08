@@ -11,6 +11,7 @@ from collections.abc import Callable
 
 import pytest
 
+from anesthesia_sim.core.agent_amount import AgentChange
 from anesthesia_sim.core.agent_simulation_validation import TotalsCompensation
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.rounding import SquaringAllowance
@@ -31,16 +32,24 @@ AFTER_THREE = (0.013, 0.0068, 0.0011, 0.0019, 5.5e-05, 3.1e-06, 0.3 / 3.0, 0.03,
 # error in its total, and a term may be negative. The allowances differ from
 # second to second, as a run's do when its steps take squarings (`PL-TLKY`).
 NO_TERMS = TotalsCompensation(
-    delivered_l=0.0, exhausted_l=0.0, squaring_allowance=SquaringAllowance(0.0)
+    delivered_l=AgentChange(0.0),
+    exhausted_l=AgentChange(0.0),
+    squaring_allowance=SquaringAllowance(0.0),
 )
 TERMS_AFTER_ONE = TotalsCompensation(
-    delivered_l=6.9e-18, exhausted_l=-1.1e-18, squaring_allowance=SquaringAllowance(1.6e-14)
+    delivered_l=AgentChange(6.9e-18),
+    exhausted_l=AgentChange(-1.1e-18),
+    squaring_allowance=SquaringAllowance(1.6e-14),
 )
 TERMS_AFTER_TWO = TotalsCompensation(
-    delivered_l=-2.3e-17, exhausted_l=5.4e-17, squaring_allowance=SquaringAllowance(3.1e-14)
+    delivered_l=AgentChange(-2.3e-17),
+    exhausted_l=AgentChange(5.4e-17),
+    squaring_allowance=SquaringAllowance(3.1e-14),
 )
 TERMS_AFTER_THREE = TotalsCompensation(
-    delivered_l=7.6e-17, exhausted_l=1.1e-17, squaring_allowance=SquaringAllowance(4.7e-14)
+    delivered_l=AgentChange(7.6e-17),
+    exhausted_l=AgentChange(1.1e-17),
+    squaring_allowance=SquaringAllowance(4.7e-14),
 )
 
 
@@ -273,7 +282,9 @@ TEN_STIFFEST_STEPS = 10 * 10.0 * (2.0**22 - 1.0) * 2.0**-52 * (1.0 + 10 * 2.0**-
 
 def _with_allowance(allowance: float) -> TotalsCompensation:
     return TotalsCompensation(
-        delivered_l=0.0, exhausted_l=0.0, squaring_allowance=SquaringAllowance(allowance)
+        delivered_l=AgentChange(0.0),
+        exhausted_l=AgentChange(0.0),
+        squaring_allowance=SquaringAllowance(allowance),
     )
 
 
@@ -317,6 +328,32 @@ def test_a_second_s_allowance_above_what_the_steps_before_it_can_add_is_refused(
     record.append(AFTER_ONE, _with_allowance(TEN_STIFFEST_STEPS))
 
     assert record.compensation_at(CaseInstant(10)).squaring_allowance == TEN_STIFFEST_STEPS
+
+
+@pytest.mark.parametrize(
+    ("carried", "message"),
+    [
+        ((float("nan"), 0.0, 0.0), "delivered_l must be finite, and nan is not"),
+        ((0.0, float("-inf"), 0.0), "exhausted_l must be finite, and -inf is not"),
+    ],
+)
+def test_a_saved_record_whose_carried_term_is_not_finite_is_refused_as_it_loads(
+    carried: tuple[float, float, float], message: str
+) -> None:
+    """A pickle edited to carry a NaN or an infinite compensation term is refused by its name.
+
+    A pickle may have been saved by an older version or edited since, so each
+    carried term is built again as an `AgentChange` as the record loads.
+    """
+
+    saved = StoredStates(OPENING, CaseInstant(0), NO_TERMS).__getstate__()
+    saved["compensations"] = array("d", carried)
+    loaded = StoredStates.__new__(StoredStates)
+
+    with pytest.raises(SimulationConfigurationError) as refusal:
+        loaded.__setstate__(saved)
+
+    assert str(refusal.value) == message
 
 
 def test_a_record_opened_at_0_s_holds_no_allowance() -> None:

@@ -1016,7 +1016,7 @@ def test_every_shipped_agent_steps_with_at_most_three_squarings_at_any_supported
 
     assert most == MOST_SQUARINGS_IN_A_SHIPPED_STEP
 
-    validator = AgentSimulationValidator(initial_agent_l=1.0)
+    validator = AgentSimulationValidator(initial_agent_l=AgentAmount(1.0))
 
     for _ in range(MAXIMUM_STEP_COUNT):
         validator.record_step_squarings(MOST_SQUARINGS_IN_A_SHIPPED_STEP)

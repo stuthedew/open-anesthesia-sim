@@ -95,15 +95,9 @@ CLOSED_FORM = (
     "with (PL-LHCL)."
 )
 AGENT_AMOUNT = (
-    "An agent amount in liters of vapor or milliliters of liquid, or a total or error of "
-    "amounts, on a compartment, the "
-    "validator or a method. It is to get a checked type last, after a measurement of what "
-    "a checked type costs at each step (PL-LHCL)."
-)
-UNCHECKED_AMOUNT = (
-    "An agent amount on a state or result record that checks nothing, so the record can "
-    "be built with NaN or a negative amount. It is to get a checked type with the other "
-    "agent amounts (PL-LHCL)."
+    "The volume of vapor that liquid_volume_ml converts, and the milliliters of liquid it "
+    "returns. Both are to get checked types with the other values derived from an amount "
+    "(PL-LHCL)."
 )
 PATIENT_AGE = (
     "A patient's age in whole years. PatientMac checks that it is an int above zero. It is "
@@ -118,9 +112,6 @@ DERIVED = (
 LISTED: dict[str, dict[str, tuple[str, ...]]] = {
     THE_CHECK: {
         "agent_amount": ("AgentAmount.__new__(amount_l)", "AgentChange.__new__(change_l)"),
-        "agent_simulation_validation": (
-            "AgentSimulationValidator.require_valid_agent_accounting(currently_stored_agent_l)",
-        ),
         "blood_flow": ("PerfusionFraction.__new__(perfusion_fraction)",),
         "checked_number": ("negative_zero_as_zero(value)",),
         "concentration": (
@@ -173,10 +164,6 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
         ),
     },
     PLAIN_NUMBER: {
-        "agent_simulation_validation": (
-            "TotalsCompensation.delivered_l",
-            "TotalsCompensation.exhausted_l",
-        ),
         "blood_flow": ("BloodFlow.__reduce__ -> return",),
         "checked_number": (
             "CheckedQuantity.__reduce__ -> return",
@@ -192,10 +179,14 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
         "supported_ranges": ("describe_count(count)",),
     },
     PRESERVED_INTERFACE: {
+        "agent_simulation_validation": (
+            "AgentSimulationValidator.record_external_agent_transfer(delivered_agent_l)",
+            "AgentSimulationValidator.record_external_agent_transfer(exhausted_agent_l)",
+        ),
         "circuit": (
             "BreathingCircuit.advance(simulation_step_s)",
             "BreathingCircuit.set_agent_amount(agent_amount_l)",
-        )
+        ),
     },
     CHECKED_BY_ITS_RECORD: {
         "circuit": (
@@ -273,35 +264,7 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
         )
     },
     AGENT_AMOUNT: {
-        "agent_simulation_validation": (
-            "AgentSimulationValidator.check_agent_accounting(currently_stored_agent_l)",
-            "AgentSimulationValidator.delivered_agent_l",
-            "AgentSimulationValidator.delivered_compensation_l",
-            "AgentSimulationValidator.exhausted_agent_l",
-            "AgentSimulationValidator.exhausted_compensation_l",
-            "AgentSimulationValidator.initial_agent_l",
-            "AgentSimulationValidator.record_external_agent_transfer(delivered_agent_l)",
-            "AgentSimulationValidator.record_external_agent_transfer(exhausted_agent_l)",
-            "AgentSimulationValidator.reset(initial_agent_l)",
-        ),
-        "liquid_agent": ("liquid_volume_ml -> return", "liquid_volume_ml(vapour_volume_l)"),
-        "uptake_system": ("AgentUptakeSystem.resume_at(initial_agent_l)",),
-    },
-    UNCHECKED_AMOUNT: {
-        "agent_simulation_validation": (
-            "AgentSimulationValidationResult.absolute_error_l",
-            "AgentSimulationValidationResult.currently_stored_agent_l",
-            "AgentSimulationValidationResult.delivered_agent_l",
-            "AgentSimulationValidationResult.exhausted_agent_l",
-            "AgentSimulationValidationResult.initial_agent_l",
-            "AgentSimulationValidationResult.unaccounted_agent_l",
-            "AgentSimulationValidatorState.delivered_agent_l",
-            "AgentSimulationValidatorState.delivered_compensation_l",
-            "AgentSimulationValidatorState.exhausted_agent_l",
-            "AgentSimulationValidatorState.exhausted_compensation_l",
-            "AgentSimulationValidatorState.initial_agent_l",
-        ),
-        "circuit": ("FreshGasExchange.delivered_agent_l", "FreshGasExchange.exhausted_agent_l"),
+        "liquid_agent": ("liquid_volume_ml -> return", "liquid_volume_ml(vapour_volume_l)")
     },
     PATIENT_AGE: {"mac": ("PatientMac.age_years",)},
     DERIVED: {
@@ -388,8 +351,10 @@ BARE_NUMBERS: dict[str, str] = {
 # the totals over them, the changes their own closed forms return and the two
 # transfers a step reports became checked types. That took out eighteen and
 # added the two constructors and the finiteness guard that a change is built on
-# (`PL-LHCL` step (e)).
-MOST_BARE_NUMBERS = 151
+# (`PL-LHCL` step (e)). The accounting's totals, its compensation terms, the
+# records that hold them, the fresh gas exchange and the anchor a period opens
+# at took out twenty-four (`PL-LHCL` step (e)).
+MOST_BARE_NUMBERS = 127
 
 
 def _names_a_bare_number(

@@ -62,6 +62,7 @@ from anesthesia_sim.app.run_presentation import (
 from anesthesia_sim.app.run_series import COMPARTMENT_QUANTITIES
 from anesthesia_sim.app_metadata import APP_BUILD_VERSION
 from anesthesia_sim.core import uptake_system
+from anesthesia_sim.core.agent_amount import AgentAmount
 from anesthesia_sim.core.agent_simulation_validation import AgentSimulationValidator
 from anesthesia_sim.core.concentration import Percent
 from anesthesia_sim.core.exceptions import (
@@ -708,7 +709,7 @@ def test_a_halt_after_a_rejected_accounting_step_shows_that_step_s_check(
     validator.record_external_agent_transfer(delivered_agent_l=40.0, exhausted_agent_l=20.0)
 
     with pytest.raises(AgentSimulationValidationError) as raised:
-        validator.require_valid_agent_accounting(currently_stored_agent_l=14.0)
+        validator.require_valid_agent_accounting(currently_stored_agent_l=AgentAmount(14.0))
 
     controller = _run_at(90)
     state = _state()

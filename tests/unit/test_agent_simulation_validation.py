@@ -6,6 +6,7 @@ from math import inf, nan
 
 import pytest
 
+from anesthesia_sim.core.agent_amount import AgentAmount, AgentChange
 from anesthesia_sim.core.agent_simulation_validation import (
     MINIMUM_RELATIVE_SCALE_L,
     AgentSimulationValidationResult,
@@ -114,7 +115,7 @@ def _period_short_by(
         delivered_agent_l=delivered_agent_l, exhausted_agent_l=0.0
     )
     check = validator.check_agent_accounting(
-        currently_stored_agent_l=delivered_agent_l - residual_l
+        currently_stored_agent_l=AgentAmount(delivered_agent_l - residual_l)
     )
 
     assert check.absolute_error_l == pytest.approx(residual_l, rel=1e-6)
@@ -126,7 +127,7 @@ def test_exact_accounting_passes_validation() -> None:
     validator = AgentSimulationValidator()
     validator.record_external_agent_transfer(delivered_agent_l=1.0, exhausted_agent_l=0.25)
 
-    check = validator.check_agent_accounting(currently_stored_agent_l=0.75)
+    check = validator.check_agent_accounting(currently_stored_agent_l=AgentAmount(0.75))
 
     assert check.unaccounted_agent_l == pytest.approx(0.0)
     assert check.absolute_error_l == pytest.approx(0.0)
@@ -137,7 +138,7 @@ def test_missing_agent_fails_validation() -> None:
     validator = AgentSimulationValidator()
     validator.record_external_agent_transfer(delivered_agent_l=1.0, exhausted_agent_l=0.25)
 
-    check = validator.check_agent_accounting(currently_stored_agent_l=0.70)
+    check = validator.check_agent_accounting(currently_stored_agent_l=AgentAmount(0.70))
 
     assert check.unaccounted_agent_l == pytest.approx(0.05)
     assert check.absolute_error_l == pytest.approx(0.05)
@@ -148,7 +149,7 @@ def test_unexpected_extra_agent_fails_validation() -> None:
     validator = AgentSimulationValidator()
     validator.record_external_agent_transfer(delivered_agent_l=1.0, exhausted_agent_l=0.25)
 
-    check = validator.check_agent_accounting(currently_stored_agent_l=0.80)
+    check = validator.check_agent_accounting(currently_stored_agent_l=AgentAmount(0.80))
 
     assert check.unaccounted_agent_l == pytest.approx(-0.05)
     assert check.absolute_error_l == pytest.approx(0.05)
@@ -156,9 +157,9 @@ def test_unexpected_extra_agent_fails_validation() -> None:
 
 
 def test_initial_agent_is_included_in_accounting() -> None:
-    validator = AgentSimulationValidator(initial_agent_l=0.5)
+    validator = AgentSimulationValidator(initial_agent_l=AgentAmount(0.5))
 
-    check = validator.check_agent_accounting(currently_stored_agent_l=0.5)
+    check = validator.check_agent_accounting(currently_stored_agent_l=AgentAmount(0.5))
 
     assert check.unaccounted_agent_l == pytest.approx(0.0)
     assert check.passes_validation is True
@@ -169,7 +170,7 @@ def test_require_valid_raises_specific_project_exception() -> None:
     validator.record_external_agent_transfer(delivered_agent_l=1.0, exhausted_agent_l=0.25)
 
     with pytest.raises(AgentSimulationValidationError, match="Agent accounting validation failed"):
-        validator.require_valid_agent_accounting(currently_stored_agent_l=0.70)
+        validator.require_valid_agent_accounting(currently_stored_agent_l=AgentAmount(0.70))
 
 
 def test_require_valid_agent_accounting_reads_the_validators_own_state() -> None:
@@ -196,14 +197,14 @@ def test_require_valid_agent_accounting_reads_the_validators_own_state() -> None
     short = AgentSimulationValidator()
     short.record_external_agent_transfer(delivered_agent_l=2.0, exhausted_agent_l=0.25)
 
-    passing = balanced.require_valid_agent_accounting(currently_stored_agent_l=0.75)
+    passing = balanced.require_valid_agent_accounting(currently_stored_agent_l=AgentAmount(0.75))
 
     assert passing.passes_validation is True
     assert passing.delivered_agent_l == 1.0
     assert passing.currently_stored_agent_l == 0.75
 
     with pytest.raises(AgentSimulationValidationError) as raised:
-        short.require_valid_agent_accounting(currently_stored_agent_l=0.75)
+        short.require_valid_agent_accounting(currently_stored_agent_l=AgentAmount(0.75))
 
     assert "delivered=2.000000e+00 L" in str(raised.value)
     assert "rolled back. The rejected step's totals: unaccounted=1.000000e+00 L, " in str(
@@ -225,7 +226,7 @@ def test_the_rejected_check_travels_with_the_error_and_nothing_else_does() -> No
     short.record_external_agent_transfer(delivered_agent_l=2.0, exhausted_agent_l=0.25)
 
     with pytest.raises(AgentSimulationValidationError) as raised:
-        short.require_valid_agent_accounting(currently_stored_agent_l=0.75)
+        short.require_valid_agent_accounting(currently_stored_agent_l=AgentAmount(0.75))
 
     check = rejected_check(raised.value)
 
@@ -258,7 +259,7 @@ def test_reset_clears_recorded_external_agent() -> None:
     validator = AgentSimulationValidator()
     validator.record_external_agent_transfer(delivered_agent_l=1.0, exhausted_agent_l=0.25)
 
-    validator.reset(initial_agent_l=0.2)
+    validator.reset(initial_agent_l=AgentAmount(0.2))
 
     assert validator.initial_agent_l == 0.2
     assert validator.delivered_agent_l == 0.0
@@ -267,47 +268,39 @@ def test_reset_clears_recorded_external_agent() -> None:
 
 @pytest.mark.parametrize("total", ["initial_agent_l", "delivered_agent_l", "exhausted_agent_l"])
 @pytest.mark.parametrize(
-    ("value", "error", "message"),
+    ("value", "message"),
     [
-        pytest.param(
-            -0.1,
-            SimulationConfigurationError,
-            " must be nonnegative and finite" + REFUSAL_REASON,
-            id="negative",
-        ),
-        pytest.param(
-            nan,
-            SimulationConfigurationError,
-            " must be nonnegative and finite" + REFUSAL_REASON,
-            id="nan",
-        ),
-        pytest.param(
-            inf,
-            SimulationConfigurationError,
-            " must be nonnegative and finite" + REFUSAL_REASON,
-            id="infinite",
-        ),
-        pytest.param("1", TypeError, " of '1' has type str", id="str"),
-        pytest.param(True, TypeError, " of True has type bool", id="bool"),
+        pytest.param(-0.1, " of -0.1 was not built as AgentAmount, it is float", id="negative"),
+        pytest.param(nan, " of nan was not built as AgentAmount, it is float", id="nan"),
+        pytest.param(inf, " of inf was not built as AgentAmount, it is float", id="infinite"),
+        pytest.param(0.5, " of 0.5 was not built as AgentAmount, it is float", id="bare"),
+        pytest.param(AgentChange(0.5), " of 0.5 was built as AgentChange", id="change"),
+        pytest.param("1", " of '1' was not built as AgentAmount, it is str", id="str"),
+        pytest.param(True, " of True was not built as AgentAmount, it is bool", id="bool"),
     ],
 )
 def test_a_direct_write_is_held_to_the_constructors_checks(
-    total: str, value: object, error: type[Exception], message: str
+    total: str, value: object, message: str
 ) -> None:
-    """An assignment after construction is refused for each value the constructor refuses.
+    """An assignment after construction is refused unless the value was built as an amount.
 
     Until `PL-19Y0`, only `__post_init__` checked the three totals. A negative
     or infinite total assigned to a validator after construction was stored,
-    and every later check of the identity used it. When a value is refused,
-    nothing is written.
+    and every later check of the identity used it. Since `PL-LHCL` step (e),
+    a total is stored only as an `AgentAmount`, which refuses a negative or
+    non-finite amount where it is built (`tests/unit/test_agent_amount.py`).
+    So any other value is refused here, a valid bare amount and a change
+    among them. When a value is refused, nothing is written.
     """
 
     validator = AgentSimulationValidator(
-        initial_agent_l=0.31, delivered_agent_l=0.79, exhausted_agent_l=0.17
+        initial_agent_l=AgentAmount(0.31),
+        delivered_agent_l=AgentAmount(0.79),
+        exhausted_agent_l=AgentAmount(0.17),
     )
     held = astuple(validator)
 
-    with pytest.raises(error, match=f"^{total}{message}"):
+    with pytest.raises(TypeError, match=f"^{total}{message}"):
         setattr(validator, total, value)
 
     assert astuple(validator) == held
@@ -341,25 +334,50 @@ def test_a_copy_of_the_validator_is_held_to_the_same_checks() -> None:
     `dataclasses.replace` builds a new validator through the writes that its
     constructor makes. A copy and a pickle restore the totals one at a time
     through `__setattr__`. So a total planted by bypassing the guard is refused
-    when a copy or a pickle is made (`PL-19Y0`).
+    when a copy or a pickle is made (`PL-19Y0`). The planted total is a bare
+    `float`, so the refusal is that it was not built as an `AgentAmount`.
     """
 
     validator = AgentSimulationValidator(
-        initial_agent_l=0.31, delivered_agent_l=0.79, exhausted_agent_l=0.17
+        initial_agent_l=AgentAmount(0.31),
+        delivered_agent_l=AgentAmount(0.79),
+        exhausted_agent_l=AgentAmount(0.17),
     )
-    refused = "^exhausted_agent_l must be nonnegative and finite" + REFUSAL_REASON
+    refused = "^exhausted_agent_l of -0.17 was not built as AgentAmount, it is float"
 
-    with pytest.raises(SimulationConfigurationError, match=refused):
-        replace(validator, exhausted_agent_l=-0.17)
+    with pytest.raises(TypeError, match=refused):
+        replace(validator, exhausted_agent_l=-0.17)  # type: ignore[arg-type]
 
     smuggled = copy.copy(validator)
     object.__setattr__(smuggled, "exhausted_agent_l", -0.17)
 
-    with pytest.raises(SimulationConfigurationError, match=refused):
+    with pytest.raises(TypeError, match=refused):
         copy.copy(smuggled)
 
-    with pytest.raises(SimulationConfigurationError, match=refused):
+    with pytest.raises(TypeError, match=refused):
         pickle.loads(pickle.dumps(smuggled))
+
+
+def test_the_check_refuses_a_stored_amount_not_built_as_its_type() -> None:
+    """A stored amount passed as a bare number is refused, by the name of the parameter.
+
+    A caller that `mypy` does not check can pass the compartments' summed
+    amount as a plain `float`, which carries no check that it is nonnegative
+    and finite. The whole message is compared, so a refusal under another
+    name fails.
+    """
+
+    validator = AgentSimulationValidator(initial_agent_l=AgentAmount(0.31))
+    message = (
+        "currently_stored_agent_l of 0.31 was not built as AgentAmount, it is float: "
+        "build it as AgentAmount(...) where it is computed, which checks it once "
+        "(core/agent_amount.py)"
+    )
+
+    with pytest.raises(TypeError) as refused:
+        validator.check_agent_accounting(0.31)  # type: ignore[arg-type]
+
+    assert str(refused.value) == message
 
 
 # At desflurane's 18% vaporizer maximum and 10 L/min of fresh gas, one 1 s step
@@ -492,21 +510,33 @@ def test_a_refused_transfer_names_its_own_field() -> None:
 
 
 @pytest.mark.parametrize("term", ["delivered_compensation_l", "exhausted_compensation_l"])
-@pytest.mark.parametrize("value", [nan, inf, -inf])
-def test_a_compensation_term_must_be_finite(term: str, value: float) -> None:
+@pytest.mark.parametrize(("value", "written"), [(nan, "nan"), (inf, "inf"), (-inf, "-inf")])
+def test_a_compensation_term_must_be_finite(term: str, value: float, written: str) -> None:
     """A compensation term that is not finite is refused, and nothing is written.
 
     A term may be negative, because rounding can leave a total too small as
     well as too large. A term that is not finite would make the next total
-    that it corrects not finite either.
+    that it corrects not finite either. The term is stored only as an
+    `AgentChange`, which refuses it where it is built. A bare `float` is
+    refused by the write whatever its value, a negative one included.
     """
 
     validator = AgentSimulationValidator()
-    setattr(validator, term, -1e-17)
+    setattr(validator, term, AgentChange(-1e-17))
     held = astuple(validator)
 
     with pytest.raises(SimulationConfigurationError, match=f"^{term} must be finite, and "):
+        setattr(validator, term, AgentChange(value, name=term))
+
+    with pytest.raises(
+        TypeError, match=f"^{term} of {written} was not built as AgentChange, it is float"
+    ):
         setattr(validator, term, value)
+
+    with pytest.raises(
+        TypeError, match=f"^{term} of -1e-17 was not built as AgentChange, it is float"
+    ):
+        setattr(validator, term, -1e-17)
 
     assert astuple(validator) == held
 
@@ -537,32 +567,36 @@ def test_reset_clears_the_compensation_terms() -> None:
 
     assert validator.delivered_compensation_l != 0.0
 
-    validator.reset(initial_agent_l=0.2)
+    validator.reset(initial_agent_l=AgentAmount(0.2))
 
     assert validator.delivered_compensation_l == 0.0
     assert validator.exhausted_compensation_l == 0.0
 
 
-@pytest.mark.parametrize("initial_agent_l", [-0.1, nan, inf])
-def test_a_refused_reset_changes_nothing(initial_agent_l: float) -> None:
+@pytest.mark.parametrize(
+    ("initial_agent_l", "written"), [(-0.1, "-0.1"), (nan, "nan"), (inf, "inf"), (0.2, "0.2")]
+)
+def test_a_refused_reset_changes_nothing(initial_agent_l: float, written: str) -> None:
     """`reset` writes the new initial total first, so a refused reset clears neither other total.
 
     Since `PL-19Y0`, the write itself makes the check, and `reset` makes no
     check of its own. Suppose a reset cleared the two transfer totals and then
     refused the initial total. It would leave a validator that describes no
-    accounting period.
+    accounting period. The anchor is an `AgentAmount`, so a bare `float` is
+    refused whatever its value.
     """
 
     validator = AgentSimulationValidator(
-        initial_agent_l=0.31, delivered_agent_l=0.79, exhausted_agent_l=0.17
+        initial_agent_l=AgentAmount(0.31),
+        delivered_agent_l=AgentAmount(0.79),
+        exhausted_agent_l=AgentAmount(0.17),
     )
     held = astuple(validator)
 
     with pytest.raises(
-        SimulationConfigurationError,
-        match="^initial_agent_l must be nonnegative and finite" + REFUSAL_REASON,
+        TypeError, match=f"^initial_agent_l of {written} was not built as AgentAmount, it is float"
     ):
-        validator.reset(initial_agent_l)
+        validator.reset(initial_agent_l)  # type: ignore[arg-type]
 
     assert astuple(validator) == held
 
@@ -693,7 +727,7 @@ def test_the_absolute_tolerance_admits_a_residual_exactly_at_the_threshold() -> 
         delivered_agent_l=DOCUMENTED_ABSOLUTE_TOLERANCE_L, exhausted_agent_l=0.0
     )
 
-    check = validator.check_agent_accounting(currently_stored_agent_l=0.0)
+    check = validator.check_agent_accounting(currently_stored_agent_l=AgentAmount(0.0))
 
     assert check.absolute_error_l == DOCUMENTED_ABSOLUTE_TOLERANCE_L
     assert check.relative_error > DOCUMENTED_RELATIVE_TOLERANCE
@@ -725,7 +759,7 @@ def test_the_relative_tolerance_admits_a_residual_exactly_at_the_threshold() -> 
         delivered_agent_l=RELATIVE_BRANCH_DELIVERED_L, exhausted_agent_l=RELATIVE_BRANCH_DELIVERED_L
     )
 
-    check = validator.check_agent_accounting(currently_stored_agent_l=residual_l)
+    check = validator.check_agent_accounting(currently_stored_agent_l=AgentAmount(residual_l))
 
     assert check.unaccounted_agent_l == -residual_l
     assert check.relative_error == DOCUMENTED_RELATIVE_TOLERANCE
@@ -749,7 +783,7 @@ def test_the_relative_limit_widens_by_what_each_steps_squarings_add() -> None:
     one step's widening, and `reset` starts a new period at 1e-9 again.
     """
 
-    validator = AgentSimulationValidator(initial_agent_l=1.0)
+    validator = AgentSimulationValidator(initial_agent_l=AgentAmount(1.0))
 
     validator.record_step_squarings(SquaringCount(0))
 
@@ -764,9 +798,12 @@ def test_the_relative_limit_widens_by_what_each_steps_squarings_add() -> None:
     assert validator.relative_limit == pytest.approx(
         DOCUMENTED_RELATIVE_TOLERANCE + 3 * STIFFEST_STEP_WIDENING, rel=4 * MACHINE_EPSILON, abs=0
     )
-    assert validator.check_agent_accounting(1.0).relative_limit == validator.relative_limit
+    assert (
+        validator.check_agent_accounting(AgentAmount(1.0)).relative_limit
+        == validator.relative_limit
+    )
 
-    validator.reset(initial_agent_l=1.0)
+    validator.reset(initial_agent_l=AgentAmount(1.0))
 
     assert validator.squaring_allowance == 0.0
     assert validator.relative_limit == DOCUMENTED_RELATIVE_TOLERANCE
@@ -786,7 +823,9 @@ def test_a_residual_just_inside_the_widened_limit_passes_and_just_outside_it_hal
         residual_l = probe * widened * RELATIVE_BRANCH_DELIVERED_L
         validator, _ = _period_short_by(RELATIVE_BRANCH_DELIVERED_L, residual_l)
         validator.record_step_squarings(SquaringCount(22))
-        check = validator.check_agent_accounting(RELATIVE_BRANCH_DELIVERED_L - residual_l)
+        check = validator.check_agent_accounting(
+            AgentAmount(RELATIVE_BRANCH_DELIVERED_L - residual_l)
+        )
 
         assert check.relative_error > DOCUMENTED_RELATIVE_TOLERANCE
         assert check.absolute_error_l > DOCUMENTED_ABSOLUTE_TOLERANCE_L
@@ -824,7 +863,7 @@ def test_a_count_of_squarings_the_propagator_cannot_take_is_refused_and_changes_
     own tests show that (`tests/unit/test_matrix_exponential.py`).
     """
 
-    validator = AgentSimulationValidator(initial_agent_l=1.0)
+    validator = AgentSimulationValidator(initial_agent_l=AgentAmount(1.0))
     validator.record_step_squarings(SquaringCount(3))
     held = astuple(validator)
 
@@ -875,7 +914,7 @@ def test_a_squaring_allowance_no_supported_run_reaches_is_refused_where_it_is_wr
     (`PL-TLKY`, `PL-LHCL`).
     """
 
-    validator = AgentSimulationValidator(initial_agent_l=1.0)
+    validator = AgentSimulationValidator(initial_agent_l=AgentAmount(1.0))
     validator.record_step_squarings(SquaringCount(3))
     held = astuple(validator)
 
@@ -906,10 +945,10 @@ def test_an_allowance_exactly_at_the_cap_is_accepted_where_it_is_written() -> No
     """
 
     cap = LARGEST_DAY_WIDENING * (1.0 + MAXIMUM_STEP_COUNT * MACHINE_EPSILON)
-    validator = AgentSimulationValidator(initial_agent_l=1.0)
+    validator = AgentSimulationValidator(initial_agent_l=AgentAmount(1.0))
 
     validator.squaring_allowance = SquaringAllowance(cap)
-    restored = AgentSimulationValidator(initial_agent_l=1.0)
+    restored = AgentSimulationValidator(initial_agent_l=AgentAmount(1.0))
     restored.restore_state(validator.capture_state())
 
     assert validator.squaring_allowance == cap
@@ -924,7 +963,7 @@ def test_each_refusal_of_the_squarings_names_the_limit_and_the_value() -> None:
     1 + 86 400 times 2**-52 for the rounding of the sum, printed in full.
     """
 
-    validator = AgentSimulationValidator(initial_agent_l=1.0)
+    validator = AgentSimulationValidator(initial_agent_l=AgentAmount(1.0))
 
     with pytest.raises(SimulationConfigurationError) as too_many:
         validator.record_step_squarings(SquaringCount(23))
@@ -954,7 +993,7 @@ def test_a_day_of_the_stiffest_steps_stays_inside_the_largest_allowance() -> Non
     little above its exact value, and the cap allows for that as well.
     """
 
-    validator = AgentSimulationValidator(initial_agent_l=1.0)
+    validator = AgentSimulationValidator(initial_agent_l=AgentAmount(1.0))
 
     for _ in range(MAXIMUM_STEP_COUNT):
         validator.record_step_squarings(SquaringCount(22))
@@ -989,13 +1028,13 @@ def test_the_scale_floor_carries_the_relative_error_before_anything_is_delivered
 
     validator = AgentSimulationValidator()
 
-    exact = validator.check_agent_accounting(currently_stored_agent_l=0.0)
+    exact = validator.check_agent_accounting(currently_stored_agent_l=AgentAmount(0.0))
 
     assert exact.absolute_error_l == 0.0
     assert exact.relative_error == 0.0
 
     residual_l = 1e-13
-    unaccounted = validator.check_agent_accounting(currently_stored_agent_l=residual_l)
+    unaccounted = validator.check_agent_accounting(currently_stored_agent_l=AgentAmount(residual_l))
 
     assert unaccounted.absolute_error_l == pytest.approx(residual_l)
     assert unaccounted.relative_error == pytest.approx(
@@ -1094,3 +1133,41 @@ def test_an_alveolar_volume_the_model_can_still_step_is_not_refused() -> None:
 
     assert result.agent_accounting.passes_validation
     assert result.fresh_gas_exchange.delivered_agent_l > 0.0
+
+
+def test_an_accounting_whose_unaccounted_agent_is_not_finite_is_refused() -> None:
+    """Totals too large to subtract are refused by name, rather than reported as infinite.
+
+    Each total is a finite amount, but an anchor and a delivered total of
+    1.7e308 L each sum past the largest `float`. No case holds an amount near
+    that size.
+    """
+
+    validator = AgentSimulationValidator()
+    validator.reset(initial_agent_l=AgentAmount(1.7e308))
+    validator.record_external_agent_transfer(delivered_agent_l=1.7e308, exhausted_agent_l=0.0)
+
+    with pytest.raises(SimulationConfigurationError) as refusal:
+        validator.check_agent_accounting(currently_stored_agent_l=AgentAmount(0.0))
+
+    assert str(refusal.value) == "unaccounted_agent_l must be finite, and inf is not"
+
+
+def test_an_accounting_whose_share_cannot_be_stated_is_refused() -> None:
+    """A store so large that its share of the agent handled overflows is refused, not shown as inf.
+
+    Nothing has been handled, so the share divides by the 1e-15 L floor, and
+    1e300 L unaccounted for would be a share of 1e315, which no `float`
+    holds. The check refuses it rather than reporting a share of `inf`.
+    """
+
+    validator = AgentSimulationValidator()
+
+    with pytest.raises(SimulationConfigurationError) as refusal:
+        validator.check_agent_accounting(currently_stored_agent_l=AgentAmount(1e300))
+
+    assert str(refusal.value) == (
+        "the unaccounted agent of 1e+300 L is too large to state as a share of the 1e-15 L "
+        "of agent handled, so the accounting cannot be checked; an amount this large is far "
+        "outside what any compartment can hold"
+    )

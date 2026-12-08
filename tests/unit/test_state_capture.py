@@ -39,7 +39,7 @@ from typing import Any
 
 import pytest
 
-from anesthesia_sim.core.agent_amount import AgentAmount
+from anesthesia_sim.core.agent_amount import AgentAmount, AgentChange
 from anesthesia_sim.core.agent_simulation_validation import AgentSimulationValidator
 from anesthesia_sim.core.alveolar import AlveolarCompartment
 from anesthesia_sim.core.blood import VenousBloodCompartment
@@ -133,7 +133,9 @@ def _venous_blood() -> VenousBloodCompartment:
 
 def _agent_simulation_validator() -> AgentSimulationValidator:
     validator = AgentSimulationValidator(
-        initial_agent_l=0.31, delivered_agent_l=0.79, exhausted_agent_l=0.17
+        initial_agent_l=AgentAmount(0.31),
+        delivered_agent_l=AgentAmount(0.79),
+        exhausted_agent_l=AgentAmount(0.17),
     )
     # A squaring allowance is halved when it is perturbed, and zero halved is
     # still zero. One step of 22 squarings gives it a value that halving
@@ -244,10 +246,11 @@ def _perturb(value: object) -> object:
         # amount is built as its type again.
         return AgentAmount(value / 2.0 if value else 1.0)
 
-    if isinstance(value, float):
-        # The plain floats left are the validator's amounts of agent, which are changed in
-        # the same way as a compartment's.
-        return value / 2.0 if value else 1.0
+    if isinstance(value, AgentChange):
+        # A change is the validator's compensation term, which may take any finite value.
+        # A term of zero moves to 1 L. Arithmetic on it gives a plain float, so the new
+        # term is built as its type again.
+        return AgentChange(value / 2.0 if value else 1.0)
 
     if isinstance(value, DeliverableFreshGasFlowRange):
         return DeliverableFreshGasFlowRange(

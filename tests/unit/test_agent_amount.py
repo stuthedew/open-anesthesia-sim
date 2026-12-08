@@ -20,6 +20,7 @@ from anesthesia_sim.core.agent_amount import (
     require_agent_amount,
     require_agent_change,
 )
+from anesthesia_sim.core.agent_simulation_validation import UNCOMPENSATED, AgentSimulationValidator
 from anesthesia_sim.core.alveolar import AlveolarCompartmentState
 from anesthesia_sim.core.blood import VenousBloodCompartmentState
 from anesthesia_sim.core.concentration import Fraction, Percent
@@ -327,3 +328,93 @@ def test_every_amount_a_step_leaves_is_built_as_an_amount() -> None:
         held, "AgentAmount"
     )
     assert held["fat"] > 0.0
+
+
+def _accounting_records() -> dict[str, object]:
+    """Return each record of the accounting that holds an amount or a change, from a real step."""
+
+    system = AgentUptakeSystem.for_agent("sevoflurane")
+    system.set_delivered_concentration_percent(Percent(2.0))
+    result = system.advance()
+
+    return {
+        "exchange": result.fresh_gas_exchange,
+        "check": result.agent_accounting,
+        "validator state": system.agent_simulation_validator.capture_state(),
+        "compensation": UNCOMPENSATED,
+    }
+
+
+ACCOUNTING_FIELDS = [
+    ("exchange", "delivered_agent_l", "AgentAmount"),
+    ("exchange", "exhausted_agent_l", "AgentAmount"),
+    ("check", "initial_agent_l", "AgentAmount"),
+    ("check", "delivered_agent_l", "AgentAmount"),
+    ("check", "exhausted_agent_l", "AgentAmount"),
+    ("check", "currently_stored_agent_l", "AgentAmount"),
+    ("check", "absolute_error_l", "AgentAmount"),
+    ("check", "unaccounted_agent_l", "AgentChange"),
+    ("validator state", "initial_agent_l", "AgentAmount"),
+    ("validator state", "delivered_agent_l", "AgentAmount"),
+    ("validator state", "exhausted_agent_l", "AgentAmount"),
+    ("validator state", "delivered_compensation_l", "AgentChange"),
+    ("validator state", "exhausted_compensation_l", "AgentChange"),
+    ("compensation", "delivered_l", "AgentChange"),
+    ("compensation", "exhausted_l", "AgentChange"),
+]
+
+
+@pytest.mark.parametrize(("record", "field", "built_as"), ACCOUNTING_FIELDS)
+@pytest.mark.parametrize("value", [math.nan, -0.25, 0.25])
+def test_an_accounting_record_refuses_a_value_not_built_as_its_type(
+    record: str, field: str, built_as: str, value: float
+) -> None:
+    """`PL-LHCL` step (e): the accounting's records stored any number they were handed.
+
+    The fresh gas exchange, the accounting check, the validator's saved state
+    and the compensation that a run stores beside each second each took a
+    bare `float`. So a NaN or a negative total could be built into a record
+    that the interface shows or that a branch resumes from. Each record now
+    refuses a value not built as its type, so its value was checked when it
+    was built. A bare number inside the range is refused too, because the
+    check is of where the value came from.
+    """
+
+    message = (
+        f"{field} of {value!r} was not built as {built_as}, it is float: build it as "
+        f"{built_as}(...) where it is computed, which checks it once (core/agent_amount.py)"
+    )
+
+    with pytest.raises(TypeError, match=f"^{re.escape(message)}$"):
+        replace(_accounting_records()[record], **{field: value})  # type: ignore[type-var]
+
+
+def test_every_amount_the_accounting_holds_is_built_as_its_type() -> None:
+    """Each total, term, transfer and error that a step leaves in the accounting is typed.
+
+    Each is computed by a sum or a difference, and arithmetic on a `float`
+    subclass returns a plain `float`. So each is built as its type where it is
+    computed, and this test checks that none was left a plain number.
+    """
+
+    records = _accounting_records()
+    validator = AgentSimulationValidator()
+    validator.record_external_agent_transfer(delivered_agent_l=0.03, exhausted_agent_l=0.01)
+    held = {
+        f"{record} {field}": (type(getattr(records[record], field)).__name__, built_as)
+        for record, field, built_as in ACCOUNTING_FIELDS
+    } | {
+        f"validator {name}": (type(getattr(validator, name)).__name__, built_as)
+        for name, built_as in [
+            ("initial_agent_l", "AgentAmount"),
+            ("delivered_agent_l", "AgentAmount"),
+            ("exhausted_agent_l", "AgentAmount"),
+            ("delivered_compensation_l", "AgentChange"),
+            ("exhausted_compensation_l", "AgentChange"),
+        ]
+    }
+
+    assert {name: found for name, (found, _) in held.items()} == {
+        name: built_as for name, (_, built_as) in held.items()
+    }
+    assert records["exchange"].delivered_agent_l > 0.0  # type: ignore[attr-defined]

@@ -387,13 +387,13 @@ date.
   `mutants/`, because the copy is not a clean git repository. So `make mutate`
   runs only the unit test files that import the simulator, and the slower test
   trees are the second tier.
-- **Four tests are left out**, because each fails on mutmut's copy of the code
+- **Six tests are left out**, because each fails on mutmut's copy of the code
   with no mutant applied, and mutmut stops when a test does. `[tool.mutmut]
   pytest_add_cli_args_test_selection` deselects them. The first two list the
   functions in the modules of `core/`, and inside mutmut the list also holds
   mutmut's generated copies.
   `tests/unit/test_supported_range_edges.py::test_each_checked_type_admits_only_what_its_functions_compute`
-  would call those copies. It is deselected, which drops all 12 of its
+  would call those copies. It is deselected, which drops all 17 of its
   parametrized cases, one for each checked type. A survivor in a checked
   type's check, or in a function that takes a checked type, is therefore not
   evidence of a gap until the second tier has run.
@@ -411,6 +411,18 @@ date.
   lists what `app/stylesheets.py` imports, and mutmut's copy of the module
   also imports mutmut's wrapper. It reads the source text too, so leaving it
   out hides no survivor (`PL-19M4`).
+  `tests/unit/test_simulation_step.py::test_the_step_module_offers_no_other_step`
+  lists the public names of `core/simulation_step.py`, and mutmut's copy of
+  the module also defines mutmut's `MutantDict`. A mutant changes no name, so
+  leaving it out hides no survivor (`PL-SZ6G`).
+  `tests/unit/test_generated_runs.py::test_a_generated_run_of_the_supported_length_keeps_what_must_hold`
+  runs five simulations of 86 400 steps and replays each one. With every file
+  mutated, as `tools/diff_mutation.py --first-step` builds the copy, it ran
+  past the 300-second limit on one test: 242 s at `57a357cd` and 314 s with
+  `PL-LHCL` slice 4b, on four cores on 2026-12-08. The first test in its file
+  holds runs of up to 8 000 steps to the same checks and stays in. A survivor
+  that only a run of the full 24 hours would show is therefore not evidence
+  of a gap until the second tier has run.
 - **mutmut never mutates an `Enum` class's `__init__`.** `Enum` calls
   `__init__` for each member while the class is still being built, before the
   table of mutants that mutmut's wrapper reads exists. mutmut 3.8.0 wrapped it

@@ -445,6 +445,9 @@ share limit decides after that. The largest share measured above, 3.8e-13, is mo
 thousand times smaller than the share limit, so no accuracy is lost.
 `test_the_accounting_tolerances_are_the_documented_halt_thresholds` holds both limits, and
 `test_a_residual_inside_the_absolute_tolerance_passes_on_the_absolute_branch` holds the fixed one.
+The check refuses to judge an unaccounted amount so large that its share of the agent handled
+is not a finite number, which no compartment could hold. It raises an error instead of
+reporting a pass or a failure (`test_an_accounting_whose_share_cannot_be_stated_is_refused`).
 
 In liters, though, that error scales with the largest amount in play: about 14 L of delivered
 agent over an hour at desflurane's 1 MAC dial setting. A long run therefore routinely exceeds the fixed
@@ -781,6 +784,7 @@ outside it.
 | Each fraction the whole model is built with | 0 to 0.99 | `AgentUptakeSystem` |
 | The state a run starts from, each fraction | 0 to 1, and each cumulative amount of agent 0 to 14 400 L | `require_canonical_state` |
 | The amount of agent a compartment holds, in liters of vapor | 0 up to the compartment's capacity | `AgentAmount`, and each compartment's capacity check |
+| The amount of agent that an accounting period opens with, in liters of vapor | 0 or more, and finite | `AgentAmount` |
 <!-- provenance: core/numerical_envelope.py MINIMUM_VOLUME_L = 0.01 -->
 <!-- provenance: core/numerical_envelope.py MAXIMUM_VOLUME_L = 10000 -->
 <!-- provenance: core/numerical_envelope.py MINIMUM_PARTITION_COEFFICIENT = 0.001 -->

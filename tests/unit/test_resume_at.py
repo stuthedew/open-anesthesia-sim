@@ -39,6 +39,7 @@ from collections.abc import Callable
 import pytest
 from test_numerical_envelope import _squarings
 
+from anesthesia_sim.core.agent_amount import AgentAmount, AgentChange
 from anesthesia_sim.core.agent_simulation_validation import (
     AgentSimulationValidator,
     AgentSimulationValidatorState,
@@ -195,7 +196,7 @@ def test_a_resumed_system_holds_the_state_it_was_given() -> None:
     system_parent, opening = _run()
     system = _like(system_parent)
 
-    system.resume_at(opening.state, initial_agent_l=0.0)
+    system.resume_at(opening.state, initial_agent_l=AgentAmount(0.0))
 
     resumed = system.state_vector()
 
@@ -220,7 +221,7 @@ def test_a_resumed_system_steps_the_way_the_run_it_resumes_did() -> None:
     system_parent, opening = _run()
     system = _like(system_parent)
 
-    system.resume_at(opening.state, initial_agent_l=0.0)
+    system.resume_at(opening.state, initial_agent_l=AgentAmount(0.0))
 
     for _ in range(60 // SIMULATION_STEP_S):
         system.advance()
@@ -251,7 +252,7 @@ def test_two_systems_resumed_at_one_state_step_identically() -> None:
     right = _like(system_parent)
 
     for system in (left, right):
-        system.resume_at(opening.state, initial_agent_l=0.0)
+        system.resume_at(opening.state, initial_agent_l=AgentAmount(0.0))
 
         for _ in range(30 // SIMULATION_STEP_S):
             system.advance()
@@ -320,7 +321,7 @@ def test_a_resumed_system_continues_the_case_s_cumulative_totals() -> None:
     system_parent, opening = _run()
     system = _like(system_parent)
 
-    system.resume_at(opening.state, initial_agent_l=0.0)
+    system.resume_at(opening.state, initial_agent_l=AgentAmount(0.0))
 
     accounting = system.agent_simulation_validation
 
@@ -343,7 +344,7 @@ def test_a_resumed_system_still_balances() -> None:
     system_parent, opening = _run()
     system = _like(system_parent)
 
-    system.resume_at(opening.state, initial_agent_l=0.0)
+    system.resume_at(opening.state, initial_agent_l=AgentAmount(0.0))
 
     accounting = system.agent_simulation_validation
 
@@ -358,10 +359,10 @@ def test_the_accounting_anchor_is_carried_rather_than_derived() -> None:
     `docs/VERIFICATION.md`'s mass-balance identity exactly: stored + exhausted -
     delivered. That quantity is the canonical path's own conservation residual
     with its sign reversed. A residual has no reason to fall on the positive
-    side. But an anchor is an *amount* of agent, which
-    `AgentSimulationValidator` rightly refuses when it is less than zero. So
-    the derivation would refuse to open an ordinary branch over a rounding
-    error, when nothing is wrong with the branch.
+    side. But an anchor is an *amount* of agent, which `AgentAmount` rightly
+    refuses to build when it is less than zero. So the derivation would refuse
+    to open an ordinary branch over a rounding error, when nothing is wrong
+    with the branch.
 
     **This was measured, not only argued.** A 30-minute sevoflurane run, with
     the dial at 0.8% from 300 s and the fresh gas flow at 1 L/min from 600 s,
@@ -378,7 +379,7 @@ def test_the_accounting_anchor_is_carried_rather_than_derived() -> None:
     assert opening.instant_s == 1200
 
     system = _like(system_parent)
-    system.resume_at(opening.state, initial_agent_l=0.0)
+    system.resume_at(opening.state, initial_agent_l=AgentAmount(0.0))
 
     derived_anchor_l = (
         system.total_stored_agent_l
@@ -390,7 +391,7 @@ def test_the_accounting_anchor_is_carried_rather_than_derived() -> None:
     assert abs(derived_anchor_l) < AGENT_ACCOUNTING_ABSOLUTE_TOLERANCE_L
 
     with pytest.raises(SimulationConfigurationError, match=r"^initial_agent_l must be nonnegative"):
-        _like(system_parent).resume_at(opening.state, initial_agent_l=derived_anchor_l)
+        AgentAmount(derived_anchor_l, name="initial_agent_l")
 
     assert system.agent_simulation_validation.passes_validation, (
         "carrying the anchor leaves the residual inside the check it belongs in"
@@ -403,7 +404,7 @@ def test_a_carried_anchor_reaches_the_branch_s_own_accounting_period() -> None:
     system_parent, opening = _run()
     system = _like(system_parent)
 
-    system.resume_at(opening.state, initial_agent_l=0.25)
+    system.resume_at(opening.state, initial_agent_l=AgentAmount(0.25))
 
     assert system.agent_simulation_validation.initial_agent_l == 0.25
 
@@ -422,14 +423,14 @@ def test_nine_numbers_that_are_not_a_tuple_cannot_resume_a_system() -> None:
     _, opening = _run()
 
     with pytest.raises(SimulationConfigurationError, match="not a state vector"):
-        _fresh_system().resume_at(list(opening.state), initial_agent_l=0.0)  # type: ignore[arg-type]
+        _fresh_system().resume_at(list(opening.state), initial_agent_l=AgentAmount(0.0))  # type: ignore[arg-type]
 
 
 def test_a_state_of_the_wrong_length_cannot_resume_a_system() -> None:
     """A vector from a model with a different compartment count is not this model's."""
 
     with pytest.raises(SimulationConfigurationError, match="entries but the equations carry"):
-        _fresh_system().resume_at((0.0, 1.0), initial_agent_l=0.0)
+        _fresh_system().resume_at((0.0, 1.0), initial_agent_l=AgentAmount(0.0))
 
 
 def test_a_non_finite_state_cannot_resume_a_system() -> None:
@@ -440,7 +441,7 @@ def test_a_non_finite_state_cannot_resume_a_system() -> None:
     state[ALVEOLAR_FRACTION] = math.inf
 
     with pytest.raises(SimulationConfigurationError, match="not finite"):
-        _fresh_system().resume_at(tuple(state), initial_agent_l=0.0)
+        _fresh_system().resume_at(tuple(state), initial_agent_l=AgentAmount(0.0))
 
 
 def test_a_state_whose_constant_is_not_one_cannot_resume_a_system() -> None:
@@ -450,7 +451,7 @@ def test_a_state_whose_constant_is_not_one_cannot_resume_a_system() -> None:
     state[UNIT_STATE] = 0.5
 
     with pytest.raises(SimulationConfigurationError, match="constant one"):
-        _fresh_system().resume_at(tuple(state), initial_agent_l=0.0)
+        _fresh_system().resume_at(tuple(state), initial_agent_l=AgentAmount(0.0))
 
 
 def test_a_negative_cumulative_total_cannot_resume_a_system() -> None:
@@ -464,16 +465,32 @@ def test_a_negative_cumulative_total_cannot_resume_a_system() -> None:
         SimulationConfigurationError,
         match=r"^state\[6\] \(delivered agent in L\) must be nonnegative",
     ):
-        _fresh_system().resume_at(tuple(state), initial_agent_l=0.0)
+        _fresh_system().resume_at(tuple(state), initial_agent_l=AgentAmount(0.0))
 
 
 def test_a_negative_anchor_cannot_resume_a_system() -> None:
-    """The same rule applies to the anchor, which is also an amount of agent."""
+    """The same rule applies to the anchor, which is also an amount of agent.
+
+    A negative anchor cannot be built as an `AgentAmount`, and `resume_at`
+    refuses an anchor that was not built as one, whatever its value.
+    """
 
     _, opening = _run()
+    system = _fresh_system()
+    before = system.capture_state()
 
-    with pytest.raises(SimulationConfigurationError, match="initial_agent_l"):
-        _fresh_system().resume_at(opening.state, initial_agent_l=-1e-9)
+    with pytest.raises(
+        SimulationConfigurationError,
+        match="^initial_agent_l must be nonnegative and finite, and -1e-09 is negative$",
+    ):
+        AgentAmount(-1e-9, name="initial_agent_l")
+
+    with pytest.raises(
+        TypeError, match="^initial_agent_l of -1e-09 was not built as AgentAmount, it is float"
+    ):
+        system.resume_at(opening.state, initial_agent_l=-1e-9)  # type: ignore[arg-type]
+
+    assert system.capture_state() == before
 
 
 def _refusing(message: str) -> Callable[..., None]:
@@ -502,7 +519,7 @@ def test_a_refused_resume_leaves_every_compartment_as_it_was(
     system_parent, opening = _run()
     system = _like(system_parent)
 
-    system.resume_at(opening.state, initial_agent_l=0.0)
+    system.resume_at(opening.state, initial_agent_l=AgentAmount(0.0))
     system.advance()
 
     before = system.capture_state()
@@ -517,7 +534,7 @@ def test_a_refused_resume_leaves_every_compartment_as_it_was(
     monkeypatch.setattr(TissueGroup, "set_partial_pressure_fraction", refuse_the_fat_group)
 
     with pytest.raises(SimulationConfigurationError, match="the fat group refused"):
-        system.resume_at(opening.state, initial_agent_l=0.0)
+        system.resume_at(opening.state, initial_agent_l=AgentAmount(0.0))
 
     assert system.capture_state() == before
 
@@ -536,9 +553,11 @@ def test_a_refused_resume_leaves_the_accounting_period_as_it_was(
     system = _like(system_parent)
 
     held = TotalsCompensation(
-        delivered_l=3e-18, exhausted_l=-2e-18, squaring_allowance=SquaringAllowance(4.7e-14)
+        delivered_l=AgentChange(3e-18),
+        exhausted_l=AgentChange(-2e-18),
+        squaring_allowance=SquaringAllowance(4.7e-14),
     )
-    system.resume_at(opening.state, initial_agent_l=0.125, compensation=held)
+    system.resume_at(opening.state, initial_agent_l=AgentAmount(0.125), compensation=held)
 
     restore = AgentSimulationValidator.restore_state
     writes: list[float] = []
@@ -555,7 +574,7 @@ def test_a_refused_resume_leaves_the_accounting_period_as_it_was(
     monkeypatch.setattr(AgentSimulationValidator, "restore_state", refuse_the_first_write)
 
     with pytest.raises(SimulationConfigurationError, match="the accounting period was refused"):
-        system.resume_at(opening.state, initial_agent_l=0.9)
+        system.resume_at(opening.state, initial_agent_l=AgentAmount(0.9))
 
     # The refused write did put the new anchor in place, and the rollback put the old one back.
     assert writes == [0.9, 0.125]
@@ -573,10 +592,12 @@ def test_resuming_with_compensation_terms_puts_them_in_the_accounting() -> None:
     system_parent, opening = _run()
     system = _like(system_parent)
     terms = TotalsCompensation(
-        delivered_l=6.9e-18, exhausted_l=-1.1e-18, squaring_allowance=SquaringAllowance(1.6e-14)
+        delivered_l=AgentChange(6.9e-18),
+        exhausted_l=AgentChange(-1.1e-18),
+        squaring_allowance=SquaringAllowance(1.6e-14),
     )
 
-    system.resume_at(opening.state, initial_agent_l=0.0, compensation=terms)
+    system.resume_at(opening.state, initial_agent_l=AgentAmount(0.0), compensation=terms)
 
     assert system.accounting_compensation() == terms
     assert system.agent_simulation_validator.delivered_compensation_l == 6.9e-18
@@ -586,10 +607,12 @@ def test_resuming_with_compensation_terms_puts_them_in_the_accounting() -> None:
     assert system.agent_simulation_validation.delivered_agent_l == opening.state[DELIVERED_AGENT_L]
     assert system.agent_simulation_validation.exhausted_agent_l == opening.state[EXHAUSTED_AGENT_L]
 
-    system.resume_at(opening.state, initial_agent_l=0.0)
+    system.resume_at(opening.state, initial_agent_l=AgentAmount(0.0))
 
     assert system.accounting_compensation() == TotalsCompensation(
-        delivered_l=0.0, exhausted_l=0.0, squaring_allowance=SquaringAllowance(0.0)
+        delivered_l=AgentChange(0.0),
+        exhausted_l=AgentChange(0.0),
+        squaring_allowance=SquaringAllowance(0.0),
     )
     assert system.agent_simulation_validation.delivered_agent_l == opening.state[DELIVERED_AGENT_L]
 
@@ -603,7 +626,7 @@ def test_resuming_with_terms_not_built_as_a_totals_compensation_changes_nothing(
     before = system.capture_state()
 
     with pytest.raises(TypeError, match="not TotalsCompensation"):
-        system.resume_at(opening.state, initial_agent_l=0.0, compensation=terms)  # type: ignore[arg-type]
+        system.resume_at(opening.state, initial_agent_l=AgentAmount(0.0), compensation=terms)  # type: ignore[arg-type]
 
     assert system.capture_state() == before
 
@@ -620,17 +643,17 @@ def test_a_compensation_term_that_is_not_finite_cannot_be_built(
 ) -> None:
     with pytest.raises(SimulationConfigurationError, match=names):
         TotalsCompensation(
-            delivered_l=delivered_l,
-            exhausted_l=exhausted_l,
+            delivered_l=AgentChange(delivered_l, name="delivered_l"),
+            exhausted_l=AgentChange(exhausted_l, name="exhausted_l"),
             squaring_allowance=SquaringAllowance(0.0),
         )
 
 
-@pytest.mark.parametrize("term", ["0.0", None, True])
-def test_a_compensation_term_that_is_not_a_number_cannot_be_built(term: object) -> None:
+@pytest.mark.parametrize("term", ["0.0", None, True, 0.0])
+def test_a_compensation_term_not_built_as_a_change_cannot_be_built(term: object) -> None:
     with pytest.raises(TypeError):
         TotalsCompensation(
-            delivered_l=0.0,
+            delivered_l=AgentChange(0.0),
             exhausted_l=term,  # type: ignore[arg-type]
             squaring_allowance=SquaringAllowance(0.0),
         )
@@ -657,7 +680,9 @@ def test_a_compensation_refuses_an_allowance_not_built_as_one() -> None:
     """`PL-LHCL`: the record takes the checked type, so a bare zero is refused too."""
 
     with pytest.raises(TypeError) as refused:
-        TotalsCompensation(delivered_l=0.0, exhausted_l=0.0, squaring_allowance=0.0)
+        TotalsCompensation(
+            delivered_l=AgentChange(0.0), exhausted_l=AgentChange(0.0), squaring_allowance=0.0
+        )
 
     assert str(refused.value) == (
         "squaring_allowance of 0.0 was not built as SquaringAllowance, it is float: build it as "
@@ -699,10 +724,12 @@ def test_the_allowance_of_a_day_of_the_stiffest_steps_can_resume_a_system() -> N
     system_parent, opening = _run()
     system = _like(system_parent)
     terms = TotalsCompensation(
-        delivered_l=0.0, exhausted_l=0.0, squaring_allowance=SquaringAllowance(LARGEST_DAY_WIDENING)
+        delivered_l=AgentChange(0.0),
+        exhausted_l=AgentChange(0.0),
+        squaring_allowance=SquaringAllowance(LARGEST_DAY_WIDENING),
     )
 
-    system.resume_at(opening.state, initial_agent_l=0.0, compensation=terms)
+    system.resume_at(opening.state, initial_agent_l=AgentAmount(0.0), compensation=terms)
 
     assert system.agent_simulation_validator.squaring_allowance == LARGEST_DAY_WIDENING
 
@@ -724,10 +751,10 @@ def test_resuming_does_not_strand_the_cached_propagator() -> None:
 
     warmed = _like(system_parent)
     warmed.advance()
-    warmed.resume_at(opening.state, initial_agent_l=0.0)
+    warmed.resume_at(opening.state, initial_agent_l=AgentAmount(0.0))
 
     cold = _like(system_parent)
-    cold.resume_at(opening.state, initial_agent_l=0.0)
+    cold.resume_at(opening.state, initial_agent_l=AgentAmount(0.0))
 
     for _ in range(20 // SIMULATION_STEP_S):
         warmed.advance()
