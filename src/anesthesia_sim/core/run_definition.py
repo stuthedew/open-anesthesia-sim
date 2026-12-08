@@ -359,7 +359,68 @@ class RunDefinition:
 
         self._require_within_run(instant_s)
 
-        return self._segments[max(bisect_left(self._segments, instant_s, key=_opening_of) - 1, 0)]
+        return self._segments[self._reaching_index_at(instant_s)]
+
+    def reaching_stretches(
+        self, first_s: CaseInstant, last_s: CaseInstant
+    ) -> tuple[tuple[RunSegment, int], ...]:
+        """Return the stretch that reached each second from `first_s` to `last_s`, as counts.
+
+        Each entry is a stretch and the number of consecutive seconds it
+        reached, starting where the entry before it ended. The counts add up
+        to `last_s - first_s + 1`. At every second the stretch is the one that
+        `reaching_segment_at` returns. A stretch reaches every second after
+        its opening up to the opening of the next stretch, because the step
+        that reaches a second where a setting changed ran before the change.
+
+        The chart asks which seconds of a window were reached with
+        ventilation, for each of the 86,400 seconds of a 24-hour window, every
+        frame. A stretch spans many seconds, so this answers for the window
+        in one pass over the stretches rather than one search per second
+        (`PL-N7CP`).
+
+        Raises:
+            TypeError: `first_s` or `last_s` is not a `CaseInstant`.
+            SimulationConfigurationError: `last_s` is before `first_s`, or
+                either second precedes `opened_at_s` or is past `reached_s`.
+        """
+
+        require_case_instant("first_s", first_s)
+        require_case_instant("last_s", last_s)
+        self._require_within_run(first_s)
+        self._require_within_run(last_s)
+
+        if last_s < first_s:
+            raise SimulationConfigurationError(
+                f"a range from {first_s} s to {last_s} s ends before it begins"
+            )
+
+        stretches: list[tuple[RunSegment, int]] = []
+        index = self._reaching_index_at(first_s)
+        # A plain number, because the second after the range may lie past the
+        # supported run length, where no `CaseInstant` can stand.
+        second = int(first_s)
+
+        while second <= last_s:
+            if index + 1 < len(self._segments):
+                through_s = min(self._segments[index + 1].opened_at_s, last_s)
+            else:
+                through_s = last_s
+
+            stretches.append((self._segments[index], int(through_s) - second + 1))
+            second = int(through_s) + 1
+            index += 1
+
+        return tuple(stretches)
+
+    def _reaching_index_at(self, instant_s: float) -> int:
+        """Return the index of the last stretch that opens strictly before `instant_s`, or 0.
+
+        `reaching_segment_at` and `reaching_stretches` both read the stretch
+        that reached an instant here, so they cannot disagree about it.
+        """
+
+        return max(bisect_left(self._segments, instant_s, key=_opening_of) - 1, 0)
 
     def _segment_index_at(self, instant_s: float) -> int:
         """Index of the segment the run was under at `instant_s`.

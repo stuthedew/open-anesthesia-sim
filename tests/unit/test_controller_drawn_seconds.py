@@ -4,14 +4,19 @@ from __future__ import annotations
 
 import pytest
 
+from anesthesia_sim.app import controller as controller_module
 from anesthesia_sim.app.controller import (
     _ALVEOLAR_SERIES,
     _INSPIRED_SERIES,
+    SimulationController,
     _axis_spacing_s,
     _with_extremes,
 )
+from anesthesia_sim.app.wash_in import wash_in_quotient
+from anesthesia_sim.core.concentration import Percent
 from anesthesia_sim.core.governing_equations import FRACTION_STATE_NAMES
-from anesthesia_sim.core.supported_ranges import CaseInstant
+from anesthesia_sim.core.run_definition import RunDefinition, RunSegment
+from anesthesia_sim.core.supported_ranges import AlveolarVentilation, CaseInstant
 
 
 def test_an_alveolar_series_longer_than_the_inspired_one_is_refused() -> None:
@@ -84,3 +89,81 @@ def test_an_axis_of_zero_width_is_spaced_one_second_and_a_wider_one_by_its_colum
     assert _axis_spacing_s(0.0, 900.0, 150) == 6
     assert _axis_spacing_s(0.0, 3600.0, 150) == 24
     assert _axis_spacing_s(0.0, 10.0, 3) == 5
+
+
+def _apnoea_run() -> SimulationController:
+    """A sevoflurane run of 20 minutes with ventilation stopped from 300 s to 420 s.
+
+    The first stretch opens at the run's start. Ventilation stops at 300 s,
+    and runs again from 420 s.
+    """
+
+    controller = SimulationController(agent_id="sevoflurane")
+    controller.set_delivered_concentration_percent(Percent(2.0))
+    controller.start()
+
+    for second in range(1, 1201):
+        controller.advance()
+
+        if second == 300:
+            controller.set_alveolar_ventilation(AlveolarVentilation(0.0))
+        if second == 420:
+            controller.set_alveolar_ventilation(AlveolarVentilation(4.0))
+
+    return controller
+
+
+def test_the_ventilated_seconds_are_the_reaching_ventilation_of_each_second() -> None:
+    """Each second is ventilated exactly where the step that reached it ran with ventilation.
+
+    The run stopped ventilation at 300 s and restarted it at 420 s. The step
+    reaching 300 s ran before the stop, so 300 s is ventilated, 301 s to
+    420 s are not, and 421 s is again. The window from 290 s to 430 s covers
+    both changes.
+    """
+
+    ventilated = _apnoea_run()._ventilated_seconds(CaseInstant(290), CaseInstant(430))
+
+    assert list(ventilated) == [True] * 11 + [False] * 120 + [True] * 10
+
+
+def test_a_long_window_does_its_per_second_work_on_arrays(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A window's per-second search calls no per-second function, so it keeps up over 24 hours.
+
+    The chart searches every second of a window for peaks, troughs and
+    F_A/F_I crossings. Over a 24-hour window that is 86,400 seconds, every
+    frame. Done one second at a time in Python it cost about 30 ms a run,
+    and 54 ms with an apnoea stretch, so two compared runs passed the 50 ms
+    frame within which the charts follow a dragged dial (`PL-N7CP`,
+    `docs/INTERFACE.md` § "A preview of an unapplied setting"). A timed test
+    would fail on a slow machine rather than on slow code, so this test counts
+    calls instead. Over a 20-minute window drawn in ten columns, the scalar
+    quotient and the reaching-stretch lookup may be called once for each
+    drawn second, and not once for each of the 1,201 seconds searched.
+    """
+
+    controller = _apnoea_run()
+    calls = {"quotient": 0, "reaching": 0}
+    real_quotient = wash_in_quotient
+    real_reaching = RunDefinition.reaching_segment_at
+
+    def counted_quotient(*args: object, **kwargs: object) -> float | None:
+        calls["quotient"] += 1
+        return real_quotient(*args, **kwargs)  # type: ignore[arg-type]
+
+    def counted_reaching(self: RunDefinition, instant_s: float) -> RunSegment:
+        calls["reaching"] += 1
+        return real_reaching(self, instant_s)
+
+    monkeypatch.setattr(controller_module, "wash_in_quotient", counted_quotient)
+    monkeypatch.setattr("anesthesia_sim.app.run_series.wash_in_quotient", counted_quotient)
+    monkeypatch.setattr(RunDefinition, "reaching_segment_at", counted_reaching)
+
+    window = controller.drawn_window(0.0, 1200.0, 10)
+    drawn = len(window.times_s)
+    window.wash_in_quotients(window.substance_id)
+
+    # The window drew its ten columns, both changes and the turns between them.
+    assert drawn < 40
+    assert calls["reaching"] <= drawn
+    assert calls["quotient"] <= drawn

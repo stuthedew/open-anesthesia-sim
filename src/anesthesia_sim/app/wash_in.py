@@ -94,6 +94,9 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final
 
+import numpy as np
+import numpy.typing as npt
+
 from anesthesia_sim.app.formatting import (
     CONCENTRATION_DISPLAY_RESOLUTION_PERCENT,
     reaches_concentration_display_resolution,
@@ -113,6 +116,7 @@ __all__ = [
     "read_wash_in",
     "read_wash_in_with_ventilation",
     "wash_in_quotient",
+    "wash_in_quotients",
     "wash_in_ratio",
 ]
 
@@ -285,6 +289,65 @@ def wash_in_quotient(
         return None
 
     return wash_in_ratio(alveolar_partial_pressure_fraction, inspired_partial_pressure_fraction)
+
+
+def wash_in_quotients(
+    alveolar_partial_pressure_fractions: npt.ArrayLike,
+    inspired_partial_pressure_fractions: npt.ArrayLike,
+    ventilated: npt.ArrayLike,
+) -> npt.NDArray[np.float64]:
+    """Return `wash_in_quotient` at every second of a series, with NaN where it returns `None`.
+
+    The chart searches each second of a window for the F_A/F_I ratio's peaks
+    and troughs (`controller._with_extremes`). A 24-hour window holds 86,400
+    seconds. Formed one second at a time, the quotients took about half of
+    the 30 ms that one run's 24-hour window cost (`PL-N7CP`, profiled
+    2026-12-08). This function applies rules 1 and 3 to whole arrays
+    instead. Each quotient is
+    one IEEE 754 division of the same two numbers, so it is bit for bit the
+    one `wash_in_quotient` returns. `tests/unit/test_wash_in.py` holds the two
+    to the same result at the boundary of each rule.
+
+    Args:
+        alveolar_partial_pressure_fractions: $`F_A`$ at each second, as a
+            fraction of one atmosphere.
+        inspired_partial_pressure_fractions: $`F_I`$ at each second, as a
+            fraction of one atmosphere.
+        ventilated: Whether the step that reached each second ran with
+            alveolar ventilation above zero (`is_ventilated`).
+
+    Returns:
+        One quotient for each second. It is NaN where the inspired fraction
+        is less than `WASH_IN_DENOMINATOR_FLOOR_FRACTION` or the step was not
+        ventilated.
+
+    Raises:
+        ValueError: The three series are not all one-dimensional and of one
+            length. Paired anyway, one second's alveolar fraction would be
+            divided by another second's inspired fraction.
+    """
+
+    alveolar = np.asarray(alveolar_partial_pressure_fractions, dtype=np.float64)
+    inspired = np.asarray(inspired_partial_pressure_fractions, dtype=np.float64)
+    ventilated_at = np.asarray(ventilated, dtype=np.bool_)
+
+    if not alveolar.ndim == inspired.ndim == ventilated_at.ndim == 1 or not (
+        alveolar.size == inspired.size == ventilated_at.size
+    ):
+        raise ValueError(
+            f"the alveolar fractions {alveolar.shape}, the inspired fractions {inspired.shape} "
+            f"and the ventilation {ventilated_at.shape} must be one value for each second of "
+            "one series"
+        )
+
+    # Rule 1 of the module docstring, then rule 3. Where either fails,
+    # nothing is divided, so no division by zero is attempted.
+    has_quotient = (inspired >= WASH_IN_DENOMINATOR_FLOOR_FRACTION) & ventilated_at
+
+    quotients: npt.NDArray[np.float64] = np.full(alveolar.shape, np.nan)
+    np.divide(alveolar, inspired, out=quotients, where=has_quotient)
+
+    return quotients
 
 
 def is_wash_in(ratio: float) -> bool:

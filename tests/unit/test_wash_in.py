@@ -16,6 +16,7 @@ import ast
 import math
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 import anesthesia_sim
@@ -30,6 +31,8 @@ from anesthesia_sim.app.wash_in import (
     is_wash_in,
     read_wash_in,
     read_wash_in_with_ventilation,
+    wash_in_quotient,
+    wash_in_quotients,
     wash_in_ratio,
 )
 from anesthesia_sim.core.concentration import Fraction
@@ -482,3 +485,55 @@ def test_no_display_module_reads_the_ratio_without_the_ventilation_rule() -> Non
                 references.append(f"{module}:{node.lineno}")
 
     assert references == []
+
+
+def test_the_quotients_of_a_series_are_the_quotient_at_each_second_bit_for_bit() -> None:
+    """`wash_in_quotients` gives each second what `wash_in_quotient` gives it (`PL-N7CP`).
+
+    The chart searches every second of a window with the array form and
+    draws each column with the scalar form, so the two must agree on which
+    seconds have a quotient and on its exact value. The inspired fractions
+    sit on both sides of the floor of rule 1, at the floor and one double
+    below it, and each is paired with a ventilated and an unventilated step
+    for rule 3.
+    """
+
+    floor = WASH_IN_DENOMINATOR_FLOOR_FRACTION
+    inspired = [0.0, math.nextafter(floor, 0.0), floor, 0.006, 0.01, 0.06]
+    alveolar = [0.0, 0.00001, 0.00004, 0.005, 0.0101, 0.031]
+    pairs = [
+        (alveolar_fraction, inspired_fraction, ventilated)
+        for alveolar_fraction, inspired_fraction in zip(alveolar, inspired, strict=True)
+        for ventilated in (True, False)
+    ]
+
+    quotients = wash_in_quotients(
+        [pair[0] for pair in pairs], [pair[1] for pair in pairs], [pair[2] for pair in pairs]
+    )
+
+    for (alveolar_fraction, inspired_fraction, ventilated), quotient in zip(
+        pairs, quotients, strict=True
+    ):
+        expected = wash_in_quotient(alveolar_fraction, inspired_fraction, ventilated=ventilated)
+
+        if expected is None:
+            assert math.isnan(quotient)
+        else:
+            assert quotient == expected
+
+    # Below the floor, and at an unventilated step, there is no quotient.
+    assert math.isnan(quotients[2]) and math.isnan(quotients[3])
+    assert quotients[4] == alveolar[2] / floor
+
+
+def test_quotients_of_series_of_unequal_length_or_shape_are_refused() -> None:
+    """Paired anyway, one second's alveolar fraction would be divided by another's inspired one."""
+
+    with pytest.raises(ValueError, match="one value for each second"):
+        wash_in_quotients([0.01, 0.02], [0.02, 0.02, 0.02], [True, True])
+
+    with pytest.raises(ValueError, match="one value for each second"):
+        wash_in_quotients([0.01, 0.02], [0.02, 0.02], [True])
+
+    with pytest.raises(ValueError, match="one value for each second"):
+        wash_in_quotients(np.zeros((2, 2)), np.ones((2, 2)), np.ones((2, 2), dtype=bool))

@@ -47,6 +47,9 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Final
 
+import numpy as np
+import numpy.typing as npt
+
 from anesthesia_sim.app.wash_in import is_wash_in
 from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
 from anesthesia_sim.core.supported_ranges import CaseInstant, require_case_instant
@@ -61,7 +64,6 @@ __all__ = [
     "drawn_seconds",
     "earlier_start_s",
     "extreme_seconds",
-    "extreme_seconds_with_gaps",
     "fit_to_run",
     "fitted_window",
     "following_window",
@@ -604,7 +606,7 @@ def drawn_seconds(
     return tuple(CaseInstant(second) for second in sorted(seconds))
 
 
-def extreme_seconds(first_s: int, values: Sequence[float], drawn_s: Sequence[int]) -> set[int]:
+def extreme_seconds(first_s: int, traces: npt.ArrayLike, drawn_s: Sequence[int]) -> set[int]:
     """Return the seconds between drawn seconds at which a trace is highest or lowest.
 
     A trace can turn between two drawn seconds. After the vaporizer is turned
@@ -625,98 +627,104 @@ def extreme_seconds(first_s: int, values: Sequence[float], drawn_s: Sequence[int
     Aggregation. Proc VLDB Endow. 2014;7(10):797-808. The first and the last
     are the stretch's own ends.
 
-    Args:
-        first_s: The second of `values[0]`.
-        values: The trace's value at each second from `first_s`, one entry
-            per second (`StoredStates.fraction_series`).
-        drawn_s: The seconds already drawn, ascending, each within `values`
-            (`drawn_seconds`).
+    **A second with no value is left out of the search.** The F_A/F_I ratio
+    has none at a second whose inspired fraction the readout shows as
+    `<0.01%` or `0.00%`, or that a step at zero ventilation reached
+    (`wash_in.wash_in_quotients`, `PL-DN13`). Such a second is never
+    returned, and an end of a stretch that has no value is not compared
+    with. So a value inside a stretch is returned where it lies outside each
+    end that has a value. Where neither end has one, the highest and the
+    lowest values inside are both returned. No value is put in place of a
+    missing one.
 
-    Returns:
-        The seconds to draw as well. Where a value is reached at several
-        seconds of one stretch, the first of them is returned. At most two
-        seconds are returned for each stretch.
-    """
-
-    found: set[int] = set()
-
-    for left_s, right_s in itertools.pairwise(drawn_s):
-        if right_s - left_s < 2:
-            continue
-
-        left = values[left_s - first_s]
-        right = values[right_s - first_s]
-        inside = values[left_s - first_s + 1 : right_s - first_s]
-
-        highest = max(inside)
-
-        if highest > left and highest > right:
-            found.add(left_s + 1 + inside.index(highest))
-
-        lowest = min(inside)
-
-        if lowest < left and lowest < right:
-            found.add(left_s + 1 + inside.index(lowest))
-
-    return found
-
-
-def extreme_seconds_with_gaps(
-    first_s: int, values: Sequence[float | None], drawn_s: Sequence[int]
-) -> set[int]:
-    """Return what `extreme_seconds` returns, for a trace that has no value at some seconds.
-
-    The F_A/F_I ratio has no value at a second whose inspired fraction is
-    one that the readout shows as `<0.01%` or `0.00%` (`wash_in.wash_in_ratio`).
-    Its turns between two columns are drawn by the rule of `extreme_seconds`,
-    with one more rule for such a second (`PL-DN13`). **A second with no
-    value is left out of the search.** It is never returned, and an end of a
-    stretch that has no value is not compared with. So a value inside a
-    stretch is returned where it lies outside each end that has a value.
-    Where neither end has one, the highest and the lowest values inside are
-    both returned. No value is put in place of a missing one.
-
-    The six fractions have a value at every second, so they are searched by
-    `extreme_seconds`. That search reads each stretch at the speed of the
-    stored arrays, and this one does not.
+    The search works on whole arrays rather than one second at a time,
+    because a 24-hour window holds 86,400 seconds of each of seven traces and
+    the chart searches it every frame (`PL-N7CP`).
 
     Args:
-        first_s: The second of `values[0]`.
-        values: The trace's value at each second from `first_s`, one entry
-            per second, or `None` at a second where it has no value.
-        drawn_s: The seconds already drawn, ascending, each within `values`.
+        first_s: The second of each trace's first value.
+        traces: One trace, or several traces of one length as the rows of a
+            two-dimensional array. Each holds the trace's value at each
+            second from `first_s`, one entry per second
+            (`StoredStates.fraction_series`), and NaN at a second where it
+            has no value.
+        drawn_s: The seconds already drawn, ascending, each within the
+            traces (`drawn_seconds`).
 
     Returns:
-        The seconds to draw as well, as `extreme_seconds` returns them.
+        The seconds to draw as well, for every trace together. Where a value
+        is reached at several seconds of one stretch, the first of them is
+        returned. At most two seconds are returned for each trace in each
+        stretch.
+
+    Raises:
+        ValueError: `traces` has more than two dimensions.
     """
 
+    values = np.asarray(traces, dtype=np.float64)
+
+    if values.ndim > 2:
+        raise ValueError(f"traces are one series or rows of series, not shape {values.shape}")
+
+    values = np.atleast_2d(values)
+    drawn = np.asarray(drawn_s, dtype=np.int64) - first_s
+    # Only a stretch with at least one second between its ends is searched.
+    searched = np.flatnonzero(np.diff(drawn) >= 2)
+
+    if searched.size == 0:
+        return set()
+
+    left = drawn[searched]
+    right = drawn[searched + 1]
+    starts = left + 1
+    lengths = right - starts
+    # Each stretch's inside runs from `starts` up to but not including
+    # `right`. `reduceat` reduces between neighboring indices, so the even
+    # entries of these bounds are the insides, and the odd ones the gaps
+    # between them, which are dropped.
+    bounds = np.empty(2 * searched.size, dtype=np.int64)
+    bounds[0::2] = starts
+    bounds[1::2] = right
+    # `fmax` and `fmin` pass over NaN, and give NaN only where every value
+    # inside is NaN.
+    highest = np.fmax.reduceat(values, bounds, axis=1)[:, 0::2]
+    lowest = np.fmin.reduceat(values, bounds, axis=1)[:, 0::2]
+    left_values = values[:, left]
+    right_values = values[:, right]
     found: set[int] = set()
 
-    for left_s, right_s in itertools.pairwise(drawn_s):
-        ends = [
-            end for end in (values[left_s - first_s], values[right_s - first_s]) if end is not None
-        ]
-        inside = values[left_s - first_s + 1 : right_s - first_s]
-        present = [value for value in inside if value is not None]
+    for extremes, outside_left, outside_right in (
+        (highest, highest > left_values, highest > right_values),
+        (lowest, lowest < left_values, lowest < right_values),
+    ):
+        # A comparison with NaN is false, so an extreme that is NaN is never
+        # outside, and an end that is NaN is not compared with.
+        outside = (outside_left | np.isnan(left_values)) & (outside_right | np.isnan(right_values))
+        outside &= ~np.isnan(extremes)
 
-        if not present:
-            continue
-
-        highest = max(present)
-
-        if all(highest > end for end in ends):
-            found.add(left_s + 1 + inside.index(highest))
-
-        lowest = min(present)
-
-        if all(lowest < end for end in ends):
-            found.add(left_s + 1 + inside.index(lowest))
+        for row in np.flatnonzero(outside.any(axis=1)):
+            # Only the stretches whose extreme lies outside both ends are read
+            # again, to find the second it was reached at. A trace turns in
+            # few of them, so this reads few of the window's seconds.
+            chosen = np.flatnonzero(outside[row])
+            chosen_lengths = lengths[chosen]
+            # The index of each second inside the chosen stretches, one
+            # stretch after another, and which of them it belongs to.
+            stretch = np.repeat(np.arange(chosen.size), chosen_lengths)
+            inside = np.arange(chosen_lengths.sum()) + np.repeat(
+                starts[chosen] - (np.cumsum(chosen_lengths) - chosen_lengths), chosen_lengths
+            )
+            hits = np.flatnonzero(values[row, inside] == extremes[row, chosen][stretch])
+            # The first second of each stretch that reaches its extreme. Each
+            # chosen stretch reaches it at least once.
+            _, first = np.unique(stretch[hits], return_index=True)
+            found.update(first_s + int(index) for index in inside[hits[first]])
 
     return found
 
 
 def wash_in_crossing_seconds(
-    first_s: int, ratios: Sequence[float | None], drawn_s: Sequence[int]
+    first_s: int, ratios: npt.NDArray[np.float64], drawn_s: Sequence[int]
 ) -> set[int]:
     """Return the second at which F_A/F_I crosses equilibrium between two drawn seconds.
 
@@ -750,8 +758,8 @@ def wash_in_crossing_seconds(
     Args:
         first_s: The second of `ratios[0]`.
         ratios: The ratio at each second from `first_s`, one entry per
-            second, or `None` at a second where it has no value
-            (`wash_in.wash_in_ratio`).
+            second, and NaN at a second where it has no value
+            (`wash_in.wash_in_quotients`).
         drawn_s: The seconds already drawn, ascending, each within `ratios`.
 
     Returns:
@@ -759,8 +767,8 @@ def wash_in_crossing_seconds(
         neighboring drawn seconds.
     """
 
-    def outside(ratio: float | None) -> bool:
-        return ratio is None or not is_wash_in(ratio)
+    def outside(ratio: float) -> bool:
+        return math.isnan(ratio) or not is_wash_in(ratio)
 
     found: set[int] = set()
 
@@ -782,7 +790,7 @@ def wash_in_crossing_seconds(
         else:
             continue
 
-        if crossing_s not in (left_s, right_s) and ratios[crossing_s - first_s] is not None:
+        if crossing_s not in (left_s, right_s) and not math.isnan(ratios[crossing_s - first_s]):
             found.add(crossing_s)
 
     return found
