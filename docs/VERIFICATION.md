@@ -780,6 +780,7 @@ outside it.
 | The delivered concentration in the whole model | 0 to 99% | `UptakeEquationSettings` and `AgentUptakeSystem.set_delivered_concentration_percent` |
 | Each fraction the whole model is built with | 0 to 0.99 | `AgentUptakeSystem` |
 | The state a run starts from, each fraction | 0 to 1, and each cumulative amount of agent 0 to 14 400 L | `require_canonical_state` |
+| The amount of agent a compartment holds, in liters of vapor | 0 up to the compartment's capacity | `AgentAmount`, and each compartment's capacity check |
 <!-- provenance: core/numerical_envelope.py MINIMUM_VOLUME_L = 0.01 -->
 <!-- provenance: core/numerical_envelope.py MAXIMUM_VOLUME_L = 10000 -->
 <!-- provenance: core/numerical_envelope.py MINIMUM_PARTITION_COEFFICIENT = 0.001 -->

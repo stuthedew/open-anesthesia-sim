@@ -92,7 +92,7 @@ src/anesthesia_sim/
 ├── app_metadata.py      # app name, bundle id, and the version the header shows: the installed distribution's version, plus the commit where the running code is not a clean checkout of the released tag, because between two releases every build otherwise displays the same string and a fix confirmed by eye cannot be told from the code it replaced
 ├── core/                # scientific simulation — no toolkit dependency
 │   ├── validation.py              # shared input-validation guards (raise SimulationConfigurationError; a value that is not a number at all is a TypeError, as for every checked type)
-│   ├── checked_number.py          # what a checked type, and the two sign-and-finiteness guards in validation.py, are built from: an int or a float and nothing else, never a value built as another checked quantity, with minus zero held as zero; the base every checked type shares; and how a refusal names a value
+│   ├── checked_number.py          # what a checked type, and the three sign-and-finiteness guards in validation.py, are built from: an int or a float and nothing else, never a value built as another checked quantity, with minus zero held as zero; the base every checked type shares; and how a refusal names a value
 │   ├── checked_record.py          # how a record in core/ is saved by a pickle or a copy, as its field values by name, and rebuilt through its checks: restored_through_checks for a dataclass, require_state_by_name for a record that rebuilds itself
 │   ├── concentration.py           # fraction vs percent: the two forms, and the only crossing
 │   ├── units.py                   # seconds, minutes, hours, milliseconds, and liters to milliliters and cubic meters: the factors between them, each written once
@@ -100,6 +100,7 @@ src/anesthesia_sim/
 │   ├── simulation_step.py         # the run's step, one second, written once (SIMULATION_STEP_S)
 │   ├── numerical_envelope.py      # where core's arithmetic is shown correct: CompartmentVolume and PartitionCoefficient, which cannot hold a volume or a coefficient outside it, and the one place the tissue:blood quotient is formed
 │   ├── blood_flow.py              # a tissue group's perfusion fraction and its blood flow: PerfusionFraction, which cannot hold a fraction of 0 or less or a fraction above 1, and BloodFlow, which is built only as a PerfusionFraction of a CardiacOutput
+│   ├── agent_amount.py            # an amount of agent and a change in one: AgentAmount, which cannot hold a negative or non-finite amount, and AgentChange, which cannot hold a non-finite change; and the guards that hold each compartment's amount to its capacity
 │   ├── rounding.py                # how far a computed value can be from the exact one: the bound for one propagator, for one step and for a run of n steps, and each fixed allowance that a comparison in core/ or app/ reads (PL-GJ1W)
 │   ├── exceptions.py              # exception hierarchy; every core failure is inside it
 │   ├── parameters.py              # load + validate agent/patient/machine JSON data
@@ -851,7 +852,7 @@ different treatment:
   checked type, and a `float` for `StepCount` and `CaseInstant`, which are built
   from an `int` alone. For all of them, it also means a value already built as another checked
   quantity. The checked type raises before it reads the range
-  (`core/checked_number.py`). The third is the two sign-and-finiteness guards in
+  (`core/checked_number.py`). The third is the three sign-and-finiteness guards in
   `core/validation.py`. They also reject an `int` past the float range by name.
   They do not let `math.isfinite` raise `OverflowError` while converting it
   (`PL-3800`). A concentration that the display builds is not a setting. If one

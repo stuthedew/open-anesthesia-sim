@@ -55,3 +55,6 @@ shape and the same command, and the same result in the read-back.
 
 **Seen a fifth time 2026-12-08, 12:42 UTC**, on #2415, with the same body
 shape and the same command, and the same result in the read-back.
+
+**Seen a sixth time 2026-12-08, 14:16 UTC**, on #2416, with the same body
+shape and the same command, and the same result in the read-back.

@@ -763,3 +763,58 @@ files caught before this slice were all still caught. mutmut does not mutate
 `__new__`, so the two new constructors had no mutants. Their refusals are held
 instead by the whole-message tests in `tests/unit/test_matrix_exponential.py`
 and `tests/unit/test_rounding.py`, which name each bound and each value.
+
+**Slice 4 planned 2026-12-08: the agent amounts, in three pull requests.**
+After slice 3 the list holds 166 entries. The groups that slice 4 was to
+take hold 61 of them (`AGENT_AMOUNT` 22, `UNCHECKED_AMOUNT` 18,
+`COMPARED_BY_A_GUARD` 13 and `CLOSED_FORM` 8), and 29 more sit under
+`DERIVED`, most of them capacities, time constants and fractions of the same
+compartments. That is too much for one review, so slice 4 is split by the
+record that holds the amounts:
+
+1. **4a, the compartments' amounts.** A new type, `AgentAmount`, holds an
+   amount of agent vapour in liters. It is built only as a nonnegative finite
+   number, which is all that an amount is alone. Its upper limit is the
+   capacity of the compartment that holds it, which is a relation between two
+   fields, so it stays with each compartment's `__setattr__`
+   (`.claude/rules/core-domain.md` § "Where it stops"). A signed
+   `AgentChange` holds a finite change in an amount, such as what a
+   compartment's `advance` returns. 4a gives the types to each compartment's
+   `agent_amount_l`, each compartment's state record, the patient's and the
+   system's totals, the capacity guards' amount parameters, and the two
+   transfers that `UptakeStepResult` reports. The transfers came forward from
+   4b because the change type needs a record that stores it: the edges test
+   (`tests/unit/test_supported_range_edges.py`) fails a checked type that no
+   function takes.
+2. **4b, the accounting.** The validator's three totals and two compensation
+   terms, its state and result records, `FreshGasExchange`, the anchor that
+   `reset` and `resume_at` take, `liquid_volume_ml`, and the relative limit
+   and error.
+3. **4c, the compartments' derived values.** Capacities, time constants,
+   partial-pressure fractions, rates and the closed form.
+
+Slice 5, the state vectors and matrices, follows as planned.
+
+**No published-data test changes, which reverses the plan's line above.**
+`tests/reference/` calls three amount interfaces with a plain number:
+`BreathingCircuit.set_agent_amount` (`test_multi_agent.py`),
+`AgentSimulationValidator.record_external_agent_transfer`
+(`test_late_washout_against_published_fits.py` and
+`test_published_wash_in_and_elimination.py`) and `liquid_volume_ml`
+(`test_published_vapour_to_liquid.py`). Each of these keeps a plain `float`
+parameter and builds the type itself, as `BreathingCircuit.advance` already
+does, so those tests stay as they are. The constructor still refuses a value
+built as another quantity, such as a `Fraction`. The list's
+`PRESERVED_INTERFACE` reason is widened from the circuit's v0.0.2 method to
+an interface that any published-data test calls with a plain number.
+
+**The cost to weigh.** One `AgentUptakeSystem.advance()` took 28.8 µs on
+2026-12-08 13:02 UTC, and one checked float takes about 0.3 µs to build
+(`scratchpad/e4_cost.py`, measured on this container). 4a builds about ten
+amounts a step: five compartment writes, the patient's total twice, the
+system's total, and two changes. That is about 3 µs, or 10% of the step.
+`docs/INTERFACE.md` § "The code and tests behind the interface boundary"
+sets the bound that matters: at most 1 000 steps in a 100 ms tick, derived
+when a step took about 53 µs. A step 10% or even
+25% slower stays well inside it. Each pull request measures the step before
+and after.

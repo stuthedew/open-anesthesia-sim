@@ -6,6 +6,7 @@ from math import exp, inf, nan, nextafter
 
 import pytest
 
+from anesthesia_sim.core.agent_amount import AgentAmount
 from anesthesia_sim.core.blood_flow import BloodFlow, PerfusionFraction
 from anesthesia_sim.core.concentration import Fraction
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
@@ -100,7 +101,7 @@ def test_rejects_agent_amount_above_tissue_capacity() -> None:
             volume_l=CompartmentVolume(2.0),
             perfusion_fraction=PerfusionFraction(0.2),
             tissue_gas_partition_coefficient=PartitionCoefficient(2.0),
-            agent_amount_l=4.1,
+            agent_amount_l=AgentAmount(4.1),
         )
 
 
@@ -112,13 +113,15 @@ def test_an_agent_amount_past_capacity_is_refused_at_the_write() -> None:
     So an amount past `capacity_l` was stored, and its quotient was refused only when the
     snapshot built the `Fraction`. The write is now refused in the constructor's own words,
     and the field keeps the value it had. `dataclasses.replace` and a copy write through the
-    same `__setattr__`. An amount equal to the capacity itself is written.
+    same `__setattr__`. An amount equal to the capacity itself is written. A bare number
+    is refused whatever its value, because an amount must be built as an `AgentAmount`,
+    which refuses a negative or non-finite amount itself.
     """
 
     tissue = _build_tissue()
     tissue.set_partial_pressure_fraction(Fraction(0.4))
     held = tissue.agent_amount_l
-    past_capacity = tissue.capacity_l * 1.0000001
+    past_capacity = AgentAmount(tissue.capacity_l * 1.0000001)
     refused = (
         rf"^test agent_amount_l of {re.escape(repr(past_capacity))} L is more than the 4.0 L "
         r"the test tissue holds at a partial pressure of one atmosphere \(docs/MODEL.md, "
@@ -131,7 +134,9 @@ def test_an_agent_amount_past_capacity_is_refused_at_the_write() -> None:
     assert tissue.agent_amount_l == held
 
     for not_an_amount in (-0.1, float("inf"), float("nan")):
-        with pytest.raises(SimulationConfigurationError, match="agent_amount_l"):
+        with pytest.raises(
+            TypeError, match="^test agent_amount_l of [^ ]+ was not built as AgentAmount, it is"
+        ):
             tissue.agent_amount_l = not_an_amount
 
         assert tissue.agent_amount_l == held
@@ -145,7 +150,7 @@ def test_an_agent_amount_past_capacity_is_refused_at_the_write() -> None:
     with pytest.raises(SimulationConfigurationError, match=refused):
         copy.copy(smuggled)
 
-    tissue.agent_amount_l = tissue.capacity_l
+    tissue.agent_amount_l = AgentAmount(tissue.capacity_l)
 
     assert tissue.partial_pressure_fraction == 1.0
 

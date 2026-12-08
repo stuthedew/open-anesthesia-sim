@@ -9,6 +9,7 @@ from math import inf, nan
 import pytest
 
 from anesthesia_sim.core import uptake_system
+from anesthesia_sim.core.agent_amount import AgentAmount
 from anesthesia_sim.core.alveolar import AlveolarCompartment
 from anesthesia_sim.core.concentration import Fraction
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
@@ -23,11 +24,6 @@ from anesthesia_sim.core.supported_ranges import (
 )
 from anesthesia_sim.core.uptake_system import AgentUptakeSystem
 
-# This pattern matches the end of a shared guard's refusal, which names the
-# refused value and the reason (`PL-T137`). The guard's own tests pin each
-# reason. These tests pin the field.
-REFUSAL_REASON = r", and [^ ]+ is (?:not finite|not greater than zero|negative)$"
-
 
 def test_rejects_agent_amount_above_alveolar_capacity() -> None:
     with pytest.raises(
@@ -41,7 +37,7 @@ def test_rejects_agent_amount_above_alveolar_capacity() -> None:
         AlveolarCompartment(
             gas_volume_l=CompartmentVolume(2.5),
             alveolar_ventilation_l_min=AlveolarVentilation(4.0),
-            agent_amount_l=2.6,
+            agent_amount_l=AgentAmount(2.6),
         )
 
 
@@ -58,7 +54,11 @@ def test_an_agent_amount_past_capacity_is_refused_at_the_write() -> None:
     field keeps its old value. `dataclasses.replace` and a copy write through
     the same `__setattr__`, as the flows' guard test shows for a flow
     (`PL-LBQY`). An amount equal to the capacity is written, because a
-    fraction of exactly one is the top of the range, not past it.
+    fraction of exactly one is the top of the range, not past it. A bare
+    number is refused whatever its value, because an amount must be built as
+    an `AgentAmount`, which refuses a negative or non-finite amount itself.
+    The volume is rebuilt as a plain number before it becomes an amount,
+    because a value built as a volume is refused as an amount.
     """
 
     alveoli = AlveolarCompartment(
@@ -66,7 +66,7 @@ def test_an_agent_amount_past_capacity_is_refused_at_the_write() -> None:
     )
     alveoli.set_partial_pressure_fraction(Fraction(0.05))
     held = alveoli.agent_amount_l
-    past_capacity = alveoli.gas_volume_l * 1.0000001
+    past_capacity = AgentAmount(alveoli.gas_volume_l * 1.0000001)
     refused = (
         rf"^alveolar agent_amount_l of {re.escape(repr(past_capacity))} L is more than the "
         r"2.5 L the alveolar compartment holds at a partial pressure of one atmosphere "
@@ -79,7 +79,9 @@ def test_an_agent_amount_past_capacity_is_refused_at_the_write() -> None:
     assert alveoli.agent_amount_l == held
 
     for not_an_amount in (-0.1, float("inf"), float("nan")):
-        with pytest.raises(SimulationConfigurationError, match="agent_amount_l"):
+        with pytest.raises(
+            TypeError, match="^alveolar agent_amount_l of [^ ]+ was not built as AgentAmount, it is"
+        ):
             alveoli.agent_amount_l = not_an_amount
 
         assert alveoli.agent_amount_l == held
@@ -93,7 +95,7 @@ def test_an_agent_amount_past_capacity_is_refused_at_the_write() -> None:
     with pytest.raises(SimulationConfigurationError, match=refused):
         copy.copy(smuggled)
 
-    alveoli.agent_amount_l = alveoli.gas_volume_l
+    alveoli.agent_amount_l = AgentAmount(float(alveoli.gas_volume_l))
 
     assert alveoli.partial_pressure_fraction == 1.0
 
@@ -199,7 +201,9 @@ def test_a_volume_at_the_agent_held_is_written_and_a_copy_is_held_to_it_too() ->
     amount. So the amount's write is the one that refuses there. A copy and a
     pickle run the same constructor (`core/checked_record.py`), so their
     writes come in the same order. So a volume planted by bypassing the guard is refused when
-    either is made (`PL-19Y0`).
+    either is made (`PL-19Y0`). The amount is rebuilt as a plain number before
+    it becomes a volume, because a value built as an amount is refused as a
+    volume.
     """
 
     alveoli = AlveolarCompartment(
@@ -224,7 +228,7 @@ def test_a_volume_at_the_agent_held_is_written_and_a_copy_is_held_to_it_too() ->
     with pytest.raises(SimulationConfigurationError, match=refused):
         pickle.loads(pickle.dumps(smuggled))
 
-    alveoli.gas_volume_l = CompartmentVolume(alveoli.agent_amount_l)
+    alveoli.gas_volume_l = CompartmentVolume(float(alveoli.agent_amount_l))
 
     assert alveoli.partial_pressure_fraction == 1.0
 

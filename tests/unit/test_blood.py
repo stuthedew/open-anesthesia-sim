@@ -7,6 +7,7 @@ from typing import Final
 
 import pytest
 
+from anesthesia_sim.core.agent_amount import AgentAmount
 from anesthesia_sim.core.blood import VenousBloodCompartment
 from anesthesia_sim.core.concentration import Fraction
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
@@ -28,12 +29,6 @@ The pool's blood flow is the whole cardiac output. The pool stores no flow
 """
 
 
-# The end of a shared guard's refusal message, which names the refused value and
-# the reason (`PL-T137`). The guard's own tests pin each reason. These tests pin
-# the field name.
-REFUSAL_REASON = r", and [^ ]+ is (?:not finite|not greater than zero|negative)$"
-
-
 def _build_venous_blood() -> VenousBloodCompartment:
     return VenousBloodCompartment(
         volume_l=CompartmentVolume(1.0), blood_gas_partition_coefficient=PartitionCoefficient(0.65)
@@ -52,9 +47,19 @@ def test_rejects_agent_amount_above_venous_blood_capacity() -> None:
         VenousBloodCompartment(
             volume_l=CompartmentVolume(1.0),
             blood_gas_partition_coefficient=PartitionCoefficient(0.65),
-            agent_amount_l=0.66,
+            agent_amount_l=AgentAmount(0.66),
         )
 
+
+NOT_BUILT_AS_AN_AMOUNT = (
+    r"^venous agent_amount_l of {value} was not built as AgentAmount, it is float: build it as "
+    r"AgentAmount\(\.\.\.\) where it is computed, which checks it once \(core/agent_amount\.py\)$"
+)
+"""The refusal of a bare number written as the amount, whatever its value.
+
+An amount is built as an `AgentAmount`, which refuses a negative or
+non-finite amount itself (`tests/unit/test_agent_amount.py`).
+"""
 
 TOO_SMALL_FOR_THE_AGENT_HELD = (
     r"^venous {field} of {value} is too small for the 0.325 L of agent the venous blood holds: it "
@@ -119,7 +124,7 @@ TOO_SMALL_FOR_THE_AGENT_HELD = (
         ),
         pytest.param(
             "agent_amount_l",
-            0.65 * 1.0000001,
+            AgentAmount(0.65 * 1.0000001),
             SimulationConfigurationError,
             rf"^venous agent_amount_l of {re.escape(repr(0.65 * 1.0000001))} L is more than the "
             r"0.65 L the venous blood holds at a partial pressure of one atmosphere "
@@ -129,15 +134,15 @@ TOO_SMALL_FOR_THE_AGENT_HELD = (
         pytest.param(
             "agent_amount_l",
             -0.1,
-            SimulationConfigurationError,
-            "^venous agent_amount_l must be nonnegative and finite" + REFUSAL_REASON,
+            TypeError,
+            NOT_BUILT_AS_AN_AMOUNT.format(value=r"\-0\.1"),
             id="negative-amount",
         ),
         pytest.param(
             "agent_amount_l",
             nan,
-            SimulationConfigurationError,
-            "^venous agent_amount_l must be nonnegative and finite" + REFUSAL_REASON,
+            TypeError,
+            NOT_BUILT_AS_AN_AMOUNT.format(value="nan"),
             id="nan-amount",
         ),
         pytest.param(
@@ -159,7 +164,9 @@ def test_a_direct_write_is_held_to_the_constructors_checks(
     and read back as a partial pressure fraction of 1.0000001. The capacity is
     the volume times the blood:gas coefficient. A write of the volume, the
     coefficient or the amount is refused if it would leave the capacity less
-    than the agent the pool holds. A name that is not a field passes through the guard to the slots,
+    than the agent the pool holds. A bare number written as the amount is
+    refused whatever its value, because an amount must be built as an
+    `AgentAmount`. A name that is not a field passes through the guard to the slots,
     which refuse it. So a misspelt write cannot leave its intended field
     unchanged while appearing to succeed. Nothing is written when a value is
     refused.
@@ -187,7 +194,7 @@ def test_an_amount_at_capacity_is_written_and_a_copy_is_held_to_it_too() -> None
     """
 
     venous = _build_venous_blood()
-    past_capacity = venous.capacity_l * 1.0000001
+    past_capacity = AgentAmount(venous.capacity_l * 1.0000001)
     refused = (
         rf"^venous agent_amount_l of {re.escape(repr(past_capacity))} L is more than the "
         r"0.65 L the venous blood holds at a partial pressure of one atmosphere "
@@ -206,7 +213,7 @@ def test_an_amount_at_capacity_is_written_and_a_copy_is_held_to_it_too() -> None
     with pytest.raises(SimulationConfigurationError, match=refused):
         pickle.loads(pickle.dumps(smuggled))
 
-    venous.agent_amount_l = venous.capacity_l
+    venous.agent_amount_l = AgentAmount(venous.capacity_l)
 
     assert venous.partial_pressure_fraction == 1.0
 

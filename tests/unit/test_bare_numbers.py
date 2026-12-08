@@ -55,8 +55,9 @@ SHOWN_IN_A_REFUSAL = (
     "checked type would accept."
 )
 PRESERVED_INTERFACE = (
-    "The v0.0.2 circuit interface, which the analytic wash-in tests call with a plain "
-    'number. Those tests must stay unchanged (docs/VERIFICATION.md, "Preserved circuit '
+    "An interface that a published-data test under tests/reference/ calls with a plain "
+    "number. A change to such a test's code waits on the project owner's read, and the "
+    'v0.0.2 circuit tests must stay unchanged (docs/VERIFICATION.md, "Preserved circuit '
     'reference tests"), so the method builds the checked type itself.'
 )
 CHECKED_BY_ITS_RECORD = (
@@ -116,6 +117,7 @@ DERIVED = (
 
 LISTED: dict[str, dict[str, tuple[str, ...]]] = {
     THE_CHECK: {
+        "agent_amount": ("AgentAmount.__new__(amount_l)", "AgentChange.__new__(change_l)"),
         "agent_simulation_validation": (
             "AgentSimulationValidator.require_valid_agent_accounting(currently_stored_agent_l)",
         ),
@@ -149,25 +151,25 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "mac_awake_band_fractions(fraction_of_mac)",
             "mac_awake_band_fractions(standard_deviation_fraction_of_mac)",
         ),
-        "validation": ("require_nonnegative_finite(value)", "require_positive_finite(value)"),
+        "validation": (
+            "require_finite(value)",
+            "require_nonnegative_finite(value)",
+            "require_positive_finite(value)",
+        ),
     },
     COMPARED_BY_A_GUARD: {
-        "parameters": ("require_perfusion_fractions_sum_to_one(total_perfusion_fraction)",),
-        "supported_ranges": (
-            "require_held_within_input_ceiling(capacity_l)",
-            "require_held_within_input_ceiling(held_l)",
-            "require_within_input_ceiling(concentration)",
-        ),
-        "validation": (
-            "require_a_capacity_with_room_for_the_agent(agent_amount_l)",
+        "agent_amount": (
             "require_a_capacity_with_room_for_the_agent(capacity_per_litre)",
             "require_a_capacity_with_room_for_the_agent(value)",
             "require_a_capacity_with_room_for_the_agent(volume_l)",
-            "require_room_for_the_agent_held(agent_amount_l)",
             "require_room_for_the_agent_held(capacity_l)",
             "require_room_for_the_agent_held(value)",
-            "require_within_the_capacity(agent_amount_l)",
             "require_within_the_capacity(capacity_l)",
+        ),
+        "parameters": ("require_perfusion_fractions_sum_to_one(total_perfusion_fraction)",),
+        "supported_ranges": (
+            "require_held_within_input_ceiling(capacity_l)",
+            "require_within_input_ceiling(concentration)",
         ),
     },
     PLAIN_NUMBER: {
@@ -189,7 +191,12 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
         ),
         "supported_ranges": ("describe_count(count)",),
     },
-    PRESERVED_INTERFACE: {"circuit": ("BreathingCircuit.advance(simulation_step_s)",)},
+    PRESERVED_INTERFACE: {
+        "circuit": (
+            "BreathingCircuit.advance(simulation_step_s)",
+            "BreathingCircuit.set_agent_amount(agent_amount_l)",
+        )
+    },
     CHECKED_BY_ITS_RECORD: {
         "circuit": (
             "DeliverableFreshGasFlowRange.maximum_l_min",
@@ -277,23 +284,8 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "AgentSimulationValidator.record_external_agent_transfer(exhausted_agent_l)",
             "AgentSimulationValidator.reset(initial_agent_l)",
         ),
-        "alveolar": ("AlveolarCompartment.agent_amount_l",),
-        "blood": (
-            "VenousBloodCompartment.advance -> return",
-            "VenousBloodCompartment.agent_amount_l",
-        ),
-        "circuit": (
-            "BreathingCircuit.agent_amount_l -> return",
-            "BreathingCircuit.set_agent_amount(agent_amount_l)",
-            "BreathingCircuitState.agent_amount_l -> return",
-        ),
         "liquid_agent": ("liquid_volume_ml -> return", "liquid_volume_ml(vapour_volume_l)"),
-        "patient": ("PatientCompartments.total_agent_amount_l -> return",),
-        "tissue": ("TissueGroup.advance -> return", "TissueGroup.agent_amount_l"),
-        "uptake_system": (
-            "AgentUptakeSystem.resume_at(initial_agent_l)",
-            "AgentUptakeSystem.total_stored_agent_l -> return",
-        ),
+        "uptake_system": ("AgentUptakeSystem.resume_at(initial_agent_l)",),
     },
     UNCHECKED_AMOUNT: {
         "agent_simulation_validation": (
@@ -309,14 +301,7 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "AgentSimulationValidatorState.exhausted_compensation_l",
             "AgentSimulationValidatorState.initial_agent_l",
         ),
-        "alveolar": ("AlveolarCompartmentState.agent_amount_l",),
-        "blood": ("VenousBloodCompartmentState.agent_amount_l",),
         "circuit": ("FreshGasExchange.delivered_agent_l", "FreshGasExchange.exhausted_agent_l"),
-        "tissue": ("TissueGroupState.agent_amount_l",),
-        "uptake_system": (
-            "UptakeStepResult.circuit_to_alveolar_agent_l",
-            "UptakeStepResult.patient_agent_change_l",
-        ),
     },
     PATIENT_AGE: {"mac": ("PatientMac.age_years",)},
     DERIVED: {
@@ -399,8 +384,12 @@ BARE_NUMBERS: dict[str, str] = {
 # built as their checked types when a data file is read, took out three
 # (`PL-LHCL` step (e)). The count of squarings and the squaring allowance became
 # checked types, which took out ten and added their two constructors (`PL-LHCL`
-# step (e)).
-MOST_BARE_NUMBERS = 166
+# step (e)). The agent amounts that the compartments hold, their state records,
+# the totals over them, the changes their own closed forms return and the two
+# transfers a step reports became checked types. That took out eighteen and
+# added the two constructors and the finiteness guard that a change is built on
+# (`PL-LHCL` step (e)).
+MOST_BARE_NUMBERS = 151
 
 
 def _names_a_bare_number(

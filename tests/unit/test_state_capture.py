@@ -29,8 +29,8 @@ writes, and most fields have no setter. The write itself refuses whatever the
 field's constructor would refuse (`PL-LBQY`, `PL-19Y0`). So each value written
 must be one that the field accepts. A value of a checked type is built as that
 type again: a flow is raised by one liter a minute, and a percent or a
-fraction is halved. A plain number is halved too, and each compartment below
-is built holding little enough agent to leave room for that.
+fraction is halved. An amount of agent is halved too, and each compartment
+below is built holding little enough agent to leave room for that.
 """
 
 from collections.abc import Callable
@@ -39,6 +39,7 @@ from typing import Any
 
 import pytest
 
+from anesthesia_sim.core.agent_amount import AgentAmount
 from anesthesia_sim.core.agent_simulation_validation import AgentSimulationValidator
 from anesthesia_sim.core.alveolar import AlveolarCompartment
 from anesthesia_sim.core.blood import VenousBloodCompartment
@@ -108,7 +109,7 @@ def _alveolar_compartment() -> AlveolarCompartment:
     return AlveolarCompartment(
         gas_volume_l=CompartmentVolume(2.5),
         alveolar_ventilation_l_min=AlveolarVentilation(4.0),
-        agent_amount_l=0.029,
+        agent_amount_l=AgentAmount(0.029),
     )
 
 
@@ -118,7 +119,7 @@ def _tissue_group() -> TissueGroup:
         volume_l=CompartmentVolume(6.0),
         perfusion_fraction=PerfusionFraction(1.0),
         tissue_gas_partition_coefficient=PartitionCoefficient(1.14),
-        agent_amount_l=0.41,
+        agent_amount_l=AgentAmount(0.41),
     )
 
 
@@ -126,7 +127,7 @@ def _venous_blood() -> VenousBloodCompartment:
     return VenousBloodCompartment(
         volume_l=CompartmentVolume(5.0),
         blood_gas_partition_coefficient=PartitionCoefficient(0.65),
-        agent_amount_l=0.23,
+        agent_amount_l=AgentAmount(0.23),
     )
 
 
@@ -237,9 +238,15 @@ def _perturb(value: object) -> object:
         # built as its type again.
         return SquaringAllowance(value / 2.0)
 
+    if isinstance(value, AgentAmount):
+        # An amount is halved, because a compartment refuses an amount above its capacity.
+        # An amount of zero moves to 1 L. Arithmetic on it gives a plain float, so the new
+        # amount is built as its type again.
+        return AgentAmount(value / 2.0 if value else 1.0)
+
     if isinstance(value, float):
-        # The plain floats left are amounts of agent. Each is halved, because a compartment
-        # refuses an amount above its capacity. An amount of zero moves to 1 L.
+        # The plain floats left are the validator's amounts of agent, which are changed in
+        # the same way as a compartment's.
         return value / 2.0 if value else 1.0
 
     if isinstance(value, DeliverableFreshGasFlowRange):

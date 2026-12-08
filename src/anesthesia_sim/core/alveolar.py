@@ -18,15 +18,16 @@ also evaluated its own result twice, and it accepted a `bool` where
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from anesthesia_sim.core.agent_amount import (
+    AgentAmount,
+    require_agent_amount,
+    require_room_for_the_agent_held,
+    require_within_the_capacity,
+)
 from anesthesia_sim.core.checked_record import restored_through_checks
 from anesthesia_sim.core.concentration import Fraction, require_fraction
 from anesthesia_sim.core.numerical_envelope import CompartmentVolume, require_compartment_volume
 from anesthesia_sim.core.supported_ranges import AlveolarVentilation, require_alveolar_ventilation
-from anesthesia_sim.core.validation import (
-    require_nonnegative_finite,
-    require_room_for_the_agent_held,
-    require_within_the_capacity,
-)
 
 
 @restored_through_checks
@@ -36,9 +37,16 @@ class AlveolarCompartmentState:
 
     Gas volume and alveolar ventilation are absent for the reason given on
     `BreathingCircuitState`: they are settings, not part of the trajectory.
+
+    Raises:
+        TypeError: the amount was not built as an `AgentAmount`, which checks
+            that it is nonnegative and finite (`core/agent_amount.py`).
     """
 
-    agent_amount_l: float
+    agent_amount_l: AgentAmount
+
+    def __post_init__(self) -> None:
+        require_agent_amount("alveolar agent_amount_l", self.agent_amount_l)
 
 
 @restored_through_checks
@@ -60,7 +68,7 @@ class AlveolarCompartment:
 
     gas_volume_l: CompartmentVolume
     alveolar_ventilation_l_min: AlveolarVentilation
-    agent_amount_l: float = 0.0
+    agent_amount_l: AgentAmount = AgentAmount(0.0)
 
     if not TYPE_CHECKING:  # pragma: no branch - TYPE_CHECKING is False at run time
         # Hidden from `mypy` on purpose. When a class defines `__setattr__`,
@@ -108,12 +116,12 @@ class AlveolarCompartment:
                     (`require_alveolar_ventilation`). Also raised when the volume was
                     not built as a `CompartmentVolume`, which checks it against the
                     numerical envelope (`core/numerical_envelope.py`), or when the
-                    amount is not an `int` or a `float` (`require_a_number`).
-                SimulationConfigurationError: the amount is negative or not finite.
-                    Also raised when the amount would be more than `gas_volume_l`,
-                    which is what the compartment holds at a partial pressure of one
-                    atmosphere. This last check runs whichever of the amount and the
-                    volume is written.
+                    amount was not built as an `AgentAmount`, which checks that it is
+                    nonnegative and finite (`core/agent_amount.py`).
+                SimulationConfigurationError: the amount would be more than
+                    `gas_volume_l`, which is what the compartment holds at a partial
+                    pressure of one atmosphere. This check runs whichever of the
+                    amount and the volume is written.
             """
 
             if name == "gas_volume_l":
@@ -128,7 +136,7 @@ class AlveolarCompartment:
             elif name == "agent_amount_l":
                 # Every compartment holds an agent amount, so the error message
                 # names this compartment (`core/validation.py`, `PL-2TZT`).
-                require_nonnegative_finite("alveolar agent_amount_l", value)
+                require_agent_amount("alveolar agent_amount_l", value)
                 require_within_the_capacity(
                     "alveolar agent_amount_l", value, self.gas_volume_l, "alveolar compartment"
                 )
@@ -175,7 +183,9 @@ class AlveolarCompartment:
         """
 
         require_fraction("alveolar partial_pressure_fraction", partial_pressure_fraction)
-        self.agent_amount_l = self.gas_volume_l * partial_pressure_fraction
+        self.agent_amount_l = AgentAmount(
+            self.gas_volume_l * partial_pressure_fraction, name="alveolar agent_amount_l"
+        )
 
     def capture_state(self) -> AlveolarCompartmentState:
         """Record run state so a failed step can be rolled back."""
@@ -204,4 +214,4 @@ class AlveolarCompartment:
     def reset(self) -> None:
         """Clear alveolar agent while preserving settings."""
 
-        self.agent_amount_l = 0.0
+        self.agent_amount_l = AgentAmount(0.0)

@@ -4,7 +4,8 @@ Several types in this package are a subclass of `float` or `int` that checks its
 value against its own range when it is built. This module calls them checked
 types. They are:
 
-- `Fraction` and `Percent`, in `core/concentration.py`.
+- `Fraction`, `Percent` and an agent's MAC `MacPercent`, in
+  `core/concentration.py`.
 - The three flows `FreshGasFlow`, `AlveolarVentilation` and `CardiacOutput`, the
   case instant `CaseInstant`, the completed-step count `StepCount`, and the
   step of a closed form `TimeStep`, all in `core/supported_ranges.py`.
@@ -14,6 +15,10 @@ types. They are:
   `BloodFlow`, in `core/blood_flow.py`. A `BloodFlow` is built from a cardiac
   output and a perfusion fraction, where every other type is built from one
   number.
+- The count of squarings `SquaringCount`, in `core/matrix_exponential.py`, and
+  the squaring allowance `SquaringAllowance`, in `core/rounding.py`.
+- An amount of agent `AgentAmount` and a change in one `AgentChange`, in
+  `core/agent_amount.py`.
 
 So a value of one of these types proves that its check ran
 (`.claude/rules/core-domain.md` § "A quantity with a check of its own is a

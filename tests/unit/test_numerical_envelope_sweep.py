@@ -35,6 +35,7 @@ from typing import NamedTuple
 import pytest
 from test_numerical_envelope import _squarings
 
+from anesthesia_sim.core.agent_amount import AgentAmount, AgentChange
 from anesthesia_sim.core.agent_simulation_validation import AgentSimulationValidator
 from anesthesia_sim.core.alveolar import AlveolarCompartment
 from anesthesia_sim.core.blood import VenousBloodCompartment
@@ -702,6 +703,8 @@ EDGES = (
     Edge("a fraction the coupled system opens from", _build_coupled_system_opening_at, 0.0, 0.99),
     Edge("PerfusionFraction", PerfusionFraction, SMALLEST_SUBNORMAL, 1.0),
     Edge("SquaringAllowance", SquaringAllowance, 0.0, 8.04662512636672e-4),
+    Edge("AgentAmount", AgentAmount, 0.0, sys.float_info.max),
+    Edge("AgentChange", AgentChange, -sys.float_info.max, sys.float_info.max),
 )
 """Every input with an interval of its own, and the interval `docs/VERIFICATION.md` records for it.
 
@@ -709,7 +712,10 @@ The bounds are written out here rather than read from the modules that define
 them. So a bound that moves fails this test and is noticed. A case instant,
 a step count and a count of squarings are whole numbers, so they are in
 `WHOLE_EDGES`. Every checked type has a row here, and
-`test_supported_range_edges.py` fails on one that does not. Two rows are
+`test_supported_range_edges.py` fails on one that does not. An amount of
+agent is any nonnegative finite number of litres, and a change in one any
+finite number. How much agent a compartment can hold is a relation with its
+capacity, which the compartment checks (`core/agent_amount.py`). Two rows are
 not inputs but limits on the rounding. A squaring allowance is at most
 8.0e-4, what 86 400 steps of 22 squarings add, and a propagator takes at most
 32 squarings (`docs/VERIFICATION.md` § "The mass-balance check at the hardest

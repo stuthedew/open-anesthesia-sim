@@ -2,14 +2,15 @@
 
 `core/checked_number.py` sets the rule for every checked type: `Fraction`,
 `Percent`, `MacPercent`, the three flows, `CaseInstant`, `StepCount`,
-`CompartmentVolume`, `PartitionCoefficient`, `PerfusionFraction` and
-`BloodFlow`. The rule says what a checked type may be built from, that none
+`TimeStep`, `CompartmentVolume`, `PartitionCoefficient`, `PerfusionFraction`,
+`BloodFlow`, `SquaringCount`, `SquaringAllowance`, `AgentAmount` and
+`AgentChange`. The rule says what a checked type may be built from, that none
 is built from another, and how a zero is stored. `BloodFlow` is built from a
 cardiac output and a perfusion fraction, where every other type is built from
 one number, so `tests/unit/test_blood_flow.py` checks what it is built from.
-Each type's own tests check that the type follows the rule.
-These tests check the rule itself, so that a change to it fails here before any
-type's tests fail (`PL-LLMN`, `PL-979Z`).
+Each type's own tests check that the type follows the rule. These tests check
+the rule itself, so that a change to it fails here before any type's tests fail
+(`PL-LLMN`, `PL-979Z`).
 """
 
 import importlib
@@ -28,6 +29,7 @@ import numpy
 import pytest
 
 import anesthesia_sim.core
+from anesthesia_sim.core.agent_amount import AgentAmount, AgentChange
 from anesthesia_sim.core.blood_flow import BloodFlow, PerfusionFraction
 from anesthesia_sim.core.checked_number import (
     CheckedQuantity,
@@ -76,17 +78,19 @@ INSIDE_EVERY_RANGE: dict[type[Any], float] = {
     TimeStep: 0.05,
     SquaringCount: 1,
     SquaringAllowance: 0.0005,
+    AgentAmount: 0.05,
+    AgentChange: 0.05,
 }
 """For each checked type, a number that every other type's range accepts, with two exceptions.
 
-0.05 is a flow of 0.05 L/min, a fraction of 0.05, a dial at 0.05%, a volume
-of 0.05 L, a partition coefficient of 0.05, a perfusion fraction of 0.05 and
-a step of 0.05 s. A count of one step and an instant of 1 s are each other's
-number, and that number is also a flow of 1 L/min, a fraction of 1.0, a dial
-at 1%, a volume of 1 L, a coefficient of 1, a perfusion fraction of 1 and a
-step of 1 s. So when one of these
-values, built as one type, is refused by another type, the refusal comes from
-the type and not from the number. The one exception is a count or an instant
+0.05 is a flow of 0.05 L/min, a fraction of 0.05, a dial at 0.05%, a volume of
+0.05 L, a partition coefficient of 0.05, a perfusion fraction of 0.05, a step
+of 0.05 s, and an amount of agent, or a change in one, of 0.05 L. A count of
+one step and an instant of 1 s are each other's number, and that number is also
+a flow of 1 L/min, a fraction of 1.0, a dial at 1%, a volume of 1 L, a
+coefficient of 1, a perfusion fraction of 1 and a step of 1 s. So when one of
+these values, built as one type, is refused by another type, the refusal comes
+from the type and not from the number. The one exception is a count or an instant
 built from 0.05. Each of those two types is built from an `int` alone, so it
 would refuse a bare 0.05 too, as a `float`. That refusal is also a
 `TypeError`, in other words. The message that the pair test asserts is what
@@ -115,13 +119,15 @@ NAMED_AS: dict[type[Any], str] = {
     TimeStep: "step_s",
     SquaringCount: "squarings",
     SquaringAllowance: "squaring_allowance",
+    AgentAmount: "agent_amount_l",
+    AgentChange: "agent_change_l",
 }
 """The name that each constructor gives its value in a refusal.
 
-The name is the constructor's parameter, with two exceptions. A
-concentration, a volume, a partition coefficient, a perfusion fraction and a
-step use their default `name`. A squaring allowance is named for the field
-that holds it."""
+The name is the constructor's parameter, with two exceptions. A concentration,
+a volume, a partition coefficient, a perfusion fraction, a step and an amount
+of agent or a change in one use their default `name`. A squaring allowance is
+named for the field that holds it."""
 
 BUILT_FROM_TWO_QUANTITIES: frozenset[type[Any]] = frozenset({BloodFlow})
 """The checked types that are built from other checked quantities, not from one number.
@@ -463,6 +469,8 @@ OUTSIDE_ITS_RANGE: dict[type[Any], float] = {
     TimeStep: 1e5,
     SquaringCount: 33,
     SquaringAllowance: 1.0,
+    AgentAmount: -1.0,
+    AgentChange: inf,
 }
 """For each checked type, a number that its own range refuses, written into a pickle by hand."""
 

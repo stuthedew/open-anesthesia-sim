@@ -97,7 +97,12 @@ concentration, `Fraction` and `Percent` in
 `src/anesthesia_sim/core/concentration.py`, and `PL-GKG4` a tissue group's
 perfusion fraction and blood flow, `PerfusionFraction` and `BloodFlow` in
 `src/anesthesia_sim/core/blood_flow.py`. A `BloodFlow` is built only as a
-`PerfusionFraction` of a `CardiacOutput`, so it has no check of its own. A fraction is the alveolar or the
+`PerfusionFraction` of a `CardiacOutput`, so it has no check of its own.
+`PL-LHCL` step (e) found that evidence: each compartment's state record stored
+a NaN or a negative amount of agent. So an amount is now `AgentAmount`, and a
+change in one `AgentChange`, in `src/anesthesia_sim/core/agent_amount.py`. How
+much a compartment can hold is a relation with its capacity, so each
+compartment still checks that itself. A fraction is the alveolar or the
 venous one by where it is held, so its constructor takes the name a refusal
 gives it from the caller that builds it. The count is where this stops, in
 the code: built, it is checked for what a count is alone, whole and

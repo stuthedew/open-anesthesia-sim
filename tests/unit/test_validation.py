@@ -19,6 +19,7 @@ import pytest
 from anesthesia_sim.core.concentration import Percent
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.validation import (
+    require_finite,
     require_nonnegative_finite,
     require_positive_finite,
     require_within_vaporizer_maximum,
@@ -39,11 +40,22 @@ def test_require_nonnegative_finite_rejects_within_the_hierarchy(value: float) -
         require_nonnegative_finite("agent_amount_l", value)
 
 
+@pytest.mark.parametrize("value", [inf, -inf, nan])
+def test_require_finite_rejects_within_the_hierarchy(value: float) -> None:
+    with pytest.raises(SimulationConfigurationError, match="^agent_change_l must be finite, and "):
+        require_finite("agent_change_l", value)
+
+
 @pytest.mark.parametrize(
-    ("guard", "value"), [(require_positive_finite, 0.5), (require_nonnegative_finite, 0.0)]
+    ("guard", "value"),
+    [
+        (require_positive_finite, 0.5),
+        (require_nonnegative_finite, 0.0),
+        (require_finite, -sys.float_info.max),
+    ],
 )
 def test_guards_accept_their_boundary_values(guard, value: float) -> None:
-    """Each guard accepts its own boundary value.
+    """Each guard accepts its own boundary value, and the one for a change accepts a negative one.
 
     Since `PL-4R3W`, a fraction's own edges are checked by its constructor, and
     `test_concentration.py` tests them.
@@ -79,7 +91,11 @@ the number it was before rounding (`core/checked_number.py`).
 
 @pytest.mark.parametrize(
     ("guard", "name"),
-    [(require_positive_finite, "volume_l"), (require_nonnegative_finite, "agent_amount_l")],
+    [
+        (require_positive_finite, "volume_l"),
+        (require_nonnegative_finite, "agent_amount_l"),
+        (require_finite, "agent_change_l"),
+    ],
 )
 def test_each_guard_refuses_what_is_not_a_number_and_an_overflowing_int_in_its_own_words(
     guard, name: str
@@ -143,6 +159,9 @@ def test_each_guard_refuses_what_is_not_a_number_and_an_overflowing_int_in_its_o
         (require_nonnegative_finite, -2.5, "-2.5 is negative"),
         (require_nonnegative_finite, nan, "nan is not finite"),
         (require_nonnegative_finite, -inf, "-inf is not finite"),
+        (require_finite, nan, "nan is not"),
+        (require_finite, -inf, "-inf is not"),
+        (require_finite, inf, "inf is not"),
     ],
 )
 def test_a_rejected_value_appears_in_the_message(guard, value: float, reason: str) -> None:

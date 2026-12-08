@@ -129,6 +129,7 @@ from anesthesia_sim.app.controller import (
 )
 from anesthesia_sim.app.formatting import ChartCeiling, chart_axis_top_percent
 from anesthesia_sim.app.run_series import COMPARTMENT_QUANTITIES
+from anesthesia_sim.core.agent_amount import AgentAmount, require_within_the_capacity
 from anesthesia_sim.core.agent_simulation_validation import UNCOMPENSATED, AgentSimulationValidator
 from anesthesia_sim.core.alveolar import AlveolarCompartment
 from anesthesia_sim.core.blood import VenousBloodCompartment
@@ -171,7 +172,7 @@ from anesthesia_sim.core.supported_ranges import (
     require_within_input_ceiling,
 )
 from anesthesia_sim.core.tissue import TissueGroup
-from anesthesia_sim.core.uptake_system import AgentUptakeSystem
+from anesthesia_sim.core.uptake_system import AgentUptakeSystem, UptakeStepResult
 from anesthesia_sim.core.validation import require_positive_finite, require_within_vaporizer_maximum
 
 Function = Callable[..., object]
@@ -305,6 +306,7 @@ RECEIVERS: Mapping[type, Callable[[], object]] = {
     TissueGroup: lambda: AgentUptakeSystem.default().patient.fat,
     TissueGroupEquationSettings: lambda: AgentUptakeSystem.default().equation_settings().tissues[0],
     UptakeEquationSettings: lambda: AgentUptakeSystem.default().equation_settings(),
+    UptakeStepResult: lambda: AgentUptakeSystem.default().advance(),
     VenousBloodCompartment: lambda: AgentUptakeSystem.default().patient.venous_blood,
 }
 
@@ -329,7 +331,8 @@ TIED: Mapping[tuple[type, type], Callable[[typing.Any], object]] = {
 # its type: for the equations' settings, that is the dial. A patient's two
 # default flows and a machine's stated opening flow are held above zero, as the
 # loader holds them, though each flow's supported range starts at zero
-# (`PL-LHCL`).
+# (`PL-LHCL`). A compartment holds no more agent than its capacity, though an
+# amount is any nonnegative finite number of liters (`core/agent_amount.py`).
 # The record must refuse every value that the guard refuses, with the
 # simulator's own error, and build at every other.
 NARROWED: Mapping[tuple[type, type], Callable[[typing.Any], object]] = {
@@ -355,6 +358,15 @@ NARROWED: Mapping[tuple[type, type], Callable[[typing.Any], object]] = {
     ),
     (BreathingCircuitParameters, FreshGasFlow): lambda flow: require_positive_finite(
         "default_fresh_gas_flow_l_min", flow
+    ),
+    (AlveolarCompartment, AgentAmount): lambda amount: require_within_the_capacity(
+        "agent_amount_l", amount, RECEIVERS[AlveolarCompartment]().gas_volume_l, "alveoli"
+    ),
+    (TissueGroup, AgentAmount): lambda amount: require_within_the_capacity(
+        "agent_amount_l", amount, RECEIVERS[TissueGroup]().capacity_l, "fat"
+    ),
+    (VenousBloodCompartment, AgentAmount): lambda amount: require_within_the_capacity(
+        "agent_amount_l", amount, RECEIVERS[VenousBloodCompartment]().capacity_l, "venous blood"
     ),
 }
 
@@ -393,7 +405,10 @@ TIED_PLACES: frozenset[tuple[type, type]] = frozenset(
 # wash-in curve, so the drawn ventilation alone decides the reading's domain.
 # Where a value belongs to an agent, such as the name on the 1 MAC line or the
 # MAC-awake band's fraction and spread, it is sevoflurane's at age 40, from its
-# data file.
+# data file. A guard on a compartment's capacity is given the default fat
+# group's volume, its tissue:gas coefficient and the capacity that they make.
+FAT = AgentUptakeSystem.default().patient.fat
+
 TYPICAL: Mapping[str, object] = {
     "adjustment_count": 0,
     "after": {},
@@ -406,8 +421,11 @@ TYPICAL: Mapping[str, object] = {
         CardiacOutput(5.0)
     ),
     "blood_gas_partition_coefficient": SEVOFLURANE.blood_gas_partition_coefficient,
+    "capacity_l": FAT.capacity_l,
+    "capacity_per_litre": FAT.tissue_gas_partition_coefficient,
     "cardiac_output_l_min": CardiacOutput(5.0),
     "ceiling": ChartCeiling.STANDARD,
+    "compartment": "fat tissue",
     "compensation": UNCOMPENSATED,
     "delivered_l": 0.0,
     "equilibrium": 0.02,
@@ -438,6 +456,8 @@ TYPICAL: Mapping[str, object] = {
     "time_base": SELECTABLE_TIME_BASES[0],
     "time_constant_s": 60.0,
     "tissue_return_partial_pressure_fraction": Fraction(0.0),
+    "value": FAT.volume_l,
+    "volume_l": FAT.volume_l,
 }
 
 # A value that a function takes beside the drawn one, and that every caller
