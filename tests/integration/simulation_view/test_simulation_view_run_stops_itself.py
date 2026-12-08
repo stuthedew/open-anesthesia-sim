@@ -72,6 +72,7 @@ from anesthesia_sim.app.theme import AGENT_COLOR_SCHEMES, MUTED, WARNING
 from anesthesia_sim.app.view_registry import AGENT_ACCOUNTING
 from anesthesia_sim.app.views import AccountingView
 from anesthesia_sim.core import supported_ranges as supported_ranges_module
+from anesthesia_sim.core.agent_amount import AgentAmount
 from anesthesia_sim.core.agent_simulation_validation import (
     AgentSimulationValidationResult,
     AgentSimulationValidator,
@@ -980,7 +981,7 @@ def _a_failing_check() -> AgentSimulationValidationResult:
     validator = AgentSimulationValidator()
     validator.record_external_agent_transfer(delivered_agent_l=40.0, exhausted_agent_l=20.0)
 
-    return validator.check_agent_accounting(currently_stored_agent_l=14.0)
+    return validator.check_agent_accounting(currently_stored_agent_l=AgentAmount(14.0))
 
 
 def _rejected_accounting() -> dict[str, object]:

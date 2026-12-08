@@ -49,6 +49,7 @@ from array import array
 from dataclasses import dataclass
 from typing import cast
 
+from anesthesia_sim.core.agent_amount import AgentChange
 from anesthesia_sim.core.agent_simulation_validation import (
     TotalsCompensation,
     require_totals_compensation,
@@ -116,8 +117,8 @@ def _carried_at(carried: array[float], first: int) -> TotalsCompensation:
     """
 
     return TotalsCompensation(
-        delivered_l=carried[first],
-        exhausted_l=carried[first + 1],
+        delivered_l=AgentChange(carried[first], name="delivered_l"),
+        exhausted_l=AgentChange(carried[first + 1], name="exhausted_l"),
         squaring_allowance=SquaringAllowance(carried[first + 2]),
     )
 

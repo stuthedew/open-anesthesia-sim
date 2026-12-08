@@ -888,3 +888,62 @@ branch's source: the branch changed what they check.
    against the circuit's balance, and the uptake against the change in each
    patient compartment, a minute into a 2% wash-in. Each of the three,
    written into the source by hand, fails it.
+
+**Step (e) slice 4b built 2026-12-08: the accounting's amounts.** The agent
+balance check's three totals are now `AgentAmount`s, and the two compensation
+terms that make their sums exact are `AgentChange`s. So are the same fields of
+the check's saved state (`AgentSimulationValidatorState`), its result
+(`AgentSimulationValidationResult`, with the unaccounted agent an
+`AgentChange` and its size an `AgentAmount`), the carried terms
+(`TotalsCompensation`), the agent that a step delivers and exhausts
+(`FreshGasExchange`), the anchor that `AgentUptakeSystem.resume_at` takes, and
+the controller's `ResumePoint`. Each record refuses a bare number with
+`TypeError`. `record_external_agent_transfer` keeps plain number parameters,
+because published-data tests call it with plain numbers, and builds both
+amounts itself (`PRESERVED_INTERFACE`). The list of bare numbers falls from
+151 to 127. `liquid_volume_ml` and the check's relative error and limit,
+which the plan put here, move to slice 4e. The compartments' derived values,
+planned as one slice 4c, now take three pull requests. 4c types the
+capacities and the partial-pressure fractions, 4d the time constants, the
+rates and the closed form, and 4e `liquid_volume_ml`, the relative error and
+limit, and the derived values left after that.
+
+One refusal is new. The edges test drew a stored amount near the largest
+`float`, whose share of the agent handled overflowed, and the check reported
+a share of infinity. `check_agent_accounting` now refuses a share that is not
+finite (`test_an_accounting_whose_share_cannot_be_stated_is_refused`).
+
+4a's audit found 24 surviving mutants that renamed builds no input can make
+refuse. So 4b names only the builds that an input reaches: each transfer that
+a caller hands in, each total, the unaccounted agent, and the terms that a
+saved record carries. The two that no test made now have whole-message
+tests (`test_an_accounting_whose_unaccounted_agent_is_not_finite_is_refused`
+and `test_a_saved_record_whose_carried_term_is_not_finite_is_refused_as_it_loads`).
+The compensation terms, the size of the unaccounted agent, both exchanges and
+`resume_at`'s totals take the type's default name, because each is built from
+values that are already checked or that cannot be negative.
+
+**4b measured 2026-12-08.** Five rounds of the best of five repeats of 20 000
+steps, on 4a and then 4b each round: 44.4, 45.8, 41.7, 43.7 and 41.7 µs on 4a,
+and 41.5, 40.3, 49.2, 45.1 and 42.5 µs on 4b. The accounting builds its
+amounts once a step, so no change shows above the noise.
+
+**Failed first.** A replay that uses only interfaces 4a had
+(`test_replay_accounting_amount.py`, run with `.venv/bin/python -m pytest -q
+-p no:randomly -p no:cacheprovider`) failed three times on 4a's source with
+`Failed: DID NOT RAISE TypeError`: a `FreshGasExchange`, a validator state
+anchored at -1.0 L and a result with a NaN error were each stored. With 4b
+all three pass. The tests that keep this behaviour are
+`test_an_accounting_record_refuses_a_value_not_built_as_its_type` and
+`test_every_amount_the_accounting_holds_is_built_as_its_type` in
+`tests/unit/test_agent_amount.py`.
+
+**Docs checked for slice 4b:** `docs/VERIFICATION.md` (the input table's row
+for the accounting period's opening amount, now an `AgentAmount`, and the new
+refusal of a share that is not finite; § "Conservation of agent mass" on the
+carried compensation terms, still true); `docs/ARCHITECTURE.md` and `docs/INTERFACE.md` (the
+passages on the stored compensation terms and the resume, still true);
+`docs/MODEL.md` and `docs/PARAMETERS.md`, which do not name the types;
+`.claude/rules/core-domain.md` § "Where it stops", still true; and the
+docstrings of `core/agent_amount.py`, `core/agent_simulation_validation.py`,
+`FreshGasExchange`, `resume_at` and `ResumePoint`.

@@ -8,7 +8,13 @@ from dataclasses import dataclass, field, fields
 from math import isfinite
 from typing import TYPE_CHECKING
 
-from anesthesia_sim.core.checked_number import require_a_number, shown
+from anesthesia_sim.core.agent_amount import (
+    AgentAmount,
+    AgentChange,
+    require_agent_amount,
+    require_agent_change,
+)
+from anesthesia_sim.core.checked_number import shown
 from anesthesia_sim.core.checked_record import (
     require_state_by_name,
     restored_through_checks,
@@ -27,7 +33,6 @@ from anesthesia_sim.core.rounding import (
     require_squaring_allowance,
     squaring_allowance,
 )
-from anesthesia_sim.core.validation import require_nonnegative_finite
 
 MINIMUM_RELATIVE_SCALE_L = 1e-15
 """The least amount of agent, in liters, that the relative error is divided by.
@@ -38,12 +43,13 @@ allowance for rounding, so it is defined here and not in `core/rounding.py`.
 """
 
 #: The three totals, which `AgentSimulationValidator.__setattr__` requires to
-#: be nonnegative and finite.
-_NONNEGATIVE_FIELDS = frozenset({"initial_agent_l", "delivered_agent_l", "exhausted_agent_l"})
+#: be built as an `AgentAmount`, which is nonnegative and finite.
+_TOTALS = frozenset({"initial_agent_l", "delivered_agent_l", "exhausted_agent_l"})
 
 #: The compensation terms of the two running totals. `__setattr__` requires
-#: each to be finite. A term may be negative. With `_NONNEGATIVE_FIELDS` and the
-#: squaring allowance, these are all of the validator's fields.
+#: each to be built as an `AgentChange`, which is finite and may be negative.
+#: With `_TOTALS` and the squaring allowance, these are all of the validator's
+#: fields.
 _COMPENSATION_TERMS = frozenset({"delivered_compensation_l", "exhausted_compensation_l"})
 
 
@@ -76,31 +82,30 @@ class TotalsCompensation:
     `PL-FST0`).
 
     Raises:
-        TypeError: a term is not an `int` or a `float`, or the squaring
-            allowance was not built as a `SquaringAllowance`
+        TypeError: a term was not built as an `AgentChange`
+            (`core/agent_amount.py`), which checks that it is finite, or the
+            squaring allowance was not built as a `SquaringAllowance`
             (`core/rounding.py`), which checks its own range.
-        SimulationConfigurationError: a term is not finite.
     """
 
-    delivered_l: float
-    exhausted_l: float
+    delivered_l: AgentChange
+    exhausted_l: AgentChange
     squaring_allowance: SquaringAllowance
 
     def __post_init__(self) -> None:
-        for name in ("delivered_l", "exhausted_l"):
-            term = getattr(self, name)
-            require_a_number(name, term)
-
-            if not isfinite(term):
-                raise SimulationConfigurationError(
-                    f"the compensation term {name} must be finite, and {shown(term)} is not"
-                )
-
+        require_agent_change("delivered_l", self.delivered_l)
+        require_agent_change("exhausted_l", self.exhausted_l)
         require_squaring_allowance(self.squaring_allowance)
 
 
+NO_AGENT_L = AgentAmount(0.0)
+"""No agent, which each total holds before anything is added to it."""
+
+NO_CHANGE_L = AgentChange(0.0)
+"""No change, which each compensation term holds before any rounding is carried."""
+
 UNCOMPENSATED = TotalsCompensation(
-    delivered_l=0.0, exhausted_l=0.0, squaring_allowance=SquaringAllowance(0.0)
+    delivered_l=NO_CHANGE_L, exhausted_l=NO_CHANGE_L, squaring_allowance=SquaringAllowance(0.0)
 )
 """The rounding carried by two totals that were written whole and not summed.
 
@@ -168,17 +173,39 @@ class AgentSimulationValidationResult:
     `relative_limit` is the limit that `relative_error` was held to: the fixed
     share `AGENT_ACCOUNTING_RELATIVE_TOLERANCE`, widened by the period's
     squaring allowance (`AgentSimulationValidator.relative_limit`).
+
+    The interface shows a failing check's totals, so the record checks each
+    amount's type when it is built, and a total can be neither NaN nor
+    negative. The unaccounted agent is signed, and the absolute error is its
+    size.
+
+    Raises:
+        TypeError: a total, the stored amount or the absolute error was not
+            built as an `AgentAmount`, or the unaccounted agent was not built
+            as an `AgentChange` (`core/agent_amount.py`).
     """
 
-    initial_agent_l: float
-    delivered_agent_l: float
-    exhausted_agent_l: float
-    currently_stored_agent_l: float
-    unaccounted_agent_l: float
-    absolute_error_l: float
+    initial_agent_l: AgentAmount
+    delivered_agent_l: AgentAmount
+    exhausted_agent_l: AgentAmount
+    currently_stored_agent_l: AgentAmount
+    unaccounted_agent_l: AgentChange
+    absolute_error_l: AgentAmount
     relative_error: float
     relative_limit: float
     passes_validation: bool
+
+    def __post_init__(self) -> None:
+        for name in (
+            "initial_agent_l",
+            "delivered_agent_l",
+            "exhausted_agent_l",
+            "currently_stored_agent_l",
+            "absolute_error_l",
+        ):
+            require_agent_amount(name, getattr(self, name))
+
+        require_agent_change("unaccounted_agent_l", self.unaccounted_agent_l)
 
 
 @restored_through_checks
@@ -202,14 +229,33 @@ class AgentSimulationValidatorState:
     `CLAUDE.md` requires identical inputs to give identical results. The
     squaring allowance is captured for the same reason: it is part of the
     limit that the next step is held to.
+
+    The record checks each field's type when it is built, so
+    `AgentSimulationValidator.restore_state()` is never handed a value that
+    the validator's own writes would refuse.
+
+    Raises:
+        TypeError: a total was not built as an `AgentAmount`, a compensation
+            term was not built as an `AgentChange` (`core/agent_amount.py`),
+            or the squaring allowance was not built as a `SquaringAllowance`
+            (`core/rounding.py`).
     """
 
-    initial_agent_l: float
-    delivered_agent_l: float
-    exhausted_agent_l: float
-    delivered_compensation_l: float
-    exhausted_compensation_l: float
+    initial_agent_l: AgentAmount
+    delivered_agent_l: AgentAmount
+    exhausted_agent_l: AgentAmount
+    delivered_compensation_l: AgentChange
+    exhausted_compensation_l: AgentChange
     squaring_allowance: SquaringAllowance
+
+    def __post_init__(self) -> None:
+        for name in sorted(_TOTALS):
+            require_agent_amount(name, getattr(self, name))
+
+        for name in sorted(_COMPENSATION_TERMS):
+            require_agent_change(name, getattr(self, name))
+
+        require_squaring_allowance(self.squaring_allowance)
 
 
 @dataclass(slots=True)
@@ -249,11 +295,11 @@ class AgentSimulationValidator:
     uses `restore_state()`, not `dataclasses.replace()`.
     """
 
-    initial_agent_l: float = 0.0
-    delivered_agent_l: float = 0.0
-    exhausted_agent_l: float = 0.0
-    delivered_compensation_l: float = field(default=0.0, init=False)
-    exhausted_compensation_l: float = field(default=0.0, init=False)
+    initial_agent_l: AgentAmount = NO_AGENT_L
+    delivered_agent_l: AgentAmount = NO_AGENT_L
+    exhausted_agent_l: AgentAmount = NO_AGENT_L
+    delivered_compensation_l: AgentChange = field(default=NO_CHANGE_L, init=False)
+    exhausted_compensation_l: AgentChange = field(default=NO_CHANGE_L, init=False)
     squaring_allowance: SquaringAllowance = field(default=SquaringAllowance(0.0), init=False)
 
     def __getstate__(self) -> dict[str, object]:
@@ -272,12 +318,8 @@ class AgentSimulationValidator:
 
         Raises:
             TypeError: `state` is not a dict holding exactly this validator's
-                field names (`require_state_by_name`), or a value is not an
-                `int` or a `float`.
-            SimulationConfigurationError: a total is negative or not finite,
-                or a compensation term is not finite. A squaring allowance
-                that was not built as a `SquaringAllowance` is refused with a
-                `TypeError`.
+                field names (`require_state_by_name`), or a value was not
+                built as its field's type.
         """
 
         by_name = require_state_by_name(self, state, [item.name for item in fields(self)])
@@ -307,33 +349,29 @@ class AgentSimulationValidator:
             `BreathingCircuit.__setattr__` explains (`PL-LBQY`, `PL-19Y0`).
             Nothing is written when a value is refused. The constructor makes no
             check of its own. No total is checked against another, so the order of
-            the writes does not matter. A sum that overflows to an infinity is
-            refused where it is written, rather than carried into the accounting
-            identity. A compensation term may be negative, but it must be finite.
-            Otherwise the next sum that it corrects would not be finite either.
-            The squaring allowance must be a `SquaringAllowance`, which is
-            built only up to what a run of the supported length can reach
-            (`core/rounding.py`).
+            the writes does not matter. Each total must be built as an
+            `AgentAmount`, which is nonnegative and finite, so a sum that
+            overflows to an infinity is refused where it is built, rather than
+            carried into the accounting identity. Each compensation term must
+            be built as an `AgentChange`, which may be negative but is finite.
+            Otherwise the next sum that it corrects would not be finite
+            either. The squaring allowance must be a `SquaringAllowance`,
+            which is built only up to what a run of the supported length can
+            reach (`core/rounding.py`).
 
             Raises:
-                TypeError: `value` is not an `int` or a `float`
-                    (`require_a_number`), or the squaring allowance was not
-                    built as a `SquaringAllowance`.
-                SimulationConfigurationError: a total is negative or not
-                    finite, or a compensation term is not finite.
+                TypeError: a total was not built as an `AgentAmount`, a
+                    compensation term was not built as an `AgentChange`, or the
+                    squaring allowance was not built as a `SquaringAllowance`.
+                    A bare `float` is refused whatever its value.
             """
 
-            if name in _NONNEGATIVE_FIELDS:
-                require_nonnegative_finite(name, value)
+            if name in _TOTALS:
+                require_agent_amount(name, value)
             elif name == "squaring_allowance":
                 require_squaring_allowance(value)
             elif name in _COMPENSATION_TERMS:
-                require_a_number(name, value)
-
-                if not isfinite(value):
-                    raise SimulationConfigurationError(
-                        f"{name} must be finite, and {shown(value)} is not"
-                    )
+                require_agent_change(name, value)
 
             super().__setattr__(name, value)
 
@@ -343,31 +381,39 @@ class AgentSimulationValidator:
         """Record agent entering and leaving the modeled system.
 
         Each transfer is added to its running total by `_compensated_sum`.
-        Both new totals are checked before either is written, so a total
-        refused here leaves the validator as it was.
+        The new totals and terms are all built before any is written, so a
+        total refused here leaves the validator as it was.
+
+        The two transfers are plain numbers, because published-data tests
+        under `tests/reference/` call this method with a plain number. So the
+        method builds each as an `AgentAmount` itself, as
+        `BreathingCircuit.set_agent_amount` does.
 
         Raises:
-            TypeError: a transfer is not an `int` or a `float`.
+            TypeError: a transfer is not an `int` or a `float`, or was built as
+                another checked quantity, such as a `Fraction`.
             SimulationConfigurationError: a transfer, or the total it would
                 make, is negative or not finite.
         """
 
-        require_nonnegative_finite("delivered_agent_l", delivered_agent_l)
-        require_nonnegative_finite("exhausted_agent_l", exhausted_agent_l)
+        delivered_l = AgentAmount(delivered_agent_l, name="delivered_agent_l")
+        exhausted_l = AgentAmount(exhausted_agent_l, name="exhausted_agent_l")
 
         delivered_total_l, delivered_compensation_l = _compensated_sum(
-            self.delivered_agent_l, self.delivered_compensation_l, delivered_agent_l
+            self.delivered_agent_l, self.delivered_compensation_l, delivered_l
         )
         exhausted_total_l, exhausted_compensation_l = _compensated_sum(
-            self.exhausted_agent_l, self.exhausted_compensation_l, exhausted_agent_l
+            self.exhausted_agent_l, self.exhausted_compensation_l, exhausted_l
         )
-        require_nonnegative_finite("delivered_agent_l", delivered_total_l)
-        require_nonnegative_finite("exhausted_agent_l", exhausted_total_l)
+        delivered_total = AgentAmount(delivered_total_l, name="delivered_agent_l")
+        exhausted_total = AgentAmount(exhausted_total_l, name="exhausted_agent_l")
+        delivered_compensation = AgentChange(delivered_compensation_l)
+        exhausted_compensation = AgentChange(exhausted_compensation_l)
 
-        self.delivered_agent_l = delivered_total_l
-        self.exhausted_agent_l = exhausted_total_l
-        self.delivered_compensation_l = delivered_compensation_l
-        self.exhausted_compensation_l = exhausted_compensation_l
+        self.delivered_agent_l = delivered_total
+        self.exhausted_agent_l = exhausted_total
+        self.delivered_compensation_l = delivered_compensation
+        self.exhausted_compensation_l = exhausted_compensation
 
     def record_step_squarings(self, squarings: SquaringCount) -> None:
         """Widen the relative limit by what one step's squarings add to its rounding bound.
@@ -409,7 +455,7 @@ class AgentSimulationValidator:
         return AGENT_ACCOUNTING_RELATIVE_TOLERANCE + self.squaring_allowance
 
     def check_agent_accounting(
-        self, currently_stored_agent_l: float
+        self, currently_stored_agent_l: AgentAmount
     ) -> AgentSimulationValidationResult:
         """Calculate whether all delivered agent is accounted for.
 
@@ -418,25 +464,39 @@ class AgentSimulationValidator:
         handled is within `relative_limit`.
 
         Raises:
-            TypeError: `currently_stored_agent_l` is not an `int` or a `float`.
-            SimulationConfigurationError: `currently_stored_agent_l` is
-                negative or not finite.
+            TypeError: `currently_stored_agent_l` was not built as an
+                `AgentAmount` (`core/agent_amount.py`), which checks that it
+                is nonnegative and finite.
+            SimulationConfigurationError: the two sides of the identity are so
+                far apart that their difference, or its share of the agent
+                handled, is not finite. Each total is a finite `AgentAmount`,
+                so this needs an amount above 1e290 L, which no case holds.
         """
 
-        require_nonnegative_finite("currently_stored_agent_l", currently_stored_agent_l)
+        require_agent_amount("currently_stored_agent_l", currently_stored_agent_l)
 
-        unaccounted_agent_l = (
+        unaccounted_agent_l = AgentChange(
             self.initial_agent_l
             + self.delivered_agent_l
             - self.exhausted_agent_l
-            - currently_stored_agent_l
+            - currently_stored_agent_l,
+            name="unaccounted_agent_l",
         )
-        absolute_error_l = abs(unaccounted_agent_l)
+        absolute_error_l = AgentAmount(abs(unaccounted_agent_l))
 
         accounting_scale_l = max(
             self.initial_agent_l + self.delivered_agent_l, MINIMUM_RELATIVE_SCALE_L
         )
         relative_error = absolute_error_l / accounting_scale_l
+
+        if not isfinite(relative_error):
+            raise SimulationConfigurationError(
+                f"the unaccounted agent of {shown(absolute_error_l)} L is too large to state as "
+                f"a share of the {shown(accounting_scale_l)} L of agent handled, so the "
+                "accounting cannot be checked; an amount this large is far outside what any "
+                "compartment can hold"
+            )
+
         relative_limit = self.relative_limit
 
         passes_validation = (
@@ -457,15 +517,16 @@ class AgentSimulationValidator:
         )
 
     def require_valid_agent_accounting(
-        self, currently_stored_agent_l: float
+        self, currently_stored_agent_l: AgentAmount
     ) -> AgentSimulationValidationResult:
         """Halt the run if this validator's own accounting no longer balances.
 
         Raises `AgentSimulationValidationError` when the accounting identity
         is off by more than both limits: `AGENT_ACCOUNTING_ABSOLUTE_TOLERANCE_L`
-        and `relative_limit`. Raises
-        `SimulationConfigurationError` when `currently_stored_agent_l` is
-        negative or not finite. Otherwise returns the passing check, which
+        and `relative_limit`. Raises `TypeError` when
+        `currently_stored_agent_l` was not built as an `AgentAmount`, and
+        `SimulationConfigurationError` when the identity's difference is not
+        finite (`check_agent_accounting`). Otherwise returns the passing check, which
         `AgentUptakeSystem.advance()` reports in `UptakeStepResult`.
         `check_agent_accounting()` does the same arithmetic without the halt,
         for a reader such as the accounting panel.
@@ -542,22 +603,21 @@ class AgentSimulationValidator:
         self.exhausted_compensation_l = state.exhausted_compensation_l
         self.squaring_allowance = state.squaring_allowance
 
-    def reset(self, initial_agent_l: float = 0.0) -> None:
-        """Begin a new accounting period.
+    def reset(self, initial_agent_l: AgentAmount = NO_AGENT_L) -> None:
+        """Begin a new accounting period, anchored at the agent the system holds.
 
         Raises:
-            TypeError: `initial_agent_l` is not an `int` or a `float`.
-            SimulationConfigurationError: `initial_agent_l` is negative or not
-                finite. The write makes both checks itself, in
-                `__setattr__`, before either other total is cleared. So
+            TypeError: `initial_agent_l` was not built as an `AgentAmount`
+                (`core/agent_amount.py`). The write checks it in
+                `__setattr__` before either other total is cleared, so
                 nothing changes when the value is refused.
         """
 
         self.initial_agent_l = initial_agent_l
-        self.delivered_agent_l = 0.0
-        self.exhausted_agent_l = 0.0
-        self.delivered_compensation_l = 0.0
-        self.exhausted_compensation_l = 0.0
+        self.delivered_agent_l = NO_AGENT_L
+        self.exhausted_agent_l = NO_AGENT_L
+        self.delivered_compensation_l = NO_CHANGE_L
+        self.exhausted_compensation_l = NO_CHANGE_L
         self.squaring_allowance = SquaringAllowance(0.0)
 
 

@@ -70,6 +70,7 @@ from anesthesia_sim.app.wash_in import (
     wash_in_quotient,
     wash_in_quotients,
 )
+from anesthesia_sim.core.agent_amount import AgentAmount
 from anesthesia_sim.core.agent_simulation_validation import AgentSimulationValidationResult
 from anesthesia_sim.core.concentration import (
     Fraction,
@@ -842,7 +843,7 @@ class ResumePoint:
     segment: RunSegment
     fork: Keyframe
     step_count: StepCount
-    accounting_anchor_l: float
+    accounting_anchor_l: AgentAmount
 
 
 @dataclass(frozen=True, slots=True)

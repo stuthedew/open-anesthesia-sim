@@ -43,6 +43,7 @@ residual check reporting a failure against a run that is perfectly accounted for
 import pytest
 
 from anesthesia_sim.core import supported_ranges
+from anesthesia_sim.core.agent_amount import AgentAmount
 from anesthesia_sim.core.agent_simulation_validation import (
     AgentSimulationValidationResult,
     AgentSimulationValidator,
@@ -320,7 +321,7 @@ def test_rounding_can_carry_a_saturated_fraction_above_one(
     saturated = [1.0] * len(system.state_vector())
     saturated[DELIVERED_AGENT_L] = 0.0
     saturated[EXHAUSTED_AGENT_L] = 0.0
-    system.resume_at(tuple(saturated), initial_agent_l=0.0)
+    system.resume_at(tuple(saturated), initial_agent_l=AgentAmount(0.0))
     before = system.capture_state()
 
     with pytest.raises(SimulationNumericalError) as raised:

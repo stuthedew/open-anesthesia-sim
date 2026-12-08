@@ -491,7 +491,7 @@ def _branch_of(parent: SimulationState, fork_s: int) -> SimulationState:
     system = AgentUptakeSystem.default()
     system.resume_at(
         record.state_at(CaseInstant(fork_s)),
-        initial_agent_l=0.0,
+        initial_agent_l=AgentAmount(0.0),
         compensation=record.compensation_at(CaseInstant(fork_s)),
     )
 
@@ -548,7 +548,7 @@ def test_a_branch_does_not_change_its_parents_stored_states() -> None:
     system = AgentUptakeSystem.default()
     system.resume_at(
         record.state_at(CaseInstant(60)),
-        initial_agent_l=0.0,
+        initial_agent_l=AgentAmount(0.0),
         compensation=record.compensation_at(CaseInstant(60)),
     )
     system.set_delivered_concentration_percent(Percent(8.0))
@@ -581,7 +581,7 @@ def test_an_opening_record_the_system_does_not_stand_at_is_refused() -> None:
     system = AgentUptakeSystem.default()
     system.resume_at(
         record.state_at(CaseInstant(60)),
-        initial_agent_l=0.0,
+        initial_agent_l=AgentAmount(0.0),
         compensation=record.compensation_at(CaseInstant(60)),
     )
 
@@ -615,7 +615,7 @@ def test_an_opening_record_is_refused_where_the_system_holds_other_compensation_
     assert record.compensation_at(CaseInstant(60)) != UNCOMPENSATED
 
     system = AgentUptakeSystem.default()
-    system.resume_at(record.state_at(CaseInstant(60)), initial_agent_l=0.0)
+    system.resume_at(record.state_at(CaseInstant(60)), initial_agent_l=AgentAmount(0.0))
 
     with pytest.raises(SimulationConfigurationError, match="does not stand at the state"):
         SimulationState(uptake_system=system, step_count=StepCount(60), opening_record=record)
@@ -642,7 +642,7 @@ def test_an_opening_record_is_refused_where_the_system_holds_another_squaring_al
     system = AgentUptakeSystem.default()
     system.resume_at(
         record.state_at(CaseInstant(60)),
-        initial_agent_l=0.0,
+        initial_agent_l=AgentAmount(0.0),
         compensation=TotalsCompensation(
             delivered_l=stored.delivered_l,
             exhausted_l=stored.exhausted_l,
@@ -939,7 +939,7 @@ def test_a_run_opened_from_directly_written_amounts_copies_before_its_first_step
     for amount_l in _DIRECTLY_WRITTEN_ALVEOLAR_AMOUNTS_L:
         system = AgentUptakeSystem.for_agent("sevoflurane")
         system.alveoli.agent_amount_l = AgentAmount(amount_l)
-        system.agent_simulation_validator.initial_agent_l = amount_l
+        system.agent_simulation_validator.initial_agent_l = AgentAmount(amount_l)
         state = SimulationState(uptake_system=system)
 
         duplicate = rebuild(state)

@@ -130,12 +130,18 @@ from anesthesia_sim.app.controller import (
 from anesthesia_sim.app.formatting import ChartCeiling, chart_axis_top_percent
 from anesthesia_sim.app.run_series import COMPARTMENT_QUANTITIES
 from anesthesia_sim.core.agent_amount import AgentAmount, require_within_the_capacity
-from anesthesia_sim.core.agent_simulation_validation import UNCOMPENSATED, AgentSimulationValidator
+from anesthesia_sim.core.agent_simulation_validation import (
+    UNCOMPENSATED,
+    AgentSimulationValidationResult,
+    AgentSimulationValidator,
+    AgentSimulationValidatorState,
+    TotalsCompensation,
+)
 from anesthesia_sim.core.alveolar import AlveolarCompartment
 from anesthesia_sim.core.blood import VenousBloodCompartment
 from anesthesia_sim.core.blood_flow import BloodFlow
 from anesthesia_sim.core.checked_number import CheckedQuantity
-from anesthesia_sim.core.circuit import BreathingCircuit, BreathingCircuitState
+from anesthesia_sim.core.circuit import BreathingCircuit, BreathingCircuitState, FreshGasExchange
 from anesthesia_sim.core.concentration import Fraction, MacPercent, Percent
 from anesthesia_sim.core.exceptions import AnesthesiaSimulationError
 from anesthesia_sim.core.governing_equations import (
@@ -272,7 +278,11 @@ CHART_PLOT_WIDTH_PX = 600.0
 # here fails the test by name.
 RECEIVERS: Mapping[type, Callable[[], object]] = {
     AgentParameters: lambda: SEVOFLURANE,
+    AgentSimulationValidationResult: lambda: (
+        AgentUptakeSystem.default().agent_simulation_validation
+    ),
     AgentSimulationValidator: AgentSimulationValidator,
+    AgentSimulationValidatorState: lambda: AgentSimulationValidator().capture_state(),
     AgentUptakeSystem: AgentUptakeSystem.default,
     ChartFrame: _chart_frame,
     AlveolarCompartment: lambda: AgentUptakeSystem.default().alveoli,
@@ -288,6 +298,7 @@ RECEIVERS: Mapping[type, Callable[[], object]] = {
     ControlChange: lambda: ControlChange(
         CaseInstant(0), 1, ControlInput.FRESH_GAS_FLOW, 6.0, 2.0, "L/min"
     ),
+    FreshGasExchange: lambda: AgentUptakeSystem.default().advance().fresh_gas_exchange,
     Keyframe: lambda: Keyframe(CaseInstant(0), AgentUptakeSystem.default().case_state()),
     PatientCompartments: lambda: AgentUptakeSystem.default().patient,
     ReferenceAdultParameters: load_reference_adult_parameters,
@@ -303,6 +314,7 @@ RECEIVERS: Mapping[type, Callable[[], object]] = {
         AgentUptakeSystem.default().case_state(), CaseInstant(0), UNCOMPENSATED
     ),
     TimeBookmark: lambda: MARK,
+    TotalsCompensation: lambda: UNCOMPENSATED,
     TissueGroup: lambda: AgentUptakeSystem.default().patient.fat,
     TissueGroupEquationSettings: lambda: AgentUptakeSystem.default().equation_settings().tissues[0],
     UptakeEquationSettings: lambda: AgentUptakeSystem.default().equation_settings(),
@@ -407,6 +419,7 @@ TIED_PLACES: frozenset[tuple[type, type]] = frozenset(
 # MAC-awake band's fraction and spread, it is sevoflurane's at age 40, from its
 # data file. A guard on a compartment's capacity is given the default fat
 # group's volume, its tissue:gas coefficient and the capacity that they make.
+# A system is resumed at the state that the default system opens at.
 FAT = AgentUptakeSystem.default().patient.fat
 
 TYPICAL: Mapping[str, object] = {
@@ -427,9 +440,7 @@ TYPICAL: Mapping[str, object] = {
     "ceiling": ChartCeiling.STANDARD,
     "compartment": "fat tissue",
     "compensation": UNCOMPENSATED,
-    "delivered_l": 0.0,
     "equilibrium": 0.02,
-    "exhausted_l": 0.0,
     "fraction_of_mac": SEVOFLURANE.mac_awake.fraction_of_mac,
     "initial": 0.01,
     "initial_state": AgentUptakeSystem.default().state_vector(),
@@ -448,6 +459,7 @@ TYPICAL: Mapping[str, object] = {
     "squarings": SquaringCount(0),
     "standard_deviation_fraction_of_mac": SEVOFLURANE.mac_awake.standard_deviation_fraction_of_mac,
     "start_s": 0.0,
+    "state": AgentUptakeSystem.default().case_state(),
     "simulation_step_s": TimeStep(1.0),
     "snapshot": None,
     "step_count": StepCount(0),

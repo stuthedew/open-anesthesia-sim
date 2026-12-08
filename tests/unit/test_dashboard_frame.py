@@ -235,6 +235,7 @@ from anesthesia_sim.app.run_series import (
 )
 from anesthesia_sim.app.wash_in import WashInReading, read_wash_in_with_ventilation
 from anesthesia_sim.core import uptake_system
+from anesthesia_sim.core.agent_amount import AgentAmount
 from anesthesia_sim.core.agent_simulation_validation import (
     AgentSimulationValidationResult,
     AgentSimulationValidator,
@@ -3334,7 +3335,7 @@ def test_the_accounting_panel_reports_the_failure_after_an_accounting_halt() -> 
     validator.record_external_agent_transfer(delivered_agent_l=4.24, exhausted_agent_l=2.53)
 
     with pytest.raises(AgentSimulationValidationError) as raised:
-        validator.require_valid_agent_accounting(currently_stored_agent_l=1.1)
+        validator.require_valid_agent_accounting(currently_stored_agent_l=AgentAmount(1.1))
 
     rejected = raised.value.check
     assert rejected is not None
@@ -3386,7 +3387,7 @@ def test_the_panel_after_an_accounting_halt_shows_the_rejected_step_s_residuals_
     validator.record_external_agent_transfer(delivered_agent_l=40.0, exhausted_agent_l=20.0)
 
     with pytest.raises(AgentSimulationValidationError) as raised:
-        validator.require_valid_agent_accounting(currently_stored_agent_l=14.0)
+        validator.require_valid_agent_accounting(currently_stored_agent_l=AgentAmount(14.0))
 
     rejected = raised.value.check
     assert rejected is not None
@@ -3401,7 +3402,7 @@ def test_the_accounting_panel_refuses_names_and_amounts_that_differ_in_number(
 
     validator = AgentSimulationValidator()
     validator.record_external_agent_transfer(delivered_agent_l=40.0, exhausted_agent_l=20.0)
-    check = validator.check_agent_accounting(currently_stored_agent_l=14.0)
+    check = validator.check_agent_accounting(currently_stored_agent_l=AgentAmount(14.0))
     monkeypatch.setattr(
         "anesthesia_sim.app.dashboard_frame.ACCOUNTING_AMOUNT_NAMES",
         ("Delivered", "Exhausted", "Stored"),

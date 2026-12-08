@@ -21,7 +21,12 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from anesthesia_sim.core.agent_amount import AgentAmount, AgentChange, require_agent_change
+from anesthesia_sim.core.agent_amount import (
+    AgentAmount,
+    AgentChange,
+    require_agent_amount,
+    require_agent_change,
+)
 from anesthesia_sim.core.agent_simulation_validation import (
     UNCOMPENSATED,
     AgentSimulationValidationResult,
@@ -77,7 +82,6 @@ from anesthesia_sim.core.supported_ranges import (
     require_held_within_input_ceiling,
     require_within_input_ceiling,
 )
-from anesthesia_sim.core.validation import require_nonnegative_finite
 
 _PART_TYPES: dict[str, type] = {
     "circuit": BreathingCircuit,
@@ -721,8 +725,8 @@ class AgentUptakeSystem:
         self._write_state_vector(advanced)
 
         fresh_gas_exchange = FreshGasExchange(
-            delivered_agent_l=advanced[DELIVERED_AGENT_L],
-            exhausted_agent_l=advanced[EXHAUSTED_AGENT_L],
+            delivered_agent_l=AgentAmount(advanced[DELIVERED_AGENT_L]),
+            exhausted_agent_l=AgentAmount(advanced[EXHAUSTED_AGENT_L]),
         )
 
         patient_agent_change_l = AgentChange(
@@ -1029,7 +1033,7 @@ class AgentUptakeSystem:
     def resume_at(
         self,
         state: tuple[float, ...],
-        initial_agent_l: float,
+        initial_agent_l: AgentAmount,
         compensation: TotalsCompensation = UNCOMPENSATED,
     ) -> None:
         """Place this system at `state`, with its accounting anchored at `initial_agent_l`.
@@ -1101,13 +1105,14 @@ class AgentUptakeSystem:
                 `MAXIMUM_CUMULATIVE_AGENT_L`, or does not carry exactly one at
                 the `UNIT_STATE` position. All of these are
                 `require_canonical_state`'s checks, which a `RunDefinition`
-                and a run's record of stored states apply too. The error is
-                also raised when `initial_agent_l` is negative or not finite.
-            TypeError: `compensation` is not a `TotalsCompensation`.
+                and a run's record of stored states apply too.
+            TypeError: `initial_agent_l` was not built as an `AgentAmount`
+                (`core/agent_amount.py`), or `compensation` is not a
+                `TotalsCompensation`.
         """
 
         require_canonical_state(state)
-        require_nonnegative_finite("initial_agent_l", initial_agent_l)
+        require_agent_amount("initial_agent_l", initial_agent_l)
         require_totals_compensation(compensation)
 
         state_before = self.capture_state()
@@ -1118,8 +1123,8 @@ class AgentUptakeSystem:
             self.agent_simulation_validator.restore_state(
                 AgentSimulationValidatorState(
                     initial_agent_l=initial_agent_l,
-                    delivered_agent_l=state[DELIVERED_AGENT_L],
-                    exhausted_agent_l=state[EXHAUSTED_AGENT_L],
+                    delivered_agent_l=AgentAmount(state[DELIVERED_AGENT_L]),
+                    exhausted_agent_l=AgentAmount(state[EXHAUSTED_AGENT_L]),
                     delivered_compensation_l=compensation.delivered_l,
                     exhausted_compensation_l=compensation.exhausted_l,
                     squaring_allowance=compensation.squaring_allowance,

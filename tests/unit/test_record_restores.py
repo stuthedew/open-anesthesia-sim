@@ -32,6 +32,7 @@ from pydantic import ValidationError
 
 from anesthesia_sim import core
 from anesthesia_sim.core import parameters
+from anesthesia_sim.core.agent_amount import AgentAmount
 from anesthesia_sim.core.agent_simulation_validation import AgentSimulationValidator
 from anesthesia_sim.core.checked_number import CheckedQuantity
 from anesthesia_sim.core.checked_record import (
@@ -398,7 +399,7 @@ def test_a_saved_system_whose_accounting_does_not_balance_is_refused(protocol: i
     """A system restored with another accounting would report agent it never received."""
 
     system = _run_of(seconds=3).uptake_system
-    other = AgentSimulationValidator(initial_agent_l=1.0)
+    other = AgentSimulationValidator(initial_agent_l=AgentAmount(1.0))
 
     with pytest.raises(SimulationConfigurationError, match="accounting does not balance"):
         _load_forged(system, protocol, "agent_simulation_validator", other)
@@ -422,9 +423,31 @@ def test_a_saved_system_with_a_dial_above_the_input_ceiling_is_refused() -> None
         empty.__setstate__({**state, "circuit": circuit})
 
 
+class _SavedNegativeAmount:
+    """An `AgentAmount` entry in a save that a hand edit set to -1.0 L.
+
+    A save holds each amount as an `AgentAmount`, which a load builds again
+    through its constructor (`CheckedQuantity.__reduce__`). So an edited
+    amount reaches the load as this rebuild, and not as a bare `float`.
+    """
+
+    def __reduce__(self) -> tuple[type[AgentAmount], tuple[float]]:
+        return (AgentAmount, (-1.0,))
+
+
 @pytest.mark.parametrize("protocol", _PROTOCOLS)
 def test_a_saved_validator_holding_a_negative_total_is_refused(protocol: int) -> None:
-    with pytest.raises(SimulationConfigurationError, match="delivered_agent_l"):
+    with pytest.raises(
+        SimulationConfigurationError,
+        match="^agent_amount_l must be nonnegative and finite, and -1.0 is negative$",
+    ):
+        _load_forged(
+            AgentSimulationValidator(), protocol, "delivered_agent_l", _SavedNegativeAmount()
+        )
+
+    with pytest.raises(
+        TypeError, match="^delivered_agent_l of -1.0 was not built as AgentAmount, it is float"
+    ):
         _load_forged(AgentSimulationValidator(), protocol, "delivered_agent_l", -1.0)
 
 

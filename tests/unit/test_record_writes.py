@@ -197,7 +197,7 @@ WRITES: dict[str, dict[str, Write]] = {
     "agent_simulation_validation.AgentSimulationValidator": {
         total: _accounted(
             lambda system: system.agent_simulation_validator,
-            lambda validator, total=total: getattr(validator, total) + 1.0,
+            lambda validator, total=total: AgentAmount(getattr(validator, total) + 1.0),
             _ACCOUNTING,
         )
         for total in ("initial_agent_l", "delivered_agent_l", "exhausted_agent_l")
