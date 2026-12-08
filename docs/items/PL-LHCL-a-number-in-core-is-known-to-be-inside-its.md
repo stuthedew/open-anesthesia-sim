@@ -538,3 +538,71 @@ stopped once the hosted verdict had answered.
 The closing commit also corrects the module docstring of
 `tests/unit/test_supported_range_edges.py`, which still said that a lookup
 instant is a plain `float` drawn by no type.
+
+**Step (e) slice 2 built 2026-12-08: the stored values.** The patient's
+default alveolar ventilation and cardiac output, and the machine's default
+fresh gas flow, are now an `AlveolarVentilation`, a `CardiacOutput` and a
+`FreshGasFlow` on the parameter records. The parse functions in
+`core/parameters.py` build them when a file is read. So a file that states a
+flow outside its supported range is refused when it is loaded, with the
+message a refused control gives, and each record refuses a bare `float` with
+`TypeError`. `AgentUptakeSystem.for_agent` and
+`PatientCompartments.from_parameters` pass the typed values on.
+`MacAwakeReference` now checks its band through `mac_awake_band_fractions`
+whenever it is built, and `ReferenceAdultParameters` checks its weight as
+positive and finite.
+
+Two values got past before this slice. A `MacAwakeReference` built directly
+or by `replace` held a NaN fraction, a negative spread or a band reaching
+1 MAC, and the chart refused the band only when it drew it. A patient record
+built the same way held a weight of NaN, zero or less.
+
+The other stored values were already checked by the record that holds them:
+`LiquidDensity`'s three fields, `DeliverableFreshGasFlowRange`'s two bounds,
+and `AgentParameters.molar_mass_g_mol`, which the vapour ratio checks when
+the record forms it. `.claude/rules/core-domain.md` § "Where it stops" says
+such a record is already the checked type for its fields. So the bare list
+gives them a permanent reason, `CHECKED_BY_ITS_RECORD`, beside the
+`MacAwakeReference` fields and the weight. The five schema versions get
+`VERSION_NUMBER`, because the model computes nothing with them. The band
+function's two arguments and the vapour ratio's molar mass are guards, under
+`THE_CHECK`. Five computed values move to `DERIVED`. `liquid_volume_ml`'s
+vapour volume and its result move to `AGENT_AMOUNT`, so slice 4 decides them
+with the other amounts and `tests/reference/test_published_vapour_to_liquid.py`
+stays as it is. `STORED_PARAMETER` is gone. The list went from 177 entries to
+174, and 125 of them remain for slices 3 to 5.
+
+**The plan's line on the default flows is reversed.** The plan above said the
+default flows stay range-checked where `AgentUptakeSystem.for_agent` builds
+them. That is how `PL-0YYV` built them, as part of `PL-51B7`'s slice 1
+(project owner, 2026-10-04, ratified, over a range check in the settings
+record alone). `PL-0YYV`'s reason was that `core/parameters.py` should keep no
+second copy of the ranges. Building the type in the parse function keeps no
+copy either, because the type's own guard is the one statement of each range.
+It also removes three bare fields, and the two places that built the type
+from them. The refusal comes at the same moment for a user, because
+`for_agent` reads the files when it builds the run, and it gives the same
+message. No shipped value changes.
+
+**Failed first.** A replay that uses only interfaces the old code had, run
+against `b99ac117`'s source exported with `git archive` and put first on the
+path (`PYTHONPATH=base/src python -m pytest -q -p no:cacheprovider
+test_replay_e2.py`), failed 10 of its 11 cases. The five MAC-awake bands and the four
+weights failed with `Failed: DID NOT RAISE Exception`, and the bare cardiac
+output with `Failed: DID NOT RAISE TypeError`. The eleventh case, a molar mass
+of NaN, passed on the old code too, because forming the vapour ratio already
+refused it. The tests that keep this behaviour are
+`test_a_mac_awake_record_refuses_a_band_that_cannot_be_drawn`,
+`test_a_patient_record_refuses_a_weight_that_is_not_positive_and_finite` and
+`test_a_patient_record_refuses_a_default_flow_not_built_as_its_checked_type`
+in `tests/unit/test_parameters.py`.
+
+**Docs checked for slice 2:** `docs/INTERFACE.md` (§ "Supported input
+ranges", the opening-flow refusal and the MAC-awake note for developers),
+`docs/VERIFICATION.md` (§ "Every input's range"), `docs/ARCHITECTURE.md` (how
+`for_agent` passes each value), `docs/MODEL.md` and `docs/PARAMETERS.md` (the
+provenance markers for the three flows and the weight, whose values did not
+change), `.claude/rules/core-domain.md`, and the docstrings of
+`mac_awake_band_fractions`, `MacAwakeReference`, `ReferenceAdultParameters`,
+`BreathingCircuitParameters`, `AgentUptakeSystem.for_agent` and
+`PatientCompartments.from_parameters`. Only the docstrings needed changes.

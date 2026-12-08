@@ -1,5 +1,7 @@
+import json
 from copy import deepcopy
 from dataclasses import replace
+from importlib.resources import files
 from math import fsum
 
 import pytest
@@ -13,6 +15,7 @@ from anesthesia_sim.core.parameters import (
     load_agent_parameters,
     load_reference_adult_parameters,
     load_sevoflurane_parameters,
+    parse_reference_adult_parameters,
 )
 from anesthesia_sim.core.patient import PatientCompartments
 from anesthesia_sim.core.rounding import FLOW_FRACTION_TOLERANCE
@@ -489,9 +492,24 @@ def test_rejects_cardiac_output_above_the_supported_range() -> None:
     assert patient.cardiac_output_l_min == supported_output_l_min
 
 
-def test_rejects_construction_with_cardiac_output_above_the_supported_range() -> None:
-    agent = load_sevoflurane_parameters()
-    parameters = replace(load_reference_adult_parameters(), default_cardiac_output_l_min=1000.0)
+def test_a_patient_file_with_a_cardiac_output_above_the_supported_range_is_refused_when_read() -> (
+    None
+):
+    """`PL-LHCL`: the file's cardiac output becomes a `CardiacOutput` when the file is read.
+
+    So no patient record holds 1000 L/min, and no patient is built from one.
+    A record given the same value as a bare `float` refuses it as the wrong type.
+    """
+
+    payload: dict[str, object] = json.loads(
+        files("anesthesia_sim.data.patients")
+        .joinpath("reference_adult.json")
+        .read_text(encoding="utf-8")
+    )
+    payload["default_cardiac_output_l_min"] = 1000.0
 
     with pytest.raises(SimulationConfigurationError, match="supported input range"):
-        PatientCompartments.from_parameters(agent=agent, patient=parameters)
+        parse_reference_adult_parameters(payload)
+
+    with pytest.raises(TypeError, match="^cardiac_output_l_min of 1000.0 was not built as Cardiac"):
+        replace(load_reference_adult_parameters(), default_cardiac_output_l_min=1000.0)

@@ -126,8 +126,8 @@ def test_patient_defaults_come_from_the_data_file() -> None:
     original = uptake_system.load_reference_adult_parameters
     edited = dataclasses.replace(
         load_reference_adult_parameters(),
-        default_alveolar_ventilation_l_min=5.5,
-        default_cardiac_output_l_min=6.5,
+        default_alveolar_ventilation_l_min=AlveolarVentilation(5.5),
+        default_cardiac_output_l_min=CardiacOutput(6.5),
     )
     uptake_system.load_reference_adult_parameters = lambda: edited
 

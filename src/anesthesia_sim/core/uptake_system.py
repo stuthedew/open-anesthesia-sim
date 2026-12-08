@@ -427,14 +427,11 @@ class AgentUptakeSystem:
         narrows the flow this system will accept, without changing that
         envelope (`PL-8PS6`).
 
-        This method parses the two flows that the files state into their
-        checked types here, where the compartments are built from them. The
-        patient's cardiac output is parsed in
-        `PatientCompartments.from_parameters` (`PL-0YYV`). `core/parameters.py`
-        checks each flow only for sign and finiteness, and holds no copy of the
-        ranges. So a file that names a flow outside its supported range is
-        rejected here, before any compartment holds it. The error uses the same
-        words as the error for a rejected control.
+        The flows that the files state are already their checked types, built
+        when each file was read (`core/parameters.py`, `PL-LHCL`). So a file
+        that names a flow outside its supported range is refused when it is
+        loaded, before any compartment holds the flow. The error uses the same
+        words as the error for a refused control.
 
         Raises:
             SimulationConfigurationError: a file's flow is outside its
@@ -448,7 +445,7 @@ class AgentUptakeSystem:
         opening_fresh_gas_flow_l_min = (
             TEACHING_DEFAULT_FRESH_GAS_FLOW_L_MIN
             if circuit_parameters.default_fresh_gas_flow_l_min is None
-            else FreshGasFlow(circuit_parameters.default_fresh_gas_flow_l_min)
+            else circuit_parameters.default_fresh_gas_flow_l_min
         )
 
         return cls(
@@ -465,9 +462,7 @@ class AgentUptakeSystem:
             ),
             alveoli=AlveolarCompartment(
                 gas_volume_l=patient_parameters.alveolar_gas_volume_l,
-                alveolar_ventilation_l_min=AlveolarVentilation(
-                    patient_parameters.default_alveolar_ventilation_l_min
-                ),
+                alveolar_ventilation_l_min=patient_parameters.default_alveolar_ventilation_l_min,
             ),
             patient=PatientCompartments.from_parameters(agent=agent, patient=patient_parameters),
         )

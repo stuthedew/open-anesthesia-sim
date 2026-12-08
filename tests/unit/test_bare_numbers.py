@@ -36,9 +36,12 @@ CORE = Path(core.__file__).resolve().parent
 
 BARE_TYPES = frozenset({"float", "int"})
 
-# The first four reasons are permanent. A number has to be bare where it is
-# checked, where a checked type hands back the plain number it stores, and
-# where an interface that the published tests call must stay as it was.
+# The first six reasons are permanent. A number has to be bare where it is
+# checked, where a checked type hands back the plain number it stores, where a
+# refusal shows it, and where an interface that the published tests call must
+# stay as it was. A field of a record that checks the field whenever the record
+# is built is already checked, and a schema version is a file's format number
+# rather than a quantity.
 THE_CHECK = (
     "This is the check itself: a checked type's constructor, or a guard, takes the bare "
     "number and refuses it or passes it."
@@ -55,6 +58,15 @@ PRESERVED_INTERFACE = (
     "The v0.0.2 circuit interface, which the analytic wash-in tests call with a plain "
     'number. Those tests must stay unchanged (docs/VERIFICATION.md, "Preserved circuit '
     'reference tests"), so the method builds the checked type itself.'
+)
+CHECKED_BY_ITS_RECORD = (
+    "A field of a frozen record that checks it in __post_init__ every time the record is "
+    "built, and again when the record is restored from a copy. Such a record is already "
+    'the checked type for the field (.claude/rules/core-domain.md, "Where it stops").'
+)
+VERSION_NUMBER = (
+    "A data file's schema version, a whole number that the loader compares with the "
+    "versions it supports when it reads the file. The model computes nothing with it."
 )
 
 # Each of the other reasons names a quantity that one item (`PL-LHCL`) has
@@ -76,18 +88,14 @@ MATRIX = (
     "checks its entries, so multiply returns NaN for a NaN operand. It is to get a checked "
     "type with the state vectors (PL-LHCL)."
 )
-STORED_PARAMETER = (
-    "A stored parameter, a bound of a stored range, or a conversion of one. The loader "
-    "checks a value read from a data file, and some records built directly do not: "
-    "MacAwakeReference accepts NaN. It is still to get a checked type (PL-LHCL)."
-)
 CLOSED_FORM = (
     "An argument or result of the exponential closed form, which states its own valid "
     "inputs. It is to get a checked type with the amounts and time constants it is called "
     "with (PL-LHCL)."
 )
 AGENT_AMOUNT = (
-    "An agent amount in liters, or a total or error of amounts, on a compartment, the "
+    "An agent amount in liters of vapor or milliliters of liquid, or a total or error of "
+    "amounts, on a compartment, the "
     "validator or a method. It is to get a checked type last, after a measurement of what "
     "a checked type costs at each step (PL-LHCL)."
 )
@@ -118,6 +126,7 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "MacPercent.__new__(percent)",
             "Percent.__new__(percent)",
         ),
+        "liquid_agent": ("vapour_volume_per_liquid_volume(molar_mass_g_mol)",),
         "numerical_envelope": (
             "CompartmentVolume.__new__(volume_l)",
             "PartitionCoefficient.__new__(coefficient)",
@@ -133,6 +142,10 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "require_supported_cardiac_output(cardiac_output_l_min)",
             "require_supported_case_instant(instant_s)",
             "require_supported_fresh_gas_flow(fresh_gas_flow_l_min)",
+        ),
+        "parameters": (
+            "mac_awake_band_fractions(fraction_of_mac)",
+            "mac_awake_band_fractions(standard_deviation_fraction_of_mac)",
         ),
         "validation": ("require_nonnegative_finite(value)", "require_positive_finite(value)"),
     },
@@ -176,6 +189,32 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
         "supported_ranges": ("describe_count(count)",),
     },
     PRESERVED_INTERFACE: {"circuit": ("BreathingCircuit.advance(simulation_step_s)",)},
+    CHECKED_BY_ITS_RECORD: {
+        "circuit": (
+            "DeliverableFreshGasFlowRange.maximum_l_min",
+            "DeliverableFreshGasFlowRange.minimum_l_min",
+        ),
+        "liquid_agent": (
+            "LiquidDensity.g_ml",
+            "LiquidDensity.measured_at_celsius",
+            "LiquidDensity.standard_deviation_g_ml",
+        ),
+        "parameters": (
+            "AgentParameters.molar_mass_g_mol",
+            "MacAwakeReference.fraction_of_mac",
+            "MacAwakeReference.standard_deviation_fraction_of_mac",
+            "ReferenceAdultParameters.weight_kg",
+        ),
+    },
+    VERSION_NUMBER: {
+        "parameters": (
+            "AgentParameters.schema_version",
+            "BreathingCircuitParameters.schema_version",
+            "ReferenceAdultParameters.schema_version",
+            "SupportedSchemaVersions.current",
+            "SupportedSchemaVersions.minimum",
+        )
+    },
     STATE_VECTOR: {
         "matrix_exponential": ("propagate -> return", "propagate(state)"),
         "prediction": (
@@ -213,41 +252,6 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "squarings_for(matrix)",
         ),
     },
-    STORED_PARAMETER: {
-        "circuit": (
-            "BreathingCircuit.accepted_fresh_gas_flow_range_l_min -> return",
-            "DeliverableFreshGasFlowRange.maximum_l_min",
-            "DeliverableFreshGasFlowRange.minimum_l_min",
-        ),
-        "liquid_agent": (
-            "LiquidDensity.g_ml",
-            "LiquidDensity.measured_at_celsius",
-            "LiquidDensity.standard_deviation_g_ml",
-            "liquid_volume_ml -> return",
-            "liquid_volume_ml(vapour_per_liquid)",
-            "liquid_volume_ml(vapour_volume_l)",
-            "vapour_volume_per_liquid_volume -> return",
-            "vapour_volume_per_liquid_volume(molar_mass_g_mol)",
-        ),
-        "parameters": (
-            "AgentParameters.molar_mass_g_mol",
-            "AgentParameters.schema_version",
-            "AgentParameters.vapour_volume_per_liquid_volume -> return",
-            "BreathingCircuitParameters.default_fresh_gas_flow_l_min",
-            "BreathingCircuitParameters.schema_version",
-            "MacAwakeReference.fraction_of_mac",
-            "MacAwakeReference.standard_deviation_fraction_of_mac",
-            "ReferenceAdultParameters.default_alveolar_ventilation_l_min",
-            "ReferenceAdultParameters.default_cardiac_output_l_min",
-            "ReferenceAdultParameters.schema_version",
-            "ReferenceAdultParameters.weight_kg",
-            "SupportedSchemaVersions.current",
-            "SupportedSchemaVersions.minimum",
-            "mac_awake_band_fractions -> return",
-            "mac_awake_band_fractions(fraction_of_mac)",
-            "mac_awake_band_fractions(standard_deviation_fraction_of_mac)",
-        ),
-    },
     CLOSED_FORM: {
         "exponential_approach": (
             "exponential_approach -> return",
@@ -282,6 +286,7 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "BreathingCircuit.set_agent_amount(agent_amount_l)",
             "BreathingCircuitState.agent_amount_l -> return",
         ),
+        "liquid_agent": ("liquid_volume_ml -> return", "liquid_volume_ml(vapour_volume_l)"),
         "patient": ("PatientCompartments.total_agent_amount_l -> return",),
         "tissue": ("TissueGroup.advance -> return", "TissueGroup.agent_amount_l"),
         "uptake_system": (
@@ -328,7 +333,10 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "VenousBloodCompartment.partial_pressure_fraction -> return",
             "VenousBloodCompartment.time_constant_s -> return",
         ),
-        "circuit": ("BreathingCircuit.time_constant_s -> return",),
+        "circuit": (
+            "BreathingCircuit.accepted_fresh_gas_flow_range_l_min -> return",
+            "BreathingCircuit.time_constant_s -> return",
+        ),
         "governing_equations": (
             "TissueGroupEquationSettings.blood_flow_l_s -> return",
             "TissueGroupEquationSettings.washin_rate_s -> return",
@@ -336,7 +344,15 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "UptakeEquationSettings.cardiac_output_l_s -> return",
             "UptakeEquationSettings.fresh_gas_flow_l_s -> return",
         ),
-        "parameters": ("ReferenceAdultParameters.total_perfusion_fraction -> return",),
+        "liquid_agent": (
+            "liquid_volume_ml(vapour_per_liquid)",
+            "vapour_volume_per_liquid_volume -> return",
+        ),
+        "parameters": (
+            "AgentParameters.vapour_volume_per_liquid_volume -> return",
+            "ReferenceAdultParameters.total_perfusion_fraction -> return",
+            "mac_awake_band_fractions -> return",
+        ),
         "patient": (
             "PatientCompartments.mixed_venous_partial_pressure_fraction -> return",
             "PatientCompartments.tissue_return_partial_pressure_fraction -> return",
@@ -391,7 +407,7 @@ BARE_NUMBERS: dict[str, str] = {
 # that a closed form, a compartment and the propagator take, and the instant at
 # which a run definition is asked for its stretch, took out eight. The circuit's
 # v0.0.2 step stays bare for good (`PL-LHCL` step (e)).
-MOST_BARE_NUMBERS = 177
+MOST_BARE_NUMBERS = 174
 
 
 def _names_a_bare_number(

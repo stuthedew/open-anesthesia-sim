@@ -231,22 +231,17 @@ class PatientCompartments:
     ) -> PatientCompartments:
         """Construct the v0.1.0 reference patient.
 
-        The data file's default cardiac output is parsed into its checked type
-        here, where the patient is built from it. So a file that names a value
-        outside the supported range is rejected with the same message used when
-        a control's value is rejected (`core/supported_ranges.py`).
-        `core/parameters.py` checks the value only for sign and finiteness, and
-        keeps no copy of the range.
+        The data file's default cardiac output is already a `CardiacOutput`,
+        built when the file was read (`core/parameters.py`). So a file that
+        names a value outside the supported range is refused there, with the
+        same message used when a control's value is refused
+        (`core/supported_ranges.py`).
 
         The agent's blood:gas coefficient is written once, into the venous pool,
         which is the patient's blood. The tissue groups store none (`PL-DQL9`).
-
-        Raises:
-            SimulationConfigurationError: the file's default cardiac output is
-                outside the supported range.
         """
 
-        cardiac_output_l_min = CardiacOutput(patient.default_cardiac_output_l_min)
+        cardiac_output_l_min = patient.default_cardiac_output_l_min
 
         return cls(
             cardiac_output_l_min=cardiac_output_l_min,
