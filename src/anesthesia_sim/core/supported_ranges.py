@@ -152,10 +152,11 @@ control record's instants are `CaseInstant` too: the instant of each change
 (`app/control_record.py`) and the start and end of each adjustment
 (`app/control_timeline.py`, `PL-RCYZ`).
 
-The instants at which a run is only *read* are a plain number: `RunDefinition`'s
-`state_at` and a drawn window's bounds. The run refuses such an instant when it
-falls outside the run's own opening and reach, which are both checked instants.
-That check relates the instant to the run, so it belongs to the run.
+The instants at which a run is only *read* are a `CaseInstant` too:
+`RunDefinition.segment_at`, `reaching_segment_at` and `reaching_stretches`
+take one. The run refuses such an instant when it falls outside the run's own
+opening and reach, which are both checked instants. That check relates the
+instant to the run, so it belongs to the run.
 
 The step count's type, `StepCount`, is an `int` subclass. It checks what can be
 known from the count alone: that the count is whole and nonnegative. How many
@@ -368,10 +369,9 @@ MAXIMUM_ELAPSED_SIMULATION_TIME_S: Final = 86_400
 # the span.
 MAXIMUM_STEP_COUNT: Final = MAXIMUM_ELAPSED_SIMULATION_TIME_S // SIMULATION_STEP_S
 
-# The smallest step that a compartment stepped on its own accepts, in seconds
-# (`PL-WP52`). A run never takes such a step: it moves only by
-# `SIMULATION_STEP_S`. The bound is for a compartment's own `advance`, which
-# takes a plain `float`.
+# The shortest `TimeStep`, in seconds: the shortest step that a compartment
+# stepped on its own, or the coupled model's propagator, accepts (`PL-WP52`).
+# A run never takes such a step: it moves only by `SIMULATION_STEP_S`.
 #
 # The bound is numerical. A compartment's own step is exact at any length, so
 # what a finer step costs is rounding. Each step adds its change to the value
@@ -384,8 +384,10 @@ MAXIMUM_STEP_COUNT: Final = MAXIMUM_ELAPSED_SIMULATION_TIME_S // SIMULATION_STEP
 # 1e-14 s it was 4% wrong for the pool and the circuit. The tissue did not move
 # at all, so its whole change was lost. The growth has no knee, so this
 # constant is declared rather than derived, at the finest step at which those
-# figures were taken.
-MINIMUM_COMPARTMENT_STEP_S: Final = 1e-3
+# figures were taken. The propagator's own error was measured from this step
+# up (`SIMULATION_STEP_S`'s comment, `PL-X9KD`), so the same floor bounds the
+# interval it is formed over.
+MINIMUM_TIME_STEP_S: Final = 1e-3
 
 # Every minimum is zero. Each is named separately because each is a separate
 # decision that could change on its own: raising the cardiac output minimum
@@ -925,58 +927,105 @@ def require_supported_step_count(step_count: StepCount) -> None:
         )
 
 
-def require_compartment_step(name: str, simulation_step_s: float) -> None:
-    """Require a step that a compartment stepped on its own may take.
+class TimeStep(float, CheckedQuantity):
+    """A span of simulated time that one step of a closed form covers, in seconds.
 
-    A compartment's own `advance` takes a plain `float`, and it gives a correct result at any
-    step in the range below. A run does not use it: a run moves only by `SIMULATION_STEP_S`,
-    through `AgentUptakeSystem.advance()`. Each compartment's `advance` calls this function
-    before it changes anything. This function is the one place that states which steps a
-    compartment accepts.
+    A compartment stepped on its own advances by a step of this type, and so
+    does the first-order approach that each compartment's closed form computes
+    (`core/exponential_approach.py`). The coupled model's propagator is formed
+    over an interval of this type (`core/matrix_exponential.py`). A run takes
+    only one step, `SIMULATION_STEP_S`, and builds it as this type where it
+    forms the propagator.
 
-    The floor is `MINIMUM_COMPARTMENT_STEP_S`. Below the floor, rounding error is a growing
-    share of the change in each step (`PL-WP52`).
+    It is checked against two bounds when it is built. The floor is
+    `MINIMUM_TIME_STEP_S`. Below it, rounding error is a growing share of the
+    change in each step (`PL-WP52`), and the propagator's error was measured
+    only from there up (`PL-X9KD`). The ceiling is
+    `MAXIMUM_ELAPSED_SIMULATION_TIME_S`, the supported run length. One step
+    cannot stand for more simulated time than the longest span over which the
+    model is claimed to represent a patient. The ceiling also keeps every
+    quantity computed from the step finite (`PL-YT3T`). Before the ceiling
+    existed, a step of about 1e308 s made a circuit's count of elapsed time
+    constants overflow to `inf`. `BreathingCircuit.advance_fresh_gas` then
+    returned an exhaust of `inf` or `nan` without raising an error. Take the
+    smallest circuit that the numerical envelope allows, at the largest
+    supported fresh gas flow. A step at the ceiling spans about 1.4e6 of its
+    time constants. That count is about 300 orders of magnitude below the
+    largest `float`.
 
-    The ceiling is `MAXIMUM_ELAPSED_SIMULATION_TIME_S`, the supported run length. One step cannot
-    stand for more simulated time than the longest span over which the model is claimed to
-    represent a patient. The ceiling also keeps every quantity computed from the step finite
-    (`PL-YT3T`). Before the ceiling existed, a step of about 1e308 s made a circuit's count of
-    elapsed time constants overflow to `inf`. `BreathingCircuit.advance_fresh_gas` then returned
-    an exhaust of `inf` or `nan` without raising an error. Take the smallest circuit that the
-    numerical envelope allows, at the largest supported fresh gas flow. A step at the ceiling
-    spans about 1.4e6 of its time constants. That count is about 300 orders of magnitude below
-    the largest `float`.
-
-    `name` is the step's name. Where several objects can raise the error, `name` starts with the
-    name of the object that owns the step, as `core/validation.py` explains for `name`.
+    `name` is the label that an error message gives the step. Where several
+    objects can raise the error, `name` starts with the name of the object
+    that owns the step, as `core/validation.py` explains for `name`. The type
+    stores no name, so a copy or a pickle rebuilds the step under the default
+    name. It compares and computes as the `float` it was built from. A sum or
+    a quotient of it is a plain `float`.
 
     Raises:
-        TypeError: the step is not an `int` or a `float`, or is a `bool`, as
+        TypeError: the step was built as another checked quantity, such as a
+            case instant or a flow. That is a swapped argument, and it is
+            refused before the step is checked (`core/checked_number.py`). Or
+            the step is not an `int` or a `float`, or is a `bool`, as
             `require_a_number` says.
         SimulationConfigurationError: the step is not positive and finite, is
             an `int` outside the range a `float` holds, is shorter than
-            `MINIMUM_COMPARTMENT_STEP_S`, or is longer than
+            `MINIMUM_TIME_STEP_S`, or is longer than
             `MAXIMUM_ELAPSED_SIMULATION_TIME_S`.
     """
 
-    require_positive_finite(name, simulation_step_s)
+    __slots__ = ()
 
-    if simulation_step_s < MINIMUM_COMPARTMENT_STEP_S:
-        raise SimulationConfigurationError(
-            f"{name} of {simulation_step_s} s is shorter than the "
-            f"smallest supported step of {MINIMUM_COMPARTMENT_STEP_S} s, below which "
-            "rounding is a growing share of what each step changes "
-            '(docs/VERIFICATION.md, "Supported simulation step")'
-        )
+    def __new__(cls, step_s: float, *, name: str = "step_s") -> TimeStep:
+        require_not_another_quantity(name, step_s, cls)
+        require_positive_finite(name, step_s)
 
-    if simulation_step_s > MAXIMUM_ELAPSED_SIMULATION_TIME_S:
-        raise SimulationConfigurationError(
-            f"{name} of {simulation_step_s} s is longer than the supported run length of "
-            f"{MAXIMUM_ELAPSED_SIMULATION_TIME_S:g} s "
-            f"({MAXIMUM_ELAPSED_SIMULATION_TIME_S / SECONDS_PER_HOUR:g} h), the most "
-            "simulated time this model is claimed to represent a patient over, so no "
-            'single step may be longer (docs/VERIFICATION.md, "Supported simulation step")'
-        )
+        if step_s < MINIMUM_TIME_STEP_S:
+            raise SimulationConfigurationError(
+                f"{name} of {step_s} s is shorter than the "
+                f"smallest supported step of {MINIMUM_TIME_STEP_S} s, below which "
+                "rounding is a growing share of what each step changes "
+                '(docs/VERIFICATION.md, "Supported simulation step")'
+            )
+
+        if step_s > MAXIMUM_ELAPSED_SIMULATION_TIME_S:
+            raise SimulationConfigurationError(
+                f"{name} of {step_s} s is longer than the supported run length of "
+                f"{MAXIMUM_ELAPSED_SIMULATION_TIME_S:g} s "
+                f"({MAXIMUM_ELAPSED_SIMULATION_TIME_S / SECONDS_PER_HOUR:g} h), the most "
+                "simulated time this model is claimed to represent a patient over, so no "
+                'single step may be longer (docs/VERIFICATION.md, "Supported simulation step")'
+            )
+
+        return super().__new__(cls, step_s)
+
+
+def require_time_step(name: str, step_s: object) -> None:
+    """Require a step that was built as a `TimeStep`, and so checked.
+
+    This is the runtime half of the type, as `require_fresh_gas_flow`
+    explains. It runs in each compartment's `advance`, under the compartment's
+    name, and where a propagator is formed over a step
+    (`core/matrix_exponential.py`). The first-order approach only computes
+    with a step, so it takes the type and checks nothing, and each
+    compartment runs this check before it calls the approach.
+
+    Raises:
+        TypeError: `step_s` is not a `TimeStep` - a bare `float` included,
+            whatever its value. This is a programming error in the caller
+            rather than a rejected setting, so it is not an
+            `AnesthesiaSimulationError` (`core/exceptions.py`).
+    """
+
+    if isinstance(step_s, TimeStep):
+        return
+
+    require_not_another_quantity(name, step_s, TimeStep)
+
+    raise TypeError(
+        f"{name} of {shown(step_s)} was not built as TimeStep, it is "
+        f"{type(step_s).__name__}: build it as TimeStep(...) where the step is chosen, which "
+        'checks it against the supported steps once (docs/VERIFICATION.md, "Supported '
+        'simulation step")'
+    )
 
 
 def require_supported_case_instant(instant_s: int) -> None:

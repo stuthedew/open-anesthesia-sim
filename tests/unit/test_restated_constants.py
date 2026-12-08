@@ -234,10 +234,10 @@ def test_each_constant_widens_its_interval_by_its_width() -> None:
 
 
 def test_a_minimum_paired_by_name_widens_towards_its_named_maximum() -> None:
-    """The compartment step's floor has the run length as its ceiling, under another name."""
+    """The time step's floor has the run length as its ceiling, under another name."""
 
     constants = [
-        Constant("MINIMUM_COMPARTMENT_STEP_S", 0.5),
+        Constant("MINIMUM_TIME_STEP_S", 0.5),
         Constant("MAXIMUM_ELAPSED_SIMULATION_TIME_S", 0.75),
     ]
 

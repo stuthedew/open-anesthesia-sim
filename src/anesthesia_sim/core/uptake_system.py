@@ -71,6 +71,7 @@ from anesthesia_sim.core.supported_ranges import (
     AlveolarVentilation,
     CardiacOutput,
     FreshGasFlow,
+    TimeStep,
     require_held_within_input_ceiling,
     require_within_input_ceiling,
 )
@@ -833,8 +834,9 @@ class AgentUptakeSystem:
 
         if self._propagator is None or self._propagator_key != key:
             matrix = build_system_matrix(self.equation_settings())
-            propagator = matrix_exponential(matrix, SIMULATION_STEP_S)
-            self._propagator_squarings = squarings_for(matrix, SIMULATION_STEP_S)
+            step = TimeStep(SIMULATION_STEP_S)
+            propagator = matrix_exponential(matrix, step)
+            self._propagator_squarings = squarings_for(matrix, step)
             self._propagator = propagator
             self._propagator_key = key
 

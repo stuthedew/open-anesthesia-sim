@@ -45,6 +45,7 @@ from anesthesia_sim.core.supported_ranges import (
     CaseInstant,
     FreshGasFlow,
     StepCount,
+    TimeStep,
 )
 
 
@@ -70,14 +71,16 @@ INSIDE_EVERY_RANGE: dict[type[Any], float] = {
     CompartmentVolume: 0.05,
     PartitionCoefficient: 0.05,
     PerfusionFraction: 0.05,
+    TimeStep: 0.05,
 }
 """For each checked type, a number that every other type's range accepts, with one exception.
 
 0.05 is a flow of 0.05 L/min, a fraction of 0.05, a dial at 0.05%, a volume
-of 0.05 L, a partition coefficient of 0.05 and a perfusion fraction of 0.05.
-A count of one step and an instant of 1 s are each other's number, and that
-number is also a flow of 1 L/min, a fraction of 1.0, a dial at 1%, a volume
-of 1 L, a coefficient of 1 and a perfusion fraction of 1. So when one of these
+of 0.05 L, a partition coefficient of 0.05, a perfusion fraction of 0.05 and
+a step of 0.05 s. A count of one step and an instant of 1 s are each other's
+number, and that number is also a flow of 1 L/min, a fraction of 1.0, a dial
+at 1%, a volume of 1 L, a coefficient of 1, a perfusion fraction of 1 and a
+step of 1 s. So when one of these
 values, built as one type, is refused by another type, the refusal comes from
 the type and not from the number. The one exception is a count or an instant
 built from 0.05. Each of those two types is built from an `int` alone, so it
@@ -99,12 +102,13 @@ NAMED_AS: dict[type[Any], str] = {
     CompartmentVolume: "volume_l",
     PartitionCoefficient: "partition_coefficient",
     PerfusionFraction: "perfusion_fraction",
+    TimeStep: "step_s",
 }
 """The name that each constructor gives its value in a refusal.
 
 The name is the constructor's parameter, with one exception. A
-concentration, a volume, a partition coefficient and a perfusion fraction use
-their default `name`."""
+concentration, a volume, a partition coefficient, a perfusion fraction and a
+step use their default `name`."""
 
 BUILT_FROM_TWO_QUANTITIES: frozenset[type[Any]] = frozenset({BloodFlow})
 """The checked types that are built from other checked quantities, not from one number.
@@ -443,6 +447,7 @@ OUTSIDE_ITS_RANGE: dict[type[Any], float] = {
     CompartmentVolume: 1e-5,
     PartitionCoefficient: 1e5,
     PerfusionFraction: 1.5,
+    TimeStep: 1e5,
 }
 """For each checked type, a number that its own range refuses, written into a pickle by hand."""
 

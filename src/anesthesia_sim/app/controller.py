@@ -2940,7 +2940,7 @@ class SimulationController:
             ),
         )
 
-    def _reaching_alveolar_ventilation_l_min(self, instant_s: float) -> AlveolarVentilation:
+    def _reaching_alveolar_ventilation_l_min(self, instant_s: CaseInstant) -> AlveolarVentilation:
         """Return the alveolar ventilation of the step that reached `instant_s`, in L/min.
 
         It is read from the stretch that `RunDefinition.reaching_segment_at`

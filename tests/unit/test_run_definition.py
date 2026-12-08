@@ -307,16 +307,16 @@ def test_the_reaching_stretch_at_a_keyframe_is_the_one_before_it() -> None:
 
     definition = _changed_at_12_and_30()
 
-    def flows(instant_s: float) -> tuple[float, float]:
+    def flows(instant_s: int) -> tuple[float, float]:
         return (
-            definition.reaching_segment_at(instant_s).settings.fresh_gas_flow_l_min,
-            definition.segment_at(instant_s).settings.fresh_gas_flow_l_min,
+            definition.reaching_segment_at(CaseInstant(instant_s)).settings.fresh_gas_flow_l_min,
+            definition.segment_at(CaseInstant(instant_s)).settings.fresh_gas_flow_l_min,
         )
 
-    assert flows(6.0) == (4.0, 4.0)
-    assert flows(12.0) == (4.0, 1.5)
-    assert flows(20.0) == (1.5, 1.5)
-    assert flows(30.0) == (1.5, 6.0)
+    assert flows(6) == (4.0, 4.0)
+    assert flows(12) == (4.0, 1.5)
+    assert flows(20) == (1.5, 1.5)
+    assert flows(30) == (1.5, 6.0)
 
 
 def test_the_reaching_stretch_at_the_opening_is_the_first_stretch() -> None:
@@ -324,7 +324,7 @@ def test_the_reaching_stretch_at_the_opening_is_the_first_stretch() -> None:
 
     definition = _changed_at_12_and_30()
 
-    assert definition.reaching_segment_at(0.0) == definition.segments[0]
+    assert definition.reaching_segment_at(CaseInstant(0)) == definition.segments[0]
 
 
 def test_a_change_at_the_reached_instant_never_replaces_the_reaching_stretch() -> None:
@@ -338,25 +338,25 @@ def test_a_change_at_the_reached_instant_never_replaces_the_reaching_stretch() -
     """
 
     definition = _changed_at_12_and_30()
-    reaching = definition.reaching_segment_at(30.0)
+    reaching = definition.reaching_segment_at(CaseInstant(30))
     system = AgentUptakeSystem.for_agent("sevoflurane")
 
     for flow_l_min in (8.0, 1.5):
         system.set_fresh_gas_flow(FreshGasFlow(flow_l_min))
         definition.record_change(system.equation_settings())
 
-        assert definition.reaching_segment_at(30.0) == reaching
+        assert definition.reaching_segment_at(CaseInstant(30)) == reaching
         assert reaching in definition.segments
 
     assert [segment.opened_at_s for segment in definition.segments] == [0, 12]
 
 
-@pytest.mark.parametrize("instant_s", [-0.1, 30.1, nan, inf])
-def test_the_reaching_stretch_is_refused_outside_the_run(instant_s: float) -> None:
+@pytest.mark.parametrize("instant_s", [31, MAXIMUM_ELAPSED_SIMULATION_TIME_S])
+def test_the_reaching_stretch_is_refused_outside_the_run(instant_s: int) -> None:
     """An instant the run has not covered has no reaching stretch, as it has no state."""
 
-    with pytest.raises(SimulationConfigurationError):
-        _changed_at_12_and_30().reaching_segment_at(instant_s)
+    with pytest.raises(SimulationConfigurationError, match="has been under no settings"):
+        _changed_at_12_and_30().reaching_segment_at(CaseInstant(instant_s))
 
 
 def test_the_reaching_stretches_of_a_range_name_the_seconds_each_stretch_reached() -> None:
@@ -404,7 +404,8 @@ def test_the_reaching_stretches_name_each_second_s_reaching_stretch_over_every_r
             ]
 
             assert per_second == [
-                definition.reaching_segment_at(second) for second in range(first_s, last_s + 1)
+                definition.reaching_segment_at(CaseInstant(second))
+                for second in range(first_s, last_s + 1)
             ]
 
 
@@ -484,7 +485,7 @@ def test_the_run_starts_where_the_system_does() -> None:
 
     assert definition.reached_s == 0.0
     assert [segment.opened_at_s for segment in definition.segments] == [0]
-    assert definition.segment_at(0.0).settings == system.equation_settings()
+    assert definition.segment_at(CaseInstant(0)).settings == system.equation_settings()
 
 
 def test_advancing_to_the_time_already_reached_changes_nothing() -> None:
@@ -560,7 +561,7 @@ def test_a_run_may_open_at_the_end_of_the_supported_run_length() -> None:
 
     assert definition.opened_at_s == MAXIMUM_ELAPSED_SIMULATION_TIME_S
     assert (
-        definition.segment_at(MAXIMUM_ELAPSED_SIMULATION_TIME_S).settings
+        definition.segment_at(CaseInstant(MAXIMUM_ELAPSED_SIMULATION_TIME_S)).settings
         == system.equation_settings()
     )
 
@@ -667,13 +668,39 @@ def test_a_run_may_reach_the_last_step_it_is_allowed_to_take() -> None:
     assert definition.reached_s == last_step_s == 86_400
 
 
-@pytest.mark.parametrize("instant_s", [nan, inf])
-def test_a_run_definition_refuses_a_non_finite_instant(instant_s: float) -> None:
+@pytest.mark.parametrize(
+    ("instant_s", "shown_and_type"),
+    [
+        (nan, "nan was not built as CaseInstant, it is float"),
+        (inf, "inf was not built as CaseInstant, it is float"),
+        (6.0, "6.0 was not built as CaseInstant, it is float"),
+        (6, "6 was not built as CaseInstant, it is int"),
+    ],
+)
+def test_a_run_definition_refuses_an_instant_not_built_as_one(
+    instant_s: float, shown_and_type: str
+) -> None:
+    """Each stretch lookup refuses a bare number, whatever its value, before it compares it.
+
+    Before `PL-LHCL` step (e), both lookups took a bare `float` and refused
+    only one that was not finite. A whole number of seconds that no
+    `CaseInstant` had checked reached the search. The whole message is
+    compared, so a lookup that named the wrong parameter would fail.
+    """
+
     system = AgentUptakeSystem.for_agent("sevoflurane")
     definition = RunDefinition(system.equation_settings(), opened_at_s=CaseInstant(0))
+    definition.advance_to(CaseInstant(30))
 
-    with pytest.raises(SimulationConfigurationError, match="not a finite instant"):
-        definition.segment_at(instant_s)
+    for look_up in (definition.segment_at, definition.reaching_segment_at):
+        with pytest.raises(TypeError) as refused:
+            look_up(instant_s)  # type: ignore[arg-type]
+
+        assert str(refused.value) == (
+            f"instant_s of {shown_and_type}: build it as CaseInstant(...) where the instant "
+            "is chosen, which checks it against the supported run length once "
+            '(docs/INTERFACE.md, "Supported run length")'
+        )
 
 
 def _opening_after_zero() -> RunDefinition:
@@ -736,14 +763,14 @@ def test_a_run_definition_that_opens_after_zero_refuses_the_span_before_it() -> 
 
     definition = _opening_after_zero()
 
-    for elapsed_s in (0.0, 100.0, 599.9):
+    for elapsed_s in (0, 100, 599):
         with pytest.raises(SimulationConfigurationError, match="before it began"):
-            definition.segment_at(elapsed_s)
+            definition.segment_at(CaseInstant(elapsed_s))
 
         with pytest.raises(SimulationConfigurationError, match="before it began"):
-            definition.reaching_segment_at(elapsed_s)
+            definition.reaching_segment_at(CaseInstant(elapsed_s))
 
-    assert definition.segment_at(600.0).settings.delivered_concentration_percent == 2.0
+    assert definition.segment_at(CaseInstant(600)).settings.delivered_concentration_percent == 2.0
 
 
 def test_a_run_definition_is_under_no_settings_before_it_opens() -> None:
@@ -832,7 +859,7 @@ def test_a_change_undone_at_one_instant_keeps_every_earlier_stretch() -> None:
         definition.advance_to(CaseInstant(600))
 
     assert undone.segments == never_changed.segments
-    assert undone.segment_at(600.0) == never_changed.segment_at(600.0)
+    assert undone.segment_at(CaseInstant(600)) == never_changed.segment_at(CaseInstant(600))
 
 
 def test_the_first_stretch_is_kept_even_when_a_change_returns_to_it() -> None:

@@ -164,7 +164,7 @@ from math import ceil, exp, isfinite, log2
 from operator import mul
 
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
-from anesthesia_sim.core.validation import require_positive_finite
+from anesthesia_sim.core.supported_ranges import TimeStep, require_time_step
 
 Matrix = tuple[tuple[float, ...], ...]
 """A square matrix, stored immutably because a propagator outlives its step.
@@ -244,7 +244,7 @@ def multiply(left: Matrix, right: Matrix) -> Matrix:
     )
 
 
-def matrix_exponential(matrix: Matrix, interval_s: float) -> Matrix:
+def matrix_exponential(matrix: Matrix, interval_s: TimeStep) -> Matrix:
     """Return `exp(matrix * interval_s)`, entrywise nonnegative by construction.
 
     The interval is an argument rather than a fixed simulation step, because
@@ -255,12 +255,15 @@ def matrix_exponential(matrix: Matrix, interval_s: float) -> Matrix:
     Args:
         matrix: the system matrix. It must be square and Metzler: every
             off-diagonal entry is nonnegative, as a transfer rate is.
-        interval_s: the interval to propagate over, in seconds.
+        interval_s: the interval to propagate over, in seconds. A
+            `TimeStep` has been checked against the steps the model supports,
+            1 ms to the supported run length (`core/supported_ranges.py`).
 
     Raises:
+        TypeError: `interval_s` was not built as a `TimeStep`.
         SimulationConfigurationError: `matrix` is not square, contains a
             non-finite entry, or has a negative off-diagonal entry. It is also
-            raised when `interval_s` is not positive and finite, when the
+            raised when the
             interval needs more than `MAXIMUM_SQUARINGS` squarings, or when
             the number of squarings it needs overflows. All of these are
             checked before any arithmetic, so a refused call computes nothing.
@@ -286,7 +289,7 @@ def matrix_exponential(matrix: Matrix, interval_s: float) -> Matrix:
     return propagator
 
 
-def squarings_for(matrix: Matrix, interval_s: float) -> int:
+def squarings_for(matrix: Matrix, interval_s: TimeStep) -> int:
     """Return how many squarings `matrix_exponential(matrix, interval_s)` performs.
 
     Each squaring doubles the rounding error that the propagator carries, so
@@ -296,11 +299,12 @@ def squarings_for(matrix: Matrix, interval_s: float) -> int:
     `PL-TLKY`).
 
     Raises:
+        TypeError: `interval_s` was not built as a `TimeStep`.
         SimulationConfigurationError: every refusal that `matrix_exponential`
             makes before its arithmetic, for the same reasons: `matrix` is not
             square, holds a non-finite entry or a negative off-diagonal entry,
-            `interval_s` is not positive and finite, or the interval needs
-            more than `MAXIMUM_SQUARINGS` squarings or a number that overflows.
+            or the interval needs more than `MAXIMUM_SQUARINGS` squarings or a
+            number that overflows.
     """
 
     _shift, shifted = _shifted(matrix, interval_s)
@@ -475,7 +479,7 @@ def _require_metzler(matrix: Matrix) -> None:
                 )
 
 
-def _shifted(matrix: Matrix, interval_s: float) -> tuple[float, Matrix]:
+def _shifted(matrix: Matrix, interval_s: TimeStep) -> tuple[float, Matrix]:
     """Check `matrix` and `interval_s`, then return the shift and the shifted matrix.
 
     The shift is the fastest rate on the diagonal, and adding it to every
@@ -484,15 +488,15 @@ def _shifted(matrix: Matrix, interval_s: float) -> tuple[float, Matrix]:
     count the same squarings for the same matrix.
 
     Raises:
-        SimulationConfigurationError: `matrix` is not square, holds a
-            non-finite entry or a negative off-diagonal entry, or `interval_s`
-            is not positive and finite.
+        TypeError: `interval_s` was not built as a `TimeStep`.
+        SimulationConfigurationError: `matrix` is not square, or holds a
+            non-finite entry or a negative off-diagonal entry.
     """
 
+    require_time_step("interval_s", interval_s)
     size = _require_square(matrix, "matrix")
     _require_finite(matrix, "matrix")
     _require_metzler(matrix)
-    require_positive_finite("interval_s", interval_s)
 
     shift = max(0.0, max(-matrix[index][index] for index in range(size)))
     shifted = tuple(

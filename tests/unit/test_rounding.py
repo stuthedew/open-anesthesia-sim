@@ -52,8 +52,9 @@ from anesthesia_sim.core.supported_ranges import (
     MAXIMUM_CARDIAC_OUTPUT_L_MIN,
     MAXIMUM_ELAPSED_SIMULATION_TIME_S,
     MAXIMUM_STEP_COUNT,
-    MINIMUM_COMPARTMENT_STEP_S,
+    MINIMUM_TIME_STEP_S,
     StepCount,
+    TimeStep,
 )
 from anesthesia_sim.core.units import SECONDS_PER_MINUTE
 
@@ -77,9 +78,9 @@ condition. Tissue flows that exceed cardiac output are what could create
 agent, so the cardiac-output allowance is held to it below.
 """
 
-_INTERVALS_S = st.sampled_from(
-    (float(SIMULATION_STEP_S), 0.1, MINIMUM_COMPARTMENT_STEP_S)
-) | st.floats(MINIMUM_COMPARTMENT_STEP_S, float(SIMULATION_STEP_S))
+_INTERVALS_S = st.sampled_from((float(SIMULATION_STEP_S), 0.1, MINIMUM_TIME_STEP_S)) | st.floats(
+    MINIMUM_TIME_STEP_S, float(SIMULATION_STEP_S)
+)
 """The interval of one propagator, from a millisecond to the one-second step that a run takes.
 
 A run steps by one second, and `RunDefinition.state_at` forms a propagator
@@ -291,7 +292,7 @@ def _propagator_error_in_leading_terms(
 
     system = _build(Plan(None, corner, 0.5, flows, 0.5, ONE_STEP))
     matrix = build_system_matrix(system.equation_settings())
-    computed = matrix_exponential(matrix, step_s)
+    computed = matrix_exponential(matrix, TimeStep(step_s))
     exact = _decimal_exponential(matrix, str(Decimal(step_s)))
     leading_term = 2.0 ** (_squarings(matrix, step_s) - 52)
 
@@ -373,7 +374,7 @@ def test_a_step_drawn_across_the_envelope_stays_inside_the_derived_bound(
     assert len(state) == STATE_SIZE and state[UNIT_STATE] == 1.0
     scale = max(*fractions, settings_now.delivered_partial_pressure_fraction)
 
-    stepped = propagate(matrix_exponential(matrix, step_s), state)
+    stepped = propagate(matrix_exponential(matrix, TimeStep(step_s)), state)
     exact = _decimal_exponential(matrix, str(Decimal(step_s)))
     leading_term = 2.0 ** (_squarings(matrix, step_s) - 52)
 

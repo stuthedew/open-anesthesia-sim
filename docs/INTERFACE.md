@@ -1044,9 +1044,9 @@ input ranges are a claim about where the compartment structure represents a pati
 calculated from the other. Widening a range means re-running the reference tests at the new
 extreme setting, without revisiting the step. A compartment advanced alone is calculated
 exactly at any step, so it still takes a step of any length from 1 ms to the supported run
-length (`require_compartment_step` in `core/supported_ranges.py`).
+length (`TimeStep` in `core/supported_ranges.py`).
 <!-- provenance: core/simulation_step.py SIMULATION_STEP_S = 1 -->
-<!-- provenance: core/supported_ranges.py MINIMUM_COMPARTMENT_STEP_S = 0.001 -->
+<!-- provenance: core/supported_ranges.py MINIMUM_TIME_STEP_S = 0.001 -->
 
 #### Why a setting outside the ranges is refused
 
@@ -1417,10 +1417,11 @@ branch is built or refused alike, whether it is taken from its parent's count or
 parent's instant.
 <!-- provenance: core/supported_ranges.py MAXIMUM_ELAPSED_SIMULATION_TIME_S = 86400 -->
 
-An instant that a run is only *asked* about stays a plain `float`, such as the instant passed
-to `RunDefinition.segment_at` and the ends of a drawn window. The run's own opening and end
-bound such an instant, and the run checks that relation. Arithmetic on either type returns a
-plain `int`, so a calculated instant or count is never taken as checked.
+An instant that a run is only *asked* about is a `CaseInstant` too.
+`RunDefinition.segment_at`, `reaching_segment_at` and `reaching_stretches` take one, and
+refuse a plain number. The run's own opening and end bound such an instant, and the run checks
+that relation. Arithmetic on either type returns a plain `int`, so a calculated instant or
+count is never taken as checked.
 
 **Whether a run is at the limit is decided from the run, never from a refused step alone.** A
 run comes to rest on 24 hours only by stepping onto the last supported count, and that step

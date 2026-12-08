@@ -62,7 +62,7 @@ from anesthesia_sim.core.rounding import AGENT_ACCOUNTING_ABSOLUTE_TOLERANCE_L, 
 from anesthesia_sim.core.simulation import SimulationState
 from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
 from anesthesia_sim.core.stored_states import Keyframe
-from anesthesia_sim.core.supported_ranges import CaseInstant, FreshGasFlow
+from anesthesia_sim.core.supported_ranges import CaseInstant, FreshGasFlow, TimeStep
 from anesthesia_sim.core.tissue import TissueGroup
 from anesthesia_sim.core.uptake_system import AgentUptakeSystem
 
@@ -223,7 +223,7 @@ def test_a_resumed_system_steps_the_way_the_run_it_resumes_did() -> None:
 
     stepped = system.state_vector()
     closed_form = propagate(
-        matrix_exponential(build_system_matrix(system_parent.equation_settings()), 60.0),
+        matrix_exponential(build_system_matrix(system_parent.equation_settings()), TimeStep(60.0)),
         opening.state,
     )
 

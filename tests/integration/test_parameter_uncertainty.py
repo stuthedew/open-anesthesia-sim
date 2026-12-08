@@ -75,7 +75,11 @@ from anesthesia_sim.core.matrix_exponential import matrix_exponential, propagate
 from anesthesia_sim.core.numerical_envelope import PartitionCoefficient
 from anesthesia_sim.core.parameters import load_agent_parameters, load_reference_adult_parameters
 from anesthesia_sim.core.patient import PatientCompartments
-from anesthesia_sim.core.supported_ranges import MAXIMUM_FRESH_GAS_FLOW_L_MIN, FreshGasFlow
+from anesthesia_sim.core.supported_ranges import (
+    MAXIMUM_FRESH_GAS_FLOW_L_MIN,
+    FreshGasFlow,
+    TimeStep,
+)
 from anesthesia_sim.core.uptake_system import AgentUptakeSystem
 
 AGENTS = ("desflurane", "sevoflurane", "isoflurane")
@@ -220,7 +224,7 @@ def _run(
         *(t.volume_l * t.tissue_blood_partition_coefficient * blood_gas for t in settings.tissues),
     )
     matrix = build_system_matrix(settings)
-    one_second = matrix_exponential(matrix, 1.0)
+    one_second = matrix_exponential(matrix, TimeStep(1.0))
 
     state: tuple[float, ...] = tuple(1.0 if i == UNIT_STATE else 0.0 for i in range(STATE_SIZE))
     samples = []
@@ -240,7 +244,7 @@ def _run(
         state = propagate(one_second, state)
         record(time_s)
 
-    one_minute = matrix_exponential(matrix, float(LATER_SAMPLE_INTERVAL_S))
+    one_minute = matrix_exponential(matrix, TimeStep(LATER_SAMPLE_INTERVAL_S))
     for time_s in range(
         READOUT_WINDOW_S + LATER_SAMPLE_INTERVAL_S, RUN_LENGTH_S + 1, LATER_SAMPLE_INTERVAL_S
     ):

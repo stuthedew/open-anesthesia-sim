@@ -26,7 +26,6 @@ from __future__ import annotations
 
 from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
-from math import isfinite
 from typing import cast
 
 from anesthesia_sim.core.checked_record import require_state_by_name, restored_through_checks
@@ -309,7 +308,7 @@ class RunDefinition:
 
         self._segments = (*self._segments, RunSegment(settings, self._reached_s))
 
-    def segment_at(self, instant_s: float) -> RunSegment:
+    def segment_at(self, instant_s: CaseInstant) -> RunSegment:
         """The stretch of constant settings in force from `instant_s` onward.
 
         **At an instant where a stretch opens, this is the stretch that
@@ -325,15 +324,17 @@ class RunDefinition:
         one it asked for.
 
         Raises:
-            SimulationConfigurationError: `instant_s` is not finite, precedes
-                `opened_at_s`, or is past the time the run has reached.
+            TypeError: `instant_s` is not a `CaseInstant`.
+            SimulationConfigurationError: `instant_s` precedes `opened_at_s`,
+                or is past the time the run has reached.
         """
 
+        require_case_instant("instant_s", instant_s)
         self._require_within_run(instant_s)
 
         return self._segments[self._segment_index_at(instant_s)]
 
-    def reaching_segment_at(self, instant_s: float) -> RunSegment:
+    def reaching_segment_at(self, instant_s: CaseInstant) -> RunSegment:
         """The stretch of constant settings that the step reaching `instant_s` ran under.
 
         This is the last stretch that opens strictly before `instant_s`. At
@@ -353,10 +354,12 @@ class RunDefinition:
         `instant_s` itself and a change there replaces it.
 
         Raises:
-            SimulationConfigurationError: `instant_s` is not finite, precedes
-                `opened_at_s`, or is past the time the run has reached.
+            TypeError: `instant_s` is not a `CaseInstant`.
+            SimulationConfigurationError: `instant_s` precedes `opened_at_s`,
+                or is past the time the run has reached.
         """
 
+        require_case_instant("instant_s", instant_s)
         self._require_within_run(instant_s)
 
         return self._segments[self._reaching_index_at(instant_s)]
@@ -416,7 +419,7 @@ class RunDefinition:
             from_s = CaseInstant(through_s + 1)
             index += 1
 
-    def _reaching_index_at(self, instant_s: float) -> int:
+    def _reaching_index_at(self, instant_s: CaseInstant) -> int:
         """Return the index of the last stretch that opens strictly before `instant_s`, or 0.
 
         `reaching_segment_at` and `reaching_stretches` both read the stretch
@@ -425,7 +428,7 @@ class RunDefinition:
 
         return max(bisect_left(self._segments, instant_s, key=_opening_of) - 1, 0)
 
-    def _segment_index_at(self, instant_s: float) -> int:
+    def _segment_index_at(self, instant_s: CaseInstant) -> int:
         """Index of the segment the run was under at `instant_s`.
 
         It uses a binary search, so the cost does not grow with the number of
@@ -456,7 +459,7 @@ class RunDefinition:
 
         return index
 
-    def _require_within_run(self, instant_s: float) -> None:
+    def _require_within_run(self, instant_s: CaseInstant) -> None:
         """Refuse an instant the run has not reached, or one before it began.
 
         **The lower bound is the run's own opening, not the literal zero.**
@@ -468,13 +471,13 @@ class RunDefinition:
         `_segment_index_at` rejects an instant in that span too, so this check
         is the first of two guards rather than the only one.
 
-        Raises:
-            SimulationConfigurationError: `instant_s` is not finite, precedes
-                the instant the run opens at, or is past `reached_s`.
-        """
+        Each caller has already required a `CaseInstant`, which is a whole
+        number of seconds and so always finite.
 
-        if not isfinite(instant_s):
-            raise SimulationConfigurationError(f"{instant_s} s is not a finite instant")
+        Raises:
+            SimulationConfigurationError: `instant_s` precedes the instant the
+                run opens at, or is past `reached_s`.
+        """
 
         opening_s = self._segments[0].opened_at_s
 
@@ -491,7 +494,7 @@ class RunDefinition:
             )
 
 
-def _opening_of(segment: RunSegment) -> float:
+def _opening_of(segment: RunSegment) -> CaseInstant:
     """When `segment` opens, which is the key that the segment search is ordered on."""
 
     return segment.opened_at_s

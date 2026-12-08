@@ -65,6 +65,7 @@ from anesthesia_sim.core.supported_ranges import (
     AlveolarVentilation,
     CardiacOutput,
     FreshGasFlow,
+    TimeStep,
 )
 from anesthesia_sim.core.tissue import TissueGroup
 from anesthesia_sim.core.uptake_system import AgentUptakeSystem
@@ -553,7 +554,7 @@ def test_the_step_at_the_stiffest_corner_agrees_with_a_high_precision_evaluation
 
     assert _squarings(matrix, SIMULATION_STEP_S) == MOST_STEP_SQUARINGS
 
-    propagator = matrix_exponential(matrix, SIMULATION_STEP_S)
+    propagator = matrix_exponential(matrix, TimeStep(SIMULATION_STEP_S))
     exact = _decimal_exponential(matrix, str(SIMULATION_STEP_S))
     bound = 3 * 2.0**MOST_STEP_SQUARINGS * 2.0**-52
 

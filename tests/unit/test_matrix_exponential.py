@@ -30,6 +30,7 @@ from anesthesia_sim.core.matrix_exponential import (
     propagate,
     squarings_for,
 )
+from anesthesia_sim.core.supported_ranges import TimeStep
 
 WORST_RELATIVE_ERROR_MEASURED = {
     0.1: 2.3e-16,
@@ -82,7 +83,7 @@ def _two_compartment_exchange(rate_left: float, rate_right: float) -> Matrix:
 
 
 def test_zero_matrix_propagates_nothing() -> None:
-    assert matrix_exponential(((0.0, 0.0), (0.0, 0.0)), 12.5) == _identity(2)
+    assert matrix_exponential(((0.0, 0.0), (0.0, 0.0)), TimeStep(12.5)) == _identity(2)
 
 
 @pytest.mark.parametrize("interval_s", [0.1, 1.0, 60.0, 3600.0])
@@ -95,7 +96,7 @@ def test_diagonal_matrix_matches_scalar_decay(interval_s: float) -> None:
         for row, rate in enumerate(rates)
     )
 
-    propagator = matrix_exponential(matrix, interval_s)
+    propagator = matrix_exponential(matrix, TimeStep(interval_s))
 
     for row, rate in enumerate(rates):
         for column in range(3):
@@ -127,7 +128,8 @@ def test_two_compartment_exchange_matches_its_closed_form(interval_s: float) -> 
     )
 
     advanced = propagate(
-        matrix_exponential(_two_compartment_exchange(rate_left, rate_right), interval_s), start
+        matrix_exponential(_two_compartment_exchange(rate_left, rate_right), TimeStep(interval_s)),
+        start,
     )
 
     assert advanced == pytest.approx(expected, rel=_relative_tolerance(interval_s))
@@ -143,7 +145,7 @@ def test_a_constant_forcing_row_integrates_exactly() -> None:
 
     rate = 0.00333
     interval_s = 90.0
-    propagator = matrix_exponential(((0.0, rate), (0.0, 0.0)), interval_s)
+    propagator = matrix_exponential(((0.0, rate), (0.0, 0.0)), TimeStep(interval_s))
 
     advanced = propagate(propagator, (0.0, 1.0))
 
@@ -196,7 +198,7 @@ def test_a_zero_row_propagates_to_its_exact_basis_row(matrix: Matrix, interval_s
     constant_row = len(matrix) - 1
     basis_row = tuple(float(column == constant_row) for column in range(len(matrix)))
 
-    assert matrix_exponential(matrix, interval_s)[constant_row] == basis_row
+    assert matrix_exponential(matrix, TimeStep(interval_s))[constant_row] == basis_row
 
 
 @pytest.mark.parametrize(("rate_per_s", "interval_s"), [(1e4, 60.0), (1e7, 1.0), (2e8, 0.1)])
@@ -215,7 +217,7 @@ def test_the_forcing_integral_does_not_carry_the_constant_rows_drift(
     drift.
     """
 
-    propagator = matrix_exponential(_forced_decay(rate_per_s), interval_s)
+    propagator = matrix_exponential(_forced_decay(rate_per_s), TimeStep(interval_s))
 
     assert propagator[0][1] == pytest.approx(
         FORCED_DECAY_LEVEL * -expm1(-rate_per_s * interval_s), rel=1.4e-14
@@ -246,8 +248,11 @@ def test_propagating_twice_matches_propagating_once(
         (0.0, 0.0238, -0.0238, 0.0),
         (0.0, 0.0, 0.0, 0.0),
     )
-    composed = multiply(matrix_exponential(matrix, second_s), matrix_exponential(matrix, first_s))
-    direct = matrix_exponential(matrix, first_s + second_s)
+    composed = multiply(
+        matrix_exponential(matrix, TimeStep(second_s)),
+        matrix_exponential(matrix, TimeStep(first_s)),
+    )
+    direct = matrix_exponential(matrix, TimeStep(first_s + second_s))
     tolerance = _relative_tolerance(horizon_s)
 
     for row in range(4):
@@ -266,7 +271,7 @@ def test_many_small_steps_match_one_long_one() -> None:
     """
 
     matrix = _two_compartment_exchange(0.0111, 0.0267)
-    step = matrix_exponential(matrix, 0.1)
+    step = matrix_exponential(matrix, TimeStep(0.1))
 
     state: tuple[float, ...] = (0.05, 0.0)
 
@@ -274,13 +279,17 @@ def test_many_small_steps_match_one_long_one() -> None:
         state = propagate(step, state)
 
     assert state == pytest.approx(
-        propagate(matrix_exponential(matrix, 60.0), (0.05, 0.0)), rel=_relative_tolerance(60.0)
+        propagate(matrix_exponential(matrix, TimeStep(60.0)), (0.05, 0.0)),
+        rel=_relative_tolerance(60.0),
     )
 
 
-@pytest.mark.parametrize("interval_s", [0.1, 1.0, 100.0, 100000.0])
+@pytest.mark.parametrize("interval_s", [0.1, 1.0, 100.0, 86_400.0])
 def test_propagator_of_a_transfer_system_is_entrywise_nonnegative(interval_s: float) -> None:
     """Check the guarantee that the shift exists to provide, on a stiff, sparse system.
+
+    The longest interval is the supported run length, the longest that a
+    `TimeStep` holds.
 
     The rates below span five orders of magnitude, which is where a series in
     the unshifted matrix cancels hardest. No entry may be negative. A
@@ -297,7 +306,7 @@ def test_propagator_of_a_transfer_system_is_entrywise_nonnegative(interval_s: fl
         (0.0, 0.0, slow, -slow),
     )
 
-    for row in matrix_exponential(matrix, interval_s):
+    for row in matrix_exponential(matrix, TimeStep(interval_s)):
         for value in row:
             assert value >= 0.0
 
@@ -314,8 +323,8 @@ def test_the_scaling_threshold_is_what_decides_a_squaring() -> None:
     matrix = _two_compartment_exchange(0.5, 0.5)
     boundary_s = MAXIMUM_SERIES_ARGUMENT_NORM
 
-    below = matrix_exponential(matrix, boundary_s * 0.999)
-    above = matrix_exponential(matrix, boundary_s * 1.001)
+    below = matrix_exponential(matrix, TimeStep(boundary_s * 0.999))
+    above = matrix_exponential(matrix, TimeStep(boundary_s * 1.001))
 
     assert isclose(below[0][0], above[0][0], rel_tol=2e-3)
     assert below[0][0] == pytest.approx(0.5 * (1.0 + exp(-boundary_s * 0.999)), rel=1e-14)
@@ -333,20 +342,27 @@ def test_the_scaling_threshold_is_what_decides_a_squaring() -> None:
 )
 def test_rejects_a_matrix_it_cannot_exponentiate(matrix: Matrix, message: str) -> None:
     with pytest.raises(SimulationConfigurationError, match=message):
-        matrix_exponential(matrix, 0.1)
+        matrix_exponential(matrix, TimeStep(0.1))
 
     with pytest.raises(SimulationConfigurationError, match=message):
-        squarings_for(matrix, 0.1)
+        squarings_for(matrix, TimeStep(0.1))
 
 
-# A matrix whose shifted form has a largest row sum of exactly 1 per second: the
-# shift is the rate of 1 on the diagonal, and each shifted row sums to 1. So the
-# series argument's norm is the interval itself, in seconds.
-UNIT_ROW_SUM = ((-1.0, 1.0), (0.0, 0.0))
+def _row_sum_of(rate_per_s: float) -> Matrix:
+    """Return a matrix whose shifted form has a largest row sum of `rate_per_s`.
+
+    The shift is the rate on the diagonal, and each shifted row sums to the
+    rate. So over one second, the series argument's norm is the rate itself.
+    """
+
+    return ((-rate_per_s, rate_per_s), (0.0, 0.0))
+
+
+ONE_SECOND = TimeStep(1.0)
 
 
 @pytest.mark.parametrize(
-    ("interval_s", "squarings"),
+    ("rate_per_s", "squarings"),
     [
         (MAXIMUM_SERIES_ARGUMENT_NORM, 0),
         (2.0 * MAXIMUM_SERIES_ARGUMENT_NORM, 1),
@@ -356,24 +372,49 @@ UNIT_ROW_SUM = ((-1.0, 1.0), (0.0, 0.0))
     ],
 )
 def test_the_count_of_squarings_halves_the_norm_to_the_series_bound(
-    interval_s: float, squarings: int
+    rate_per_s: float, squarings: int
 ) -> None:
     """The count is the least s for which the norm over 2**s is at most the series bound.
 
     `squarings_for` reports the count that `matrix_exponential` performs, and
     the agent balance's limit widens by what it adds (`PL-TLKY`). Each expected
-    count is worked out from the norm, which is the interval for this matrix.
+    count is worked out from the norm, which is the rate for this matrix over
+    one second. The norm is set by the rate rather than by the interval,
+    because a `TimeStep` is at most the supported run length, 86 400 s, and the
+    most squarings need a norm of 2**32 times the series bound.
     """
 
-    assert squarings_for(UNIT_ROW_SUM, interval_s) == squarings
+    assert squarings_for(_row_sum_of(rate_per_s), ONE_SECOND) == squarings
+
+
+@pytest.mark.parametrize(
+    ("interval_s", "squarings"),
+    [
+        (MAXIMUM_SERIES_ARGUMENT_NORM, 0),
+        (2.0 * MAXIMUM_SERIES_ARGUMENT_NORM, 1),
+        (3.0 * MAXIMUM_SERIES_ARGUMENT_NORM, 2),
+        # 86 400 s over the bound of 0.0625 is 1 382 400, between 2**20 and 2**21.
+        (86_400.0, 21),
+    ],
+)
+def test_the_count_of_squarings_grows_with_the_interval(interval_s: float, squarings: int) -> None:
+    """At a rate of 1 per second the norm is the interval itself, so the count follows it.
+
+    The test above holds the interval at one second and varies the rate. This
+    one holds the rate and varies the interval, from 0.0625 s to the
+    supported run length. Each expected count is worked out by hand from the
+    interval and the series bound.
+    """
+
+    assert squarings_for(_row_sum_of(1.0), TimeStep(interval_s)) == squarings
 
 
 def test_a_count_above_the_cap_is_refused_as_the_exponential_refuses_it() -> None:
-    interval_s = 2.0 ** (MAXIMUM_SQUARINGS + 1) * MAXIMUM_SERIES_ARGUMENT_NORM
+    rate_per_s = 2.0 ** (MAXIMUM_SQUARINGS + 1) * MAXIMUM_SERIES_ARGUMENT_NORM
 
     for compute in (matrix_exponential, squarings_for):
         with pytest.raises(SimulationConfigurationError, match="takes 33 squarings"):
-            compute(UNIT_ROW_SUM, interval_s)
+            compute(_row_sum_of(rate_per_s), ONE_SECOND)
 
 
 def test_rejects_a_negative_off_diagonal_entry() -> None:
@@ -393,7 +434,7 @@ def test_rejects_a_negative_off_diagonal_entry() -> None:
             "and must not be negative$"
         ),
     ):
-        matrix_exponential(((-49.0, 24.0), (-64.0, 31.0)), 1.0)
+        matrix_exponential(((-49.0, 24.0), (-64.0, 31.0)), TimeStep(1.0))
 
 
 @pytest.mark.parametrize(
@@ -405,18 +446,47 @@ def test_rejects_a_negative_off_diagonal_entry() -> None:
         (float("inf"), "inf is not finite"),
     ],
 )
-def test_rejects_an_interval_that_is_not_a_positive_duration(
+def test_an_interval_that_is_not_a_positive_duration_cannot_be_built(
     interval_s: float, failure: str
 ) -> None:
-    """Both entry points refuse the interval by its name, with the value that failed."""
+    """The interval's own type refuses it by its name, with the value that failed."""
 
     message = f"^{re.escape(f'interval_s must be positive and finite, and {failure}')}$"
 
     with pytest.raises(SimulationConfigurationError, match=message):
-        matrix_exponential(((0.0,),), interval_s)
+        TimeStep(interval_s, name="interval_s")
 
-    with pytest.raises(SimulationConfigurationError, match=message):
-        squarings_for(((0.0,),), interval_s)
+
+@pytest.mark.parametrize("interval_s", [1.0, 0.0, float("nan")])
+def test_both_entry_points_refuse_an_interval_not_built_as_a_time_step(interval_s: float) -> None:
+    """A bare number is refused whatever its value, so only a checked interval is propagated over.
+
+    Before `PL-LHCL` step (e), each entry point checked that the interval was
+    positive and finite and nothing more. So a propagator could be formed over
+    a millisecond's thousandth or a century, outside the steps the model
+    supports. The refusal names the type to build.
+    """
+
+    message = f"^interval_s of {re.escape(repr(interval_s))} was not built as TimeStep, it is float"
+
+    with pytest.raises(TypeError, match=message):
+        matrix_exponential(((0.0,),), interval_s)  # type: ignore[arg-type]
+
+    with pytest.raises(TypeError, match=message):
+        squarings_for(((0.0,),), interval_s)  # type: ignore[arg-type]
+
+
+def test_the_refusal_of_a_bare_interval_says_what_to_build_and_where_the_limits_are() -> None:
+    """The whole refusal is compared, so a change to any of its words fails here."""
+
+    with pytest.raises(TypeError) as refused:
+        matrix_exponential(((0.0,),), 1.0)  # type: ignore[arg-type]
+
+    assert str(refused.value) == (
+        "interval_s of 1.0 was not built as TimeStep, it is float: build it as TimeStep(...) "
+        "where the step is chosen, which checks it against the supported steps once "
+        '(docs/VERIFICATION.md, "Supported simulation step")'
+    )
 
 
 def test_propagate_rejects_a_state_of_the_wrong_length() -> None:
@@ -477,7 +547,7 @@ def test_refuses_the_zero_matrix_the_squarings_can_produce() -> None:
             r"solves the system$"
         ),
     ):
-        matrix_exponential(((-10.0, 0.0), (0.0, -9.0)), 100.0)
+        matrix_exponential(((-10.0, 0.0), (0.0, -9.0)), TimeStep(100.0))
 
 
 def test_refuses_an_interval_needing_more_squarings_than_its_error_bound_allows() -> None:
@@ -499,7 +569,7 @@ def test_refuses_an_interval_needing_more_squarings_than_its_error_bound_allows(
             r"be established in double precision$"
         ),
     ):
-        matrix_exponential(((-(2.0**29), 0.0), (0.0, 0.0)), 1.0)
+        matrix_exponential(((-(2.0**29), 0.0), (0.0, 0.0)), TimeStep(1.0))
 
 
 def test_the_most_squarings_the_module_performs_are_still_performed() -> None:
@@ -514,7 +584,7 @@ def test_the_most_squarings_the_module_performs_are_still_performed() -> None:
 
     assert MAXIMUM_SQUARINGS == 32
     assert shifted_row_sum / MAXIMUM_SERIES_ARGUMENT_NORM == 2.0**MAXIMUM_SQUARINGS
-    assert matrix_exponential(((-shifted_row_sum, 0.0), (0.0, 0.0)), 1.0) == (
+    assert matrix_exponential(((-shifted_row_sum, 0.0), (0.0, 0.0)), TimeStep(1.0)) == (
         (0.0, 0.0),
         (0.0, 1.0),
     )
@@ -529,7 +599,7 @@ def test_a_single_mode_decaying_past_the_subnormal_floor_is_not_refused() -> Non
     propagates.
     """
 
-    propagator = matrix_exponential(((-0.5, 0.0), (0.0, 0.0)), 3600.0)
+    propagator = matrix_exponential(((-0.5, 0.0), (0.0, 0.0)), TimeStep(3600.0))
 
     assert propagator[0][0] == 0.0
     assert propagator[1][1] == 1.0
@@ -552,7 +622,7 @@ def test_refuses_a_matrix_whose_scaled_norm_overflows_rather_than_raising_overfl
             r"propagate in double precision$"
         ),
     ):
-        matrix_exponential(((-1.3e308, 0.0), (0.0, 0.0)), 0.1)
+        matrix_exponential(((-1.3e308, 0.0), (0.0, 0.0)), TimeStep(0.1))
 
 
 def test_propagate_sums_each_row_with_the_compensation_sum_provides() -> None:

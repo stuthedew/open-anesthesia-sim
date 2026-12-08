@@ -35,8 +35,8 @@ hand, and a dataclass's constructor when the dataclass has a `__post_init__`
 or a `__setattr__` of its own, which checks each field as the constructor
 writes it (`PL-19Y0`). A constructor does not count where it only stores,
 as `app/controller.py`'s `ResumePoint` does. An instant at which a run is
-only *read*, as in `state_at` and `segment_at`, is a plain `float` and is
-drawn by no type here. The run's own opening and reach bound those instants.
+only *read*, as in `state_at` and `segment_at`, is a `CaseInstant` too, so
+it is drawn at the same edges as any other.
 A function that is handed a collection of values whole is handed the one in
 `TYPICAL`.
 
@@ -140,6 +140,7 @@ from anesthesia_sim.core.exceptions import AnesthesiaSimulationError
 from anesthesia_sim.core.governing_equations import (
     TissueGroupEquationSettings,
     UptakeEquationSettings,
+    build_system_matrix,
 )
 from anesthesia_sim.core.numerical_envelope import PartitionCoefficient
 from anesthesia_sim.core.parameters import (
@@ -160,6 +161,7 @@ from anesthesia_sim.core.supported_ranges import (
     CardiacOutput,
     CaseInstant,
     StepCount,
+    TimeStep,
     describe_count,
     require_supported_step_count,
     require_within_input_ceiling,
@@ -359,8 +361,11 @@ TIED_PLACES: frozenset[tuple[type, type]] = frozenset(
 # count of a run that has not stepped and the state it opens at, and the
 # narrowest width that the chart's selector offers. A chart frame is assembled
 # for one run that has not started, with every compartment shown, and a
-# window is stepped from one that starts at zero. The venous pool
-# stepped on its own takes a one-second step towards a tissue return of zero.
+# window is stepped from one that starts at zero. A compartment stepped on its
+# own takes a one-second step, and the venous pool steps towards a tissue
+# return of zero. The first-order approach is taken from a fraction of 0.01
+# towards 0.02 with a time constant of a minute, and a propagator is formed
+# from the default system's matrix.
 # The other values give a bookmark set's view of a run that has reached no
 # mark, has crossed no height and is neither at its cap nor failed. The squarings
 # are those of a shipped agent's step, which needs none. A prediction at chosen
@@ -385,10 +390,13 @@ TYPICAL: Mapping[str, object] = {
     "cardiac_output_l_min": CardiacOutput(5.0),
     "ceiling": ChartCeiling.STANDARD,
     "compensation": UNCOMPENSATED,
+    "equilibrium": 0.02,
     "fraction_of_mac": SEVOFLURANE.mac_awake.fraction_of_mac,
+    "initial": 0.01,
     "initial_state": AgentUptakeSystem.default().state_vector(),
     "inspired_partial_pressure_fraction": 0.02,
     "mac_percent": MacPercent(float(SEVOFLURANE.mac_at_age_40_percent)),
+    "matrix": build_system_matrix(AgentUptakeSystem.default().equation_settings()),
     "name": "Branch 1",
     "opening": AgentUptakeSystem.default().case_state(),
     "partial_pressure_fraction": Fraction(0.01),
@@ -401,11 +409,12 @@ TYPICAL: Mapping[str, object] = {
     "squarings": 0,
     "standard_deviation_fraction_of_mac": SEVOFLURANE.mac_awake.standard_deviation_fraction_of_mac,
     "start_s": 0.0,
-    "simulation_step_s": 1.0,
+    "simulation_step_s": TimeStep(1.0),
     "snapshot": None,
     "step_count": StepCount(0),
     "stopped_at_cap": False,
     "time_base": SELECTABLE_TIME_BASES[0],
+    "time_constant_s": 60.0,
     "tissue_return_partial_pressure_fraction": Fraction(0.0),
 }
 

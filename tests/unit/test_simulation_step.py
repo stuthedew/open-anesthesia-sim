@@ -36,8 +36,8 @@ def test_the_step_module_offers_no_other_step() -> None:
 
     The names that built and checked a caller's step are gone, so no caller
     can ask for a step that the control-resolution figures were not measured
-    at. A compartment stepped on its own still takes a `float` step, which
-    `require_compartment_step` in `core/supported_ranges.py` checks.
+    at. A compartment stepped on its own still takes a step of any supported
+    length, as a `TimeStep` (`core/supported_ranges.py`).
     """
 
     public_names = {name for name in vars(simulation_step) if not name.startswith("_")}

@@ -41,7 +41,7 @@ from anesthesia_sim.core.governing_equations import (
 )
 from anesthesia_sim.core.matrix_exponential import Matrix, matrix_exponential, propagate
 from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
-from anesthesia_sim.core.supported_ranges import CaseInstant, require_case_instant
+from anesthesia_sim.core.supported_ranges import CaseInstant, TimeStep, require_case_instant
 
 
 def predicted_states(
@@ -83,7 +83,7 @@ def predicted_states(
             f"a prediction from {opened_at_s} s to {last_s} s ends before it begins"
         )
 
-    step = matrix_exponential(build_system_matrix(settings), SIMULATION_STEP_S)
+    step = matrix_exponential(build_system_matrix(settings), TimeStep(SIMULATION_STEP_S))
     states = [opening]
 
     for _ in range(opened_at_s, last_s, SIMULATION_STEP_S):
@@ -148,7 +148,7 @@ def predicted_states_at(
         gap_s = second - previous_s
 
         if gap_s not in propagators:
-            propagators[gap_s] = matrix_exponential(matrix, gap_s * SIMULATION_STEP_S)
+            propagators[gap_s] = matrix_exponential(matrix, TimeStep(gap_s * SIMULATION_STEP_S))
 
         state = propagate(propagators[gap_s], state)
         states.append(state)

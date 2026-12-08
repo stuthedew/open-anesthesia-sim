@@ -34,9 +34,9 @@ floor at zero is not moved at all, and the report says so without failing.
 Every quantity the module bounds is a flow or a time, which cannot be
 negative, so admitting a negative value breaks the model's own arithmetic.
 A minimum whose maximum has another name is paired with it in
-`PAIRED_MAXIMUM`. A compartment stepped on its own takes a step from
-`MINIMUM_COMPARTMENT_STEP_S` up to the supported run length, so that floor is
-paired with `MAXIMUM_ELAPSED_SIMULATION_TIME_S`.
+`PAIRED_MAXIMUM`. A `TimeStep` runs from `MINIMUM_TIME_STEP_S` up to the
+supported run length, so that floor is paired with
+`MAXIMUM_ELAPSED_SIMULATION_TIME_S`.
 Measured on 2026-10-25, lowering the three zero floors failed 52 tests, and
 the three that did not import the floor's name failed for that reason or
 through a subprocess, not because they copied a zero. A test that copies a
@@ -230,11 +230,9 @@ def tripwire_reason(name: str, nodeid: str) -> str | None:
 MINIMUM_PREFIX = "MINIMUM_"
 MAXIMUM_PREFIX = "MAXIMUM_"
 #: The maximum that bounds a minimum's interval, where the two names differ
-#: by more than their prefix. `require_compartment_step` in
-#: `core/supported_ranges.py` applies this pair.
-PAIRED_MAXIMUM: Mapping[str, str] = {
-    "MINIMUM_COMPARTMENT_STEP_S": "MAXIMUM_ELAPSED_SIMULATION_TIME_S"
-}
+#: by more than their prefix. `TimeStep` in `core/supported_ranges.py`
+#: applies this pair.
+PAIRED_MAXIMUM: Mapping[str, str] = {"MINIMUM_TIME_STEP_S": "MAXIMUM_ELAPSED_SIMULATION_TIME_S"}
 
 
 @dataclass(frozen=True)

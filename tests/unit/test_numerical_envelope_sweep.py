@@ -74,13 +74,13 @@ from anesthesia_sim.core.supported_ranges import (
     MAXIMUM_FRESH_GAS_FLOW_L_MIN,
     MAXIMUM_INPUT_FRACTION,
     MAXIMUM_STEP_COUNT,
-    MINIMUM_COMPARTMENT_STEP_S,
+    MINIMUM_TIME_STEP_S,
     AlveolarVentilation,
     CardiacOutput,
     CaseInstant,
     FreshGasFlow,
     StepCount,
-    require_compartment_step,
+    TimeStep,
     require_supported_step_count,
 )
 from anesthesia_sim.core.tissue import TissueGroup
@@ -540,8 +540,8 @@ def _require_the_system(corner: Corner) -> None:
 def _require_the_compartments_alone(corner: Corner) -> None:
     """Step each compartment on its own at the shortest and the longest step it accepts.
 
-    A compartment stepped alone accepts a step from `MINIMUM_COMPARTMENT_STEP_S`
-    up to the supported run length, as `require_compartment_step` checks. The
+    A compartment stepped alone accepts a step from `MINIMUM_TIME_STEP_S`
+    up to the supported run length, as `TimeStep` checks. The
     venous pool's blood flow is the cardiac output, and a tissue's is a
     perfusion fraction of it. So each runs at zero, at the smallest positive
     float and at the largest supported cardiac output, the largest flow that
@@ -550,7 +550,7 @@ def _require_the_compartments_alone(corner: Corner) -> None:
     equilibrium.
     """
 
-    for step_s in (MINIMUM_COMPARTMENT_STEP_S, MAXIMUM_ELAPSED_SIMULATION_TIME_S):
+    for step_s in map(TimeStep, (MINIMUM_TIME_STEP_S, MAXIMUM_ELAPSED_SIMULATION_TIME_S)):
         for fraction in (0.0, 1.0):
             target = Fraction(1.0 - fraction)
 
@@ -650,12 +650,6 @@ class Edge(NamedTuple):
     highest: float
 
 
-def _build_compartment_step(value: float) -> float:
-    require_compartment_step("compartment simulation_step_s", value)
-
-    return value
-
-
 def _build_step_count_of_a_supported_run(value: float) -> int:
     count = StepCount(int(value))
     require_supported_step_count(count)
@@ -688,7 +682,7 @@ EDGES = (
     Edge("FreshGasFlow", FreshGasFlow, 0.0, 10.0),
     Edge("AlveolarVentilation", AlveolarVentilation, 0.0, 12.0),
     Edge("CardiacOutput", CardiacOutput, 0.0, 10.0),
-    Edge("a compartment's own step", _build_compartment_step, 1e-3, 86_400.0),
+    Edge("TimeStep", TimeStep, 1e-3, 86_400.0),
     Edge("Fraction", Fraction, 0.0, 1.0),
     Edge("Percent", Percent, 0.0, 100.0),
     Edge("MacPercent", MacPercent, 100.0 / sys.float_info.max, 100.0),

@@ -126,6 +126,8 @@ describes the two guards that this arrangement retired, and why the guard in
 from math import exp, expm1
 from typing import Final
 
+from anesthesia_sim.core.supported_ranges import TimeStep
+
 # The share of the gap at which the step switches its anchor from the amount
 # held to the equilibrium. A step closes half the gap at ln 2 time constants,
 # where the terms that the two forms add are the same size.
@@ -133,7 +135,7 @@ HALF_THE_GAP: Final = 0.5
 
 
 def exponential_approach(
-    initial: float, equilibrium: float, step_s: float, time_constant_s: float
+    initial: float, equilibrium: float, step_s: TimeStep, time_constant_s: float
 ) -> float:
     """Advance `initial` toward `equilibrium` by one step of the first-order approach.
 
@@ -145,10 +147,12 @@ def exponential_approach(
     `exp(-step_s / time_constant_s)` underflows. The module docstring says why
     it is arranged this way.
 
-    This function checks nothing itself. Before forming the time constant,
-    each caller has rejected a step that is not positive and finite, and a
-    flow that is negative or not finite. So the time constant is positive, and
-    it is `inf` at zero flow.
+    This function checks nothing itself. The step is a `TimeStep`, which was
+    checked when it was built (`core/supported_ranges.py`). Each caller in
+    `core/` refuses a step that was not built as one before it calls this
+    function. Before forming the
+    time constant, each caller has rejected a flow that is negative or not
+    finite. So the time constant is positive, and it is `inf` at zero flow.
     """
 
     return exponential_approach_in_time_constants(initial, equilibrium, step_s / time_constant_s)

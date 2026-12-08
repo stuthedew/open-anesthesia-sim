@@ -62,8 +62,9 @@ from anesthesia_sim.core.supported_ranges import (
     MAXIMUM_FRESH_GAS_FLOW_L_MIN,
     MINIMUM_FRESH_GAS_FLOW_L_MIN,
     FreshGasFlow,
-    require_compartment_step,
+    TimeStep,
     require_fresh_gas_flow,
+    require_time_step,
 )
 from anesthesia_sim.core.units import SECONDS_PER_MINUTE
 from anesthesia_sim.core.validation import (
@@ -726,7 +727,7 @@ class BreathingCircuit:
 
         self.inspired_partial_pressure_fraction = Fraction(agent_amount_l / self.circuit_volume_l)
 
-    def advance_fresh_gas(self, simulation_step_s: float) -> FreshGasExchange:
+    def advance_fresh_gas(self, simulation_step_s: TimeStep) -> FreshGasExchange:
         """Advance the circuit's exact wash-in by one step and return the external exchange.
 
         This method is the circuit's own closed-form solution with no patient
@@ -737,15 +738,12 @@ class BreathingCircuit:
         also explains why zero flow needs no separate branch here.
 
         Raises:
-            SimulationConfigurationError: `simulation_step_s` is outside the range
-                that `require_compartment_step` accepts (`PL-WP52`, `PL-YT3T`). The
-                step must be positive and finite, no shorter than
-                `MINIMUM_COMPARTMENT_STEP_S`, and no longer than the supported run
-                length, `MAXIMUM_ELAPSED_SIMULATION_TIME_S`. Nothing changes when
-                the step is refused.
+            TypeError: `simulation_step_s` was not built as a `TimeStep`, which
+                checks it against the supported steps (`core/supported_ranges.py`,
+                `PL-WP52`, `PL-YT3T`). Nothing changes when the step is refused.
         """
 
-        require_compartment_step("circuit simulation_step_s", simulation_step_s)
+        require_time_step("circuit simulation_step_s", simulation_step_s)
 
         initial_fraction = self.inspired_partial_pressure_fraction
         delivered_fraction = self.delivered_partial_pressure_fraction
@@ -818,9 +816,23 @@ class BreathingCircuit:
         name. The v0.0.2 signature discarded the exchange that
         `advance_fresh_gas()` reports. A caller that needs the exchange calls
         `advance_fresh_gas()` instead.
+
+        So this method keeps the v0.0.2 plain-number step too, and builds it
+        as a `TimeStep` itself. A step outside the supported range is refused
+        there, under the circuit's name.
+
+        Raises:
+            TypeError: `simulation_step_s` is not an `int` or a `float`, is a
+                `bool`, or was built as another checked quantity, such as a
+                case instant (`core/checked_number.py`).
+            SimulationConfigurationError: `simulation_step_s` is outside the
+                range that `TimeStep` accepts: not positive and finite, shorter
+                than `MINIMUM_TIME_STEP_S`, or longer than the supported run
+                length, `MAXIMUM_ELAPSED_SIMULATION_TIME_S` (`PL-WP52`,
+                `PL-YT3T`). Nothing changes when the step is refused.
         """
 
-        self.advance_fresh_gas(simulation_step_s)
+        self.advance_fresh_gas(TimeStep(simulation_step_s, name="circuit simulation_step_s"))
 
     def capture_state(self) -> BreathingCircuitState:
         """Record the run state, so that a failed step can be rolled back.

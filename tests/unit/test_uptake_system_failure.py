@@ -74,6 +74,7 @@ from anesthesia_sim.core.supported_ranges import (
     CardiacOutput,
     FreshGasFlow,
     StepCount,
+    TimeStep,
 )
 from anesthesia_sim.core.tissue import TissueGroup
 from anesthesia_sim.core.uptake_system import AgentUptakeSystem
@@ -470,7 +471,7 @@ def test_the_run_s_one_second_step_does_not_bind_a_bare_compartment() -> None:
         max_delivered_concentration_percent=Percent(100.0),
         delivered_concentration_percent=Percent(100.0),
     )
-    step_s = 60.0
+    step_s = TimeStep(60.0)
 
     assert step_s > SIMULATION_STEP_S
 

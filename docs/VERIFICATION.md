@@ -689,13 +689,13 @@ the tick interval, and the speeds on screen stay true.
 **A compartment stepped on its own takes a step from 1 ms up to the supported run length.**
 In a run, the compartments are stepped only by the uptake system's step method
 (`AgentUptakeSystem.advance()`), always by one second. But code can step each compartment
-directly, by a step that it gives as a plain number. A finer step loses more to rounding. Each
+directly, by a step that it builds as a `TimeStep`. A finer step loses more to rounding. Each
 step adds its change to the stored amount. The finer the step, the smaller that change is beside
 the amount, so the same rounding is a larger share of the change. The table below records runs
 of 10 000 steps on 2026-10-19, with each
 compartment held at a fraction of 0.01 and stepped toward 0.02. The compartments were a tissue
 group with a time constant of 480 s, the venous pool at 7.8 s and the breathing circuit at 60 s:
-<!-- provenance: core/supported_ranges.py MINIMUM_COMPARTMENT_STEP_S = 0.001 -->
+<!-- provenance: core/supported_ranges.py MINIMUM_TIME_STEP_S = 0.001 -->
 
 | Step | Largest error in what the three changed by, as a share of the change |
 | --- | --- |
@@ -705,15 +705,19 @@ group with a time constant of 480 s, the venous pool at 7.8 s and the breathing 
 | 1e-10 s | 3e-5 |
 | 1e-14 s | 4% for the pool and the circuit; the tissue did not change at all |
 
-<!-- provenance: core/supported_ranges.py MINIMUM_COMPARTMENT_STEP_S = 0.001 -->
+<!-- provenance: core/supported_ranges.py MINIMUM_TIME_STEP_S = 0.001 -->
 
-So each compartment's own step method rejects a step below 1 ms
-(`MINIMUM_COMPARTMENT_STEP_S`). The methods are `TissueGroup.advance`,
-`VenousBloodCompartment.advance` and `BreathingCircuit.advance_fresh_gas`, which
-`BreathingCircuit.advance` calls. The check is `require_compartment_step` in
-`core/supported_ranges.py`. The error grows with no sudden jump, so the limit is declared, not
-derived, at the finest step at which the figures above were taken.
-<!-- provenance: core/supported_ranges.py MINIMUM_COMPARTMENT_STEP_S = 0.001 -->
+So a time step, `TimeStep` in `core/supported_ranges.py`, is refused below 1 ms
+(`MINIMUM_TIME_STEP_S`). Each compartment's own step method takes its step as a `TimeStep`.
+The methods are `TissueGroup.advance`, `VenousBloodCompartment.advance` and
+`BreathingCircuit.advance_fresh_gas`. `BreathingCircuit.advance` keeps the plain-number step
+that the preserved circuit reference tests pass it, and builds a `TimeStep` from it. The error grows
+with no sudden jump, so the limit is declared, not derived, at the finest step at which the
+figures above were taken. The whole model's propagator is formed over a `TimeStep` too
+(`matrix_exponential` in `core/matrix_exponential.py`). Its own error was measured only from
+1 ms to 3600 s (the comment on `SIMULATION_STEP_S` in `core/simulation_step.py`). A propagator
+over a longer interval is accepted, and its error there is not yet measured (`PL-Z887`).
+<!-- provenance: core/supported_ranges.py MINIMUM_TIME_STEP_S = 0.001 -->
 
 **A compartment stepped on its own has its own largest step: the supported run length.** One step
 cannot cover more simulated time than the span over which the model is claimed to represent a
@@ -767,7 +771,7 @@ outside it.
 | Cardiac output | 0 to 10 L/min | `CardiacOutput` |
 | A tissue group's perfusion fraction | above 0, up to 1, the three summing to 1 | `PerfusionFraction` and `PatientCompartments` |
 | A tissue group's blood flow | its perfusion fraction of the cardiac output, so 0 to 10 L/min | `BloodFlow` |
-| The time step of a compartment stepped on its own | 0.001 s to 86 400 s | `require_compartment_step` |
+| The time step of a compartment stepped on its own, and the interval the whole model's propagator is formed over | 0.001 s to 86 400 s | `TimeStep` |
 | A time in the case | a whole number of seconds from 0 to 86 400 s (24 hours) | `CaseInstant` |
 | A run's step count | 0 to 86 400, one step for each second | `require_supported_step_count` |
 | A partial pressure, as a fraction of one atmosphere | 0 to 1 | `Fraction` |
@@ -784,7 +788,7 @@ outside it.
 <!-- provenance: core/supported_ranges.py MAXIMUM_ALVEOLAR_VENTILATION_L_MIN = 12 -->
 <!-- provenance: core/supported_ranges.py MAXIMUM_CARDIAC_OUTPUT_L_MIN = 10 -->
 <!-- provenance: core/blood_flow.py MAXIMUM_PERFUSION_FRACTION = 1 -->
-<!-- provenance: core/supported_ranges.py MINIMUM_COMPARTMENT_STEP_S = 0.001 -->
+<!-- provenance: core/supported_ranges.py MINIMUM_TIME_STEP_S = 0.001 -->
 <!-- provenance: core/supported_ranges.py MAXIMUM_ELAPSED_SIMULATION_TIME_S = 86400 -->
 <!-- provenance: core/supported_ranges.py MAXIMUM_INPUT_FRACTION = 0.99 -->
 

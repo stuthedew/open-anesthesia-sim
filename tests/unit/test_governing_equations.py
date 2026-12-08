@@ -64,6 +64,7 @@ from anesthesia_sim.core.supported_ranges import (
     AlveolarVentilation,
     CardiacOutput,
     FreshGasFlow,
+    TimeStep,
 )
 from anesthesia_sim.core.units import SECONDS_PER_MINUTE
 from anesthesia_sim.core.uptake_system import AgentUptakeSystem
@@ -1069,7 +1070,7 @@ def test_equal_settings_form_the_same_propagator_bit_for_bit_whatever_built_them
     assert all(type(tissue.blood_flow_l_min) is BloodFlow for tissue in built_otherwise.tissues)
     assert hash(built_otherwise) == hash(plain)
 
-    for interval_s in (0.84, 7.0, 600.0):
+    for interval_s in (TimeStep(0.84), TimeStep(7.0), TimeStep(600.0)):
         assert matrix_exponential(build_system_matrix(built_otherwise), interval_s) == (
             matrix_exponential(build_system_matrix(plain), interval_s)
         )
