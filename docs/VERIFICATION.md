@@ -132,6 +132,16 @@ scale if larger, so it never divides by zero before agent is delivered. A step
 that fails both bounds stops the run. These thresholds mark where the model
 refuses to show a number, not the standard the shipped model is held to.
 
+The relative bound is the least that the relative limit can be. Each step widens
+the limit by what its squarings add to its rounding bound, $`10 (2^{s} - 1) 2^{-52}`$
+for a step that needs $`s`$ squarings (`squaring_allowance` in `core/rounding.py`).
+The validator sums these allowances over its accounting period, and its
+`relative_limit` is 1e-9 plus that sum. A step that needs no squaring adds
+nothing. The sum is carried beside the compensation terms of the totals
+(`TotalsCompensation`), so a resumed run or a branch is held to the same limit
+as the run it came from. § "The mass-balance check at the hardest corners" gives
+the reason and the measurements.
+
 **The mass-balance tolerance, which a release must meet, bounds the relative
 residual alone.** The reference runs in
 `tests/reference/test_multi_agent.py` and
@@ -182,7 +192,7 @@ On those measurements of 2026-11-21, the mass-balance tolerance of 1e-10 is
 256 times the worst residual at the horizon that the reference runs use, and
 22 times the worst at 8 h. So neither moving a dial nor
 lengthening a case changes what the tolerance certifies. The tolerance is an
-order of magnitude stricter than the 1e-9 halt threshold. A run that meets the
+order of magnitude stricter than the halt threshold, which is never below 1e-9. A run that meets the
 tolerance has therefore shown strictly more than that it did not stop. A real conservation defect would
 raise the residual by orders of magnitude, not by factors of two.
 
@@ -304,7 +314,8 @@ partition coefficients, delivered and stored fractions, and the mass-balance res
   10 000.** These limits sit far outside any real patient or agent. The arithmetic has been
   checked against a high-precision calculation across the whole range.
 - **Delivered and stored fractions up to 0.99.**
-- **The tolerance on the mass-balance residual, one part in 10⁹.**
+- **The tolerance on the mass-balance residual, one part in 10⁹, widened by what each
+  step's squarings add.**
 <!-- provenance: core/simulation_step.py SIMULATION_STEP_S = 1 -->
 <!-- provenance: core/numerical_envelope.py MINIMUM_VOLUME_L = 0.01 -->
 <!-- provenance: core/numerical_envelope.py MAXIMUM_VOLUME_L = 10000 -->
@@ -776,11 +787,11 @@ outside it.
 <!-- provenance: core/supported_ranges.py MAXIMUM_ELAPSED_SIMULATION_TIME_S = 86400 -->
 <!-- provenance: core/supported_ranges.py MAXIMUM_INPUT_FRACTION = 0.99 -->
 
-One refusal is expected even though every input lies inside its range. Like every refusal inside
-the ranges, it is an error from `core/exceptions.py`, never a wrong value. At the hardest
-combinations of extreme volumes and coefficients, a run taken in steps is stopped by the
-mass-balance check on its first step or within minutes, as
-§ "The mass-balance check at the hardest corners" describes below.
+At the hardest combinations of extreme volumes and coefficients, a run taken in steps completes
+24 h, because the mass-balance check's limit widens by what each step's squarings add
+(§ "The mass-balance check at the hardest corners" below). Any refusal inside the ranges is an
+error from `core/exceptions.py`, never a wrong value.
+<!-- provenance: core/supported_ranges.py MAXIMUM_ELAPSED_SIMULATION_TIME_S = 86400 -->
 
 **In the whole model, the delivered concentration stops at 0.99 of the ambient pressure, and so
 does each fraction the model is built with.** A gas's partial pressure cannot exceed the ambient
@@ -878,8 +889,8 @@ allowance. What else a result must meet depends on how it was computed.
    squarings. The separate 24-hour test holds its predictions to the 0.99 limit in the same
    way, with `run_rounding`, and does not check their agent balance.
 2. **One step of the whole model.** Each fraction must lie at or below 0.99 to within the bound
-   for 22 squarings, the most that any corner's step needs (`MOST_SQUARINGS` in
-   `tests/unit/test_numerical_envelope.py`), whatever the corner needs itself. The agent balance
+   for 22 squarings, the most that any corner's step needs (`MOST_STEP_SQUARINGS` in
+   `core/numerical_envelope.py`), whatever the corner needs itself. The agent balance
    is held to the simulator's own check, described next.
 3. **A compartment stepped alone.** It is advanced by its own exact solution, not by a
    propagator, so no propagator bound applies. Each amount must lie between its starting value
@@ -887,14 +898,14 @@ allowance. What else a result must meet depends on how it was computed.
    errors.
 <!-- provenance: core/rounding.py PROPAGATOR_ROUNDING_UNITS = 10 -->
 
-One step of the whole model must pass the simulator's own mass-balance check, which allows
-one part in 10⁹. A step that needs 22 squarings may be refused by that check instead. The test
-accepts the refusal only when the imbalance is within the error bound for 22 squarings and the
-step was undone. On 2026-11-21 the check refused 76 of the 864 first steps that need 22
-squarings, at 8 of the 96 corners, and the largest imbalance was 1.7 parts in 10⁹. Those 8
-corners all have the alveolar gas at 0.01 L and blood:gas at 10 000, with the circuit or the
-venous pool at 10 000 L. § "The mass-balance check at the hardest corners" below describes these
-halts.
+One step of the whole model must pass the simulator's own mass-balance check. After one step,
+its limit is one part in 10⁹ plus what that step's squarings add. At 22 squarings they add 9.3
+parts in 10⁹, so the limit is 10.3 parts in 10⁹. The test requires that limit exactly, and requires every first step to pass it.
+Under a fixed limit of one part in 10⁹, the check refused 76 of the 864 first steps that need 22
+squarings, at 8 of the 96 corners, and the largest imbalance was 1.7 parts in 10⁹ (2026-11-21).
+Those 8 corners all have the alveolar gas at 0.01 L and blood:gas at 10 000, with the circuit or
+the venous pool at 10 000 L. § "The mass-balance check at the hardest corners" below describes
+the limit.
 <!-- provenance: core/numerical_envelope.py MINIMUM_VOLUME_L = 0.01 -->
 <!-- provenance: core/numerical_envelope.py MAXIMUM_VOLUME_L = 10000 -->
 
@@ -923,9 +934,10 @@ change the display shows, 0.01 percentage points at two decimals. It is the roun
 added up over 86 400 steps: one step's excess of 1.2e-9, 86 400 times, is 1.0e-4. It arises at a
 corner with the alveolar gas, the venous pool and the tissues at 0.01 L, the circuit at
 10 000 L, blood:gas at 10 000 and tissue:blood at 0.001. No shipped agent needs a calculation that
-hard. No run in the application predicts it. A preview starts from a second that the run has
-stepped to, and a run stepped at that corner stops on the mass-balance check at its first step.
-At the hardest corners a stepped run stops within seconds, as shown below.
+hard. A run stepped at that corner for 24 h reaches the same excess: on 2026-12-07 its largest
+fraction was 0.990101965229242, and the mass-balance check passed every step. No run in the
+application reaches that corner, because the application offers only the shipped agents, the
+reference adult and the reference circuit.
 <!-- provenance: core/numerical_envelope.py MINIMUM_VOLUME_L = 0.01 -->
 <!-- provenance: core/numerical_envelope.py MAXIMUM_VOLUME_L = 10000 -->
 <!-- provenance: core/supported_ranges.py MAXIMUM_ELAPSED_SIMULATION_TIME_S = 86400 -->
@@ -999,8 +1011,7 @@ the criterion allowed. The limits were kept on 2026-11-21 all the same, for four
    error is 0.0048% of the state. It is twice the 0.0025% of the 0.1 s step, and a tenth of the
    0.049% that refused a smallest volume of 0.001 L. A one-second step has more squarings than a
    0.1 s step, but a day holds a tenth as many steps.
-2. The smallest volume is 122 times below the smallest shipped volume, and the mass-balance
-   check halts a run at the hardest corner after 11 s.
+2. The smallest volume is 122 times below the smallest shipped volume.
 3. Raising the smallest volume to 0.1 L would bring the count back to 19. It would also refuse
    a volume only 12 times below the smallest shipped one.
 4. Nothing a user sees depends on the choice.
@@ -1024,88 +1035,110 @@ agent with a coefficient within a factor of ten of either coefficient limit.
 
 #### The mass-balance check at the hardest corners
 
-**At the hardest corners of the envelope, the mass-balance check halts a run that advances in
-steps.** After every step, the check in § "Mass-balance identity" requires the agent
-delivered, exhausted and stored to agree within one part in 10⁹. At 22 squarings, the bound on
-one step's rounding error is 9.3 parts in 10⁹, which is above that tolerance. So the check can
-refuse the first step, as it does at 8 of the 96 corners in the test above. Where the first step
-passes, the unaccounted agent grows with each step until it exceeds the tolerance. Then the step
-is undone, and the run ends with an error. On 2026-11-21,
-sevoflurane was run at the widest supported flows, with every tissue:blood coefficient set to 1:
+**The mass-balance limit widens by what each step's squarings add to that step's rounding
+bound.** After every step, the check in § "Mass-balance identity" requires the agent delivered,
+exhausted and stored to agree within a share of the agent handled. One step's rounding is bounded
+by $`10 \cdot 2^{s} \cdot 2^{-52}`$, where $`s`$ is the number of squarings the step needs and 10
+is the factor that § "How far a computed value can be from the exact one" derives. At $`s = 22`$,
+the most that any corner's step needs, that is 9.3e-9, which is above one part in 10⁹. So each
+step adds $`10 (2^{s} - 1) 2^{-52}`$ to the limit (`squaring_allowance` in `core/rounding.py`),
+which is the part of the step's bound that its squarings add. A step with no squaring adds
+nothing, so a run whose steps need none is held to one part in 10⁹ however long it is.
 
-| Alveolar gas | Blood:gas | The mass-balance check halted the run at |
-| --- | --- | --- |
-| 0.01 L | 10 000 | 11 s |
-| 0.01 L | 100 | 765 s |
-| 1.0 L | 10 000 | 904 s |
-| 0.01 L | 12 | no halt within 1 h |
-| 2.5 L | 100 | no halt within 1 h |
-| 0.1 L | 1.3 | no halt within 1 h |
+**The limit is never below the summed bound of a supported run.** The summed bound adds
+$`10 \cdot 2^{s} \cdot 2^{-52}`$ for each step (`run_rounding` in `core/rounding.py`), which is
+2.2e-15 more than the step adds to the limit. Over the 86 400 steps of the longest supported run,
+that difference comes to 1.9e-10, which is less than the one part in 10⁹ that the limit starts
+from. `test_the_widened_limit_is_never_below_the_summed_bound_of_a_supported_run` in
+`tests/unit/test_rounding.py` holds this for every number of squarings.
+<!-- provenance: core/supported_ranges.py MAXIMUM_ELAPSED_SIMULATION_TIME_S = 86400 -->
+
+**At the hardest corners, a run completes 24 h.** On 2026-12-07, sevoflurane was run from empty
+at its 8% dial and the widest supported flows. The other volumes were the reference adult's and
+the circuit's, and every tissue:blood coefficient was set to 1. The fourth column gives where a
+fixed limit of one part in 10⁹ halted each run. The last two give the largest imbalance under the
+widened limit and the limit after 24 h, both as shares of the agent handled.
+<!-- provenance: core/supported_ranges.py MAXIMUM_ELAPSED_SIMULATION_TIME_S = 86400 -->
+<!-- provenance: data/agents/sevoflurane.json max_delivered_concentration_percent = 8 -->
+
+| Alveolar gas | Blood:gas | Squarings in a step | A fixed limit halted the run at | Largest imbalance in 24 h | Limit after 24 h |
+| --- | --- | --- | --- | --- | --- |
+| 0.01 L | 10 000 | 22 | 11 s | 2.6e-5 | 8.0e-4 |
+| 0.01 L | 100 | 15 | 765 s | 4.2e-8 | 6.3e-6 |
+| 1.0 L | 10 000 | 15 | 904 s | 1.5e-7 | 6.3e-6 |
+| 0.01 L | 12 | 12 | 9 597 s | 2.3e-9 | 7.9e-7 |
+| 2.5 L | 100 | 7 | no halt within 24 h | 1.8e-10 | 2.5e-8 |
+| 0.1 L | 1.3 | 7 | no halt within 24 h | 2.7e-12 | 2.5e-8 |
 <!-- not-restated: 2.5 L -->
 <!-- not-restated: 1.3 -->
 <!-- provenance: core/numerical_envelope.py MINIMUM_VOLUME_L = 0.01 -->
-
-A run that exceeds the mass-balance tolerance
-(`AGENT_ACCOUNTING_RELATIVE_TOLERANCE`) halts with `AgentSimulationValidationError`.
-
-Inside the envelope, a run either matches the high-precision calculation to the limits in the
-earlier table with the "After 24 h" column, or is refused with an error. That column shows one
-step's calculation repeated 86 400 times, which is not a run that the model completes at the
-hardest corners. Even with 0.01 L of alveolar gas, a run did not halt within an hour at a
-blood:gas coefficient of 12, as high as any volatile agent's.
 <!-- provenance: core/supported_ranges.py MAXIMUM_ELAPSED_SIMULATION_TIME_S = 86400 -->
-<!-- provenance: core/numerical_envelope.py MINIMUM_VOLUME_L = 0.01 -->
 
-**The mass-balance tolerance stays fixed at one part in 10⁹.** A tolerance that grew with the
-number of squarings would end the halts above, but it would also loosen the check where users
-run. A shipped agent's step needs 2 squarings at its default flows and 3 at the widest supported
-flows. Over 24 h, a correct run's worst error was 9.8 parts in 10¹², about a hundredth of the
-tolerance. That run was sevoflurane at its highest dial setting, 8%, with 0.5 L/min of fresh
-gas, 12 L/min of ventilation and 10 L/min of cardiac output (computed 2026-11-21).
+At every step of these runs, the imbalance was at most a thirtieth of the limit at that step. A
+run whose imbalance exceeds the limit (`AgentSimulationValidator.relative_limit`) halts with
+`AgentSimulationValidationError`.
+
+**Where the limit is wide, it catches only a large accounting error.** At the stiffest corner,
+the limit reaches 8.0e-4 of the agent handled after 24 h. No shipped agent, patient or machine
+is near these corners. The test at the end of this section fails on the day a shipped profile's
+step needs more than three squarings.
+<!-- provenance: core/supported_ranges.py MAXIMUM_ELAPSED_SIMULATION_TIME_S = 86400 -->
+
+**The limit widens no further than a day of the stiffest steps.** The check refuses a step that
+needs more than 22 squarings (`MOST_STEP_SQUARINGS` in `core/numerical_envelope.py`), the most
+that any corner's step needs, because the limit was derived for no more. A run takes at most
+86 400 steps, so the widening is at most 86 400 times what one step of 22 squarings adds. That
+is 8.0e-4 (`MOST_SQUARING_ALLOWANCE` in `core/rounding.py`, which also allows for the rounding
+of the sum). The check refuses a larger widening wherever one is written, so a branch or a
+restored state handed one cannot loosen it (`PL-TLKY`). The record of a run's states also refuses,
+for each second, a widening above what that second's number of steps can add
+(`largest_squaring_allowance` in `core/rounding.py`), because a run takes one step a second
+from 0 s. So a saved record cannot hold a limit wider than its own steps explain.
+`test_a_squaring_allowance_no_supported_run_reaches_is_refused_where_it_is_written` in
+`tests/unit/test_agent_simulation_validation.py` holds the refusal, and
+`test_a_day_of_the_stiffest_steps_stays_inside_the_largest_allowance` beside it holds that a
+correct day of such steps is accepted.
+<!-- provenance: core/numerical_envelope.py MOST_STEP_SQUARINGS = 22 -->
+<!-- provenance: core/supported_ranges.py MAXIMUM_ELAPSED_SIMULATION_TIME_S = 86400 -->
+
+Inside the envelope, a wash-in from zero matches the high-precision calculation to the limits in
+the earlier table's "After 24 h" column. That column shows one step's calculation repeated
+86 400 times. A run held at the 0.99 ceiling can end further off: 1.0e-4 after 24 h at the
+hardest corner, as § "The margin between 0.99 and 1" above shows. Every run stays within the
+summed bound, `run_rounding`, which is 8.0e-4 for 86 400 steps of 22 squarings.
+<!-- provenance: core/supported_ranges.py MAXIMUM_ELAPSED_SIMULATION_TIME_S = 86400 -->
+
+**For a shipped agent, the limit stays near one part in 10⁹.** A shipped agent's step needs 2
+squarings at its default flows and 3 at the widest supported flows. At 3 squarings each step adds
+1.6e-14, so the limit for the longest run, 24 h, is 2.34 parts in 10⁹. Over 24 h, a correct run's
+worst imbalance was 9.8 parts in 10¹², less than a two-hundredth of that limit. That run was
+sevoflurane at its highest dial setting, 8%, with 0.5 L/min of fresh gas, 12 L/min of
+ventilation and 10 L/min of cardiac output (computed 2026-11-21).
 <!-- provenance: core/supported_ranges.py MAXIMUM_ALVEOLAR_VENTILATION_L_MIN = 12 -->
 <!-- provenance: core/supported_ranges.py MAXIMUM_CARDIAC_OUTPUT_L_MIN = 10 -->
 <!-- provenance: core/supported_ranges.py MAXIMUM_ELAPSED_SIMULATION_TIME_S = 86400 -->
 <!-- provenance: data/agents/sevoflurane.json max_delivered_concentration_percent = 8 -->
 
-**The tolerance is not the sum of the worst-case rounding of every step.** For a shipped agent's
-longest run, that sum is 1.5 parts in 10⁹. The run is 24 h long, and each of its steps needs at
-most three squarings. So the sum is one and a half times the tolerance, and the measured error
-above is the check on it. For the same 24 h at the earlier step of 0.1 s, which needed no
-squaring, the sum was 1.9 parts in 10⁹. So the one-second step did not move the sum further
-above the tolerance.
-<!-- provenance: core/supported_ranges.py MAXIMUM_ELAPSED_SIMULATION_TIME_S = 86400 -->
-
-One step's rounding is bounded by $`10 \cdot 2^{s} \cdot 2^{-52}`$, where $`s`$ is the number of
-squarings the step needs and 10 is the factor that § "How far a computed value can be from the
-exact one" derives. At $`s = 22`$ that is 9.3e-9. The mass-balance check compares the whole
-run's residual, so a rigorous
-tolerance would sum that bound over every step (`run_rounding` in `core/rounding.py`). Over the
-86 400 steps of a 24 h run, the sum is 1.5e-9 at $`s = 3`$ and 7.7e-10 at $`s = 2`$. At
-$`s = 0`$, the sum was 1.9e-9 for 24 h at the earlier step of 0.1 s and 1.9e-7 at the 1 ms step.
-A tolerance widened only by what the
-squarings add would be about $`10 (2^{s} - 1) 2^{-52}`$ per step, summed over the run, which is
-exactly $`10^{-9}`$ wherever $`s = 0`$.
-<!-- provenance: core/supported_ranges.py MAXIMUM_ELAPSED_SIMULATION_TIME_S = 86400 -->
-<!-- not-restated: 1 ms -->
-
-The tolerance was fixed on 2026-10-31, when a run could also take steps of 1 ms. The sum for
-24 h of those steps was 1.9 parts in 10⁷. That is about 190 times looser than one part in 10⁹,
-so a real accounting error could have passed on a long run that a user could reach. A
-tolerance widened only by what the squarings add would end the halts at the hardest corners. It
-has not been built (`PL-TLKY`).
+**The limit is not the summed bound itself.** The summed bound also grows by 2.2e-15 for each
+step that needs no squaring. At the 1 ms step that a run could once take, 24 h of steps summed to
+1.9 parts in 10⁷, about 190 times looser than one part in 10⁹, so a real accounting error could
+have passed on a long run. A step that needs no squaring adds nothing to the widened limit.
 <!-- not-restated: 1 ms -->
 <!-- provenance: core/supported_ranges.py MAXIMUM_ELAPSED_SIMULATION_TIME_S = 86400 -->
 
-**A test shows when to revisit the mass-balance tolerance.** It runs each shipped agent with the
-patient and machine that the application uses. It sets each flow at either end of its supported
-range, and requires that the step needs at most three squarings. It also requires that the sum
-for the longest run is no larger than the sum at the 0.1 s step. A patient
+**A test shows when a shipped profile would widen the limit further.** It runs each shipped agent
+with the patient and machine that the application uses. It sets each flow at either end of its
+supported range, and requires that the step needs at most three squarings. It also requires that
+the limit after the 86 400 steps of the longest run is at most 2.4 parts in 10⁹. A patient
 profile with faster rates, such as a small patient, fails the test on the day the profile ships.
+<!-- provenance: core/supported_ranges.py MAXIMUM_ELAPSED_SIMULATION_TIME_S = 86400 -->
+<!-- not-restated: 2.4 -->
 
-The test that fails when a step needs more than three squarings is
+The test is
 `test_every_shipped_agent_steps_with_at_most_three_squarings_at_any_supported_setting` in
-`tests/unit/test_numerical_envelope_sweep.py`. Its failure message says to set the tolerance
-again from the sum for the longest run.
+`tests/unit/test_numerical_envelope_sweep.py`. Its failure message says to check how far the
+profile's longest run widens the limit, and whether a real accounting error of that size could
+pass.
 
 #### Volumes outside the envelope
 
@@ -1200,7 +1233,7 @@ show a percentage to two decimals.
 | The state after one step, against the exact solution | $`10 \cdot 2^{s} \cdot 2^{-52}`$ of the largest fraction in the run, where $`s`$ is the number of squarings the step needs. With no squarings that is 2.2e-15, and with the three that a shipped agent's step needs at most it is 1.8e-14. | Bound |
 | The state after $`n`$ steps, against the exact solution | $`n`$ times the allowance for one step | Bound |
 | A running total of delivered or exhausted agent, against the exact sum of its step amounts | $`2^{-51}`$ of the total, which is 4.4e-16 | Bound |
-| Agent held, delivered and exhausted (§ "Mass-balance identity") | One part in 10⁹ of the agent handled, or 1e-12 L | Fixed |
+| Agent held, delivered and exhausted (§ "Mass-balance identity") | One part in 10⁹ of the agent handled, plus $`10 (2^{s} - 1) 2^{-52}`$ for each step taken, or 1e-12 L | Fixed, widened by a bound |
 | $`F_A/F_I`$ above 1 in a run that is still washing in (`docs/INTERFACE.md` § "F_A/F_I as a displayed ratio") | 1e-6 | Fixed |
 | A reading at the height of a MAC target (`docs/INTERFACE.md` § "Halting on a marked crossing") | 1e-5 of the height | Fixed |
 | The tissue perfusion fractions, against a sum of 1 (`docs/MODEL.md` § "Blood flow to the tissue groups") | 1e-12 | Fixed |
@@ -1250,12 +1283,11 @@ passages quoted. The third was read the same day in the full text at PubMed Cent
 in section 6.1. None of them analyses one propagator applied $`n`$ times, so the measurement is
 the evidence for the summed bound here, and the papers are the reason it was expected.
 
-**The agent balance does not use the summed bound.** It keeps its fixed limit of one part in
-10⁹, for the reasons that § "The numerical envelope" gives. The summed bound for a shipped
-agent's longest run is one and a half times that limit. The
-bound is the most that rounding can do anywhere in the numerical envelope, and the shipped agents
-stay far inside it. A correct 24-hour run of a shipped agent left a residual of at most 9.8
-parts in 10¹².
+**The agent balance adds to one part in 10⁹ only what the squarings add to the summed
+bound.** Its limit grows by $`10 (2^{s} - 1) 2^{-52}`$ for each step, for the reasons that
+§ "The mass-balance check at the hardest corners" gives. For a shipped agent's longest run the
+limit is 2.34 parts in 10⁹, and the summed bound is 1.5 parts in 10⁹. A correct 24-hour run of a
+shipped agent left a residual of at most 9.8 parts in 10¹².
 
 `core/rounding.py` defines every figure in the table, and each comparison in
 `core/` and `app/` reads its allowance from there. `propagator_rounding` is the bound for one

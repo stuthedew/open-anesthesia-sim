@@ -75,7 +75,7 @@ class SimulationState:
     steps append to the copy. A record is accepted only where it ends at
     `elapsed_s`, and where the system's next step would continue it. That
     holds in either of two ways. The system may stand exactly at the
-    record's last state and that state's compensation terms
+    record's last state and the `TotalsCompensation` stored beside it
     (`AgentUptakeSystem.stands_at`), as a branch's system placed by
     `resume_at` does. A compartment holds an amount, and the fraction read
     back from it can differ in its last bit from the fraction that was
@@ -98,7 +98,7 @@ class SimulationState:
     )
     """The state the next step starts from, as the system held it when the run last stopped.
 
-    It is the system's case state and compensation terms, read when the run
+    It is the system's case state and its `TotalsCompensation`, read when the run
     opens, after each step and after a reset. `advance()` refuses to step
     from a system that no longer holds it (`PL-DQWL`).
     """
@@ -110,7 +110,7 @@ class SimulationState:
             TypeError: `opening_record` is neither None nor a `StoredStates`.
             SimulationConfigurationError: `opening_record` does not end at
                 `elapsed_s`, or `uptake_system` neither stands at its last
-                state and that state's compensation terms nor reads them back.
+                state and the `TotalsCompensation` stored beside it nor reads them back.
         """
 
         system = self.uptake_system
@@ -149,7 +149,8 @@ class SimulationState:
                 f"the uptake system does not stand at the state the opening record stores for "
                 f"{reached_s} s, so the run's next step would not continue that record. A branch "
                 "places its system there with AgentUptakeSystem.resume_at, passing the record's "
-                "last state and its compensation terms (StoredStates.compensation_at). A run "
+                "last state, its compensation terms and its squaring allowance "
+                "(StoredStates.compensation_at). A run "
                 "that is copied or loaded is checked the same way, and it fails when its state "
                 "changed after its last step, for example when its circuit volume, its alveolar "
                 "gas volume or a compartment's contents changed"
@@ -196,7 +197,7 @@ class SimulationState:
 
         A run built part-way with an opening record is checked as a branch is:
         the record must end at the step count's second, and the system must
-        stand at the record's last state and its compensation terms. A
+        stand at the record's last state and the `TotalsCompensation` stored beside it. A
         restored run passes the same checks (`PL-HXNL`). So a saved step count
         that does not match the saved states, or a system that does not stand
         where the record ends, is refused rather than continued.
@@ -401,7 +402,7 @@ class SimulationState:
         the run went on from. A control moves only the next step's inputs, so
         it is accepted. So is a volume change while the compartment is empty,
         because its fraction stays 0. The check compares the system's case
-        state and compensation terms with the ones it held when the run last
+        state and `TotalsCompensation` with the ones it held when the run last
         stopped, so it writes nothing.
 
         Raises:

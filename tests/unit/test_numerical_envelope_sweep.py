@@ -32,18 +32,15 @@ from math import inf, isfinite, nextafter
 from typing import NamedTuple
 
 import pytest
-from test_numerical_envelope import MOST_SQUARINGS, _squarings
+from test_numerical_envelope import _squarings
 
-from anesthesia_sim.core.agent_simulation_validation import AgentSimulationValidator, rejected_check
+from anesthesia_sim.core.agent_simulation_validation import AgentSimulationValidator
 from anesthesia_sim.core.alveolar import AlveolarCompartment
 from anesthesia_sim.core.blood import VenousBloodCompartment
 from anesthesia_sim.core.blood_flow import BloodFlow, PerfusionFraction
 from anesthesia_sim.core.circuit import BreathingCircuit
 from anesthesia_sim.core.concentration import Fraction, Percent, percent_from_fraction
-from anesthesia_sim.core.exceptions import (
-    AgentSimulationValidationError,
-    SimulationConfigurationError,
-)
+from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.governing_equations import (
     DELIVERED_AGENT_L,
     EXHAUSTED_AGENT_L,
@@ -60,6 +57,7 @@ from anesthesia_sim.core.numerical_envelope import (
     MAXIMUM_VOLUME_L,
     MINIMUM_PARTITION_COEFFICIENT,
     MINIMUM_VOLUME_L,
+    MOST_STEP_SQUARINGS,
     CompartmentVolume,
     PartitionCoefficient,
 )
@@ -430,46 +428,80 @@ def _held_amounts_l(system: AgentUptakeSystem) -> tuple[float, ...]:
     )
 
 
-def _step_unless_the_balance_check_refuses(system: AgentUptakeSystem) -> UptakeStepResult | None:
-    """Take one step, and return None where the agent balance check refused it for rounding.
+def _step_passing_the_balance_check(system: AgentUptakeSystem) -> UptakeStepResult:
+    """Take one step, which the agent balance check must pass at every corner.
 
-    `AgentUptakeSystem.advance` checks the agent balance after every step, to
-    one part in 10**9, and refuses a step that fails that check. A step that
-    needs fewer than 22 squarings passes the check at every corner. A step
-    that needs 22 can fail it, because one propagator's rounding is then
-    bounded by 9.3e-9 of the state (`propagator_rounding(22)`), which is above
-    the check's limit. On 2026-11-21 the check refused 76 of the 864 first
-    steps that need 22 squarings, at 8 of the 96 corners, and the largest
-    imbalance was 1.7e-9 of the agent handled (`PL-SZ6G`). At the earlier step
-    of 0.1 s every first step passed, and the stiffest corners failed within
-    seconds (`PL-D88N`).
-
-    A refusal is accepted only where the step needs `MOST_SQUARINGS`, only for
-    an imbalance within that propagator bound, and only when the step was
-    rolled back.
+    `AgentUptakeSystem.advance` checks the agent balance after every step and
+    refuses a step that fails. Its limit is one part in 10**9 of the agent
+    handled, widened by what the step's squarings add to its rounding bound
+    (`PL-TLKY`). While the limit was a fixed 1e-9, the check refused 76 of the
+    864 first steps that need 22 squarings, at 8 of the 96 corners, with
+    imbalances up to 1.7e-9 of the agent handled (`PL-SZ6G`, 2026-11-21). One
+    propagator's rounding is then bounded by 9.3e-9 (`propagator_rounding(22)`),
+    so those refusals were rounding and not a loss of agent. With the widened
+    limit every first step passes, and the step's check reports the limit it
+    was held to.
     """
 
     squarings = _squarings(build_system_matrix(system.equation_settings()), SIMULATION_STEP_S)
-    before = system.state_vector()
+    result = system.advance()
 
-    try:
-        return system.advance()
-    except AgentSimulationValidationError as refusal:
-        check = rejected_check(refusal)
+    # The expected value is the fixed share plus what the step's squarings add
+    # to one propagator's rounding bound, worked out here from that bound. The
+    # limit is numerical, from the rounding of the sums: the code and this line
+    # make three additions between them, and each rounds by at most half of
+    # MACHINE_EPSILON of its sum. abs=0 because pytest.approx otherwise also
+    # allows 1e-12, whatever rel says.
+    assert result.agent_accounting.relative_limit == pytest.approx(
+        1e-9 + propagator_rounding(squarings) - propagator_rounding(0),
+        rel=4 * MACHINE_EPSILON,
+        abs=0,
+    )
+    assert result.agent_accounting.passes_validation
 
-        assert squarings == MOST_SQUARINGS, (squarings, str(refusal))
-        assert check is not None
-        assert check.relative_error <= propagator_rounding(squarings)
-        assert system.state_vector() == before
+    return result
 
-        return None
+
+def test_a_step_after_a_settings_change_widens_the_limit_by_the_new_settings_squarings() -> None:
+    """The step after a change of settings adds what its own propagator's squarings add.
+
+    The system counts the squarings when it rebuilds the propagator for new
+    settings (`PL-TLKY`). If the count were kept from the first propagator, the
+    step after the change would widen the limit by the old count. Fresh gas
+    flow, ventilation and cardiac output at their highest supported values
+    take more squarings than the reference settings, and this test counts both
+    numbers itself.
+    """
+
+    system = AgentUptakeSystem.for_agent("sevoflurane")
+    squarings_before = _squarings(
+        build_system_matrix(system.equation_settings()), SIMULATION_STEP_S
+    )
+    system.advance()
+
+    system.set_fresh_gas_flow(FreshGasFlow(MAXIMUM_FRESH_GAS_FLOW_L_MIN))
+    system.set_alveolar_ventilation(AlveolarVentilation(MAXIMUM_ALVEOLAR_VENTILATION_L_MIN))
+    system.set_cardiac_output(CardiacOutput(MAXIMUM_CARDIAC_OUTPUT_L_MIN))
+    squarings_after = _squarings(build_system_matrix(system.equation_settings()), SIMULATION_STEP_S)
+    held = system.agent_simulation_validator.squaring_allowance
+    system.advance()
+
+    assert squarings_after != squarings_before
+    # A numerical limit from the rounding of the sums: one addition in the run
+    # and one subtraction here, each at most half of MACHINE_EPSILON of its result.
+    # abs=0 because pytest.approx otherwise also allows 1e-12, whatever rel says.
+    assert system.agent_simulation_validator.squaring_allowance - held == pytest.approx(
+        propagator_rounding(squarings_after) - propagator_rounding(0),
+        rel=2 * MACHINE_EPSILON,
+        abs=0,
+    )
 
 
 def _require_the_system(corner: Corner) -> None:
     """Step the coupled system once at every flow corner.
 
-    Each step must either complete or be refused by the agent balance check
-    for rounding, as `_step_unless_the_balance_check_refuses` accepts.
+    Each step must complete and pass the agent balance check, as
+    `_step_passing_the_balance_check` requires.
 
     A step that completes must do so from each opening and dial in
     `OPENINGS_AND_DIALS`. Before the input ceiling, a step from a state with every
@@ -481,16 +513,13 @@ def _require_the_system(corner: Corner) -> None:
     at the largest number of squarings that any corner's step needs.
     """
 
-    largest_fraction = CEILING * (1.0 + propagator_rounding(MOST_SQUARINGS))
+    largest_fraction = CEILING * (1.0 + propagator_rounding(MOST_STEP_SQUARINGS))
 
     for flows, (fraction, dial_percent), perfusion_fractions in itertools.product(
         FLOW_CORNERS, OPENINGS_AND_DIALS, (PERFUSION_FRACTIONS, LOPSIDED_PERFUSION_FRACTIONS)
     ):
         system = _system(corner, flows, fraction, dial_percent, perfusion_fractions)
-        result = _step_unless_the_balance_check_refuses(system)
-
-        if result is None:
-            continue
+        result = _step_passing_the_balance_check(system)
 
         for computed in system.state_vector()[:DELIVERED_AGENT_L]:
             assert 0.0 <= computed <= 1.0
@@ -853,9 +882,8 @@ def test_a_state_at_the_fraction_ceiling_stays_within_one_atmosphere() -> None:
     coupled model now starts from no more than `CEILING`, and the system
     refuses to be built above it. This test steps the system, and predicts
     every second of 24 hours, at the three corners where rounding went
-    furthest, from each opening and dial in `OPENINGS_AND_DIALS`. Where the
-    agent balance check refuses the step for rounding, the step is rolled
-    back and the state checked is the opening one. Every fraction must lie
+    furthest, from each opening and dial in `OPENINGS_AND_DIALS`. Every
+    step must pass the agent balance check. Every fraction must lie
     from 0 through 1. None may pass the ceiling by more than the rounding
     bound for 86 400 steps at that corner, `run_rounding`, which is a
     numerical limit derived from the arithmetic: each step's propagator
@@ -874,7 +902,7 @@ def test_a_state_at_the_fraction_ceiling_stays_within_one_atmosphere() -> None:
 
         for fraction, dial_percent in OPENINGS_AND_DIALS:
             system = _system(corner, flows, fraction, dial_percent)
-            _step_unless_the_balance_check_refuses(system)
+            _step_passing_the_balance_check(system)
             settings = _settings(corner, flows, dial_percent)
             predicted = predicted_states(
                 settings,
@@ -911,11 +939,13 @@ Each shipped agent needs 2 at its default flows and 3 with every flow at the
 top of its supported range.
 """
 
-STEPS_OF_A_DAY_AT_THE_EARLIER_STEP = StepCount(864_000)
-"""The steps in a 24-hour run at 0.1 s, the step that the interface took until `PL-SZ6G`.
+LONGEST_SHIPPED_RUN_LIMIT = 2.4e-9
+"""The most that the agent balance's limit can reach in a shipped agent's longest run.
 
-No shipped agent's step of 0.1 s needed a squaring. The project owner kept the
-mass-balance tolerance fixed on 2026-10-31 with that run in reach (`PL-D88N`).
+It is a numerical limit: one part in 10**9, plus 86 400 steps of three
+squarings, each adding 10 times (2**3 - 1) times 2**-52, which gives 2.34e-9
+(`PL-TLKY`). `docs/VERIFICATION.md` § "The mass-balance check at the hardest
+corners" states it as 2.3 parts in 10**9.
 """
 
 
@@ -923,24 +953,18 @@ mass-balance tolerance fixed on 2026-10-31 with that run in reach (`PL-D88N`).
 def test_every_shipped_agent_steps_with_at_most_three_squarings_at_any_supported_setting(
     agent_id: str,
 ) -> None:
-    """A shipped agent's step needs at most three squarings, which the fixed tolerance was kept for.
+    """A shipped agent's step needs at most three squarings, so its balance limit stays near 1e-9.
 
     `AgentUptakeSystem.advance` refuses a step whose agent balance is off by
-    more than one part in 10**9 (`AGENT_ACCOUNTING_RELATIVE_TOLERANCE`). Each
-    squaring in a step's propagator can double its rounding error. At the
-    stiffest envelope corners a step needs 22, and the check then halts a
-    correct run within seconds (`docs/VERIFICATION.md` § "The numerical envelope").
+    more than its limit: one part in 10**9 of the agent handled, widened by
+    what each step's squarings add to its rounding bound (`PL-TLKY`). A step
+    of three squarings adds 1.55e-14, so the limit for a shipped agent's
+    longest run, 86 400 steps, is 2.34e-9, at most 2.4e-9
+    (`LONGEST_SHIPPED_RUN_LIMIT`).
+    Each further squaring doubles what a step adds, and a looser limit lets a
+    larger real accounting error pass.
 
-    The tolerance is fixed, and it is below the derived bound on a long run's
-    rounding. `run_rounding` gives that bound as a share of the largest
-    fraction in the run. For 24 h at the earlier step of 0.1 s, with no
-    squaring, it was 864 000 steps times 10 units, which is 1.9e-9. For 24 h
-    at the one-second step, with three squarings, it is 86 400 steps times 80
-    units, which is 1.5e-9. So the one-second step did not move the derived
-    bound further above the tolerance, and this test asserts that. A fourth
-    squaring would double the bound to 3.1e-9.
-
-    A measurement checks the bound. Over 24 h a correct run's balance stayed
+    A measurement checks the limit. Over 24 h a correct run's balance stayed
     within 9.8e-12 of closing. The worst run was sevoflurane at its highest
     dial, with fresh gas at 0.5 L/min, alveolar ventilation at 12 L/min and
     cardiac output at 10 L/min (2026-11-21, `PL-SZ6G`).
@@ -949,8 +973,9 @@ def test_every_shipped_agent_steps_with_at_most_three_squarings_at_any_supported
     that `AgentUptakeSystem.for_agent` builds, which are the ones the
     application runs, and counts the squarings of its step with each flow at
     either end of its supported range. A stiffer profile, such as a small
-    patient, fails here on the day it ships. That is the moment to set the
-    tolerance again.
+    patient, fails here on the day it ships. That is the moment to check how
+    far its runs widen the limit, and whether a real accounting error of that
+    size could pass unnoticed.
     """
 
     system = AgentUptakeSystem.for_agent(agent_id)
@@ -966,13 +991,18 @@ def test_every_shipped_agent_steps_with_at_most_three_squarings_at_any_supported
         assert squarings <= MOST_SQUARINGS_IN_A_SHIPPED_STEP, (
             f"{agent_id} at {fresh_gas_l_min} L/min fresh gas, {ventilation_l_min} L/min "
             f"alveolar ventilation and {cardiac_output_l_min} L/min cardiac output needs "
-            f"{squarings} squarings in a step. The mass-balance check's fixed tolerance of "
-            f"1e-9 was kept for at most {MOST_SQUARINGS_IN_A_SHIPPED_STEP}, so it could "
-            "halt a correct long run. Set the tolerance again from "
-            "`run_rounding` for the longest run, as PL-D88N and PL-SZ6G record."
+            f"{squarings} squarings in a step. The mass-balance check's limit widens by what "
+            "each step's squarings add, and it was reviewed for at most "
+            f"{MOST_SQUARINGS_IN_A_SHIPPED_STEP}. Check how far this profile's longest run "
+            "widens the limit, and whether a real accounting error that size could pass, as "
+            "PL-TLKY records."
         )
 
     assert most == MOST_SQUARINGS_IN_A_SHIPPED_STEP
-    assert run_rounding(
-        MOST_SQUARINGS_IN_A_SHIPPED_STEP, StepCount(MAXIMUM_STEP_COUNT)
-    ) <= run_rounding(0, STEPS_OF_A_DAY_AT_THE_EARLIER_STEP)
+
+    validator = AgentSimulationValidator(initial_agent_l=1.0)
+
+    for _ in range(MAXIMUM_STEP_COUNT):
+        validator.record_step_squarings(MOST_SQUARINGS_IN_A_SHIPPED_STEP)
+
+    assert validator.relative_limit <= LONGEST_SHIPPED_RUN_LIMIT

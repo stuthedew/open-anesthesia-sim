@@ -69,7 +69,12 @@ from anesthesia_sim.core.numerical_envelope import CompartmentVolume, PartitionC
 from anesthesia_sim.core.rounding import propagator_rounding
 from anesthesia_sim.core.simulation import SimulationState
 from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
-from anesthesia_sim.core.supported_ranges import AlveolarVentilation, CardiacOutput, FreshGasFlow
+from anesthesia_sim.core.supported_ranges import (
+    AlveolarVentilation,
+    CardiacOutput,
+    FreshGasFlow,
+    StepCount,
+)
 from anesthesia_sim.core.tissue import TissueGroup
 from anesthesia_sim.core.uptake_system import AgentUptakeSystem
 
@@ -786,7 +791,12 @@ def test_simulation_time_does_not_advance_through_a_failed_step() -> None:
     not would report a state at a time the model never produced.
     """
 
-    state = SimulationState(uptake_system=(_a_run_whose_next_step_a_compartment_refuses()))
+    # The run's clock counts the steps the system took before it, because the
+    # squaring allowance they carry has that many steps behind it (`PL-TLKY`).
+    state = SimulationState(
+        uptake_system=_a_run_whose_next_step_a_compartment_refuses(),
+        step_count=StepCount(STEPS_BEFORE_FAILURE),
+    )
     elapsed_before_s = state.elapsed_s
 
     with pytest.raises(SimulationNumericalError):

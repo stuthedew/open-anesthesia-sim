@@ -160,6 +160,7 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
         "agent_simulation_validation": (
             "TotalsCompensation.delivered_l",
             "TotalsCompensation.exhausted_l",
+            "TotalsCompensation.squaring_allowance",
         ),
         "blood_flow": ("BloodFlow.__reduce__ -> return",),
         "checked_number": (
@@ -184,7 +185,7 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
         "tissue": ("TissueGroup.advance(simulation_step_s)",),
     },
     INSTANT_OR_WINDOW: {
-        "matrix_exponential": ("matrix_exponential(interval_s)",),
+        "matrix_exponential": ("matrix_exponential(interval_s)", "squarings_for(interval_s)"),
         "run_definition": (
             "RunDefinition.reaching_segment_at(instant_s)",
             "RunDefinition.segment_at(instant_s)",
@@ -224,6 +225,7 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "multiply(left)",
             "multiply(right)",
             "propagate(propagator)",
+            "squarings_for(matrix)",
         ),
     },
     STORED_PARAMETER: {
@@ -328,7 +330,14 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
     },
     PATIENT_AGE: {"mac": ("PatientMac.age_years",)},
     DERIVED: {
-        "agent_simulation_validation": ("AgentSimulationValidationResult.relative_error",),
+        "agent_simulation_validation": (
+            "AgentSimulationValidationResult.relative_error",
+            "AgentSimulationValidationResult.relative_limit",
+            "AgentSimulationValidator.record_step_squarings(squarings)",
+            "AgentSimulationValidator.relative_limit -> return",
+            "AgentSimulationValidator.squaring_allowance",
+            "AgentSimulationValidatorState.squaring_allowance",
+        ),
         "alveolar": ("AlveolarCompartment.partial_pressure_fraction -> return",),
         "blood": (
             "VenousBloodCompartment.capacity_l -> return",
@@ -349,11 +358,15 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "PatientCompartments.tissue_return_partial_pressure_fraction -> return",
             "PatientCompartments.total_perfusion_fraction -> return",
         ),
+        "matrix_exponential": ("squarings_for -> return",),
         "rounding": (
+            "largest_squaring_allowance -> return",
             "propagator_rounding -> return",
             "propagator_rounding(squarings)",
             "run_rounding -> return",
             "run_rounding(squarings)",
+            "squaring_allowance -> return",
+            "squaring_allowance(squarings)",
         ),
         "tissue": (
             "TissueGroup.capacity_l -> return",
@@ -387,7 +400,11 @@ BARE_NUMBERS: dict[str, str] = {
 # chosen seconds that a preview draws past its first hour added two more.
 # A refusal of a setting outside its range added three, for the value refused
 # and the two ends of the limit it broke, which the banner shows (`PL-8QFW`).
-MOST_BARE_NUMBERS = 173
+# The agent balance's limit widened by the squarings added eleven: the count of
+# squarings a propagator takes, the allowance it adds, the allowance each record
+# carries and the limit the check reports (`PL-TLKY`). The largest allowance
+# that a number of steps can carry added one more (`PL-TLKY`).
+MOST_BARE_NUMBERS = 185
 
 
 def _names_a_bare_number(

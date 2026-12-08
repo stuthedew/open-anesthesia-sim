@@ -33,10 +33,12 @@ toward the draw with the largest difference relative to its allowance. Every
 ordinary run draws the same runs, and a weekly run draws new ones
 (`tests/hypothesis_profiles.py`).
 
-The test accepts a halt on the agent balance only when the rounding of the
-run's steps so far has reached the balance tolerance, as `docs/VERIFICATION.md`
-§ "The numerical envelope" documents (`PL-D88N`). It accepts no other refusal
-from a step.
+The agent balance's limit widens by what the squarings of the steps taken add
+to their rounding bound (`PL-TLKY`). The test works that widening out itself,
+from `run_rounding`, and holds the balance to it. It accepts no halt and no
+other refusal from a step. The widened limit is above the summed rounding bound
+of any run up to the supported length, so a halt would be a loss or gain of
+agent that rounding does not account for (`tests/unit/test_rounding.py`).
 """
 
 import math
@@ -57,7 +59,6 @@ from test_numerical_envelope_sweep import (
 
 from anesthesia_sim.app.wash_in import WashInDomain, read_wash_in
 from anesthesia_sim.core.concentration import Percent
-from anesthesia_sim.core.exceptions import AgentSimulationValidationError
 from anesthesia_sim.core.governing_equations import (
     ALVEOLAR_FRACTION,
     DELIVERED_AGENT_L,
@@ -110,9 +111,11 @@ this test's reach.
 """
 
 ACCOUNTING_RELATIVE_TOLERANCE = 1e-9
-"""The agent balance must close to one part in 10**9 of the agent the run has to account for.
+"""The agent balance must close to one part in 10**9 of the agent handled, widened by the squarings.
 
-This is a published limit and not a rounding limit. `docs/VERIFICATION.md`
+This is a published limit and not a rounding limit. The limit is this share
+plus, for each step, what its squarings add to its rounding bound: the
+`run_rounding` of its squarings less the `run_rounding` of none (`PL-TLKY`). `docs/VERIFICATION.md`
 § "Mass-balance identity" states it as the tolerance at which the model halts a
 run. It is written here as a literal so that a change to the model's constant
 fails this test.
@@ -264,6 +267,18 @@ def _apply(system: AgentUptakeSystem, action: Action) -> None:
         )
 
 
+def _squarings_widening(squarings: int, steps: int) -> float:
+    """Return what `steps` steps of `squarings` squarings each add to the agent balance's limit.
+
+    It is the summed rounding bound of those steps less the summed bound of as
+    many steps with no squaring, which is `PL-D88N`'s option C as the project
+    owner chose it (`PL-TLKY`). It is worked out here from `run_rounding`, not
+    read from the validator under test.
+    """
+
+    return run_rounding(squarings, StepCount(steps)) - run_rounding(0, StepCount(steps))
+
+
 def _held_agent_l(settings_now: UptakeEquationSettings, state: tuple[float, ...]) -> float:
     """Return the agent held in the compartments, in liters of gas, from the settings and the state.
 
@@ -355,6 +370,8 @@ class _Run:
         self.matrix: Matrix = build_system_matrix(self.settings)
         """The system matrix of the settings the run is under now."""
         self.stepped_rounding = 0.0
+        self.squarings_widening = 0.0
+        """What the squarings of the steps taken add to their summed rounding bound."""
 
     @property
     def elapsed_s(self) -> int:
@@ -400,38 +417,23 @@ class _Run:
         self.lowest = min(self.lowest, dial_fraction)
         self.highest = max(self.highest, dial_fraction)
 
-    def step(self, steps: int) -> bool:
-        """Take `steps` steps. Return False where the mass-balance check halts the run.
+    def step(self, steps: int) -> None:
+        """Take `steps` steps, and note what their rounding adds to the run's allowances.
 
-        `docs/VERIFICATION.md` § "The mass-balance check at the hardest corners"
-        documents that halt.
-        A halt on the agent balance is accepted only where the rounding of the
-        steps taken so far can explain it: the summed bound of their
-        propagators has reached the balance's relative tolerance (`PL-D88N`).
-        Where it has not, the halt is a loss or gain of agent that rounding
-        does not account for, and it fails the test.
+        Any refusal from a step fails the test, a halt on the agent balance
+        included (`PL-TLKY`).
         """
 
         squarings = _squarings(self.matrix, SIMULATION_STEP_S)
 
-        for taken in range(steps):
-            try:
-                result = self.system.advance()
-            except AgentSimulationValidationError:
-                reached = self.stepped_rounding + run_rounding(squarings, StepCount(taken + 1))
-
-                if reached < ACCOUNTING_RELATIVE_TOLERANCE:
-                    raise
-
-                return False
-
+        for _ in range(steps):
+            result = self.system.advance()
             self.delivered_l.append(result.fresh_gas_exchange.delivered_agent_l)
             self.exhausted_l.append(result.fresh_gas_exchange.exhausted_agent_l)
             self.steps += 1
 
         self.stepped_rounding += run_rounding(squarings, StepCount(steps))
-
-        return True
+        self.squarings_widening += _squarings_widening(squarings, steps)
 
     def _scales(self, owed_l: float) -> tuple[float, ...]:
         """Return what each state entry's difference is measured against.
@@ -470,7 +472,10 @@ class _Run:
         residuals.record(
             "the agent balance",
             abs(unaccounted_l),
-            max(ACCOUNTING_RELATIVE_TOLERANCE * owed_l, ACCOUNTING_ABSOLUTE_TOLERANCE_L),
+            max(
+                (ACCOUNTING_RELATIVE_TOLERANCE + self.squarings_widening) * owed_l,
+                ACCOUNTING_ABSOLUTE_TOLERANCE_L,
+            ),
             context,
         )
 
@@ -543,8 +548,7 @@ def _execute(plan: Plan, residuals: Residuals | None) -> tuple[str, ...]:
         run.change(action)
         before = run.state()
 
-        if not run.step(action.steps):
-            break
+        run.step(action.steps)
 
         if residuals is not None:
             run.check(before, action, residuals)
@@ -584,8 +588,11 @@ FIFTY_STEPS = (Action(setting="hold", position=0.0, steps=50),)
     Plan(None, SMALLEST_CORNER, CEILING, (0.0, 0.0, 1.0), 0.0, ONE_STEP)
 )
 @example(
-    # `PL-D88N`: the same opening at the stiffest corner, where the run halts on
-    # the agent balance at its third step.
+    # `PL-D88N`: the same opening at the stiffest corner. Its steps take 22
+    # squarings each. The run halted on the agent balance at its third step
+    # while the limit was a fixed 1e-9. With the limit widened by what the
+    # squarings add (`PL-TLKY`), it takes all 50 steps, and its balance is
+    # 2.5e-8 of the agent handled, against a limit of 4.7e-7 after 50 steps.
     Plan(None, STIFFEST_CORNER, CEILING, (0.0, 0.0, 1.0), 0.0, FIFTY_STEPS)
 )
 @example(

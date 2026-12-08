@@ -212,6 +212,17 @@ WRITES: dict[str, dict[str, Write]] = {
             ),
         )
         for term in ("delivered_compensation_l", "exhausted_compensation_l")
+    }
+    | {
+        "squaring_allowance": Write(
+            OWN,
+            why=(
+                "The allowance is how far the relative limit has widened for the squarings of "
+                "the steps checked, which only record_step_squarings adds to and reset clears. "
+                "No rule ties its value to another field, and __setattr__ refuses a negative "
+                "or non-finite value (PL-TLKY)."
+            ),
+        )
     },
     "alveolar.AlveolarCompartment": {
         "gas_volume_l": Write(CHECKED, _alveoli, lambda alveoli: CompartmentVolume(0.25)),
@@ -291,7 +302,7 @@ WRITES: dict[str, dict[str, Write]] = {
             why=(
                 "Only the record's own methods write it: the constructor, append, "
                 "restart_from, through and a copy. Each checks the state and the "
-                "compensation terms it stores."
+                "TotalsCompensation it stores."
             ),
         )
         for field in ("_compensations", "_opened_at_s", "_values")
@@ -312,11 +323,11 @@ WRITES: dict[str, dict[str, Write]] = {
             field: Write(
                 PRIVATE,
                 why=(
-                    "The cached propagator and its key, written by _step_propagator and "
-                    "keyed by the settings they were built from."
+                    "The cached propagator, its key and its count of squarings, written by "
+                    "_step_propagator and keyed by the settings they were built from."
                 ),
             )
-            for field in ("_propagator", "_propagator_key")
+            for field in ("_propagator", "_propagator_key", "_propagator_squarings")
         },
     },
 }

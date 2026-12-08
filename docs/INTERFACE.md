@@ -519,10 +519,12 @@ control-input timeline") is a third record, kept to show and group the
 changes.
 
 **A run of the supported length fits in memory.** A run of 24 h, the longest
-that § "Supported run length" allows, holds 86 401 states in about 6.2 MB. The
-compensation terms of its two running totals take 1.4 MB more (measured
-2026-11-21).
+that § "Supported run length" allows, holds 86 401 states in about 6.2 MB
+(measured 2026-11-21). The values stored beside each state, which are the
+compensation terms of its two running totals and the allowance that the
+mass-balance check adds for rounding, take 2.1 MB more (measured 2026-12-07).
 <!-- provenance: core/supported_ranges.py MAXIMUM_ELAPSED_SIMULATION_TIME_S = 86400 -->
+<!-- not-restated: 2.1 -->
 
 **For developers.** The stored states are `StoredStates` in
 `core/stored_states.py`, and the settings record is `RunDefinition` in

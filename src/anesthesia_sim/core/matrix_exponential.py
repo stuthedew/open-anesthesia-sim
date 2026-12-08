@@ -268,17 +268,7 @@ def matrix_exponential(matrix: Matrix, interval_s: float) -> Matrix:
             and raise it too: an entry that is not finite, and the zero matrix.
     """
 
-    size = _require_square(matrix, "matrix")
-    _require_finite(matrix, "matrix")
-    _require_metzler(matrix)
-    require_positive_finite("interval_s", interval_s)
-
-    shift = max(0.0, max(-matrix[index][index] for index in range(size)))
-    shifted = tuple(
-        tuple(value + shift * (row == column) for column, value in enumerate(matrix_row))
-        for row, matrix_row in enumerate(matrix)
-    )
-
+    shift, shifted = _shifted(matrix, interval_s)
     squarings = _squarings_for(shifted, interval_s)
     scaled_interval_s = interval_s / 2**squarings
 
@@ -294,6 +284,28 @@ def matrix_exponential(matrix: Matrix, interval_s: float) -> Matrix:
     _require_a_nonzero_propagator(propagator)
 
     return propagator
+
+
+def squarings_for(matrix: Matrix, interval_s: float) -> int:
+    """Return how many squarings `matrix_exponential(matrix, interval_s)` performs.
+
+    Each squaring doubles the rounding error that the propagator carries, so
+    the count sets the bound on one step's rounding (`propagator_rounding` in
+    `core/rounding.py`). The agent balance widens its limit by what a step's
+    squarings add to that bound (`AgentSimulationValidator.record_step_squarings`,
+    `PL-TLKY`).
+
+    Raises:
+        SimulationConfigurationError: every refusal that `matrix_exponential`
+            makes before its arithmetic, for the same reasons: `matrix` is not
+            square, holds a non-finite entry or a negative off-diagonal entry,
+            `interval_s` is not positive and finite, or the interval needs
+            more than `MAXIMUM_SQUARINGS` squarings or a number that overflows.
+    """
+
+    _shift, shifted = _shifted(matrix, interval_s)
+
+    return _squarings_for(shifted, interval_s)
 
 
 def propagate(propagator: Matrix, state: Sequence[float]) -> tuple[float, ...]:
@@ -461,6 +473,34 @@ def _require_metzler(matrix: Matrix) -> None:
                     f"matrix[{row}][{column}] is {value}, but an off-diagonal entry is a "
                     "transfer rate and must not be negative"
                 )
+
+
+def _shifted(matrix: Matrix, interval_s: float) -> tuple[float, Matrix]:
+    """Check `matrix` and `interval_s`, then return the shift and the shifted matrix.
+
+    The shift is the fastest rate on the diagonal, and adding it to every
+    diagonal entry leaves every entry nonnegative (the module docstring says
+    why). `matrix_exponential` and `squarings_for` both start here, so the two
+    count the same squarings for the same matrix.
+
+    Raises:
+        SimulationConfigurationError: `matrix` is not square, holds a
+            non-finite entry or a negative off-diagonal entry, or `interval_s`
+            is not positive and finite.
+    """
+
+    size = _require_square(matrix, "matrix")
+    _require_finite(matrix, "matrix")
+    _require_metzler(matrix)
+    require_positive_finite("interval_s", interval_s)
+
+    shift = max(0.0, max(-matrix[index][index] for index in range(size)))
+    shifted = tuple(
+        tuple(value + shift * (row == column) for column, value in enumerate(matrix_row))
+        for row, matrix_row in enumerate(matrix)
+    )
+
+    return shift, shifted
 
 
 def _squarings_for(shifted: Matrix, interval_s: float) -> int:

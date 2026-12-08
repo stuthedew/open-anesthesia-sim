@@ -43,6 +43,7 @@ from anesthesia_sim.core.rounding import (
     WHOLE_COUNT_TOLERANCE,
     propagator_rounding,
     run_rounding,
+    squaring_allowance,
 )
 from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
 from anesthesia_sim.core.supported_ranges import (
@@ -466,24 +467,72 @@ def test_a_run_is_bounded_by_the_sum_of_its_steps_bounds(squarings: int, steps: 
     assert run_rounding(squarings, StepCount(0)) == 0.0
 
 
-def test_the_agent_balance_limit_is_two_thirds_of_the_summed_bound_of_the_longest_run() -> None:
-    """The fixed limit of one part in 10**9 is below the summed bound for 86 400 shipped steps.
+@pytest.mark.parametrize("squarings", [0, 1, 3, 22, MAXIMUM_SQUARINGS])
+def test_a_steps_squarings_add_ten_times_one_less_than_their_power_of_two(squarings: int) -> None:
+    """The allowance is 10 times (2**squarings - 1) times 2**-52, and none without squaring.
 
-    The limit is written here as a literal, so that a change to it fails this
-    test. `docs/VERIFICATION.md` § "Mass-balance identity" publishes it. A shipped
-    agent's step needs at most three squarings, so the bound for the longest
-    run is 10 times 2**3 times 86 400 times 2**-52, which is 1.53e-9 and 1.53
-    times the limit. A longer run limit or a fourth squaring moves the ratio,
-    and the statement in `core/rounding.py` that the balance does not use the
-    summed bound must then be read again.
+    `2**squarings - 1` is exact below 2**53, and the product with 10 and a power
+    of two rounds once, so the expected value is the same double.
+    """
+
+    assert squaring_allowance(squarings) == 10.0 * (2.0**squarings - 1.0) * 2.0**-52
+    assert squaring_allowance(0) == 0.0
+
+
+@pytest.mark.parametrize(
+    ("squarings", "error", "message"),
+    [
+        (-1, SimulationConfigurationError, "squarings must be at least zero, and -1 is not"),
+        (33, SimulationConfigurationError, "squarings must be at most 32, and 33 is not"),
+        (True, TypeError, "squarings must be an int, not a bool"),
+    ],
+)
+def test_the_allowance_refuses_the_squarings_the_bound_refuses(
+    squarings: object, error: type[Exception], message: str
+) -> None:
+    with pytest.raises(error, match=f"^{message}"):
+        squaring_allowance(squarings)  # type: ignore[arg-type]
+
+
+def test_the_agent_balance_limit_of_the_longest_shipped_run_is_2_3_parts_in_10_9() -> None:
+    """The limit is 1e-9 widened by what 86 400 steps of three squarings add.
+
+    The fixed share is written here as a literal, so that a change to it fails
+    this test. `docs/VERIFICATION.md` § "Mass-balance identity" publishes it. A
+    shipped agent's step needs at most three squarings, and each adds 10 times
+    7 times 2**-52, which is 1.55e-14. Over 86 400 steps that is 1.34e-9, so
+    the limit for the longest run is 2.34e-9 (`PL-TLKY`). A longer run limit
+    or a fourth squaring moves it, and the figures in `core/rounding.py` and
+    `docs/VERIFICATION.md` must then be read again.
     """
 
     assert AGENT_ACCOUNTING_RELATIVE_TOLERANCE == 1e-9
     assert STEPS_IN_THE_LONGEST_RUN == 86_400
 
-    bound = run_rounding(MOST_SQUARINGS_IN_A_SHIPPED_STEP, StepCount(STEPS_IN_THE_LONGEST_RUN))
+    widening = STEPS_IN_THE_LONGEST_RUN * squaring_allowance(MOST_SQUARINGS_IN_A_SHIPPED_STEP)
 
-    assert 1.53 < bound / 1e-9 < 1.54
+    assert 2.34e-9 < 1e-9 + widening < 2.35e-9
+
+
+@pytest.mark.parametrize("squarings", range(MAXIMUM_SQUARINGS + 1))
+def test_the_widened_limit_is_never_below_the_summed_bound_of_a_supported_run(
+    squarings: int,
+) -> None:
+    """Over any supported run, 1e-9 plus the steps' allowances exceeds their summed bound.
+
+    The summed bound adds 10 times 2**s times 2**-52 for each step
+    (`run_rounding`), and the allowance adds 10 times (2**s - 1) times 2**-52.
+    So the summed bound gains 10 times 2**-52, 2.2e-15, more than the allowance
+    on every step. Over the 86 400 steps of the longest supported run that is
+    1.9e-10, less than the 1e-9 the limit starts from, so the limit stays above
+    the summed bound however many squarings each step needs. A run limit past
+    450 359 steps would end that, and this test would fail.
+    """
+
+    steps = STEPS_IN_THE_LONGEST_RUN
+    limit = AGENT_ACCOUNTING_RELATIVE_TOLERANCE + steps * squaring_allowance(squarings)
+
+    assert limit > run_rounding(squarings, StepCount(steps))
 
 
 def test_the_perfusion_allowance_admits_rounding_and_refuses_a_transcription_error() -> None:

@@ -36,14 +36,14 @@ stayed at n times the error of one (`PROPAGATOR_ROUNDING_UNITS` records the runs
 `docs/VERIFICATION.md` § "How far a computed value can be from the exact one" gives the
 sources.
 
-**The agent balance does not use the summed bound.** It keeps its fixed limit
-of one part in 10**9 (project owner, 2026-11-11, ratified, with the decision
-above). A run could then step by 1 ms. Summed over the longest such run, the
-bound was about 190 times that limit, so a limit set from it would have let a
-real accounting error pass. At the one-second step the summed bound for a
-shipped agent's longest run is one and a half times the limit.
-`AGENT_ACCOUNTING_RELATIVE_TOLERANCE` gives both figures and says what the
-fixed limit costs.
+**The agent balance does not use the summed bound.** Its limit is one part in
+10**9, widened only by what the squarings of the steps taken add to their
+bound (`squaring_allowance`, project owner, 2026-11-22, ratified, `PL-TLKY`).
+A step that needs no squaring adds nothing, so the limit stays one part in
+10**9 wherever no step was squared. The summed bound would also count the
+rounding that a step carries without any squaring, and over a long run that
+part alone would loosen the limit by more than a real accounting error needs.
+`AGENT_ACCOUNTING_RELATIVE_TOLERANCE` gives the figures.
 
 Two tolerances in `layout/` stay there: `BORDER_ALIGNMENT_TOLERANCE` and
 `LAYOUT_SIZE_SUM_TOLERANCE`. They allow for rounding in the shares of a window
@@ -55,7 +55,8 @@ from typing import Final
 
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.matrix_exponential import MAXIMUM_SQUARINGS
-from anesthesia_sim.core.supported_ranges import StepCount, require_step_count
+from anesthesia_sim.core.numerical_envelope import MOST_STEP_SQUARINGS
+from anesthesia_sim.core.supported_ranges import MAXIMUM_STEP_COUNT, StepCount, require_step_count
 
 MACHINE_EPSILON: Final = sys.float_info.epsilon
 """The spacing of 64-bit floats just above 1, which is 2**-52, about 2.2e-16.
@@ -193,22 +194,31 @@ def propagator_rounding(squarings: int) -> float:
             build a propagator that needs more, so no bound is stated for one.
     """
 
-    if isinstance(squarings, bool) or not isinstance(squarings, int):
-        raise TypeError(f"squarings must be an int, not a {type(squarings).__name__}")
-
-    if squarings < 0:
-        raise SimulationConfigurationError(
-            f"squarings must be at least zero, and {squarings} is not"
-        )
-
-    if squarings > MAXIMUM_SQUARINGS:
-        raise SimulationConfigurationError(
-            f"squarings must be at most {MAXIMUM_SQUARINGS}, and {squarings} is not; "
-            "core/matrix_exponential.py refuses a propagator that needs more, so its "
-            "rounding has no stated bound"
-        )
+    _require_squarings(squarings)
 
     return PROPAGATOR_ROUNDING_UNITS * 2.0**squarings * MACHINE_EPSILON
+
+
+def squaring_allowance(squarings: int) -> float:
+    """Return what one step's squarings add to its rounding bound, as a share of the state's scale.
+
+    It is `propagator_rounding(squarings)` less `propagator_rounding(0)`, which
+    is `PROPAGATOR_ROUNDING_UNITS` times (2**squarings - 1) times
+    `MACHINE_EPSILON`. It is exactly zero for a step that needs no squaring.
+    The agent balance's limit widens by this much for every step it has
+    checked (`AGENT_ACCOUNTING_RELATIVE_TOLERANCE`). A shipped agent's step
+    needs at most 3 squarings, which adds 1.6e-14 a step, and the hardest
+    corner of the numerical envelope needs 22, which adds 9.3e-9.
+
+    Raises:
+        TypeError: `squarings` is not an `int`. A `bool` is refused too.
+        SimulationConfigurationError: `squarings` is negative or above
+            `MAXIMUM_SQUARINGS`.
+    """
+
+    _require_squarings(squarings)
+
+    return PROPAGATOR_ROUNDING_UNITS * (2.0**squarings - 1.0) * MACHINE_EPSILON
 
 
 def run_rounding(squarings: int, steps: StepCount) -> float:
@@ -233,35 +243,110 @@ def run_rounding(squarings: int, steps: StepCount) -> float:
     return propagator_rounding(squarings) * steps
 
 
+def _require_squarings(squarings: int) -> None:
+    """Require a number of squarings that the matrix exponential module can perform.
+
+    Raises:
+        TypeError: `squarings` is not an `int`. A `bool` is refused too,
+            because `True` would count as one squaring.
+        SimulationConfigurationError: `squarings` is negative or above
+            `MAXIMUM_SQUARINGS`. The matrix exponential module refuses to
+            build a propagator that needs more, so no bound is stated for one.
+    """
+
+    if isinstance(squarings, bool) or not isinstance(squarings, int):
+        raise TypeError(f"squarings must be an int, not a {type(squarings).__name__}")
+
+    if squarings < 0:
+        raise SimulationConfigurationError(
+            f"squarings must be at least zero, and {squarings} is not"
+        )
+
+    if squarings > MAXIMUM_SQUARINGS:
+        raise SimulationConfigurationError(
+            f"squarings must be at most {MAXIMUM_SQUARINGS}, and {squarings} is not; "
+            "core/matrix_exponential.py refuses a propagator that needs more, so its "
+            "rounding has no stated bound"
+        )
+
+
+def largest_squaring_allowance(steps: StepCount) -> float:
+    """Return the largest squaring allowance that `steps` steps can carry.
+
+    Like the allowance, it is a share of the agent handled. The allowance is
+    the sum of `squaring_allowance` over the steps checked in an accounting
+    period. The agent balance refuses a step of more than `MOST_STEP_SQUARINGS`
+    squarings, the most that the one-second step needs inside the numerical
+    envelope. So the exact sum over `steps` steps is at most `steps` times
+    `squaring_allowance(MOST_STEP_SQUARINGS)`.
+
+    The validator adds one step's share at a time, and each addition rounds
+    once. All the shares are nonnegative, so the computed sum of n of them is
+    at most the exact sum times (1 + g), where g = (n - 1) u / (1 - (n - 1) u)
+    and u = 2**-53 (Higham and Mary, Lemma 2.2, cited under
+    `PROPAGATOR_ROUNDING_UNITS`). The factor returned here, 1 + n
+    `MACHINE_EPSILON`, is larger than 1 + g for every n up to
+    `MAXIMUM_STEP_COUNT`.
+
+    A run takes one step a second, and its accounting period starts no earlier
+    than the case's second 0. So the allowance stored for second t has at most
+    t steps behind it, and `StoredStates` refuses one above this bound for t
+    (`PL-TLKY`).
+
+    Raises:
+        TypeError: `steps` was not built as a `StepCount`.
+    """
+
+    require_step_count(steps)
+
+    return steps * squaring_allowance(MOST_STEP_SQUARINGS) * (1.0 + steps * MACHINE_EPSILON)
+
+
+MOST_SQUARING_ALLOWANCE: Final = largest_squaring_allowance(StepCount(MAXIMUM_STEP_COUNT))
+"""The largest squaring allowance that the agent balance can carry, about 8.0e-4.
+
+It is `largest_squaring_allowance` for `MAXIMUM_STEP_COUNT` steps, because a
+run takes no step past the supported run length. The validator refuses an
+allowance above this one wherever it is written
+(`AgentSimulationValidator.__setattr__`, `TotalsCompensation`). So an
+allowance that no supported run could reach cannot widen the limit until a
+real loss of agent passes (`PL-TLKY`).
+"""
+
+
 # The fixed allowances. Each belongs to one kind of comparison.
 
 AGENT_ACCOUNTING_RELATIVE_TOLERANCE: Final = 1e-9
-"""The share of the agent handled that may be unaccounted for while a step still passes.
+"""The least share of the agent handled that may be unaccounted for while a step still passes.
 
 The agent handled is the amount at the start of the accounting period plus the
 amount delivered since. In exact arithmetic the balance closes, so everything
-this limit admits is rounding (`docs/VERIFICATION.md` § "Mass-balance identity").
+the limit admits is rounding (`docs/VERIFICATION.md` § "Mass-balance identity").
 
-The limit is fixed, and it is not the summed bound. A shipped agent's
-one-second step needs at most three squarings, so `run_rounding` for its
-longest run, 86 400 steps, is 1.5e-9. That is one and a half times the limit.
-For the same 24 hours at the earlier step of 0.1 s, which needed no squaring,
-the bound was 1.9e-9. So the one-second step did not move the bound further
-above the limit. A measurement checks the bound: a correct 24-hour run of a
-shipped agent left a residual of at most 9.8e-12, a hundredth of the limit
-(2026-11-21, `PL-SZ6G`).
+The limit is this share plus `squaring_allowance` for each step checked in the
+accounting period (`AgentSimulationValidator.relative_limit`). That is option C
+of `PL-D88N`, chosen by the project owner on 2026-11-22 (ratified, over
+keeping 1e-9 for every run, `PL-TLKY`). A tolerance for a computed quantity
+should come from a rounding error analysis of the computation, and the
+widening is the part of the derived bound (`propagator_rounding`) that the
+squarings add. A step that needs no squaring widens nothing.
 
-Until `PL-SZ6G` a run could also step by 1 ms. `run_rounding` for 24 hours of
-those steps was 1.9e-7, about 190 times the limit. A limit that wide would let
-a real accounting error pass, which is why the limit was kept fixed
-(`PL-D88N`).
+For a shipped agent's longest run, 86 400 steps of 3 squarings, the limit is
+at most 1e-9 + 86 400 times 1.55e-14, which is 2.34e-9. A measurement checks
+it: a correct 24-hour run of a shipped agent left a residual of at most
+9.8e-12 (2026-11-21, `PL-SZ6G`). At the hardest corner of the numerical
+envelope a step needs 22 squarings, and the limit grows by 9.3e-9 a step.
+One propagator's bound is then 9.3e-9, above the fixed share alone, which
+halted such a run on its first step although nothing was wrong with its
+accounting (`PL-D88N`). An imbalance larger than the widened limit still
+halts the run. The widening is never more than `MOST_SQUARING_ALLOWANCE`, about
+8.0e-4, the most that a day of the stiffest steps adds.
 
-The cost is a documented halt. At the stiffest corners of the numerical
-envelope a step needs 22 squarings, and one propagator's bound is then 9.3e-9,
-above this limit. Such a run halts on its first step or within seconds of
-simulated time, although nothing is wrong with its accounting.
-`tests/unit/test_numerical_envelope_sweep.py` counts the squarings of every
-shipped agent's step and fails when one needs more than three.
+The widening leaves out the rounding that a step carries without squarings,
+which `run_rounding` counts. Until `PL-SZ6G` a run could step by 1 ms, and
+`run_rounding` for 24 hours of those steps was 1.9e-7, about 190 times this
+share. A limit that wide would let a real accounting error pass, which is why
+the summed bound was not adopted (`PL-D88N`).
 """
 
 AGENT_ACCOUNTING_ABSOLUTE_TOLERANCE_L: Final = 1e-12
