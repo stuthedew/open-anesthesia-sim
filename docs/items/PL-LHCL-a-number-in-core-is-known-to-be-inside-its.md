@@ -723,7 +723,7 @@ quantity gets a type that only its derivation builds, so it goes to the
 coordinator then rather than being decided here.
 
 **Failed first.** A replay that uses only interfaces the old code had, run
-against `9ef73435`'s source exported with `git archive` and put first on the
+against `2ee8db15`'s source exported with `git archive` and put first on the
 path (`PYTHONPATH=base/src python -m pytest -q -p no:cacheprovider -p
 no:randomly test_replay_e3.py`), failed all six of its cases with `Failed: DID
 NOT RAISE TypeError`. The cases hand a bare `int` and a `StepCount` to the
