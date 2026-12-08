@@ -508,3 +508,33 @@ propagator's interval, and its error was measured only to 3600 s. The slice
 narrowed what the propagator accepts, so this is not new exposure.
 `docs/VERIFICATION.md` now says that a longer interval is accepted and
 unmeasured, and `PL-Z887` holds the measurement or the cap.
+
+**Audit of slice 1, 2026-12-08.** The mutation verdict ran in a one-off hosted
+job (run 48042515411, `uv run --locked --group mutation python
+tools/diff_mutation.py --verdict --base origin/main`, 27 minutes). It counted
+77 mutants caught and 23 not caught. The local `bin/docket verify --self` was
+stopped once the hosted verdict had answered.
+
+1. Six were real. A mutant that changed the parameter name in
+   `segment_at`'s or `reaching_segment_at`'s refusal survived, because the
+   test matched only part of the message.
+   `test_a_run_definition_refuses_an_instant_not_built_as_one` now compares
+   the whole message. With `"XXinstant_sXX"` written into
+   `reaching_segment_at` by hand, all four of its cases fail.
+2. One is equivalent while the run steps by one second.
+   `predicted_states_at` forms its propagator over `gap_s * SIMULATION_STEP_S`,
+   and dividing by the 1 s step gives the same interval. `PL-8HHR` holds the
+   fix, which removes the multiplication.
+3. Sixteen were "caught by the base version, survived on this branch's
+   version" of `tests/unit/test_concentration.py`, whose only change was to
+   build its step as a `TimeStep`. They mutate
+   `agent_amount_display_precision`, `AgentAmountPrecision.__post_init__`
+   and `SupportedSchemaVersions.__post_init__`, which that file does not
+   test. Three of them were applied by hand, one at a time. Each stops
+   `tests/unit/test_formatting.py` or `tests/unit/test_parameters.py` at
+   collection, because a module-level constant is built through the mutated
+   check when the package is imported.
+
+The closing commit also corrects the module docstring of
+`tests/unit/test_supported_range_edges.py`, which still said that a lookup
+instant is a plain `float` drawn by no type.

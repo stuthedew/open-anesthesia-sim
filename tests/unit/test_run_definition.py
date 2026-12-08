@@ -668,13 +668,24 @@ def test_a_run_may_reach_the_last_step_it_is_allowed_to_take() -> None:
     assert definition.reached_s == last_step_s == 86_400
 
 
-@pytest.mark.parametrize("instant_s", [nan, inf, 6.0, 6])
-def test_a_run_definition_refuses_an_instant_not_built_as_one(instant_s: float) -> None:
+@pytest.mark.parametrize(
+    ("instant_s", "shown_and_type"),
+    [
+        (nan, "nan was not built as CaseInstant, it is float"),
+        (inf, "inf was not built as CaseInstant, it is float"),
+        (6.0, "6.0 was not built as CaseInstant, it is float"),
+        (6, "6 was not built as CaseInstant, it is int"),
+    ],
+)
+def test_a_run_definition_refuses_an_instant_not_built_as_one(
+    instant_s: float, shown_and_type: str
+) -> None:
     """Each stretch lookup refuses a bare number, whatever its value, before it compares it.
 
     Before `PL-LHCL` step (e), both lookups took a bare `float` and refused
     only one that was not finite. A whole number of seconds that no
-    `CaseInstant` had checked reached the search.
+    `CaseInstant` had checked reached the search. The whole message is
+    compared, so a lookup that named the wrong parameter would fail.
     """
 
     system = AgentUptakeSystem.for_agent("sevoflurane")
@@ -682,8 +693,14 @@ def test_a_run_definition_refuses_an_instant_not_built_as_one(instant_s: float) 
     definition.advance_to(CaseInstant(30))
 
     for look_up in (definition.segment_at, definition.reaching_segment_at):
-        with pytest.raises(TypeError, match="was not built as CaseInstant"):
+        with pytest.raises(TypeError) as refused:
             look_up(instant_s)  # type: ignore[arg-type]
+
+        assert str(refused.value) == (
+            f"instant_s of {shown_and_type}: build it as CaseInstant(...) where the instant "
+            "is chosen, which checks it against the supported run length once "
+            '(docs/INTERFACE.md, "Supported run length")'
+        )
 
 
 def _opening_after_zero() -> RunDefinition:

@@ -35,8 +35,8 @@ hand, and a dataclass's constructor when the dataclass has a `__post_init__`
 or a `__setattr__` of its own, which checks each field as the constructor
 writes it (`PL-19Y0`). A constructor does not count where it only stores,
 as `app/controller.py`'s `ResumePoint` does. An instant at which a run is
-only *read*, as in `state_at` and `segment_at`, is a plain `float` and is
-drawn by no type here. The run's own opening and reach bound those instants.
+only *read*, as in `state_at` and `segment_at`, is a `CaseInstant` too, so
+it is drawn at the same edges as any other.
 A function that is handed a collection of values whole is handed the one in
 `TYPICAL`.
 
