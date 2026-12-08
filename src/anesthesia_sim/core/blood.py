@@ -22,7 +22,7 @@ from anesthesia_sim.core.agent_capacity import (
 from anesthesia_sim.core.checked_record import restored_through_checks
 from anesthesia_sim.core.concentration import Fraction, require_fraction
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
-from anesthesia_sim.core.exponential_approach import exponential_approach
+from anesthesia_sim.core.exponential_approach import TimeConstant, exponential_approach
 from anesthesia_sim.core.numerical_envelope import (
     CompartmentVolume,
     PartitionCoefficient,
@@ -212,7 +212,7 @@ class VenousBloodCompartment:
             self.agent_amount_l / self.capacity_l, name="venous partial_pressure_fraction"
         )
 
-    def time_constant_s(self, cardiac_output_l_min: CardiacOutput) -> float:
+    def time_constant_s(self, cardiac_output_l_min: CardiacOutput) -> TimeConstant:
         """Return the venous mixing time constant $`\\tau_v = V_v/Q`$.
 
         `docs/MODEL.md` § "Venous blood" defines it. No partition coefficient
@@ -244,9 +244,9 @@ class VenousBloodCompartment:
         require_cardiac_output(cardiac_output_l_min)
 
         if cardiac_output_l_min == 0.0:
-            return inf
+            return TimeConstant(inf)
 
-        return SECONDS_PER_MINUTE * self.volume_l / cardiac_output_l_min
+        return TimeConstant(SECONDS_PER_MINUTE * self.volume_l / cardiac_output_l_min)
 
     def set_partial_pressure_fraction(self, partial_pressure_fraction: Fraction) -> None:
         """Set the venous state from an equilibrium fraction.
@@ -304,13 +304,11 @@ class VenousBloodCompartment:
         time_constant_s = self.time_constant_s(cardiac_output_l_min)
 
         initial_amount_l = self.agent_amount_l
-        self.agent_amount_l = AgentAmount(
-            exponential_approach(
-                initial_amount_l,
-                self.capacity_l * tissue_return_partial_pressure_fraction,
-                simulation_step_s,
-                time_constant_s,
-            )
+        self.agent_amount_l = exponential_approach(
+            initial_amount_l,
+            AgentAmount(self.capacity_l * tissue_return_partial_pressure_fraction),
+            simulation_step_s,
+            time_constant_s,
         )
 
         return AgentChange(self.agent_amount_l - initial_amount_l)

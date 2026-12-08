@@ -1105,3 +1105,84 @@ tests matched only its opening clause.
 compares the whole message in each of the four tests that call it. For the
 compartment over its capacity, the message includes what the read found. Each
 of the eight, applied by hand, fails it.
+
+
+**Step (e) slice 4d built 2026-12-08: the time constants and the closed form.**
+A compartment's time constant is now a `TimeConstant`, in
+`core/exponential_approach.py`. It is checked to be greater than zero when it
+is built, and it admits `inf`, the time constant where nothing flows. Zero is
+refused because the closed form divides by it, and a NaN is refused too. The
+guard is `require_positive_or_infinite`, a new guard in `core/validation.py`
+beside `require_positive_finite`. The tissue groups', the venous pool's and the
+circuit's `time_constant_s` return it, each still with its branch for zero
+flow. The step's length in time constants, `dt/tau`, is a
+`TimeConstantsElapsed`, checked to be nonnegative and finite. Only the circuit
+builds one, from the gas that a step admits.
+
+The closed form now takes and returns the type of what it advances.
+`exponential_approach` takes two `AgentAmount`s, a `TimeStep` and a
+`TimeConstant`, and returns an `AgentAmount`.
+`exponential_approach_in_time_constants` takes two `Fraction`s and a
+`TimeConstantsElapsed`, and returns a `Fraction`. Both compute one private
+line, `_approach`. So the types now hold the module's rule that a patient
+compartment anchors its amount and the circuit its fraction: a patient
+compartment cannot pass its fraction to the amount form. Each result lies
+between its two ends, so it is built as its type without a refusal. The
+callers no longer wrap the result, and they build the equilibrium as an
+`AgentAmount`. The list of bare numbers falls from 112 to 104: the three time
+constants and the closed form's eight arguments and results leave it, and the
+two constructors and the new guard join `THE_CHECK`. The `CLOSED_FORM` reason
+is gone.
+
+No run's step calls a compartment's closed form or its time constant:
+`AgentUptakeSystem.advance` steps the whole model through the propagator. So
+4d builds no type on a run's step, and no step cost was measured.
+
+**The rates wait for slice 5.** The plan put the five rates of
+`core/governing_equations.py` here: the three flows and a tissue's blood flow
+in liters per second, and a tissue's wash-in rate. Each is read only to build
+the system matrix, and two of them are stored in it as they are. How a rate is
+typed depends on how slice 5 types the matrix's entries, so a type chosen now
+could be built twice. The five move from `DERIVED` to a new reason,
+`MATRIX_RATE`, and get their type with the matrix. Slice 5 has one more thing
+to keep: `UptakeEquationSettings` sums the tissues' `blood_flow_l_s` to check
+it against the cardiac output, and CPython's `sum` compensates for rounding
+only where every term is exactly a `float` (`TissueGroupEquationSettings`'s
+docstring, `PL-5BD7`). A first draft of this paragraph said that a typed rate
+in the matrix would change a propagator. It would not: `_shifted` in
+`core/matrix_exponential.py` adds the shift to every entry, so the shifted
+matrix that the squarings and the series read holds plain `float`s.
+
+**One interface takes a time constant as a step.** `BreathingCircuit.advance`
+keeps the v0.0.2 plain-number step for the preserved tests, and builds the
+`TimeStep` itself. The preserved washout test,
+`test_zero_delivered_concentration_washes_out_circuit` in
+`tests/unit/test_circuit.py`, steps the circuit by its own time constant.
+`TimeStep` refuses a value built as another checked quantity, so `advance` now
+takes a `TimeConstant` as that many seconds, and refuses every other checked
+quantity as before. `docs/VERIFICATION.md` § "Preserved circuit reference
+tests" requires that test to stay unchanged. The tissue and venous tests that
+step by one time constant now build the step from the time constant's
+number.
+
+**Two stale pointers from slice 4c fixed.** The module docstring of
+`core/validation.py` and the sweep table's docstring in
+`tests/unit/test_numerical_envelope_sweep.py` placed the capacity guards in
+`core/agent_amount.py`. Slice 4c moved them to `core/agent_capacity.py`.
+
+**The sweep table's infinite edge.** `TimeConstant`'s row in
+`tests/unit/test_numerical_envelope_sweep.py` runs from the smallest positive
+`float` to `inf`. No value lies above `inf`, so the test now passes only the
+lower edge's outer neighbour for a row whose upper edge is `inf`.
+
+**Docs checked for slice 4d:** `docs/ARCHITECTURE.md` (the module tree's line
+for `exponential_approach.py`, which now names the two types);
+`core/__init__.py` § "Zero flow is tested with `== 0.0`, never against a
+tolerance", which still holds, since each `time_constant_s` keeps its branch;
+`docs/VERIFICATION.md` § "Every input's range", which lists inputs, and
+neither new type is one; `docs/VERIFICATION.md` § "Preserved circuit reference
+tests"; `docs/MODEL.md` § "Time constants", which the new type cites;
+`.claude/rules/core-domain.md`, whose list of types stops at the capacity and
+whose rule the new types follow without a new case; and the docstrings of
+`core/exponential_approach.py`, `core/validation.py`, each `time_constant_s`
+and `BreathingCircuit.advance`.

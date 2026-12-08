@@ -43,6 +43,7 @@ from anesthesia_sim.core.blood_flow import BloodFlow, PerfusionFraction
 from anesthesia_sim.core.circuit import BreathingCircuit
 from anesthesia_sim.core.concentration import Fraction, MacPercent, Percent, percent_from_fraction
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
+from anesthesia_sim.core.exponential_approach import TimeConstant, TimeConstantsElapsed
 from anesthesia_sim.core.governing_equations import (
     DELIVERED_AGENT_L,
     EXHAUSTED_AGENT_L,
@@ -705,6 +706,8 @@ EDGES = (
     Edge("SquaringAllowance", SquaringAllowance, 0.0, 8.04662512636672e-4),
     Edge("AgentAmount", AgentAmount, 0.0, sys.float_info.max),
     Edge("AgentChange", AgentChange, -sys.float_info.max, sys.float_info.max),
+    Edge("TimeConstant", TimeConstant, SMALLEST_SUBNORMAL, inf),
+    Edge("TimeConstantsElapsed", TimeConstantsElapsed, 0.0, sys.float_info.max),
 )
 """Every input with an interval of its own, and the interval `docs/VERIFICATION.md` records for it.
 
@@ -715,11 +718,14 @@ a step count and a count of squarings are whole numbers, so they are in
 `test_supported_range_edges.py` fails on one that does not. An amount of
 agent is any nonnegative finite number of liters, and a change in one any
 finite number. How much agent a compartment can hold is a relation with its
-capacity, which the compartment checks (`core/agent_amount.py`). Two rows are
+capacity, which the compartment checks (`core/agent_capacity.py`). Two rows are
 not inputs but limits on the rounding. A squaring allowance is at most
 8.0e-4, what 86 400 steps of 22 squarings add, and a propagator takes at most
 32 squarings (`docs/VERIFICATION.md` § "The mass-balance check at the hardest
-corners").
+corners"). Two more are not inputs but values derived in a compartment's
+closed form. A time constant is any number above zero, and `inf` where nothing
+flows, so its row has no value above its highest. A step in time constants is
+any nonnegative finite number (`core/exponential_approach.py`).
 """
 
 WHOLE_EDGES = (
@@ -734,7 +740,8 @@ def test_every_core_operation_refuses_inputs_outside_its_floating_point_domain(e
     """Each input is built at both edges of its interval and refused one value past either.
 
     For a float, one value past an edge is the next representable float
-    outward, `nextafter`. For a whole number it is the next whole number. The
+    outward, `nextafter`. For a whole number it is the next whole number. An
+    edge at `inf` has no value past it, so only its other edge is passed. The
     refusal must be the simulator's own `SimulationConfigurationError`, so a
     caller that catches the simulator's errors catches it.
     """
@@ -746,7 +753,7 @@ def test_every_core_operation_refuses_inputs_outside_its_floating_point_domain(e
     edge.build(edge.lowest)
     edge.build(edge.highest)
 
-    for outside in (below, above):
+    for outside in (below,) if edge.highest == inf else (below, above):
         with pytest.raises(SimulationConfigurationError):
             edge.build(outside)
 
