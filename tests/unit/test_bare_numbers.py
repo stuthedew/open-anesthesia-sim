@@ -76,9 +76,8 @@ VERSION_NUMBER = (
 # check refused NaN or a value outside its range when it was run on 2026-11-11.
 COMPARED_BY_A_GUARD = (
     "A number that a guard compares with another number or with a limit. The guard "
-    "leaves the number's own check to its caller, so it accepts NaN. The amounts, "
-    "capacities and concentrations that these guards take are still to get checked types "
-    "(PL-LHCL)."
+    "leaves the number's own check to its caller, so it accepts NaN. The sum of the "
+    "perfusion fractions that this guard takes is still to get a checked type (PL-LHCL)."
 )
 STATE_VECTOR = (
     "A state vector of amounts and fractions. It is to get a checked type with the agent "
@@ -149,19 +148,7 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
         ),
     },
     COMPARED_BY_A_GUARD: {
-        "agent_amount": (
-            "require_a_capacity_with_room_for_the_agent(capacity_per_litre)",
-            "require_a_capacity_with_room_for_the_agent(value)",
-            "require_a_capacity_with_room_for_the_agent(volume_l)",
-            "require_room_for_the_agent_held(capacity_l)",
-            "require_room_for_the_agent_held(value)",
-            "require_within_the_capacity(capacity_l)",
-        ),
-        "parameters": ("require_perfusion_fractions_sum_to_one(total_perfusion_fraction)",),
-        "supported_ranges": (
-            "require_held_within_input_ceiling(capacity_l)",
-            "require_within_input_ceiling(concentration)",
-        ),
+        "parameters": ("require_perfusion_fractions_sum_to_one(total_perfusion_fraction)",)
     },
     PLAIN_NUMBER: {
         "blood_flow": ("BloodFlow.__reduce__ -> return",),
@@ -273,12 +260,7 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "AgentSimulationValidationResult.relative_limit",
             "AgentSimulationValidator.relative_limit -> return",
         ),
-        "alveolar": ("AlveolarCompartment.partial_pressure_fraction -> return",),
-        "blood": (
-            "VenousBloodCompartment.capacity_l -> return",
-            "VenousBloodCompartment.partial_pressure_fraction -> return",
-            "VenousBloodCompartment.time_constant_s -> return",
-        ),
+        "blood": ("VenousBloodCompartment.time_constant_s -> return",),
         "circuit": (
             "BreathingCircuit.accepted_fresh_gas_flow_range_l_min -> return",
             "BreathingCircuit.time_constant_s -> return",
@@ -300,17 +282,11 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "mac_awake_band_fractions -> return",
         ),
         "patient": (
-            "PatientCompartments.mixed_venous_partial_pressure_fraction -> return",
             "PatientCompartments.tissue_return_partial_pressure_fraction -> return",
             "PatientCompartments.total_perfusion_fraction -> return",
         ),
         "rounding": ("propagator_rounding -> return", "run_rounding -> return"),
-        "tissue": (
-            "TissueGroup.capacity_l -> return",
-            "TissueGroup.partial_pressure_fraction -> return",
-            "TissueGroup.time_constant_s -> return",
-            "TissueGroup.venous_outflow_partial_pressure_fraction -> return",
-        ),
+        "tissue": ("TissueGroup.time_constant_s -> return",),
         "uptake_system": ("AgentUptakeSystem.settings_key -> return",),
     },
 }
@@ -353,8 +329,11 @@ BARE_NUMBERS: dict[str, str] = {
 # added the two constructors and the finiteness guard that a change is built on
 # (`PL-LHCL` step (e)). The accounting's totals, its compensation terms, the
 # records that hold them, the fresh gas exchange and the anchor a period opens
-# at took out twenty-four (`PL-LHCL` step (e)).
-MOST_BARE_NUMBERS = 127
+# at took out twenty-four (`PL-LHCL` step (e)). A compartment's capacity, built
+# only from its volume and coefficient, and its partial-pressure fraction, built
+# as a `Fraction`, took out fifteen with the guards that compare them (`PL-LHCL`
+# step (e)).
+MOST_BARE_NUMBERS = 112
 
 
 def _names_a_bare_number(

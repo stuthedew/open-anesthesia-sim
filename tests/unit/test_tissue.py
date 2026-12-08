@@ -150,7 +150,7 @@ def test_an_agent_amount_past_capacity_is_refused_at_the_write() -> None:
     with pytest.raises(SimulationConfigurationError, match=refused):
         copy.copy(smuggled)
 
-    tissue.agent_amount_l = AgentAmount(tissue.capacity_l)
+    tissue.agent_amount_l = AgentAmount(float(tissue.capacity_l))
 
     assert tissue.partial_pressure_fraction == 1.0
 
@@ -601,19 +601,24 @@ def test_a_rollback_restores_the_captured_amount_past_the_capacity_guard() -> No
     `tests/unit/test_alveolar.py` (`PL-544D`, found at review). The volume is written
     directly, bypassing its own guard, which since `PL-19Y0` would refuse it. The rollback
     then writes the captured amount, bypassing the capacity guard. The restored state is the
-    one that the step began from, over capacity, for the snapshot's `Fraction` to refuse.
+    one that the step began from, over capacity, and reading its fraction refuses it.
     """
 
     tissue = _build_tissue()
     tissue.set_partial_pressure_fraction(Fraction(0.4))
     captured = tissue.capture_state()
     tissue.set_partial_pressure_fraction(Fraction(0.5))
-    object.__setattr__(tissue, "volume_l", tissue.volume_l / 4)
+    object.__setattr__(tissue, "volume_l", CompartmentVolume(tissue.volume_l / 4))
 
     tissue.restore_state(captured)
 
     assert tissue.agent_amount_l == captured.agent_amount_l
-    assert tissue.partial_pressure_fraction > 1.0
+
+    with pytest.raises(
+        SimulationConfigurationError,
+        match=r"^test partial_pressure_fraction of 1\.6\d* is outside 0 to 1",
+    ):
+        tissue.partial_pressure_fraction  # noqa: B018
 
 
 def test_the_time_constant_is_formed_from_the_flow_it_is_given() -> None:

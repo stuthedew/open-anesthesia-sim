@@ -293,8 +293,8 @@ def test_a_rollback_restores_the_captured_amount_past_the_capacity_guard() -> No
     writes the volume by bypassing its own guard, which has refused such a
     volume since `PL-19Y0`. It does so because the rollback is under test,
     not how the capacity came to be below the amount. The state restored is
-    the one the step began from, already over capacity, for the snapshot's
-    `Fraction` to refuse.
+    the one the step began from, already over capacity, and reading its
+    fraction refuses it.
     """
 
     alveoli = AlveolarCompartment(
@@ -303,12 +303,17 @@ def test_a_rollback_restores_the_captured_amount_past_the_capacity_guard() -> No
     alveoli.set_partial_pressure_fraction(Fraction(0.05))
     captured = alveoli.capture_state()
     alveoli.set_partial_pressure_fraction(Fraction(0.06))
-    object.__setattr__(alveoli, "gas_volume_l", captured.agent_amount_l / 2)
+    object.__setattr__(alveoli, "gas_volume_l", CompartmentVolume(captured.agent_amount_l / 2))
 
     alveoli.restore_state(captured)
 
     assert alveoli.agent_amount_l == captured.agent_amount_l
-    assert alveoli.partial_pressure_fraction == 2.0
+
+    with pytest.raises(
+        SimulationConfigurationError,
+        match=r"^alveolar partial_pressure_fraction of 2\.0 is outside 0 to 1",
+    ):
+        alveoli.partial_pressure_fraction  # noqa: B018
 
 
 def test_changing_ventilation_preserves_alveolar_agent() -> None:

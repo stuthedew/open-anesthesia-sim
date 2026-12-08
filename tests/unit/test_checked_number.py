@@ -3,11 +3,13 @@
 `core/checked_number.py` sets the rule for every checked type: `Fraction`,
 `Percent`, `MacPercent`, the three flows, `CaseInstant`, `StepCount`,
 `TimeStep`, `CompartmentVolume`, `PartitionCoefficient`, `PerfusionFraction`,
-`BloodFlow`, `SquaringCount`, `SquaringAllowance`, `AgentAmount` and
-`AgentChange`. The rule says what a checked type may be built from, that none
-is built from another, and how a zero is stored. `BloodFlow` is built from a
-cardiac output and a perfusion fraction, where every other type is built from
-one number, so `tests/unit/test_blood_flow.py` checks what it is built from.
+`BloodFlow`, `SquaringCount`, `SquaringAllowance`, `AgentAmount`,
+`AgentChange` and `AgentCapacity`. The rule says what a checked type may be
+built from, that none is built from another, and how a zero is stored.
+`BloodFlow` is built from a cardiac output and a perfusion fraction, and
+`AgentCapacity` from a volume and a partition coefficient, where every other
+type is built from one number. So `tests/unit/test_blood_flow.py` and
+`tests/unit/test_agent_capacity.py` check what those two are built from.
 Each type's own tests check that the type follows the rule. These tests check
 the rule itself, so that a change to it fails here before any type's tests fail
 (`PL-LLMN`, `PL-979Z`).
@@ -30,6 +32,7 @@ import pytest
 
 import anesthesia_sim.core
 from anesthesia_sim.core.agent_amount import AgentAmount, AgentChange
+from anesthesia_sim.core.agent_capacity import GAS_PHASE_COEFFICIENT, AgentCapacity
 from anesthesia_sim.core.blood_flow import BloodFlow, PerfusionFraction
 from anesthesia_sim.core.checked_number import (
     CheckedQuantity,
@@ -129,24 +132,34 @@ a volume, a partition coefficient, a perfusion fraction, a step and an amount
 of agent or a change in one use their default `name`. A squaring allowance is
 named for the field that holds it."""
 
-BUILT_FROM_TWO_QUANTITIES: frozenset[type[Any]] = frozenset({BloodFlow})
+BUILT_FROM_TWO_QUANTITIES: tuple[type[Any], ...] = (BloodFlow, AgentCapacity)
 """The checked types that are built from other checked quantities, not from one number.
 
-A `BloodFlow` is a perfusion fraction of a cardiac output. It has no number
-of its own to build it from, so it is not a key of `INSIDE_EVERY_RANGE`. The
-tests here still hand one to every other type, which must refuse it.
-`tests/unit/test_blood_flow.py` checks what a `BloodFlow` is built from."""
+A `BloodFlow` is a perfusion fraction of a cardiac output, and an
+`AgentCapacity` is a volume times a partition coefficient.
+Neither has a number of its own to build it from, so neither is a key of
+`INSIDE_EVERY_RANGE`. The tests here still hand each one to every other type,
+which must refuse it. `tests/unit/test_blood_flow.py` and
+`tests/unit/test_agent_capacity.py` check what each is built from. It is a tuple
+rather than a set, so each worker process collects the tests built from it in the
+same order."""
 
 
 def _built(checked: type[Any]) -> Any:
     """Return a value of `checked` whose number is the one in `INSIDE_EVERY_RANGE`.
 
     A `BloodFlow` is built as the whole of a cardiac output of 0.05 L/min,
-    which is 0.05 L/min.
+    which is 0.05 L/min. An `AgentCapacity` is built as the capacity of a gas
+    phase of 0.05 L, which is 0.05 L.
     """
 
     if checked is BloodFlow:
         return BloodFlow(CardiacOutput(INSIDE_EVERY_RANGE[CardiacOutput]), PerfusionFraction(1.0))
+
+    if checked is AgentCapacity:
+        return AgentCapacity(
+            CompartmentVolume(INSIDE_EVERY_RANGE[CompartmentVolume]), GAS_PHASE_COEFFICIENT
+        )
 
     return checked(INSIDE_EVERY_RANGE[checked])
 
@@ -440,7 +453,7 @@ def test_every_checked_type_in_core_is_one_the_pairs_above_run() -> None:
         if subclass.__module__.startswith("anesthesia_sim.")
     }
 
-    assert shipped == set(INSIDE_EVERY_RANGE) | BUILT_FROM_TWO_QUANTITIES
+    assert shipped == set(INSIDE_EVERY_RANGE) | set(BUILT_FROM_TWO_QUANTITIES)
 
 
 def test_negative_zero_is_held_as_zero_and_every_other_number_as_itself() -> None:
@@ -564,3 +577,35 @@ def test_a_blood_flow_unpickled_at_any_protocol_is_rebuilt_through_its_checks(
         "fraction of a cardiac output, so it is restored as the whole of a cardiac output "
         f"equal to it, and that is refused: {built_directly.value}"
     )
+
+
+@pytest.mark.parametrize("protocol", range(pickle.HIGHEST_PROTOCOL + 1))
+def test_a_capacity_unpickled_at_any_protocol_is_rebuilt_through_its_factors_checks(
+    protocol: int,
+) -> None:
+    """A saved capacity whose volume was edited to 1e-5 L is refused on load, at every protocol.
+
+    An `AgentCapacity` is saved as its volume and its partition coefficient,
+    and restored by building it from them (`core/agent_capacity.py`). So an
+    edited volume meets the volume's own check, and the refusal is the one
+    that `CompartmentVolume` gives when it is built directly from the edited
+    number.
+    """
+
+    held = INSIDE_EVERY_RANGE[CompartmentVolume]
+    capacity = AgentCapacity(CompartmentVolume(held), PartitionCoefficient(2.0))
+    pickled = pickle.dumps(capacity, protocol=protocol)
+    loaded = pickle.loads(pickled)
+
+    assert type(loaded) is AgentCapacity
+    assert loaded == held * 2.0
+
+    written = OUTSIDE_ITS_RANGE[CompartmentVolume]
+
+    with pytest.raises(AnesthesiaSimulationError) as built_directly:
+        CompartmentVolume(written)
+
+    with pytest.raises(
+        type(built_directly.value), match=f"^{re.escape(str(built_directly.value))}$"
+    ):
+        pickle.loads(_tampered(pickled, held, written, protocol))

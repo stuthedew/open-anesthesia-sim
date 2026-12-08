@@ -409,8 +409,9 @@ class SimulationState:
             SimulationDomainLimitError: the run has reached the supported run
                 length.
             SimulationExecutionError: the system's state has changed since
-                the run last stopped. Nothing was stepped, and every later step
-                is refused until `reset()`.
+                the run last stopped, or can no longer be read, as when a
+                compartment holds more agent than its capacity. Nothing was
+                stepped, and every later step is refused until `reset()`.
             SimulationNumericalError: `AgentUptakeSystem.advance()` could not
                 complete the step, and has rolled it back.
             SimulationConfigurationError: the record of stored states refused
@@ -440,21 +441,35 @@ class SimulationState:
     def _require_the_state_it_stopped_at(self) -> None:
         """Refuse a step from a system whose state has changed since the run last stopped.
 
+        The state the run stored could be read, so a state that now cannot be
+        read has changed too. A compartment that holds more agent than its
+        capacity, which only a write that bypasses its guard can make, is
+        such a state: reading its fraction refuses it.
+
         Raises:
             SimulationExecutionError: the system's case state or compensation
-                terms differ from the ones it held when the run last stopped.
+                terms differ from the ones it held when the run last stopped,
+                or can no longer be read.
         """
 
         system = self.uptake_system
+        changed = (
+            "the run's state or its agent accounting has changed since it stored its "
+            f"state for {self.stored_states.reached_s} s, so the next step would not "
+            "continue the record. A volume changed while its compartment held agent, a "
+            "write to a compartment's contents, or a step taken on the uptake system "
+            "directly does this. Reset the run or build a new one"
+        )
 
-        if (system.case_state(), system.accounting_compensation()) != self._resting_state:
+        try:
+            current = (system.case_state(), system.accounting_compensation())
+        except SimulationConfigurationError as unreadable:
             raise SimulationExecutionError(
-                "the run's state or its agent accounting has changed since it stored its "
-                f"state for {self.stored_states.reached_s} s, so the next step would not "
-                "continue the record. A volume changed while its compartment held agent, a "
-                "write to a compartment's contents, or a step taken on the uptake system "
-                "directly does this. Reset the run or build a new one"
-            )
+                f"{changed}. Reading the state found that {unreadable}"
+            ) from unreadable
+
+        if current != self._resting_state:
+            raise SimulationExecutionError(changed)
 
     def reset(self) -> None:
         """Clear dynamic state while preserving user settings.

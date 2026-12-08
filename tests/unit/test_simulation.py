@@ -736,17 +736,34 @@ def test_the_stored_states_cannot_be_replaced_or_copied_out_of_step() -> None:
     assert state.stored_states.reached_s == 3
 
 
-_CHANGED_BETWEEN_STEPS = "has changed since it stored its state for 20 s"
+# The whole refusal a run gives when its state changed after it stopped at
+# 20 s. It is compared whole, so a change to any part of what the user reads,
+# such as how to recover, fails a test.
+_CHANGED_BETWEEN_STEPS = (
+    "the run's state or its agent accounting has changed since it stored its "
+    "state for 20 s, so the next step would not continue the record. A volume "
+    "changed while its compartment held agent, a write to a compartment's "
+    "contents, or a step taken on the uptake system directly does this. Reset "
+    "the run or build a new one"
+)
 
 
-def _refuses_the_next_step_and_stays_put(state: SimulationState) -> None:
-    """Check that the next step is refused, again at the one after, and that nothing moves."""
+def _refuses_the_next_step_and_stays_put(state: SimulationState, read_found: str = "") -> None:
+    """Check that the next step is refused, again at the one after, and that nothing moves.
+
+    `read_found` is what reading the state found, for a state that can no
+    longer be read. The run adds it to the refusal.
+    """
 
     held = state.uptake_system.capture_state()
+    expected = _CHANGED_BETWEEN_STEPS
+    if read_found:
+        expected += f". Reading the state found that {read_found}"
 
     for _ in range(2):
-        with pytest.raises(SimulationExecutionError, match=_CHANGED_BETWEEN_STEPS):
+        with pytest.raises(SimulationExecutionError) as refused:
             state.advance()
+        assert str(refused.value) == expected
 
     assert state.elapsed_s == 20
     assert state.stored_states.reached_s == 20
@@ -795,6 +812,36 @@ def test_contents_put_back_to_an_earlier_second_refuse_the_next_step() -> None:
     state.uptake_system.restore_state(at_10_s)
 
     _refuses_the_next_step_and_stays_put(state)
+
+
+def test_a_compartment_put_over_its_capacity_between_two_steps_refuses_the_next_step() -> None:
+    """The run says that its state changed and must be reset, and names what the read found.
+
+    A compartment's fraction cannot be read while the compartment holds more
+    agent than its capacity, which only a write that bypasses the capacity
+    guard can make. The run reads every fraction to compare its state with the
+    one it stored, so that refusal means the state changed. Reported as it was
+    raised, it said that a value was out of range and could be corrected,
+    though the run had to stop (found at review of `PL-LHCL` step (e) slice 4c).
+    """
+
+    state = SimulationState(uptake_system=AgentUptakeSystem.for_agent("sevoflurane"))
+    _advance_for(state, duration_s=20)
+    fat = state.uptake_system.patient.fat
+    object.__setattr__(fat, "agent_amount_l", AgentAmount(2 * fat.capacity_l))
+
+    _refuses_the_next_step_and_stays_put(
+        state,
+        read_found=(
+            "fat partial_pressure_fraction of 2.0 is outside 0 to 1, the range a "
+            'fraction of one atmosphere takes (docs/VERIFICATION.md, "Concentrations")'
+        ),
+    )
+
+    with pytest.raises(SimulationExecutionError) as refused:
+        state.advance()
+
+    assert isinstance(refused.value.__cause__, SimulationConfigurationError)
 
 
 def test_a_setting_changed_between_two_steps_still_takes_effect_at_the_next_step() -> None:

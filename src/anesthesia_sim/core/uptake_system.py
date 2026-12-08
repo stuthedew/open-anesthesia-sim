@@ -27,6 +27,7 @@ from anesthesia_sim.core.agent_amount import (
     require_agent_amount,
     require_agent_change,
 )
+from anesthesia_sim.core.agent_capacity import require_held_within_input_ceiling
 from anesthesia_sim.core.agent_simulation_validation import (
     UNCOMPENSATED,
     AgentSimulationValidationResult,
@@ -79,7 +80,6 @@ from anesthesia_sim.core.supported_ranges import (
     CardiacOutput,
     FreshGasFlow,
     TimeStep,
-    require_held_within_input_ceiling,
     require_within_input_ceiling,
 )
 
@@ -299,7 +299,7 @@ class AgentUptakeSystem:
         require_held_within_input_ceiling(
             "alveolar partial_pressure_fraction",
             self.alveoli.agent_amount_l,
-            self.alveoli.gas_volume_l,
+            self.alveoli.capacity_l,
         )
         venous = self.patient.venous_blood
         require_held_within_input_ceiling(

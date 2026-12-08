@@ -18,9 +18,10 @@ also evaluated its own result twice, and it accepted a `bool` where
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from anesthesia_sim.core.agent_amount import (
-    AgentAmount,
-    require_agent_amount,
+from anesthesia_sim.core.agent_amount import AgentAmount, require_agent_amount
+from anesthesia_sim.core.agent_capacity import (
+    GAS_PHASE_COEFFICIENT,
+    AgentCapacity,
     require_room_for_the_agent_held,
     require_within_the_capacity,
 )
@@ -129,7 +130,11 @@ class AlveolarCompartment:
 
                 if hasattr(self, "agent_amount_l"):
                     require_room_for_the_agent_held(
-                        name, value, value, self.agent_amount_l, "alveolar compartment"
+                        name,
+                        value,
+                        AgentCapacity(value, GAS_PHASE_COEFFICIENT),
+                        self.agent_amount_l,
+                        "alveolar compartment",
                     )
             elif name == "alveolar_ventilation_l_min":
                 require_alveolar_ventilation(value)
@@ -138,22 +143,34 @@ class AlveolarCompartment:
                 # names this compartment (`core/validation.py`, `PL-2TZT`).
                 require_agent_amount("alveolar agent_amount_l", value)
                 require_within_the_capacity(
-                    "alveolar agent_amount_l", value, self.gas_volume_l, "alveolar compartment"
+                    "alveolar agent_amount_l", value, self.capacity_l, "alveolar compartment"
                 )
 
             super().__setattr__(name, value)
 
     @property
-    def partial_pressure_fraction(self) -> float:
-        """The alveolar fraction $`F_A = M_A/V_A`$.
+    def capacity_l(self) -> AgentCapacity:
+        """Equivalent gas capacity at a fraction of one, $`V_A`$, in liters.
 
-        `docs/MODEL.md` § "How much agent each compartment holds" is the definition. The alveolar
-        capacity is $`V_A`$, with no partition coefficient, because this is a
-        gas phase. That is why this property divides by the volume itself,
-        where the blood and tissue compartments divide by a `capacity_l`.
+        `docs/MODEL.md` § "How much agent each compartment holds" is the
+        definition. The alveolar gas is a gas phase, so its coefficient is
+        `GAS_PHASE_COEFFICIENT`, 1, and the capacity holds the volume's number
+        exactly. The fraction, the amount a fraction sets and the capacity
+        guards all read it here, so they cannot use different capacities.
         """
 
-        return self.agent_amount_l / self.gas_volume_l
+        return AgentCapacity(self.gas_volume_l, GAS_PHASE_COEFFICIENT)
+
+    @property
+    def partial_pressure_fraction(self) -> Fraction:
+        """The alveolar fraction $`F_A = M_A/V_A`$.
+
+        `docs/MODEL.md` § "How much agent each compartment holds" is the definition.
+        """
+
+        return Fraction(
+            self.agent_amount_l / self.capacity_l, name="alveolar partial_pressure_fraction"
+        )
 
     def set_alveolar_ventilation(self, alveolar_ventilation_l_min: AlveolarVentilation) -> None:
         """Change ventilation without changing stored alveolar agent.
@@ -183,7 +200,7 @@ class AlveolarCompartment:
         """
 
         require_fraction("alveolar partial_pressure_fraction", partial_pressure_fraction)
-        self.agent_amount_l = AgentAmount(self.gas_volume_l * partial_pressure_fraction)
+        self.agent_amount_l = AgentAmount(self.capacity_l * partial_pressure_fraction)
 
     def capture_state(self) -> AlveolarCompartmentState:
         """Record run state so a failed step can be rolled back."""
