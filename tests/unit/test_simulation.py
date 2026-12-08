@@ -797,6 +797,31 @@ def test_contents_put_back_to_an_earlier_second_refuse_the_next_step() -> None:
     _refuses_the_next_step_and_stays_put(state)
 
 
+def test_a_compartment_put_over_its_capacity_between_two_steps_refuses_the_next_step() -> None:
+    """The run says that its state changed and must be reset, and names what the read found.
+
+    A compartment's fraction cannot be read while the compartment holds more
+    agent than its capacity, which only a write that bypasses the capacity
+    guard can make. The run reads every fraction to compare its state with the
+    one it stored, so that refusal means the state changed. Reported as it was
+    raised, it said that a value was out of range and could be corrected,
+    though the run had to stop (found at review of `PL-LHCL` step (e) slice 4c).
+    """
+
+    state = SimulationState(uptake_system=AgentUptakeSystem.for_agent("sevoflurane"))
+    _advance_for(state, duration_s=20)
+    fat = state.uptake_system.patient.fat
+    object.__setattr__(fat, "agent_amount_l", AgentAmount(2 * fat.capacity_l))
+
+    _refuses_the_next_step_and_stays_put(state)
+
+    with pytest.raises(SimulationExecutionError) as refused:
+        state.advance()
+
+    assert "fat partial_pressure_fraction of 2.0 is outside 0 to 1" in str(refused.value)
+    assert isinstance(refused.value.__cause__, SimulationConfigurationError)
+
+
 def test_a_setting_changed_between_two_steps_still_takes_effect_at_the_next_step() -> None:
     """A control moves the inputs of the next step and leaves the state the record holds alone."""
 

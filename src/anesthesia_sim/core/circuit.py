@@ -756,14 +756,12 @@ class BreathingCircuit:
         """
 
         amount_l = AgentAmount(agent_amount_l, name="circuit agent_amount_l")
+        capacity_l = AgentCapacity(self.circuit_volume_l, GAS_PHASE_COEFFICIENT)
         require_within_the_capacity(
-            "circuit agent_amount_l",
-            amount_l,
-            AgentCapacity(self.circuit_volume_l, GAS_PHASE_COEFFICIENT),
-            "breathing circuit",
+            "circuit agent_amount_l", amount_l, capacity_l, "breathing circuit"
         )
 
-        self.inspired_partial_pressure_fraction = Fraction(amount_l / self.circuit_volume_l)
+        self.inspired_partial_pressure_fraction = Fraction(amount_l / capacity_l)
 
     def advance_fresh_gas(self, simulation_step_s: TimeStep) -> FreshGasExchange:
         """Advance the circuit's exact wash-in by one step and return the external exchange.

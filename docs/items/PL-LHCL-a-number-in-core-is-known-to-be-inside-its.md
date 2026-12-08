@@ -1065,3 +1065,26 @@ which do not name the types; and the docstrings of `core/agent_capacity.py`,
 `partial_pressure_fraction`. The module tree in `docs/ARCHITECTURE.md` said
 the capacity takes a coefficient only for blood and tissue, which an earlier
 draft of this slice did, and now says that a gas phase passes 1.
+
+**The generalist blind review of slice 4c, 2026-12-08.** `tools/blind_review.py`
+gave two passes the branch as committed in `f48739b1`. Both found the same
+fault, which pass 1 rated optional and pass 2 should-fix. A compartment over
+its capacity, which only a write that bypasses its guard can make, now refuses
+when its fraction is read. `SimulationState.advance` reads every fraction to
+compare the system's state with the one it stored, outside the step that
+restates a refusal as a numerical error. So the run raised a configuration
+error, which tells a caller that the value can be corrected and the run
+carried on, and which the run's `advance` did not list. Its
+`_require_the_state_it_stopped_at` now reports a state that it cannot read as
+a changed state: a `SimulationExecutionError` that says to reset the run and
+names what the read found.
+`test_a_compartment_put_over_its_capacity_between_two_steps_refuses_the_next_step`
+in `tests/unit/test_simulation.py` failed before the fix with `fat
+partial_pressure_fraction of 2.0 is outside 0 to 1`, raised as a
+`SimulationConfigurationError`, and passes now. Pass 2 also found, as optional,
+that the alveolar gas had no `capacity_l`. Its two guards and the system's
+input-ceiling check each built the capacity, while its fraction divided by the
+bare volume, and the four agreed only because a volume times 1 is the volume.
+The alveolar compartment now has a `capacity_l` that all four read, and the
+circuit's `set_agent_amount` builds one capacity for its guard and its
+fraction.

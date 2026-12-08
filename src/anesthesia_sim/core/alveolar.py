@@ -143,26 +143,33 @@ class AlveolarCompartment:
                 # names this compartment (`core/validation.py`, `PL-2TZT`).
                 require_agent_amount("alveolar agent_amount_l", value)
                 require_within_the_capacity(
-                    "alveolar agent_amount_l",
-                    value,
-                    AgentCapacity(self.gas_volume_l, GAS_PHASE_COEFFICIENT),
-                    "alveolar compartment",
+                    "alveolar agent_amount_l", value, self.capacity_l, "alveolar compartment"
                 )
 
             super().__setattr__(name, value)
 
     @property
+    def capacity_l(self) -> AgentCapacity:
+        """Equivalent gas capacity at a fraction of one, $`V_A`$, in liters.
+
+        `docs/MODEL.md` § "How much agent each compartment holds" is the
+        definition. The alveolar gas is a gas phase, so its coefficient is
+        `GAS_PHASE_COEFFICIENT`, 1, and the capacity holds the volume's number
+        exactly. The fraction, the amount a fraction sets and the capacity
+        guards all read it here, so they cannot use different capacities.
+        """
+
+        return AgentCapacity(self.gas_volume_l, GAS_PHASE_COEFFICIENT)
+
+    @property
     def partial_pressure_fraction(self) -> Fraction:
         """The alveolar fraction $`F_A = M_A/V_A`$.
 
-        `docs/MODEL.md` § "How much agent each compartment holds" is the definition. The alveolar
-        capacity is $`V_A`$, with no partition coefficient, because this is a
-        gas phase. That is why this property divides by the volume itself,
-        where the blood and tissue compartments divide by a `capacity_l`.
+        `docs/MODEL.md` § "How much agent each compartment holds" is the definition.
         """
 
         return Fraction(
-            self.agent_amount_l / self.gas_volume_l, name="alveolar partial_pressure_fraction"
+            self.agent_amount_l / self.capacity_l, name="alveolar partial_pressure_fraction"
         )
 
     def set_alveolar_ventilation(self, alveolar_ventilation_l_min: AlveolarVentilation) -> None:
@@ -193,7 +200,7 @@ class AlveolarCompartment:
         """
 
         require_fraction("alveolar partial_pressure_fraction", partial_pressure_fraction)
-        self.agent_amount_l = AgentAmount(self.gas_volume_l * partial_pressure_fraction)
+        self.agent_amount_l = AgentAmount(self.capacity_l * partial_pressure_fraction)
 
     def capture_state(self) -> AlveolarCompartmentState:
         """Record run state so a failed step can be rolled back."""
