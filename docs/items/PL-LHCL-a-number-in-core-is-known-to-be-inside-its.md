@@ -370,3 +370,17 @@ gained the agent file's floor, and the range table the MAC's row),
 `docs/ARCHITECTURE.md`, `docs/mutation-testing.md` and
 `.claude/rules/core-domain.md`. None but the first and
 `docs/mutation-testing.md` states anything that this step changed.
+
+**Audit of step (d), 2026-12-08.** `bin/docket verify --self PL-LHCL PL-P4F4`
+accepted both items on `ec6d0594`. Its mutation check caught 19 mutants and
+missed none on a changed line, and `make check` passed. The first hosted run
+of the audit's command ended with no answer, because the comparison ran the
+renamed draw test's base version under mutmut (`PL-P4F4`, fixed on this
+branch). The rerun, hosted run 48027089038, returned 19 caught, nothing
+uncaught and nothing undecided, and all 259 mutants that the base version of
+`tests/unit/test_numerical_envelope_sweep.py` catches were still caught. The
+comparison left out `tests/unit/test_concentration.py` and
+`tests/unit/test_formatting.py`, because their changed base tests fail on this
+branch's code: those tests held the two behaviours this step changed, a MAC of
+5e-324% accepted and a MAC below 0.005% refused on the 1 MAC line. The one-off
+hosted job was removed in the closing commit. The item stays open for step (e).

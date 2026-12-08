@@ -3,13 +3,16 @@ id: PL-P4F4
 title: The mutation audit's comparison runs a base test that the base's own table deselected when the branch renames that test, so mutmut fails with 'failed to collect stats' and the audit gives no verdict
 priority: P2
 effort: S
-status: ready
+status: done
 classes: defect, infra
 feature: verify-false-reject
 touches: tools/diff_mutation.py, tests/unit/test_diff_mutation.py
 deferred-from: v0.7.0 - found after the gate froze; it changes how the close-out audit runs and no simulated or displayed value
 added: 2026-12-08
+closed: 2026-12-08
+pr: 2413
 payoff: a branch that renames a test the mutation run deselects gets the audit's own verdict instead of no answer
+tests: tests/unit/test_diff_mutation.py::test_a_deselected_test_that_the_branch_renames_is_not_compared
 ---
 
 **Problem.** The mutation audit's comparison runs a base test that the base's own table deselected when the branch renames that test, so mutmut fails with 'failed to collect stats' and the audit gives no verdict.
@@ -56,3 +59,7 @@ answer.
 missing input to one function. `PL-1BC0` shares its feature, because both
 leave a branch's audit without a verdict, but its cause is the audit's time
 limit.
+
+**Closed 2026-12-08.** With the fix, #2413's hosted verdict (run 48027089038)
+returned an answer in 11 minutes: 19 caught, nothing uncaught and nothing
+undecided. `bin/docket verify --self PL-LHCL PL-P4F4` accepted both items.
