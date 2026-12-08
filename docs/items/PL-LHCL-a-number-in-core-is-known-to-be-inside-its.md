@@ -1124,9 +1124,8 @@ The closed form now takes and returns the type of what it advances.
 `TimeConstant`, and returns an `AgentAmount`.
 `exponential_approach_in_time_constants` takes two `Fraction`s and a
 `TimeConstantsElapsed`, and returns a `Fraction`. Both compute one private
-line, `_approach`. So the types now hold the module's rule that a patient
-compartment anchors its amount and the circuit its fraction: a patient
-compartment cannot pass its fraction to the amount form. Each result lies
+line, `_approach`. So `mypy` now refuses a patient compartment's fraction
+passed to the amount form. Each result lies
 between its two ends, so it is built as its type without a refusal. The
 callers no longer wrap the result, and they build the equilibrium as an
 `AgentAmount`. The list of bare numbers falls from 112 to 104: the three time
@@ -1181,8 +1180,31 @@ for `exponential_approach.py`, which now names the two types);
 tolerance", which still holds, since each `time_constant_s` keeps its branch;
 `docs/VERIFICATION.md` § "Every input's range", which lists inputs, and
 neither new type is one; `docs/VERIFICATION.md` § "Preserved circuit reference
-tests"; `docs/MODEL.md` § "Time constants", which the new type cites;
+tests"; `docs/MODEL.md` § "Tissue groups", § "Venous blood" and § "Breathing
+circuit", which define the time constant the new type holds, and § "Time
+constants", which it is not;
 `.claude/rules/core-domain.md`, whose list of types stops at the capacity and
 whose rule the new types follow without a new case; and the docstrings of
 `core/exponential_approach.py`, `core/validation.py`, each `time_constant_s`
 and `BreathingCircuit.advance`.
+
+**Blind review of slice 4d, 2026-12-08.** Both passes found the same
+optional fault. The module docstring of `core/exponential_approach.py` said
+that the types stop a patient compartment from anchoring its fraction. They
+stop only a fraction passed to the amount form. A compartment can still
+advance its fraction through `exponential_approach_in_time_constants` and
+re-form its amount from the result, which is the round trip that reversed the
+sign of a change. The docstring now says what the types stop, and names
+`test_a_compartment_never_reports_uptake_as_a_return_at_an_admitted_flow` in
+`tests/unit/test_compartment_primitives.py` as what catches the round trip.
+Pass 1 also proposed run-time checks of the four arguments in
+`exponential_approach`. They were not added. `require_time_step`'s docstring
+in `core/supported_ranges.py` records that the approach takes the types and
+checks nothing, because each compartment checks its step before it calls the
+approach. Each argument here is built inside `core/` (each `time_constant_s`,
+and the amounts that each compartment's `__setattr__` checks), and `mypy
+--strict` in `make check` refuses a swapped or untyped argument. Pass 2 also
+found that `TimeConstant`'s docstring cited `docs/MODEL.md` § "Time
+constants", which gives the whole model's six time constants. The type holds
+each compartment's own time constant, which § "Tissue groups", § "Venous
+blood" and § "Breathing circuit" define, and the docstring now cites those.

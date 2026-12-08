@@ -19,18 +19,24 @@ step and a time constant, as the tissue groups and the venous pool need.
 `exponential_approach_in_time_constants` computes the same line for a
 fraction, over a step already expressed in time constants, `dt/tau`. The
 circuit calls that form, because it stores a fraction and never forms its time
-constant. The types say which is which: the first takes and returns an
-`AgentAmount`, and the second a `Fraction`. So a patient compartment cannot
-anchor its fraction by mistake, which the section on anchoring below shows can
-reverse the sign of a change. Both forms compute the line in one place. Its time constant is the
-circuit volume divided by the fresh gas flow, which overflows to `inf` when
-the flow is below about 2e-306 L/min in a 6 L circuit (`PL-B26Y`). The
-circuit forms `dt/tau` directly instead, as the gas the step admits divided by
-the circuit volume. It uses the one arrangement of the line that was found to keep
-four properties that the arithmetic owes the physics. Each property was
-measured failing in an arrangement that this one replaced (`PL-XWFP`).
-`tests/unit/test_exponential_approach.py` tests each property on the case that
-showed the failure.
+constant. The circuit's time constant is its volume divided by the fresh gas
+flow, which overflows to `inf` when the flow is below about 2e-306 L/min in a
+6 L circuit (`PL-B26Y`). The circuit forms `dt/tau` directly instead, as the
+gas the step admits divided by the circuit volume. Both forms compute the line
+in one place, `_approach`. It uses the one arrangement of the line that was
+found to keep four properties that the arithmetic owes the physics. Each
+property was measured failing in an arrangement that this one replaced
+(`PL-XWFP`). `tests/unit/test_exponential_approach.py` tests each property on
+the case that showed the failure.
+
+The types say which form is which: the first takes and returns an
+`AgentAmount`, and the second a `Fraction`. So `mypy` refuses a patient
+compartment's fraction passed to the amount form. The types cannot stop a
+compartment from advancing its fraction through the second form and then
+re-forming its amount from the result. The section on anchoring below shows
+that this round trip can reverse the sign of a change.
+`test_a_compartment_never_reports_uptake_as_a_return_at_an_admitted_flow`, in
+`tests/unit/test_compartment_primitives.py`, catches it.
 
 **Two forms of one line, each anchored at the nearer end.** A step that closes
 up to half the gap is formed from the amount held, as `M(t) + (M_eq - M(t)) g`,
@@ -158,12 +164,18 @@ HALF_THE_GAP: Final = 0.5
 
 
 class TimeConstant(float, CheckedQuantity):
-    """A compartment's time constant, in seconds, checked to be greater than zero when built.
+    """A compartment's own time constant, in seconds, checked to be greater than zero when built.
 
-    A compartment closes the same share of the gap to equilibrium with its
-    input in each time constant (`docs/MODEL.md` § "Time constants"). The type
-    admits `inf`, which is the time constant where nothing flows. It compares
-    and computes as the `float` it was built from, and `name` is what an error
+    It is the time constant that a compartment would have if its input stayed
+    fixed: a tissue group's volume times its tissue:blood coefficient over its
+    blood flow, the venous pool's volume over the cardiac output, and the
+    circuit's volume over the fresh gas flow (`docs/MODEL.md` § "Tissue
+    groups", § "Venous blood" and § "Breathing circuit"). The closed form holds
+    the input fixed over a step, so the compartment closes the same share of
+    the gap to equilibrium in each time constant. It is not one of the six time
+    constants of the whole model in § "Time constants". The type admits
+    `inf`, which is the time constant where nothing flows. It compares and
+    computes as the `float` it was built from, and `name` is what an error
     message calls the value, as it is for `AgentAmount`.
 
     Raises:
