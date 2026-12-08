@@ -49,3 +49,6 @@ on one day did the same thing.
 **Seen a third time 2026-12-08, 09:45 UTC**, on #2413, with the same body
 shape and the same command. The read-back showed the same two lines removed
 and the same footer added.
+
+**Seen a fourth time 2026-12-08, 11:31 UTC**, on #2414, with the same body
+shape and the same command, and the same result in the read-back.
