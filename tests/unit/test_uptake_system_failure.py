@@ -648,8 +648,8 @@ def test_a_capacity_written_under_a_held_amount_is_rolled_back_past_the_guard() 
     parameter set. The volume and the tissue:gas coefficient are written directly,
     bypassing their own guards, because what is under test is the rollback and not how the
     capacity became too small. The state left behind is the one that the step began from.
-    In it, fat is over capacity, as it already was, so that the snapshot's `Fraction`
-    refuses it.
+    In it, fat is over capacity, as it already was. The step refuses at its first read of
+    fat's fraction, which is built as a `Fraction`, before the armed refusal is reached.
     """
 
     system = _a_run_whose_next_step_a_compartment_refuses()
@@ -667,14 +667,20 @@ def test_a_capacity_written_under_a_held_amount_is_rolled_back_past_the_guard() 
     )
     before = system.capture_state()
 
-    with pytest.raises(SimulationNumericalError, match=FAT_REFUSAL_TEXT):
+    with pytest.raises(
+        SimulationNumericalError, match=r"fat partial_pressure_fraction of 2\.0 is outside 0 to 1"
+    ):
         system.advance()
 
     assert system.capture_state() == before
     assert system.patient.venous_blood.agent_amount_l == (
         before.patient.venous_blood.agent_amount_l
     )
-    assert fat.partial_pressure_fraction > 1.0
+
+    with pytest.raises(
+        SimulationConfigurationError, match=r"^fat partial_pressure_fraction of 2\.0 is outside"
+    ):
+        fat.partial_pressure_fraction  # noqa: B018
 
 
 def test_a_failed_step_says_it_was_rolled_back_and_names_the_invariant() -> None:

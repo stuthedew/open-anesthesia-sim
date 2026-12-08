@@ -18,9 +18,10 @@ also evaluated its own result twice, and it accepted a `bool` where
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from anesthesia_sim.core.agent_amount import (
-    AgentAmount,
-    require_agent_amount,
+from anesthesia_sim.core.agent_amount import AgentAmount, require_agent_amount
+from anesthesia_sim.core.agent_capacity import (
+    GAS_PHASE_COEFFICIENT,
+    AgentCapacity,
     require_room_for_the_agent_held,
     require_within_the_capacity,
 )
@@ -129,7 +130,11 @@ class AlveolarCompartment:
 
                 if hasattr(self, "agent_amount_l"):
                     require_room_for_the_agent_held(
-                        name, value, value, self.agent_amount_l, "alveolar compartment"
+                        name,
+                        value,
+                        AgentCapacity(value, GAS_PHASE_COEFFICIENT),
+                        self.agent_amount_l,
+                        "alveolar compartment",
                     )
             elif name == "alveolar_ventilation_l_min":
                 require_alveolar_ventilation(value)
@@ -138,13 +143,16 @@ class AlveolarCompartment:
                 # names this compartment (`core/validation.py`, `PL-2TZT`).
                 require_agent_amount("alveolar agent_amount_l", value)
                 require_within_the_capacity(
-                    "alveolar agent_amount_l", value, self.gas_volume_l, "alveolar compartment"
+                    "alveolar agent_amount_l",
+                    value,
+                    AgentCapacity(self.gas_volume_l, GAS_PHASE_COEFFICIENT),
+                    "alveolar compartment",
                 )
 
             super().__setattr__(name, value)
 
     @property
-    def partial_pressure_fraction(self) -> float:
+    def partial_pressure_fraction(self) -> Fraction:
         """The alveolar fraction $`F_A = M_A/V_A`$.
 
         `docs/MODEL.md` § "How much agent each compartment holds" is the definition. The alveolar
@@ -153,7 +161,9 @@ class AlveolarCompartment:
         where the blood and tissue compartments divide by a `capacity_l`.
         """
 
-        return self.agent_amount_l / self.gas_volume_l
+        return Fraction(
+            self.agent_amount_l / self.gas_volume_l, name="alveolar partial_pressure_fraction"
+        )
 
     def set_alveolar_ventilation(self, alveolar_ventilation_l_min: AlveolarVentilation) -> None:
         """Change ventilation without changing stored alveolar agent.

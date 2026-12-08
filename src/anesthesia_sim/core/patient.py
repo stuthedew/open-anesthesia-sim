@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING
 from anesthesia_sim.core.agent_amount import AgentAmount
 from anesthesia_sim.core.blood import VenousBloodCompartment, VenousBloodCompartmentState
 from anesthesia_sim.core.checked_record import restored_through_checks
+from anesthesia_sim.core.concentration import Fraction
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.numerical_envelope import PartitionCoefficient
 from anesthesia_sim.core.parameters import (
@@ -315,7 +316,7 @@ class PatientCompartments:
         )
 
     @property
-    def mixed_venous_partial_pressure_fraction(self) -> float:
+    def mixed_venous_partial_pressure_fraction(self) -> Fraction:
         """The mixed-venous partial-pressure-equivalent fraction $`F_v`$.
 
         This is not the venous *concentration*, which is this fraction times

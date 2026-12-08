@@ -225,6 +225,17 @@ WRITES: dict[str, dict[str, Write]] = {
             ),
         )
     },
+    "agent_capacity.AgentCapacity": {
+        factor: Write(
+            PRIVATE,
+            why=(
+                "The factor is private to its module and only the constructor writes it. A "
+                "copy or a pickle rebuilds the capacity from it, through the constructor's "
+                "checks (PL-LHCL)."
+            ),
+        )
+        for factor in ("_volume_l", "_coefficient")
+    },
     "alveolar.AlveolarCompartment": {
         "gas_volume_l": Write(CHECKED, _alveoli, lambda alveoli: CompartmentVolume(0.25)),
         "alveolar_ventilation_l_min": Write(

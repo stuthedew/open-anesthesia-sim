@@ -8,11 +8,10 @@ from dataclasses import dataclass
 from math import inf
 from typing import TYPE_CHECKING
 
-from anesthesia_sim.core.agent_amount import (
-    AgentAmount,
-    AgentChange,
+from anesthesia_sim.core.agent_amount import AgentAmount, AgentChange, require_agent_amount
+from anesthesia_sim.core.agent_capacity import (
+    AgentCapacity,
     require_a_capacity_with_room_for_the_agent,
-    require_agent_amount,
     require_within_the_capacity,
 )
 from anesthesia_sim.core.blood_flow import (
@@ -255,7 +254,7 @@ class TissueGroup:
             )
 
     @property
-    def capacity_l(self) -> float:
+    def capacity_l(self) -> AgentCapacity:
         """Equivalent gas capacity at a tissue fraction of one, $`V_i\\lambda_{i:g}`$.
 
         `docs/MODEL.md` § "How much agent each compartment holds" defines it. The stored
@@ -264,7 +263,7 @@ class TissueGroup:
         stored one below, rather than the other way round.
         """
 
-        return self.volume_l * self.tissue_gas_partition_coefficient
+        return AgentCapacity(self.volume_l, self.tissue_gas_partition_coefficient)
 
     def tissue_blood_partition_coefficient_for(
         self, blood_gas_partition_coefficient: PartitionCoefficient
@@ -291,13 +290,18 @@ class TissueGroup:
         )
 
     @property
-    def partial_pressure_fraction(self) -> float:
-        """Return the tissue partial-pressure-equivalent fraction."""
+    def partial_pressure_fraction(self) -> Fraction:
+        """Return the tissue partial-pressure-equivalent fraction.
 
-        return self.agent_amount_l / self.capacity_l
+        The group never holds more than its capacity, so the quotient is at most 1.
+        """
+
+        return Fraction(
+            self.agent_amount_l / self.capacity_l, name=f"{self.name} partial_pressure_fraction"
+        )
 
     @property
-    def venous_outflow_partial_pressure_fraction(self) -> float:
+    def venous_outflow_partial_pressure_fraction(self) -> Fraction:
         """Return the partial-pressure fraction of the blood leaving this tissue.
 
         The value is `partial_pressure_fraction`, unchanged. It is kept as a

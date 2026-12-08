@@ -129,7 +129,12 @@ from anesthesia_sim.app.controller import (
 )
 from anesthesia_sim.app.formatting import ChartCeiling, chart_axis_top_percent
 from anesthesia_sim.app.run_series import COMPARTMENT_QUANTITIES
-from anesthesia_sim.core.agent_amount import AgentAmount, require_within_the_capacity
+from anesthesia_sim.core.agent_amount import AgentAmount
+from anesthesia_sim.core.agent_capacity import (
+    GAS_PHASE_COEFFICIENT,
+    AgentCapacity,
+    require_within_the_capacity,
+)
 from anesthesia_sim.core.agent_simulation_validation import (
     UNCOMPENSATED,
     AgentSimulationValidationResult,
@@ -377,7 +382,10 @@ NARROWED: Mapping[tuple[type, type], Callable[[typing.Any], object]] = {
         "default_fresh_gas_flow_l_min", flow
     ),
     (AlveolarCompartment, AgentAmount): lambda amount: require_within_the_capacity(
-        "agent_amount_l", amount, RECEIVERS[AlveolarCompartment]().gas_volume_l, "alveoli"
+        "agent_amount_l",
+        amount,
+        AgentCapacity(RECEIVERS[AlveolarCompartment]().gas_volume_l, GAS_PHASE_COEFFICIENT),
+        "alveoli",
     ),
     (TissueGroup, AgentAmount): lambda amount: require_within_the_capacity(
         "agent_amount_l", amount, RECEIVERS[TissueGroup]().capacity_l, "fat"
@@ -431,6 +439,7 @@ TYPICAL: Mapping[str, object] = {
     "adjustment_count": 0,
     "after": {},
     "age_years": 40,
+    "agent_amount_l": AgentAmount(1.0),
     "agent_display_name": SEVOFLURANE.display_name,
     "alveolar_partial_pressure_fraction": 0.01,
     "before": {},
@@ -440,13 +449,13 @@ TYPICAL: Mapping[str, object] = {
     ),
     "blood_gas_partition_coefficient": SEVOFLURANE.blood_gas_partition_coefficient,
     "capacity_l": FAT.capacity_l,
-    "capacity_per_litre": FAT.tissue_gas_partition_coefficient,
     "cardiac_output_l_min": CardiacOutput(5.0),
     "ceiling": ChartCeiling.STANDARD,
     "compartment": "fat tissue",
     "compensation": UNCOMPENSATED,
     "equilibrium": 0.02,
     "fraction_of_mac": SEVOFLURANE.mac_awake.fraction_of_mac,
+    "held_l": AgentAmount(1.0),
     "initial": 0.01,
     "initial_state": AgentUptakeSystem.default().state_vector(),
     "inspired_partial_pressure_fraction": 0.02,
@@ -455,6 +464,7 @@ TYPICAL: Mapping[str, object] = {
     "name": "Branch 1",
     "opening": AgentUptakeSystem.default().case_state(),
     "partial_pressure_fraction": Fraction(0.01),
+    "coefficient": FAT.tissue_gas_partition_coefficient,
     "plot_width_px": CHART_PLOT_WIDTH_PX,
     "reached_crossings": frozenset(),
     "run_failed": False,
@@ -1114,8 +1124,9 @@ def test_every_checked_type_is_swept_at_its_own_interval() -> None:
     from the code, so a type added later fails here until it has a row. A row
     covers a type when the row's name starts with the type's name. A type
     built only from other checked types, as a `BloodFlow` is built from a
-    `CardiacOutput` and a `PerfusionFraction`, has no interval of its own, and
-    is swept through theirs. Before `PL-LHCL` step (d), `MacPercent` had no
+    `CardiacOutput` and a `PerfusionFraction` and an `AgentCapacity` from a
+    `CompartmentVolume` and a `PartitionCoefficient`, has no interval of its
+    own, and is swept through theirs. Before `PL-LHCL` step (d), `MacPercent` had no
     row.
     """
 
@@ -1132,7 +1143,7 @@ def test_every_checked_type_is_swept_at_its_own_interval() -> None:
         if checked not in derived and checked.__name__ not in swept
     ]
 
-    assert derived == {BloodFlow}
+    assert derived == {BloodFlow, AgentCapacity}
     assert unswept == [], f"add a row to EDGES in test_numerical_envelope_sweep.py for {unswept}"
 
 

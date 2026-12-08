@@ -102,7 +102,10 @@ perfusion fraction and blood flow, `PerfusionFraction` and `BloodFlow` in
 a NaN or a negative amount of agent. So an amount is now `AgentAmount`, and a
 change in one `AgentChange`, in `src/anesthesia_sim/core/agent_amount.py`. How
 much a compartment can hold is a relation with its capacity, so each
-compartment still checks that itself. A fraction is the alveolar or the
+compartment still checks that itself. The capacity is an `AgentCapacity`, in
+`src/anesthesia_sim/core/agent_capacity.py`, built only from the compartment's
+volume and partition coefficient, as a `BloodFlow` is built from its two
+factors. A fraction is the alveolar or the
 venous one by where it is held, so its constructor takes the name a refusal
 gives it from the caller that builds it. The count is where this stops, in
 the code: built, it is checked for what a count is alone, whole and

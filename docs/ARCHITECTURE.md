@@ -100,7 +100,8 @@ src/anesthesia_sim/
 │   ├── simulation_step.py         # the run's step, one second, written once (SIMULATION_STEP_S)
 │   ├── numerical_envelope.py      # where core's arithmetic is shown correct: CompartmentVolume and PartitionCoefficient, which cannot hold a volume or a coefficient outside it, and the one place the tissue:blood quotient is formed
 │   ├── blood_flow.py              # a tissue group's perfusion fraction and its blood flow: PerfusionFraction, which cannot hold a fraction of 0 or less or a fraction above 1, and BloodFlow, which is built only as a PerfusionFraction of a CardiacOutput
-│   ├── agent_amount.py            # an amount of agent and a change in one: AgentAmount, which cannot hold a negative or non-finite amount, and AgentChange, which cannot hold a non-finite change; and the guards that hold each compartment's amount to its capacity
+│   ├── agent_amount.py            # an amount of agent and a change in one: AgentAmount, which cannot hold a negative or non-finite amount, and AgentChange, which cannot hold a non-finite change
+│   ├── agent_capacity.py          # how much agent a compartment holds at one atmosphere: AgentCapacity, which is built only from the compartment's volume and its partition coefficient, 1 for a gas phase; and the guards that hold each compartment's amount within its capacity
 │   ├── rounding.py                # how far a computed value can be from the exact one: the bound for one propagator, for one step and for a run of n steps, and each fixed allowance that a comparison in core/ or app/ reads (PL-GJ1W)
 │   ├── exceptions.py              # exception hierarchy; every core failure is inside it
 │   ├── parameters.py              # load + validate agent/patient/machine JSON data

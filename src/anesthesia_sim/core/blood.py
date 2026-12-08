@@ -13,11 +13,10 @@ from dataclasses import dataclass
 from math import inf
 from typing import TYPE_CHECKING
 
-from anesthesia_sim.core.agent_amount import (
-    AgentAmount,
-    AgentChange,
+from anesthesia_sim.core.agent_amount import AgentAmount, AgentChange, require_agent_amount
+from anesthesia_sim.core.agent_capacity import (
+    AgentCapacity,
     require_a_capacity_with_room_for_the_agent,
-    require_agent_amount,
     require_within_the_capacity,
 )
 from anesthesia_sim.core.checked_record import restored_through_checks
@@ -194,19 +193,24 @@ class VenousBloodCompartment:
             )
 
     @property
-    def capacity_l(self) -> float:
+    def capacity_l(self) -> AgentCapacity:
         """Equivalent gas capacity at a fraction of one, $`V_v\\lambda_{b:g}`$.
 
         `docs/MODEL.md` § "How much agent each compartment holds" is the definition.
         """
 
-        return self.volume_l * self.blood_gas_partition_coefficient
+        return AgentCapacity(self.volume_l, self.blood_gas_partition_coefficient)
 
     @property
-    def partial_pressure_fraction(self) -> float:
-        """Return the venous partial-pressure-equivalent fraction."""
+    def partial_pressure_fraction(self) -> Fraction:
+        """Return the venous partial-pressure-equivalent fraction.
 
-        return self.agent_amount_l / self.capacity_l
+        The pool never holds more than its capacity, so the quotient is at most 1.
+        """
+
+        return Fraction(
+            self.agent_amount_l / self.capacity_l, name="venous partial_pressure_fraction"
+        )
 
     def time_constant_s(self, cardiac_output_l_min: CardiacOutput) -> float:
         """Return the venous mixing time constant $`\\tau_v = V_v/Q`$.

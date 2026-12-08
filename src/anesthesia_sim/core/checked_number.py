@@ -163,7 +163,9 @@ class CheckedQuantity:
 
     __slots__ = ()
 
-    def __reduce__(self) -> tuple[Callable[..., CheckedQuantity], tuple[float | int]]:
+    def __reduce__(
+        self,
+    ) -> tuple[Callable[..., CheckedQuantity], tuple[float | int] | tuple[CheckedQuantity, ...]]:
         """Rebuild the value through its own type's constructor, at every pickle protocol.
 
         At protocols 0 and 1, a `float` or `int` subclass is pickled through
@@ -176,10 +178,12 @@ class CheckedQuantity:
         load with the constructor's own exception.
 
         A `Fraction` or `Percent` is rebuilt under its type's default `name`, because
-        neither stores the name it was built with. `BloodFlow` has its own version of
-        this method, because it is built from two values (`core/blood_flow.py`). So the
-        first member of the pair that this method returns is typed as anything that
-        rebuilds the value. For every other type, it is the type itself.
+        neither stores the name it was built with. `BloodFlow` and `AgentCapacity` have
+        their own versions of this method, because each is built from two values
+        (`core/blood_flow.py` and `core/agent_capacity.py`). So the pair that this method
+        returns is typed as anything that rebuilds the value, with either the value's
+        number or the checked values it was built from. For every other type, it is the
+        type itself and the value's number.
         """
 
         number: float | int = int(self) if isinstance(self, int) else float(self)  # type: ignore[arg-type]

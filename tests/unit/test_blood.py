@@ -213,7 +213,7 @@ def test_an_amount_at_capacity_is_written_and_a_copy_is_held_to_it_too() -> None
     with pytest.raises(SimulationConfigurationError, match=refused):
         pickle.loads(pickle.dumps(smuggled))
 
-    venous.agent_amount_l = AgentAmount(venous.capacity_l)
+    venous.agent_amount_l = AgentAmount(float(venous.capacity_l))
 
     assert venous.partial_pressure_fraction == 1.0
 
@@ -287,19 +287,24 @@ def test_a_rollback_restores_the_captured_amount_past_the_capacity_guard() -> No
     the capacity guard (`PL-544D`, `PL-19Y0`). The test writes the volume by
     bypassing its own guard, which would refuse it, because the rollback is
     what is under test. The restored state is the one the step began from. It
-    is over capacity, so the snapshot's `Fraction` is left to refuse it.
+    is over capacity, so reading its fraction refuses it.
     """
 
     venous = _build_venous_blood()
     venous.set_partial_pressure_fraction(Fraction(0.4))
     captured = venous.capture_state()
     venous.set_partial_pressure_fraction(Fraction(0.5))
-    object.__setattr__(venous, "volume_l", venous.volume_l / 4)
+    object.__setattr__(venous, "volume_l", CompartmentVolume(venous.volume_l / 4))
 
     venous.restore_state(captured)
 
     assert venous.agent_amount_l == captured.agent_amount_l
-    assert venous.partial_pressure_fraction > 1.0
+
+    with pytest.raises(
+        SimulationConfigurationError,
+        match=r"^venous partial_pressure_fraction of 1\.6\d* is outside 0 to 1",
+    ):
+        venous.partial_pressure_fraction  # noqa: B018
 
 
 def test_capacity_uses_volume_and_partition_coefficient() -> None:

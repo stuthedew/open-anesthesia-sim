@@ -1000,3 +1000,68 @@ The three not caught each renamed or cleared the name with which
 `AgentAmount`, and no test passed it a bare number.
 `test_the_check_refuses_a_stored_amount_not_built_as_its_type` now does and
 compares the whole message. Each of the three, applied by hand, fails it.
+
+**Step (e) slice 4c built 2026-12-08: the capacities and the partial-pressure
+fractions.** A new type, `AgentCapacity` in `core/agent_capacity.py`, holds the
+amount of agent vapor a compartment can hold at a partial pressure of one
+atmosphere, in liters. It is built only from a `CompartmentVolume` and a
+`PartitionCoefficient`, and a gas phase passes `GAS_PHASE_COEFFICIENT`, which
+is 1.0. A capacity runs from about 1e-5 L to 1e8 L, far outside the volume's
+own range, so it cannot be rebuilt from its number alone, and no split of that
+number into a volume and a coefficient is exact at both ends. So the type keeps
+its two factors, and a saved one is rebuilt from them through the constructor.
+Its coefficient parameter is named `coefficient`, as `PartitionCoefficient`'s
+own constructor names it, because it is blood:gas for the venous pool,
+tissue:gas for a tissue group and 1 for a gas phase. The core vocabulary
+check refuses a partition coefficient's name that does not name its two
+phases (`tools/core_vocabulary_check.py`, rule 3).
+The venous pool's and each tissue's `capacity_l` now return it. Each
+compartment's `partial_pressure_fraction`, a tissue's venous outflow fraction
+and the patient's mixed venous fraction now return a `Fraction`, and
+`require_within_input_ceiling` takes a `Fraction` or a `Percent`. The list of
+bare numbers falls from 127 to 112.
+
+The capacity guards move from `core/agent_amount.py` into the new module with
+the type they take. `require_held_within_input_ceiling` moves there too, from
+`core/supported_ranges.py`, because that module cannot import the capacity
+type: `core/matrix_exponential.py` imports it, and the capacity's module
+imports `core/numerical_envelope.py`, which imports
+`core/matrix_exponential.py`. The input ceiling's check is now public as
+`above_the_input_ceiling`, so both ceiling checks keep one wording.
+
+`tissue_return_partial_pressure_fraction` stays under `DERIVED`. It is a
+perfusion-weighted sum whose weights sum to one only within
+`FLOW_FRACTION_TOLERANCE`, 1e-12, so with every tissue full it can exceed one
+by about 1e-12, and a `Fraction` would refuse a state that is allowed.
+
+**One behaviour changes.** A compartment that holds more agent than its
+capacity, which only a write that bypasses its guards can make, now refuses at
+the first read of its fraction. Before, the read returned a plain number above
+one, and the snapshot's `Fraction` refused it later. The three compartments'
+rollback tests and the uptake failure test now expect the refusal at the read.
+
+**4c measured 2026-12-08.** A step builds 13 capacities, at about 0.28 µs each,
+and 11 fractions where 4b built 6, at about 0.34 µs each, so 4c adds about
+5.4 µs to a step. Five rounds of the best of five repeats of 20 000 steps gave
+51.4, 73.6, 49.9, 48.1 and 54.7 µs on 4b, and 60.4, 59.2, 48.4, 55.7 and
+62.2 µs on 4c, on a host whose timings varied by a third between rounds. The
+edges test's `Fraction` case, which slice 4b's record said 4c would time
+again, took 82 s on four workers, against 80 s on 4b.
+
+**Failed first.** A replay that uses only interfaces 4b had
+(`test_replay_capacity.py`, run on 4b's source with `-p no:randomly -p
+no:cacheprovider -p no:xdist`) failed three times with `DID NOT RAISE
+SimulationConfigurationError`: the alveoli, the venous pool and the fat group,
+each over its capacity, reported a plain fraction above one. With 4c all three
+pass. The rollback tests in `tests/unit/test_alveolar.py`,
+`tests/unit/test_blood.py` and `tests/unit/test_tissue.py`, and
+`tests/unit/test_agent_capacity.py`, keep this behaviour.
+
+**Docs checked for slice 4c:** `docs/ARCHITECTURE.md` (the module tree, which
+gains `agent_capacity.py`); `.claude/rules/core-domain.md` (the capacity
+instance); `docs/VERIFICATION.md`, `docs/MODEL.md` and `docs/PARAMETERS.md`,
+which do not name the types; and the docstrings of `core/agent_capacity.py`,
+`core/agent_amount.py` and each compartment's `capacity_l` and
+`partial_pressure_fraction`. The module tree in `docs/ARCHITECTURE.md` said
+the capacity takes a coefficient only for blood and tissue, which an earlier
+draft of this slice did, and now says that a gas phase passes 1.

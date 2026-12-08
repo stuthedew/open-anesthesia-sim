@@ -42,9 +42,10 @@ from dataclasses import dataclass, field
 from math import expm1, inf
 from typing import TYPE_CHECKING
 
-from anesthesia_sim.core.agent_amount import (
-    AgentAmount,
-    require_agent_amount,
+from anesthesia_sim.core.agent_amount import AgentAmount, require_agent_amount
+from anesthesia_sim.core.agent_capacity import (
+    GAS_PHASE_COEFFICIENT,
+    AgentCapacity,
     require_room_for_the_agent_held,
     require_within_the_capacity,
 )
@@ -663,7 +664,7 @@ class BreathingCircuit:
         require_room_for_the_agent_held(
             "circuit_volume_l",
             circuit_volume_l,
-            circuit_volume_l,
+            AgentCapacity(circuit_volume_l, GAS_PHASE_COEFFICIENT),
             stored_agent_l,
             "breathing circuit",
         )
@@ -756,7 +757,10 @@ class BreathingCircuit:
 
         amount_l = AgentAmount(agent_amount_l, name="circuit agent_amount_l")
         require_within_the_capacity(
-            "circuit agent_amount_l", amount_l, self.circuit_volume_l, "breathing circuit"
+            "circuit agent_amount_l",
+            amount_l,
+            AgentCapacity(self.circuit_volume_l, GAS_PHASE_COEFFICIENT),
+            "breathing circuit",
         )
 
         self.inspired_partial_pressure_fraction = Fraction(amount_l / self.circuit_volume_l)

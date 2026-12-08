@@ -208,7 +208,6 @@ from __future__ import annotations
 
 from typing import Final
 
-from anesthesia_sim.core.agent_amount import AgentAmount
 from anesthesia_sim.core.checked_number import (
     CheckedQuantity,
     negative_zero_as_zero,
@@ -487,8 +486,11 @@ def require_supported_alveolar_ventilation(alveolar_ventilation_l_min: float) ->
     )
 
 
-def _above_the_input_ceiling(name: str, written: str, ceiling: str) -> SimulationConfigurationError:
-    """Build the refusal that both input-ceiling checks raise, in the value's own unit."""
+def above_the_input_ceiling(name: str, written: str, ceiling: str) -> SimulationConfigurationError:
+    """Build the refusal that both input-ceiling checks raise, in the value's own unit.
+
+    The other check is `require_held_within_input_ceiling`, in `core/agent_capacity.py`.
+    """
 
     return SimulationConfigurationError(
         f"{name} of {written} is above {ceiling} of the ambient pressure, the highest partial "
@@ -498,7 +500,7 @@ def _above_the_input_ceiling(name: str, written: str, ceiling: str) -> Simulatio
     )
 
 
-def require_within_input_ceiling(name: str, concentration: float) -> None:
+def require_within_input_ceiling(name: str, concentration: Fraction | Percent) -> None:
     """Refuse a concentration too close to the ambient pressure for the coupled model to start from.
 
     `concentration` is either the delivered concentration, as a `Percent`, or
@@ -508,7 +510,7 @@ def require_within_input_ceiling(name: str, concentration: float) -> None:
     and the message quotes it in percent, the unit of the dial. The value's
     range and type were checked where it was built, so only the ceiling is
     checked here. A compartment that stores an amount of agent is checked by
-    `require_held_within_input_ceiling` instead.
+    `require_held_within_input_ceiling` in `core/agent_capacity.py` instead.
 
     Raises:
         SimulationConfigurationError: the concentration is above
@@ -517,37 +519,13 @@ def require_within_input_ceiling(name: str, concentration: float) -> None:
 
     if isinstance(concentration, Percent):
         if fraction_from_percent(concentration) > MAXIMUM_INPUT_FRACTION:
-            raise _above_the_input_ceiling(
+            raise above_the_input_ceiling(
                 name,
                 f"{shown(concentration)}%",
                 f"{percent_from_fraction(Fraction(MAXIMUM_INPUT_FRACTION)):g}%",
             )
     elif concentration > MAXIMUM_INPUT_FRACTION:
-        raise _above_the_input_ceiling(name, shown(concentration), f"{MAXIMUM_INPUT_FRACTION:g}")
-
-
-def require_held_within_input_ceiling(name: str, held_l: AgentAmount, capacity_l: float) -> None:
-    """Refuse a compartment that holds more agent than it would at the input ceiling.
-
-    A compartment that stores an amount of agent derives its fraction by
-    dividing that amount by its capacity, the amount it holds at a fraction of
-    1. The fraction it was set to is not stored, and the division does not
-    always return it. A venous pool set to 0.99 read back as
-    0.9900000000000001 in the envelope sweep (`PL-9B1M`). So the amount is
-    compared with the amount at the ceiling, computed as the setter computes
-    an amount, capacity times fraction. A fraction set at or below the
-    ceiling then always passes, because a product of floats does not decrease
-    when one factor grows.
-
-    Raises:
-        SimulationConfigurationError: `held_l` is more than `capacity_l` times
-            `MAXIMUM_INPUT_FRACTION`. The message quotes the fraction held.
-    """
-
-    if held_l > capacity_l * MAXIMUM_INPUT_FRACTION:
-        raise _above_the_input_ceiling(
-            name, shown(held_l / capacity_l), f"{MAXIMUM_INPUT_FRACTION:g}"
-        )
+        raise above_the_input_ceiling(name, shown(concentration), f"{MAXIMUM_INPUT_FRACTION:g}")
 
 
 def require_supported_cardiac_output(cardiac_output_l_min: float) -> None:
