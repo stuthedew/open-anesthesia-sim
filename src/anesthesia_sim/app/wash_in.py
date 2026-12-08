@@ -305,8 +305,9 @@ def wash_in_quotients(
     2026-12-08). This function applies rules 1 and 3 to whole arrays
     instead. Each quotient is
     one IEEE 754 division of the same two numbers, so it is bit for bit the
-    one `wash_in_quotient` returns. `tests/unit/test_wash_in.py` holds the two
-    to the same result at the boundary of each rule.
+    one `wash_in_quotient` returns. The rules are stated here a second time,
+    so `tests/unit/test_wash_in.py` holds the two to the same result at the
+    boundary of each rule and over any series of doubles.
 
     Args:
         alveolar_partial_pressure_fractions: $`F_A`$ at each second, as a
