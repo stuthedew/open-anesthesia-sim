@@ -54,3 +54,15 @@ time	session	guard	rule
 2026-12-08T12:53:19.315907+00:00	9590e00b-88f5-5f8e-91ee-024a8722f5dc	gate-status-guard	status-swallowed:pytest
 2026-12-08T12:53:46.018256+00:00	9590e00b-88f5-5f8e-91ee-024a8722f5dc	floor-interpreter-guard	floor-interpreter
 2026-12-08T12:53:46.021088+00:00	9590e00b-88f5-5f8e-91ee-024a8722f5dc	gate-status-guard	status-swallowed:pytest
+2026-12-08T14:29:13.192628+00:00	9590e00b-88f5-5f8e-91ee-024a8722f5dc	gate-status-guard	status-swallowed:ruff
+2026-12-08T14:38:54.723197+00:00	9590e00b-88f5-5f8e-91ee-024a8722f5dc	gate-status-guard	status-swallowed:pytest
+2026-12-08T14:44:27.763652+00:00	9590e00b-88f5-5f8e-91ee-024a8722f5dc	gate-status-guard	status-swallowed:pytest
+2026-12-08T14:50:41.097404+00:00	9590e00b-88f5-5f8e-91ee-024a8722f5dc	floor-interpreter-guard	floor-interpreter
+2026-12-08T14:50:41.099072+00:00	9590e00b-88f5-5f8e-91ee-024a8722f5dc	gate-status-guard	status-swallowed:pytest
+2026-12-08T14:50:52.231994+00:00	9590e00b-88f5-5f8e-91ee-024a8722f5dc	floor-interpreter-guard	floor-interpreter
+2026-12-08T14:51:19.629510+00:00	9590e00b-88f5-5f8e-91ee-024a8722f5dc	floor-interpreter-guard	floor-interpreter
+2026-12-08T14:51:19.630731+00:00	9590e00b-88f5-5f8e-91ee-024a8722f5dc	gate-status-guard	status-swallowed:pytest
+2026-12-08T14:51:47.318848+00:00	9590e00b-88f5-5f8e-91ee-024a8722f5dc	gh-write-guard	gh-write
+2026-12-08T15:06:14.946311+00:00	9590e00b-88f5-5f8e-91ee-024a8722f5dc	gate-status-guard	status-swallowed:ruff
+2026-12-08T15:52:35.342271+00:00	9590e00b-88f5-5f8e-91ee-024a8722f5dc	gate-status-guard	status-swallowed:ruff
+2026-12-08T17:37:49.368943+00:00	9590e00b-88f5-5f8e-91ee-024a8722f5dc	floor-interpreter-guard	floor-interpreter
