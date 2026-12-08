@@ -160,7 +160,7 @@ def _accepted_fresh_gas_flow_range_l_min(
     )
 
 
-def _require_a_machine_range(machine_range: object) -> None:
+def require_a_machine_range(machine_range: object) -> None:
     """Reject a machine range that is not `None` or a `DeliverableFreshGasFlowRange`.
 
     The range's constructor checks its two ends. So holding a range of that
@@ -168,6 +168,11 @@ def _require_a_machine_range(machine_range: object) -> None:
     a dial setting was checked. Until `PL-19Y0`, anything else (a tuple of the
     two flows, for example) was rejected only when the first attribute read on
     it failed, with Python's error message rather than the simulator's.
+
+    `BreathingCircuit` calls this guard whenever its range is written, and
+    `BreathingCircuitParameters` in `core/parameters.py` calls it when a
+    machine profile's record is built. So the run and the profile refuse the
+    same values with the same message (`PL-LHCL`).
 
     Raises:
         TypeError: `machine_range` is neither `None` nor a
@@ -533,7 +538,7 @@ class BreathingCircuit:
                     maximum_written=rewritten,
                 )
             elif name == "deliverable_fresh_gas_flow_range":
-                _require_a_machine_range(value)
+                require_a_machine_range(value)
                 _require_the_two_flow_claims_overlap(value)
                 _require_deliverable_flow(self.fresh_gas_flow_l_min, value)
 

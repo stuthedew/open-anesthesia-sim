@@ -39,7 +39,7 @@ from pydantic import ValidationError as PydanticValidationError
 from anesthesia_sim.core.blood_flow import PerfusionFraction, require_perfusion_fraction
 from anesthesia_sim.core.checked_number import CheckedQuantity, shown
 from anesthesia_sim.core.checked_record import require_state_by_name, restored_through_checks
-from anesthesia_sim.core.circuit import DeliverableFreshGasFlowRange
+from anesthesia_sim.core.circuit import DeliverableFreshGasFlowRange, require_a_machine_range
 from anesthesia_sim.core.concentration import (
     MINIMUM_MAC_PERCENT,
     MacMultiple,
@@ -298,7 +298,8 @@ class MacAwakeReference:
     denominators are not the same kind of thing. Katoh's denominator is each
     patient's own age-adjusted MAC, and Chortkoff's is a single population
     figure. A fraction with no stated denominator is the "correct number with
-    the wrong context" failure that `CLAUDE.md` names.
+    the wrong context" failure that `CLAUDE.md` names. So the record refuses
+    a basis that is empty or only spaces, as the loader does.
 
     The record checks its band when it is built, by the rule that
     `mac_awake_band_fractions` states, so a record that holds a band that
@@ -316,9 +317,10 @@ class MacAwakeReference:
             `float`, or is a `bool`, as `require_a_number` says.
         SimulationConfigurationError: the fraction is not positive and
             finite, the standard deviation is negative or not finite, either
-            is an `int` too large for a `float`, or the band cannot be drawn:
-            the lower edge is not above zero, the upper edge is not above the
-            lower edge, or the upper edge is not below 1 MAC.
+            is an `int` too large for a `float`, the band cannot be drawn, or
+            the reference basis is not a nonempty string. The band cannot be
+            drawn when its lower edge is not above zero, its upper edge is not
+            above its lower edge, or its upper edge is not below 1 MAC.
     """
 
     fraction_of_mac: MacMultiple
@@ -353,6 +355,15 @@ class MacAwakeReference:
             )
         except ValueError as refused:
             raise SimulationConfigurationError(str(refused)) from refused
+
+        try:
+            _validate_nonempty_string(self.mac_reference_basis)
+        except ValueError as refused:
+            raise SimulationConfigurationError(
+                f"MAC-awake mac_reference_basis {refused}, and "
+                f"{shown(self.mac_reference_basis)} is not one: say which MAC the fraction is "
+                'a fraction of (docs/PARAMETERS.md, "The MAC-awake fractions")'
+            ) from refused
 
 
 def mac_awake_band_fractions(
@@ -603,14 +614,17 @@ class ReferenceAdultParameters:
     most 1 (`core/blood_flow.py`, `PL-GKG4`). The default alveolar ventilation
     and cardiac output are an `AlveolarVentilation` and a `CardiacOutput`,
     built only inside their supported ranges when the file is read
-    (`core/supported_ranges.py`, `PL-LHCL`). The weight is checked here as
-    positive and finite.
+    (`core/supported_ranges.py`, `PL-LHCL`). Both supported ranges start at
+    zero, so the two types accept a default of zero. The record therefore
+    checks the weight and both default flows as positive and finite, as the
+    loader does.
 
     Raises:
         TypeError: a volume was not built as a `CompartmentVolume`, a
             perfusion fraction as a `PerfusionFraction`, or a default flow as
             its checked type, or the weight is not an `int` or a `float`.
-        SimulationConfigurationError: the weight is not positive and finite.
+        SimulationConfigurationError: the weight or a default flow is not
+            positive and finite.
     """
 
     schema_version: int
@@ -651,7 +665,11 @@ class ReferenceAdultParameters:
 
         require_positive_finite("weight_kg", self.weight_kg)
         require_alveolar_ventilation(self.default_alveolar_ventilation_l_min)
+        require_positive_finite(
+            "default_alveolar_ventilation_l_min", self.default_alveolar_ventilation_l_min
+        )
         require_cardiac_output(self.default_cardiac_output_l_min)
+        require_positive_finite("default_cardiac_output_l_min", self.default_cardiac_output_l_min)
 
     @property
     def total_perfusion_fraction(self) -> float:
@@ -728,23 +746,23 @@ class BreathingCircuitParameters:
                 `FreshGasFlow` (`core/supported_ranges.py`), or a declared
                 `deliverable_fresh_gas_flow_range` is not a
                 `DeliverableFreshGasFlowRange`, which checks its own bounds.
+                `require_a_machine_range` in `core/circuit.py` makes that
+                last check for the record and for a run.
+            SimulationConfigurationError: a stated default flow is not
+                positive and finite, as the loader also requires. The
+                supported range starts at zero, so a `FreshGasFlow` alone
+                accepts a default of zero.
         """
 
         require_compartment_volume("circuit_volume_l", self.circuit_volume_l)
 
         if self.default_fresh_gas_flow_l_min is not None:
             require_fresh_gas_flow(self.default_fresh_gas_flow_l_min)
-
-        machine_range = self.deliverable_fresh_gas_flow_range
-
-        if machine_range is not None and not isinstance(
-            machine_range, DeliverableFreshGasFlowRange
-        ):
-            raise TypeError(
-                "deliverable_fresh_gas_flow_range must be a DeliverableFreshGasFlowRange, "
-                f"which checks its own bounds, or None, and {shown(machine_range)} has type "
-                f"{type(machine_range).__name__}"
+            require_positive_finite(
+                "default_fresh_gas_flow_l_min", self.default_fresh_gas_flow_l_min
             )
+
+        require_a_machine_range(self.deliverable_fresh_gas_flow_range)
 
 
 def _validate_nonempty_string(value: object) -> str:

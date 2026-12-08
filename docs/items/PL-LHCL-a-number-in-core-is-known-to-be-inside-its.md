@@ -641,3 +641,22 @@ mutations, of which 6 survived and 3 were equivalent.
    MAC-awake fraction. Three tests gained cases that the surviving mutants
    showed missing: a weight given as a string or a `bool`, a bare zero flow,
    and the band refusal's `ValueError` kept as its cause.
+
+**The generalist blind review of slice 2, 2026-12-08.** `tools/blind_review.py`
+gave two passes the branch as committed in `747fef78`. Each found two optional
+faults, and one fault was found by both. All three are fixed.
+
+1. `MacAwakeReference` checked its two numbers and its band but not
+   `mac_reference_basis`, which the loader requires to be a nonempty string.
+   A record built by `replace` could hold an empty basis, so its fraction had
+   no stated denominator. The record now refuses one, with the loader's
+   wording and the field's name.
+2. `BreathingCircuitParameters` refused a range that is not a
+   `DeliverableFreshGasFlowRange` with a second copy of the circuit's guard,
+   worded differently. The guard is now public, as
+   `require_a_machine_range` in `core/circuit.py`, and the record calls it.
+3. The supported ranges of the three flows start at zero, so a default built
+   as `FreshGasFlow(0.0)`, `AlveolarVentilation(0.0)` or `CardiacOutput(0.0)`
+   passed the records, while the loader refuses a zero default in a file. The
+   records now check each default as positive and finite, the sign guard that
+   `.claude/rules/core-domain.md` leaves with the record that holds the field.

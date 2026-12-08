@@ -36,7 +36,7 @@ from anesthesia_sim.core.parameters import (
     parse_breathing_circuit_parameters,
     parse_reference_adult_parameters,
 )
-from anesthesia_sim.core.supported_ranges import FreshGasFlow
+from anesthesia_sim.core.supported_ranges import AlveolarVentilation, CardiacOutput, FreshGasFlow
 
 # The end of a shared guard's error message, which names the rejected value and
 # the reason (`PL-T137`). The guard's own tests pin each reason. These tests pin
@@ -1255,6 +1255,30 @@ def test_an_agent_record_refuses_a_mac_awake_that_is_not_a_mac_awake_reference(
     )
 
 
+@pytest.mark.parametrize(("basis", "shown_basis"), [("", "''"), ("   ", "'   '"), (None, "None")])
+def test_a_mac_awake_record_refuses_a_reference_basis_that_is_not_text(
+    basis: object, shown_basis: str
+) -> None:
+    """`PL-LHCL`: a MAC-awake fraction must say which MAC it is a fraction of.
+
+    The loader refused an empty basis in a file. Before this test, a record
+    built directly or by `replace` held one without an error, and its
+    fraction then had no stated denominator.
+    """
+
+    agent = load_agent_parameters("sevoflurane")
+
+    with pytest.raises(SimulationConfigurationError) as refused:
+        replace(agent.mac_awake, mac_reference_basis=basis)
+
+    assert str(refused.value) == (
+        f"MAC-awake mac_reference_basis must be a nonempty string, and {shown_basis} is not one: "
+        'say which MAC the fraction is a fraction of (docs/PARAMETERS.md, "The MAC-awake '
+        'fractions")'
+    )
+    assert isinstance(refused.value.__cause__, ValueError)
+
+
 @pytest.mark.parametrize(
     ("field", "value", "message"),
     [
@@ -1360,6 +1384,29 @@ def test_a_patient_record_refuses_a_default_flow_not_built_as_its_checked_type(
     assert str(refused.value) == message
 
 
+@pytest.mark.parametrize(
+    ("field", "zero_flow"),
+    [
+        ("default_alveolar_ventilation_l_min", AlveolarVentilation(0.0)),
+        ("default_cardiac_output_l_min", CardiacOutput(0.0)),
+    ],
+)
+def test_a_patient_record_refuses_a_default_flow_of_zero(field: str, zero_flow: float) -> None:
+    """`PL-LHCL`: a default flow of zero is a supported setting but not a patient's default.
+
+    Both supported ranges start at zero, so the checked types accept zero.
+    The loader refused a zero default in a file. Before this test, a record
+    built by `replace` held one without an error.
+    """
+
+    with pytest.raises(SimulationConfigurationError) as refused:
+        replace(load_reference_adult_parameters(), **{field: zero_flow})
+
+    assert str(refused.value) == (
+        f"{field} must be positive and finite, and 0.0 is not greater than zero"
+    )
+
+
 def test_a_patient_file_with_an_alveolar_ventilation_above_the_supported_range_is_refused() -> None:
     """The file's alveolar ventilation becomes an `AlveolarVentilation` when the file is read.
 
@@ -1384,7 +1431,9 @@ def test_a_machine_record_refuses_a_deliverable_range_that_is_not_one() -> None:
     """`PL-LHCL`: a pair of numbers is not a range whose own bounds were checked.
 
     Before this test, the record held `(5.0, 1.0)`, a minimum above its
-    maximum, and only `BreathingCircuit` refused it when a run was built.
+    maximum, and only `BreathingCircuit` refused it when a run was built. The
+    record now calls the circuit's own guard, so the message is the one a run
+    gives.
     """
 
     machine = load_reference_circle_system_parameters()
@@ -1393,8 +1442,9 @@ def test_a_machine_record_refuses_a_deliverable_range_that_is_not_one() -> None:
         replace(machine, deliverable_fresh_gas_flow_range=(5.0, 1.0))
 
     assert str(refused.value) == (
-        "deliverable_fresh_gas_flow_range must be a DeliverableFreshGasFlowRange, which checks "
-        "its own bounds, or None, and (5.0, 1.0) has type tuple"
+        "deliverable_fresh_gas_flow_range of (5.0, 1.0) has type tuple, not "
+        "DeliverableFreshGasFlowRange or None: build it from the machine profile's two flows, "
+        "which its constructor checks (core/circuit.py)"
     )
 
 
@@ -1420,6 +1470,23 @@ def test_a_machine_record_refuses_a_default_fresh_gas_flow_not_built_as_one() ->
             "build it as FreshGasFlow(...) where it is set, which checks it against the "
             'supported range once (docs/INTERFACE.md, "Supported input ranges")'
         )
+
+
+def test_a_machine_record_refuses_a_stated_default_fresh_gas_flow_of_zero() -> None:
+    """`PL-LHCL`: zero is a supported flow, but a profile's stated default must be above it.
+
+    The loader refused a zero default in a file. Before this test, a record
+    built by `replace` held `FreshGasFlow(0.0)` without an error.
+    """
+
+    machine = load_reference_circle_system_parameters()
+
+    with pytest.raises(SimulationConfigurationError) as refused:
+        replace(machine, default_fresh_gas_flow_l_min=FreshGasFlow(0.0))
+
+    assert str(refused.value) == (
+        "default_fresh_gas_flow_l_min must be positive and finite, and 0.0 is not greater than zero"
+    )
 
 
 def test_a_machine_file_with_a_default_fresh_gas_flow_above_the_supported_range_is_refused() -> (
