@@ -1194,23 +1194,34 @@ def test_a_mac_awake_record_refuses_a_band_that_cannot_be_drawn(
     assert isinstance(refused.value.__cause__, ValueError)
 
 
-def test_a_mac_awake_record_refuses_a_fraction_built_as_another_quantity() -> None:
+@pytest.mark.parametrize(
+    ("fraction_of_mac", "standard_deviation_fraction_of_mac", "refused_field"),
+    [
+        (Fraction(0.0061), 0.0009, "fraction_of_mac of 0.0061"),
+        (0.61, Fraction(0.0009), "standard_deviation_fraction_of_mac of 0.0009"),
+    ],
+    ids=["fraction", "spread"],
+)
+def test_a_mac_awake_record_refuses_a_value_built_as_another_quantity(
+    fraction_of_mac: float, standard_deviation_fraction_of_mac: float, refused_field: str
+) -> None:
     """A share of one atmosphere is not a fraction of MAC (`PL-BQ46`).
 
     `MacMultiple` checks nothing, so `MacMultiple(Fraction(0.0061))` is the
     `Fraction` itself. Sevoflurane's MAC-awake given as a share of one
-    atmosphere would put the band at 0.011% instead of 0.61%.
+    atmosphere would put the band at 0.011% instead of 0.61%. The spread is
+    refused the same way, and the message names the field that was refused.
     """
 
     with pytest.raises(TypeError) as refused:
         MacAwakeReference(
-            fraction_of_mac=MacMultiple(Fraction(0.0061)),
-            standard_deviation_fraction_of_mac=MacMultiple(0.0009),
+            fraction_of_mac=MacMultiple(fraction_of_mac),
+            standard_deviation_fraction_of_mac=MacMultiple(standard_deviation_fraction_of_mac),
             mac_reference_basis="test basis only",
         )
 
     assert str(refused.value) == (
-        "MAC-awake fraction_of_mac of 0.0061 was built as Fraction, and a MAC-awake value is a "
+        f"MAC-awake {refused_field} was built as Fraction, and a MAC-awake value is a "
         "multiple of MAC: give the fraction of MAC itself, not a value checked as another "
         "quantity (core/concentration.py, MacMultiple)"
     )

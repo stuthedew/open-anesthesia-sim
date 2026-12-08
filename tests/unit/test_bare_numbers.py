@@ -406,7 +406,9 @@ BARE_NUMBERS: dict[str, str] = {
 # that a number of steps can carry added one more (`PL-TLKY`). The time step
 # that a closed form, a compartment and the propagator take, and the instant at
 # which a run definition is asked for its stretch, took out eight. The circuit's
-# v0.0.2 step stays bare for good (`PL-LHCL` step (e)).
+# v0.0.2 step stays bare for good (`PL-LHCL` step (e)). The stored default flows,
+# built as their checked types when a data file is read, took out three
+# (`PL-LHCL` step (e)).
 MOST_BARE_NUMBERS = 174
 
 

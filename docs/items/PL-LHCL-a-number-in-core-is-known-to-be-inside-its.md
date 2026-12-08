@@ -660,3 +660,20 @@ faults, and one fault was found by both. All three are fixed.
    passed the records, while the loader refuses a zero default in a file. The
    records now check each default as positive and finite, the sign guard that
    `.claude/rules/core-domain.md` leaves with the record that holds the field.
+
+**Audit of slice 2, 2026-12-08.** The mutation verdict ran in a one-off hosted
+job (run 48055253690, the same command as slice 1's, 23 minutes). It counted
+94 mutants caught and 3 not caught. All three were real. Each changed the
+spread's name in `MacAwakeReference`'s refusal of a value built as another
+quantity, and only the fraction's refusal was tested.
+`test_a_mac_awake_record_refuses_a_value_built_as_another_quantity` now
+covers the spread as well and compares the whole message. With
+`"mac-awake standard_deviation_fraction_of_mac"` written into the record by
+hand, its spread case fails.
+
+The full `make check` failed once on this slice, in
+`tests/unit/test_supported_range_edges.py`. The records now refuse a default
+flow of zero, which the flows' types admit, so the test's draw of
+`FreshGasFlow(0.0)` and the two others was refused. The test now names the
+three records in `NARROWED` with the sign guard that each applies
+(`5bd8eb26`).
