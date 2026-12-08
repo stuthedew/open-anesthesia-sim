@@ -6,7 +6,7 @@ effort: L
 status: ready
 classes: safety
 feature: floating-point-domain
-touches: src/anesthesia_sim/core, tests/unit, docs/MODEL.md
+touches: src/anesthesia_sim/core, tests/unit, docs/MODEL.md, docs/VERIFICATION.md, tests/hypothesis_profiles.py, .github/workflows/drift.yml
 deferred-from: v0.7.0 - filed 2026-11-11, after the gate froze; a large structural change whose design waits on the owner's answer. Hazard not live, checked 2026-11-16 at 68fc719a: every item it cites is closed, so no rounding error it reports still reaches a user; the item prevents the next instance, and open pull request #2121 builds its rounding bounds
 added: 2026-11-11
 payoff: a user is not shown a run that halts, a trend labelled the wrong way or two readings that disagree because of rounding in the last digits
@@ -560,3 +560,38 @@ seven members were filed under it.
 **Held 2026-11-21 behind `PL-Z6C8`.** The owner chose on 2026-11-21 to compute every run by one rule: whole-second time, one exact 1 s step, and every state stored and read back (`PL-7CY5`, feature `run-computed-one-way`). That removes `LIVE_READING_GAP`, `_GRID_UNIT_COUNT_TOLERANCE`, probably `STEP_COUNT_TOLERANCE`, and the two-readings half of `HEIGHT_BAND`, and the variable step with its 1 ms floor goes. So build parts (b) and (c) wait until `PL-Z6C8` lands. Part (b) then covers the nine or ten allowances that remain, and part (c)'s 24-hour run is 86 400 steps of about 2.5 s, which can run on every push instead of weekly.
 
 **Checked 2026-11-22** against `d4e8200`: partly done. Part (a) is `tests/unit/test_generated_runs.py`, and part (b) is `src/anesthesia_sim/core/rounding.py`, merged as #2121. The hold behind `PL-Z6C8` has ended, because #2180 (whole-second stepping) merged as `d4e8200`, and `LIVE_READING_GAP` and `_GRID_UNIT_COUNT_TOLERANCE` are gone from `src/`. What is left is part (c), the full 24-hour run of 86 400 one-second steps. Nothing runs it. The module docstring of `tests/unit/test_generated_runs.py` still calls it "A planned weekly job", and no workflow in `.github/workflows/` runs it. The brief's own note of 2026-11-21 says that at 86 400 steps it can run on every push instead.
+
+**Part (c) built, 2026-12-08.** `tests/unit/test_generated_runs.py` gains a
+second test, `test_a_generated_run_of_the_supported_length_keeps_what_must_hold`.
+It draws runs whose actions, up to four, add up to 86 400 one-second steps,
+the supported length, and holds each run to the first test's checks after
+every action. Every pass of the suite runs two plans the test lists and two
+drawn ones. The first listed plan is the stiffest envelope corner at the input
+ceiling, where every step needs 22 squarings. The second is sevoflurane at its
+highest dial, with fresh gas at 0.5 L/min and ventilation and cardiac output at
+their maximum, whose agent balance was the worst of any shipped agent's over
+24 h. In one run on 2026-12-08 the four day-long runs took 27 s together, and
+the first test's 100 plans took 22 s.
+
+The step is one second rather than the 1 ms the build order named, because
+#2180 made every run step in whole seconds.
+
+The weekly `generated-runs` job in `.github/workflows/drift.yml` runs both
+tests with `GENERATED_RUN_DRAWS_MULTIPLIER` set to 50, under the `exploring`
+Hypothesis profile, with the date as the seed. Each week it draws 5 000 new
+plans of up to 8 000 steps and 100 new plans of the supported length. It gives
+each test 3 000 s, because `pyproject.toml`'s limit of 300 s per test stopped
+both tests in a local run of the job's command on 2026-12-07. Run the job's way
+on 2026-12-08, with the seed 20261208 and two workers, both tests passed, in
+679 s and 629 s.
+
+**Replay, 2026-12-07: the weekly job's draws find a defect of `PL-81Q2`'s
+kind.** A temporary copy of the test held the predicted state against the
+50-digit solution to `run_rounding(0, ...)`, the allowance with the squarings
+left out, as part (a)'s replay of `PL-81Q2` did for the canonical state. Run as
+the weekly job runs it, with the seed 20261207, a plan the test lists failed
+after one step at 14.7 times its allowance, and three other listed plans failed
+too. With the listed plans turned off, the fifth drawn plan failed after 127
+steps at 256 times its allowance. In part (a) the same kind of defect passed
+the suite's 100 draws and was found only at 1 000.
+

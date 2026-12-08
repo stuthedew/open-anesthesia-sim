@@ -7,8 +7,9 @@ envelope (`docs/VERIFICATION.md` § "The numerical envelope"). A drawn set has o
 volume and one tissue:blood coefficient for all three tissue groups. The test
 draws the flows and the dial across their supported ranges and at their edges.
 It then takes a series of actions. Each action changes at most one setting and
-steps up to `MOST_STEPS_IN_AN_ACTION` times. After every action, the test checks
-what must hold for any run:
+steps up to `MOST_STEPS_IN_AN_ACTION` times. A second test draws runs of the
+supported length, whose actions add up to 86 400 one-second steps. After every
+action, both tests check what must hold for any run:
 
 1. Every fraction lies from 0 through 1, and between the lowest and highest of
    the opening state and the dial settings.
@@ -31,7 +32,10 @@ propagators, the matrix exponentials that each advance the state over one
 interval. Each call says how many propagators it counts. Hypothesis is steered
 toward the draw with the largest difference relative to its allowance. Every
 ordinary run draws the same runs, and a weekly run draws new ones
-(`tests/hypothesis_profiles.py`).
+(`tests/hypothesis_profiles.py`). The weekly `generated-runs` job in
+`.github/workflows/drift.yml` also draws many more of them: it sets
+`GENERATED_RUN_DRAWS_MULTIPLIER`, and each test multiplies its number of draws
+by it.
 
 The agent balance's limit widens by what the squarings of the steps taken add
 to their rounding bound (`PL-TLKY`). The test works that widening out itself,
@@ -42,7 +46,9 @@ agent that rounding does not account for (`tests/unit/test_rounding.py`).
 """
 
 import math
+import os
 from decimal import Decimal
+from itertools import pairwise
 from typing import NamedTuple
 
 from hypothesis import example, given, settings, target
@@ -85,6 +91,7 @@ from anesthesia_sim.core.supported_ranges import (
     MAXIMUM_ALVEOLAR_VENTILATION_L_MIN,
     MAXIMUM_CARDIAC_OUTPUT_L_MIN,
     MAXIMUM_FRESH_GAS_FLOW_L_MIN,
+    MAXIMUM_STEP_COUNT,
     AlveolarVentilation,
     CardiacOutput,
     CaseInstant,
@@ -93,21 +100,36 @@ from anesthesia_sim.core.supported_ranges import (
 )
 from anesthesia_sim.core.uptake_system import AgentUptakeSystem
 
-EXAMPLES = 100
-"""How many runs the test draws on each pass of the suite.
+DRAWS_MULTIPLIER = int(os.environ.get("GENERATED_RUN_DRAWS_MULTIPLIER", "1"))
+"""How many times its usual number of runs each test draws.
 
-A planned weekly job will draw more and run the full 24 hours (`PL-GJ1W`).
+Every pass of the suite leaves it at 1. The weekly `generated-runs` job in
+`.github/workflows/drift.yml` sets it to 50, so that each week draws 5 000 new
+runs of up to 8 000 steps and 100 new runs of the supported length. A defect
+of the kind of `PL-81Q2` was found only after 300 to 1 000 draws (`PL-GJ1W`).
 """
+
+EXAMPLES = 100 * DRAWS_MULTIPLIER
+"""How many runs of up to `MOST_ACTIONS` actions the first test draws."""
+
+DAY_EXAMPLES = 2 * DRAWS_MULTIPLIER
+"""How many runs of the supported length the second test draws, beside the two it lists.
+
+Each takes about 6 s on one core, checks and replay included (measured
+2026-12-07), so every pass of the suite draws only two.
+"""
+
+STEPS_IN_THE_LONGEST_RUN = int(MAXIMUM_STEP_COUNT)
+"""The one-second steps of a run of the supported length, 24 h."""
 
 MOST_ACTIONS = 4
 """The most actions in one run. Each action changes at most one setting and then steps."""
 
 MOST_STEPS_IN_AN_ACTION = 2_000
-"""The most steps one action takes.
+"""The most steps one action takes in the first test.
 
 A run then takes at most 8 000 steps. Each step is one second, so that is
-8 000 s, a little over two hours. Growth that needs millions of steps is out of
-this test's reach.
+8 000 s, a little over two hours. The second test covers the supported length.
 """
 
 ACCOUNTING_RELATIVE_TOLERANCE = 1e-9
@@ -196,8 +218,31 @@ _ACTIONS = st.builds(
 )
 
 
+_ACTION_LISTS = st.lists(_ACTIONS, min_size=1, max_size=MOST_ACTIONS).map(tuple)
+
+
 @st.composite
-def _plans(draw: st.DrawFn) -> Plan:
+def _actions_of_a_day(draw: st.DrawFn) -> tuple[Action, ...]:
+    """Draw up to `MOST_ACTIONS` actions whose steps add up to the supported run length.
+
+    The test draws where each action ends, as distinct whole seconds inside
+    the run, so every action takes at least one step.
+    """
+
+    ends = sorted(
+        draw(st.sets(st.integers(1, STEPS_IN_THE_LONGEST_RUN - 1), max_size=MOST_ACTIONS - 1))
+    )
+
+    return tuple(
+        Action(
+            setting=draw(st.sampled_from(SETTINGS)), position=draw(_POSITIONS), steps=end - start
+        )
+        for start, end in pairwise((0, *ends, STEPS_IN_THE_LONGEST_RUN))
+    )
+
+
+@st.composite
+def _plans(draw: st.DrawFn, actions: st.SearchStrategy[tuple[Action, ...]] = _ACTION_LISTS) -> Plan:
     agent_id = draw(st.none() | st.sampled_from(tuple(AGENT_DATA_FILENAMES)))
     corner = None
     opening_fraction = 0.0
@@ -214,7 +259,7 @@ def _plans(draw: st.DrawFn) -> Plan:
         opening_fraction=opening_fraction,
         flows=(draw(_POSITIONS), draw(_POSITIONS), draw(_POSITIONS)),
         dial=draw(_POSITIONS),
-        actions=tuple(draw(st.lists(_ACTIONS, min_size=1, max_size=MOST_ACTIONS))),
+        actions=draw(actions),
     )
 
 
@@ -571,6 +616,7 @@ STIFFEST_CORNER = SMALLEST_CORNER._replace(blood_gas=1e4, tissue_blood=1e-3)
 
 ONE_STEP = (Action(setting="hold", position=0.0, steps=1),)
 FIFTY_STEPS = (Action(setting="hold", position=0.0, steps=50),)
+A_DAY = (Action(setting="hold", position=0.0, steps=STEPS_IN_THE_LONGEST_RUN),)
 
 
 # The plans below set up conditions that the drawn plans reached only after
@@ -637,6 +683,38 @@ def test_a_generated_run_keeps_what_must_hold_after_every_action(plan: Plan) -> 
     rounding allowance fails it. An error inside that allowance passes, so this
     test does not show that a value is right in its last digits.
     """
+
+    _require_what_must_hold(plan)
+
+
+@example(
+    # The stiffest corner, at the input ceiling with blood flow alone, for the
+    # supported length. Each step needs 22 squarings, so its agent balance is
+    # held to the widest limit any corner reaches (`PL-TLKY`). While that limit
+    # was a fixed 1e-9, this run halted on its third step (`PL-D88N`).
+    Plan(None, STIFFEST_CORNER, CEILING, (0.0, 0.0, 1.0), 0.0, A_DAY)
+)
+@example(
+    # Sevoflurane at its highest dial, with fresh gas at 0.5 L/min and
+    # ventilation and cardiac output at their maximum. Its agent balance was the
+    # worst of any shipped agent's over 24 h (2026-11-21, `PL-SZ6G`).
+    Plan("sevoflurane", None, 0.0, (0.05, 1.0, 1.0), 1.0, A_DAY)
+)
+@settings(max_examples=DAY_EXAMPLES)
+@given(_plans(_actions_of_a_day()))
+def test_a_generated_run_of_the_supported_length_keeps_what_must_hold(plan: Plan) -> None:
+    """The checks of the first test hold over 86 400 one-second steps, the longest run allowed.
+
+    Rounding that grows with the number of steps shows only in a long run. The
+    first test's runs take at most 8 000 steps, so this test takes the whole
+    supported length, divided among up to four actions (`PL-GJ1W`).
+    """
+
+    _require_what_must_hold(plan)
+
+
+def _require_what_must_hold(plan: Plan) -> None:
+    """Run `plan` with every check enforced, then replay it and require the same bits."""
 
     residuals = Residuals(enforce=True)
     final = _execute(plan, residuals)

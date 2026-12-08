@@ -33,9 +33,10 @@ name: drift
 # and its report-only stance, and its own comment explains it (`PL-75D9`).
 # The `doc-quotes` job after it shares them too: it asks whether each quotation
 # of Claude Code's documentation is still on its page (`PL-S7LT`).
-# The `restated-constants` job last shares them as well: it asks whether any
+# The `restated-constants` job shares them as well: it asks whether any
 # test copies a supported-range limit's value instead of importing it
-# (`PL-0Z0F`).
+# (`PL-0Z0F`). The `generated-runs` job last asks whether thousands of new
+# generated runs of the model keep what must hold (`PL-GJ1W`).
 on:
   schedule:
     # 06:00 UTC on the first of the month. Monthly rather than weekly because
@@ -45,11 +46,13 @@ on:
     # still one version wide when it is found. The `restated-constants` job
     # runs on this line too, and its own comment says why.
     - cron: '0 6 1 * *'
-    # 06:00 UTC each Monday, for the `order` and `doc-quotes` jobs. A new
-    # order dependence between tests can arrive with any pull request, so it
-    # is looked for weekly rather than monthly (`PL-75D9`). A documentation
-    # page can change in any week, and the fastest change seen took 18 days
-    # (`PL-S7LT`).
+    # 06:00 UTC each Monday, for the `order`, `doc-quotes` and
+    # `generated-runs` jobs. A new order dependence between tests can arrive
+    # with any pull request, so it is looked for weekly rather than monthly
+    # (`PL-75D9`). A documentation page can change in any week, and the
+    # fastest change seen took 18 days (`PL-S7LT`). The model can change with
+    # any pull request too, and the generated-runs job's own comment says why
+    # it draws weekly.
     - cron: '0 6 * * 1'
   # So the owner can run it on demand - before a long gap, on returning from
   # one, or to confirm a change to this file actually works.
@@ -411,3 +414,44 @@ jobs:
       - run: uv sync --locked --dev
 
       - run: uv run python tools/restated_constants.py
+
+  # Do thousands of new generated runs keep what must hold?
+  #
+  # `tests/unit/test_generated_runs.py` draws runs of the model and checks,
+  # after every action, that each fraction stays in its range, that the agent
+  # balances, and that the state agrees with a 50-digit solution. Every pass of
+  # the suite draws 100 runs of up to 8 000 one-second steps and 2 runs of the
+  # supported 24 h, the same ones each time. A defect of the kind of `PL-81Q2`
+  # was found only after 300 to 1 000 draws, so this job draws 50 times as
+  # many, new each week (`PL-GJ1W`). The test multiplies its draws by
+  # `GENERATED_RUN_DRAWS_MULTIPLIER`. The seed is the date, as in the `order`
+  # job, and a red run names it in its header. To reproduce one, run the
+  # command below with that seed.
+  generated-runs:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 6 * * 1'
+    runs-on: ubuntu-latest
+    # Each of the two tests runs on its own worker. Run this way in a
+    # session's container on 2026-12-08, with the seed 20261208, the 5 000
+    # runs of up to 8 000 steps took 679 s and the 102 runs of 24 h took
+    # 629 s. 60 minutes bounds a hang rather than a slow runner.
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      # The same step as the `dependencies` job's, for the same reason.
+      - name: Qt's system libraries, for the offscreen platform plugin
+        run: sudo apt-get update && sudo apt-get install -y libegl1
+
+      - uses: astral-sh/setup-uv@v9.0.0
+
+      # `--locked`, as in the `order` job: this job varies the draws alone.
+      - run: uv sync --locked --dev
+
+      # `pyproject.toml` gives each test 300 s (`timeout` under pytest's
+      # options), and each of these takes many minutes here. A local run of
+      # this command on 2026-12-07 failed both tests on that limit alone. So
+      # the job gives each test 50 minutes, inside its own 60.
+      - run: uv run pytest -n 2 --timeout=3000 tests/unit/test_generated_runs.py --hypothesis-profile=exploring --hypothesis-seed="$(date -u +%Y%m%d)"
+        env:
+          GENERATED_RUN_DRAWS_MULTIPLIER: '50'
