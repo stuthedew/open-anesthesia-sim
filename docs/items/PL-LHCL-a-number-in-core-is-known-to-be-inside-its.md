@@ -1088,3 +1088,20 @@ bare volume, and the four agreed only because a volume times 1 is the volume.
 The alveolar compartment now has a `capacity_l` that all four read, and the
 circuit's `set_agent_amount` builds one capacity for its guard and its
 fraction.
+
+**Audit of slice 4c, 2026-12-08.** The mutation verdict ran in a one-off hosted
+job on `099b1268` (run 48167307988, the same command as slice 1's, 27
+minutes). It counted 82 mutants caught and 8 not caught. It did not compare
+nine changed test files with their base versions, because those base versions
+fail on this branch's source: the branch changed what they check. Ten changed
+functions have no mutants, because mutmut does not mutate a property or
+`__new__`: `AgentCapacity.__new__` and `__reduce__`, each compartment's
+`capacity_l` and `partial_pressure_fraction`, the mixed venous fraction and a
+tissue's venous outflow fraction. The eight not caught each changed the text of
+the refusal that `_require_the_state_it_stopped_at` gives for a changed state:
+the three middle lines of the message, with the recovery step among them. The
+tests matched only its opening clause.
+`_refuses_the_next_step_and_stays_put` in `tests/unit/test_simulation.py` now
+compares the whole message in each of the four tests that call it. For the
+compartment over its capacity, the message includes what the read found. Each
+of the eight, applied by hand, fails it.
