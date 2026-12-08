@@ -44,7 +44,9 @@ change to the floating-point bounds changes it.
 
 **What PL-TLKY did instead.** It ran the same `--verdict` command in a one-off
 GitHub Actions job with a 345-minute limit, on its own branch, and removed the
-job before merging.
+job before merging. On the hosted runner the whole command took 2 h 45 min:
+6 min for the first part, 2 h 30 min for the comparison's base run, and 9 min
+for its branch run (run 47962888463, 2026-12-08).
 
 **Why it matters.** The audit is the close-out's proof that the unit tests
 catch a mutation of each changed line, and a missing answer is never read as

@@ -3,13 +3,16 @@ id: PL-TLKY
 title: At the one-second step the agent balance's fixed limit of one part in 10**9 is below one propagator's derived rounding bound at the stiffest envelope corners (9.3e-9 at 22 squarings), so the check refuses the first step at 8 of the 96 corners, and it is two thirds of the derived bound for a shipped agent's longest run (1.5e-9); decide whether the limit should widen by what squarings add, which PL-D88N recorded as the shape for the day a shipped step first needed a squaring
 priority: P1
 effort: M
-status: ready
+status: done
 classes: safety
 feature: floating-point-domain
 touches: src/anesthesia_sim/core/rounding.py, src/anesthesia_sim/core/agent_simulation_validation.py, src/anesthesia_sim/core/uptake_system.py, src/anesthesia_sim/core/matrix_exponential.py, src/anesthesia_sim/core/stored_states.py, src/anesthesia_sim/core/numerical_envelope.py, tests/integration/approved_interface_strings.json, tests/unit/test_numerical_envelope.py, docs/MODEL.md, docs/VERIFICATION.md, docs/INTERFACE.md, docs/ARCHITECTURE.md, .claude/rules/run-is-its-definition.md, tests/unit/test_numerical_envelope_sweep.py, tests/unit/test_agent_simulation_validation.py, tests/unit/test_bare_numbers.py, tests/unit/test_generated_runs.py, tests/unit/test_matrix_exponential.py, tests/unit/test_record_writes.py, tests/unit/test_resume_at.py, tests/unit/test_rounding.py, tests/unit/test_state_capture.py, tests/unit/test_stored_states.py, src/anesthesia_sim/core/simulation.py, tests/unit/test_simulation.py, tests/unit/test_uptake_system_failure.py, tests/unit/test_record_restores.py
 deferred-from: v0.7.0 - not live: checked 2026-11-22 at d4e8200c: the fixed limit refuses only at the envelope's stiffest corners (alveolar volume 0.01 L, blood:gas coefficient 10 000), which no shipped agent or patient file reaches; a shipped agent's step needs at most three squarings and its 24-hour residual was at most 9.8e-12, and the limit errs only toward a halt, so no user can see a wrong value now
 added: 2026-11-21
+closed: 2026-12-08
+pr: 2405
 payoff: The check that halts a run whose agent does not add up neither halts a correct run nor lets a real accounting error pass, at every step a run can take.
+tests: tests/unit/test_agent_simulation_validation.py::test_the_relative_limit_widens_by_what_each_steps_squarings_add, tests/unit/test_agent_simulation_validation.py::test_a_residual_just_inside_the_widened_limit_passes_and_just_outside_it_halts, tests/unit/test_agent_simulation_validation.py::test_a_day_of_the_stiffest_steps_stays_inside_the_largest_allowance, tests/unit/test_numerical_envelope_sweep.py::test_every_core_operation_holds_its_equations_at_every_envelope_corner, tests/unit/test_numerical_envelope_sweep.py::test_a_step_after_a_settings_change_widens_the_limit_by_the_new_settings_squarings, tests/unit/test_rounding.py::test_a_steps_squarings_add_ten_times_one_less_than_their_power_of_two, tests/unit/test_rounding.py::test_the_widened_limit_is_never_below_the_summed_bound_of_a_supported_run, tests/unit/test_resume_at.py::test_a_branch_is_held_to_its_parent_s_widened_limit_and_steps_as_its_parent_does, tests/unit/test_stored_states.py::test_a_second_s_allowance_above_what_the_steps_before_it_can_add_is_refused
 ---
 
 **Problem.** At the one-second step the agent balance's fixed limit of one part in 10**9 is below one propagator's derived rounding bound at the stiffest envelope corners (9.3e-9 at 22 squarings), so the check refuses the first step at 8 of the 96 corners, and it is two thirds of the derived bound for a shipped agent's longest run (1.5e-9); decide whether the limit should widen by what squarings add, which PL-D88N recorded as the shape for the day a shipped step first needed a squaring
@@ -265,3 +268,30 @@ envelope", § "The mass-balance check at the hardest corners", § "The margin
 between 0.99 and 1" and § "How far a computed value can be from the exact
 one". `docs/MODEL.md` § "Conservation of agent". `docs/INTERFACE.md`,
 `README.md` and `docs/PARAMETERS.md` state no figure that this changes.
+
+**Audit, 2026-12-08.** `bin/docket verify --self PL-TLKY` started at about
+22:45 UTC on 2026-12-07 and was stopped by the session's two-hour limit at
+00:42, inside the mutation check's comparison of the changed tests, so it gave
+no verdict (`PL-1BC0`). Its first part had finished. It found seven surviving
+mutants on changed lines: the refusal of an interval in `_shifted`, four
+mutants of the opening-record refusal's text in `SimulationState.__post_init__`,
+and two of the reset of the stored squaring count in
+`AgentUptakeSystem.__setstate__`. `92634e24` added whole-message tests for the
+first five. Each new assertion failed with its mutant applied by hand
+(`uv run pytest -q tests/unit/test_matrix_exponential.py -k not_a_positive_duration`
+failed 4 of 4 with `"XXinterval_sXX"`, and
+`test_an_opening_record_is_refused_where_the_system_holds_another_squaring_allowance`
+failed with the record's name in lower case). The reset is marked
+`# pragma: no mutate`, because the next step rebuilds the propagator and writes
+the count before the step reads it, so no value written there can change a
+result.
+
+The audit's own command, `tools/diff_mutation.py --verdict --base origin/main`,
+then ran to the end in a one-off GitHub Actions job on `63043b52` (run
+47962888463, 2 h 45 min), and the job was removed in the closing commit. It
+returned 228 caught, nothing uncaught and nothing undecided. The comparison
+ran 1,229 mutants that the base versions of the changed tests catch against
+the branch's versions, and all 1,229 were still caught. `make check` passed on
+`92634e24` with 13,942 tests passed and 3 skipped, at 100% coverage. The
+branch adds no line that the audit counts as a suppression.
+
