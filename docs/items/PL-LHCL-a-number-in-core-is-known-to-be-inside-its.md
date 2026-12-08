@@ -500,3 +500,11 @@ mutations.
 5. Filed. `predicted_states_at` multiplies a gap in seconds by the step in
    seconds, which is right only while the step is 1 s (`PL-8HHR`). It was there
    before this slice.
+
+**The generalist blind review of slice 1, 2026-12-08.** `tools/blind_review.py`
+gave two passes the branch as committed in `e36b9f8c`. Pass 2 found nothing.
+Pass 1 found one optional fault: the range table lists 1 ms to 86 400 s for the
+propagator's interval, and its error was measured only to 3600 s. The slice
+narrowed what the propagator accepts, so this is not new exposure.
+`docs/VERIFICATION.md` now says that a longer interval is accepted and
+unmeasured, and `PL-Z887` holds the measurement or the cap.

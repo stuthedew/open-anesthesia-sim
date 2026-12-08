@@ -715,7 +715,8 @@ that the preserved circuit reference tests pass it, and builds a `TimeStep` from
 with no sudden jump, so the limit is declared, not derived, at the finest step at which the
 figures above were taken. The whole model's propagator is formed over a `TimeStep` too
 (`matrix_exponential` in `core/matrix_exponential.py`). Its own error was measured only from
-1 ms to 3600 s (the comment on `SIMULATION_STEP_S` in `core/simulation_step.py`).
+1 ms to 3600 s (the comment on `SIMULATION_STEP_S` in `core/simulation_step.py`). A propagator
+over a longer interval is accepted, and its error there is not yet measured (`PL-Z887`).
 <!-- provenance: core/supported_ranges.py MINIMUM_TIME_STEP_S = 0.001 -->
 
 **A compartment stepped on its own has its own largest step: the supported run length.** One step
