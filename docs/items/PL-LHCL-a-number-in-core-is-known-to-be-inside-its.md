@@ -305,7 +305,8 @@ code before it (`.claude/rules/test-oracles.md` rule 6), replayed by stashing
 2. `MacPercent` admitted 5e-324, for which `mac_multiple` returned `inf`. It
    now refuses a MAC below `MINIMUM_MAC_PERCENT`, 100% divided by the largest
    `float`, about 5.6e-307%. This is a limit of the arithmetic, not a clinical
-   one. It reverses `PL-F9TC`'s "no other lower bound", which was a session's
+   one. It reverses the sentence in `MacPercent`'s docstring that the check
+   sets no other lower bound, written under `PL-F9TC`, which was a session's
    choice. `test_a_mac_too_small_to_divide_100_percent_by_is_refused` failed
    with `DID NOT RAISE SimulationConfigurationError`.
 3. The 1 MAC line raised `ValueError` for a MAC below 0.005%, because
@@ -339,3 +340,33 @@ table gained the MAC's row.
 The mutation run deselects the renamed draw, as it deselected the old one,
 because the draw would call mutmut's copies (`pyproject.toml`,
 `docs/mutation-testing.md`).
+
+**The blind review of step (d), 2026-12-08, and what it changed.** Two passes
+read the diff without this session's reasoning, and both found the same three
+things.
+
+1. Should fix: the draw let a record that takes a type at several places
+   refuse any drawing, so such a record could refuse every value and pass.
+   Only the three records whose own check ties two places of one type may now
+   refuse a drawing (`TIED_PLACES`), and each of them must build at one
+   drawing at least. That check then found one more table entry: the
+   equations' settings refuse a dial above the coupled model's input ceiling
+   of 99% (`PL-9B1M`), so the drawn value 99.99999999999999% never built.
+   That is a designed limit, and `NARROWED` now names it.
+2. Optional: a `Percent`'s top was written as `PERCENT_PER_UNIT_FRACTION`, so
+   the draw, which reads `MAXIMUM_` constants, never drew 100% or the value
+   below it. The check now uses `MAXIMUM_PERCENT`.
+3. Optional: an agent file's MAC was checked only as above zero, so a MAC of
+   1e-310% was refused later, by `MacPercent`, outside the errors that the
+   file's payload collects. The payload now applies the same floor
+   (`MacPercentInFile`). Replayed against the parameters module before this
+   change, `test_an_agent_file_with_a_mac_too_small_to_divide_by_is_refused_by_its_payload`
+   failed with `assert '1 validation error for _AgentPayload\nmac_at_age_40_percent\n'
+   in "mac_at_age_40_percent of 1e-310 is too small to be a MAC: ..."`.
+
+**Docs checked for step (d):** `docs/VERIFICATION.md` (the MAC paragraph
+gained the agent file's floor, and the range table the MAC's row),
+`docs/MODEL.md`, `docs/PARAMETERS.md`, `docs/INTERFACE.md`,
+`docs/ARCHITECTURE.md`, `docs/mutation-testing.md` and
+`.claude/rules/core-domain.md`. None but the first and
+`docs/mutation-testing.md` states anything that this step changed.

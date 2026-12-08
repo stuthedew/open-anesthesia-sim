@@ -147,6 +147,14 @@ factor is a definition rather than a measured constant, and it carries no
 provenance note.
 """
 
+MAXIMUM_PERCENT: Final = PERCENT_PER_UNIT_FRACTION
+"""The highest percent of one atmosphere that a `Percent` holds, 100%.
+
+A fraction of one atmosphere is at most 1, so its percent is at most this
+factor. Naming the top of the range as a bound lets a test find it with the
+module's other bounds (`PL-LHCL`).
+"""
+
 MINIMUM_MAC_PERCENT: Final = PERCENT_PER_UNIT_FRACTION / sys.float_info.max
 """The smallest MAC that 100% can be divided by without overflowing, about 5.6e-307%.
 
@@ -260,14 +268,14 @@ class Percent(float, CheckedQuantity):
         require_not_another_quantity(name, percent, cls)
         require_a_number(name, percent)
 
-        if not 0.0 <= percent <= PERCENT_PER_UNIT_FRACTION:
+        if not 0.0 <= percent <= MAXIMUM_PERCENT:
             raise SettingOutsideRange(
                 f"{name} of {shown(percent)} is outside 0 to 100, the range a percent of one "
                 'atmosphere takes (docs/VERIFICATION.md, "Concentrations")',
                 quantity=name,
                 requested=percent,
                 lowest=0.0,
-                highest=PERCENT_PER_UNIT_FRACTION,
+                highest=MAXIMUM_PERCENT,
                 limit=SettingLimit.PERCENT,
             )
 

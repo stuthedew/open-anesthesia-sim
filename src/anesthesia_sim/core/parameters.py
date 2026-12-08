@@ -41,6 +41,7 @@ from anesthesia_sim.core.checked_number import shown
 from anesthesia_sim.core.checked_record import require_state_by_name, restored_through_checks
 from anesthesia_sim.core.circuit import DeliverableFreshGasFlowRange
 from anesthesia_sim.core.concentration import (
+    MINIMUM_MAC_PERCENT,
     MacMultiple,
     MacPercent,
     Percent,
@@ -786,6 +787,18 @@ def _validate_positive_percent(value: object) -> float:
     return numeric_value
 
 
+def _validate_mac_percent(value: object) -> float:
+    numeric_value = _validate_positive_percent(value)
+
+    if numeric_value < MINIMUM_MAC_PERCENT:
+        raise ValueError(
+            f"must be at least {MINIMUM_MAC_PERCENT:.2g}, because 100 divided by a smaller "
+            "MAC is larger than any number the simulator holds"
+        )
+
+    return numeric_value
+
+
 NonEmptyString = Annotated[str, BeforeValidator(_validate_nonempty_string)]
 OptionalNonEmptyString = Annotated[str | None, BeforeValidator(_validate_optional_nonempty_string)]
 SourceTier = Annotated[str, BeforeValidator(_validate_source_tier)]
@@ -797,6 +810,7 @@ PositiveFinite = Annotated[float, BeforeValidator(_validate_positive_finite)]
 Finite = Annotated[float, BeforeValidator(_validate_finite)]
 NonNegativeFinite = Annotated[float, BeforeValidator(_validate_nonnegative_finite)]
 PositiveFraction = Annotated[float, BeforeValidator(_validate_positive_fraction)]
+MacPercentInFile = Annotated[float, BeforeValidator(_validate_mac_percent)]
 PositivePercent = Annotated[float, BeforeValidator(_validate_positive_percent)]
 """**A new field in this file takes its type from its layer, not from its quantity** (`PL-KL2Q`).
 
@@ -824,7 +838,9 @@ its quantity:
   value explicitly, as in `MacPercent(model.mac_at_age_40_percent)` and
   `MacMultiple(model.mac_awake.fraction_of_mac)`. A `Percent` built there
   cannot refuse a value that `PositivePercent` accepted, because the range of
-  `PositivePercent` lies inside the range of `Percent`. The payload's check is
+  `PositivePercent` lies inside the range of `Percent`. A `MacPercent` also
+  refuses a MAC below `MINIMUM_MAC_PERCENT`, so the file's MAC takes
+  `MacPercentInFile`, which refuses the same values. The payload's check is
   the stricter one, and it is the one whose error names the file.
 - **A perfusion fraction takes `PositiveFraction` in the payload and
   `PerfusionFraction` on the public side** (`core/blood_flow.py`, `PL-GKG4`).
@@ -1178,7 +1194,7 @@ class _AgentPayload(_StrictPayload):
     blood_gas_partition_coefficient: PositiveFinite
     tissue_gas_partition_coefficients: _TissueGasPartitionCoefficientsPayload
     max_delivered_concentration_percent: PositivePercent
-    mac_at_age_40_percent: PositivePercent
+    mac_at_age_40_percent: MacPercentInFile
     mac_awake: _MacAwakePayload
     molar_mass_g_mol: PositiveFinite
     liquid_density: _LiquidDensityPayload

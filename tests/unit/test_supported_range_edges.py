@@ -59,15 +59,17 @@ from, with only its drawn fields replaced. `TYPICAL` holds a value for a
 parameter that no type draws, where a function takes one without a default.
 `TIED` builds a record whose own check ties a drawn field to other fields, as
 `UptakeEquationSettings` ties cardiac output to the tissue flows that sum to
-it. `NARROWED` names a record that holds a field to a narrower range than
-the field's type, with the guard that states the narrower range, as a run's
-state holds no more steps than the supported run length allows. A
-constructor that takes the type at one place is held to a stricter rule than
-the rest. Nothing else that it is handed has moved off a value it accepts,
-so it must build at every value its type admits outside `NARROWED`'s range,
-and a record that refuses one is named. It must also refuse every value
-that `NARROWED` refuses. That rule stops a tie that `TIED` does not list
-from silently drawing nothing at all.
+it. `TIED_PLACES` names a record whose own check ties two places of one
+type, as a dial may not exceed the vaporizer's maximum. `NARROWED` names a
+record that holds a field to a narrower range than the field's type, with
+the guard that states the narrower range, as a run's state holds no more
+steps than the supported run length allows. A constructor is held to a
+stricter rule than the rest. It must build at every drawing whose values its
+types admit outside `NARROWED`'s range, and a record that refuses one is
+named. It must also refuse every value that `NARROWED` refuses. A record in
+`TIED_PLACES` may refuse a drawing, but not every drawing of a value. That
+rule stops a tie that the tables do not list from silently drawing nothing
+at all.
 
 **One infinity is the domain's own.** A time constant is infinite where
 nothing flows. `core/__init__.py` has each compartment return infinity there
@@ -139,6 +141,7 @@ from anesthesia_sim.core.governing_equations import (
     TissueGroupEquationSettings,
     UptakeEquationSettings,
 )
+from anesthesia_sim.core.numerical_envelope import PartitionCoefficient
 from anesthesia_sim.core.parameters import (
     AgentParameters,
     BreathingCircuitParameters,
@@ -159,6 +162,7 @@ from anesthesia_sim.core.supported_ranges import (
     StepCount,
     describe_count,
     require_supported_step_count,
+    require_within_input_ceiling,
 )
 from anesthesia_sim.core.tissue import TissueGroup
 from anesthesia_sim.core.uptake_system import AgentUptakeSystem
@@ -312,10 +316,13 @@ TIED: Mapping[tuple[type, type], Callable[[typing.Any], object]] = {
 # whole number from zero up. An agent's MAC and its dial are held to what its
 # vaporizer delivers, and the vaporizer's maximum must leave room for a MAC.
 # A chart frame holds its top as a percent of one atmosphere, so it refuses a
-# MAC whose multiple at the chart's top is past 100%.
+# MAC whose multiple at the chart's top is past 100%. The equations' settings
+# hold the dial at or below the coupled model's input ceiling of 99%. The
+# guard is applied to the drawn value, which goes where the record first takes
+# its type: for the equations' settings, that is the dial.
 # The record must refuse every value that the guard refuses, with the
 # simulator's own error, and build at every other.
-NARROWED: Mapping[tuple[type, type], Callable[[typing.Any], None]] = {
+NARROWED: Mapping[tuple[type, type], Callable[[typing.Any], object]] = {
     (AgentParameters, MacPercent): lambda mac: require_one_mac_deliverable(
         mac, SEVOFLURANE.max_delivered_concentration_percent
     ),
@@ -327,7 +334,25 @@ NARROWED: Mapping[tuple[type, type], Callable[[typing.Any], None]] = {
         "delivered_concentration_percent", percent, SEVOFLURANE.max_delivered_concentration_percent
     ),
     (SimulationState, StepCount): require_supported_step_count,
+    (UptakeEquationSettings, Percent): lambda percent: require_within_input_ceiling(
+        "delivered_concentration_percent", percent
+    ),
 }
+
+# A record whose own check ties two places that take the same type. A drawing
+# that moves one of those places against the other may be refused, but each
+# value of the type must still build with some value at the other places. A
+# dial may not exceed the vaporizer's maximum. Each tissue:blood coefficient,
+# a tissue:gas coefficient divided by the blood:gas one, must lie in the
+# numerical envelope. Every other record that takes a type at several places
+# must build at every drawing, as a record that takes it once must.
+TIED_PLACES: frozenset[tuple[type, type]] = frozenset(
+    {
+        (AgentParameters, PartitionCoefficient),
+        (BreathingCircuit, Percent),
+        (UptakeEquationSettings, Percent),
+    }
+)
 
 # A value for each parameter that the type being drawn does not bound, where
 # a function that takes the type takes one without a default. The values are the
@@ -654,9 +679,11 @@ def _built(checked: type, arguments: Mapping[str, object]) -> object | None:
 
     with _naming(checked.__name__, arguments):
         try:
-            return checked(**arguments)
+            built: object = checked(**arguments)
         except AnesthesiaSimulationError:
             return None
+
+    return built
 
 
 def _edges(annotation: object) -> tuple[object, ...]:
@@ -669,7 +696,7 @@ def _edges(annotation: object) -> tuple[object, ...]:
         return WHOLE_EDGES
 
     if annotation in CHECKED_TYPES:
-        return _pool(typing.cast(type, annotation))
+        return _pool(annotation)
 
     pytest.fail(f"no edges for a part of a checked type of type {annotation!r}")
 
@@ -684,7 +711,7 @@ def _drawn(annotation: object) -> st.SearchStrategy[object]:
         return WHOLE_NUMBERS
 
     if annotation in CHECKED_TYPES:
-        return st.sampled_from(_pool(typing.cast(type, annotation)))
+        return st.sampled_from(_pool(annotation))
 
     pytest.fail(f"no strategy for a part of a checked type of type {annotation!r}")
 
@@ -898,27 +925,32 @@ def _computes_with(
     """Call one function that takes a checked type with values the type admits.
 
     The function must return a finite result or raise the simulator's own
-    refusal. A constructor that takes the type at one place must build,
-    except where `NARROWED` refuses the value, and there it must refuse.
+    refusal. A constructor must build, except where `NARROWED` refuses the
+    value, and there it must refuse. A record in `TIED_PLACES` may refuse a
+    drawing, but must build at one drawing at least.
     """
 
-    annotations = list(_parameters(function).values())
-    alone = all(annotations.count(checked) == 1 for checked in values)
+    constructor = owner is not None and function.__name__ == "__init__"
+    tied = any((owner, checked) in TIED_PLACES for checked in values)
+    built_once = False
 
     for drawing in _drawings(function, values, pools):
         with _naming(function.__qualname__, drawing):
-            if owner is not None and function.__name__ == "__init__":
+            if constructor:
+                assert owner is not None
+
                 try:
                     built: object | None = _build(owner, function, values, drawing)
                 except AnesthesiaSimulationError as refusal:
-                    if not alone or _narrowed_refuses(owner, values):
+                    if tied or _narrowed_refuses(owner, values):
                         continue
 
                     pytest.fail(
-                        f"{owner.__qualname__} refused what its type admits, with nothing else "
-                        f"moved: {refusal}. A record whose own check ties the drawn field to "
-                        "others is built through TIED, and one that holds the field to a "
-                        "narrower range is named in NARROWED"
+                        f"{owner.__qualname__} refused what its type admits: {refusal}. A "
+                        "record whose own check ties the drawn field to other fields is built "
+                        "through TIED, one that ties two places of one type is named in "
+                        "TIED_PLACES, and one that holds the field to a narrower range is "
+                        "named in NARROWED"
                     )
 
                 if _narrowed_refuses(owner, values):
@@ -926,6 +958,7 @@ def _computes_with(
                         f"{owner.__qualname__} built at a value that NARROWED says it refuses"
                     )
 
+                built_once = True
                 result: object = None
             else:
                 built = RECEIVERS[owner]() if owner is not None else None
@@ -944,6 +977,12 @@ def _computes_with(
                     _step(built)
                 except AnesthesiaSimulationError:
                     continue
+
+    if constructor and tied and not built_once:
+        assert owner is not None
+
+        if not _narrowed_refuses(owner, values):
+            pytest.fail(f"{function.__qualname__} refused every drawing at {dict(values)}")
 
 
 def _narrowed_refuses(owner: type, values: Mapping[type, object]) -> bool:

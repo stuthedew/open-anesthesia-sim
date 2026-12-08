@@ -3655,6 +3655,13 @@ than any `float` is refused as well, because every multiple shown would then be
 infinite. No other lower limit is set on the MAC, so a MAC far below any real
 agent's would still give multiples too large to read, and its 1 MAC line would
 read `<0.01%`. The shipped MACs at age 40 are 1.17% to 6.6%.
+`test_a_mac_too_small_to_divide_100_percent_by_is_refused` in
+`tests/unit/test_concentration.py` holds the refusal, and
+`test_a_mac_below_the_readouts_resolution_is_stated_as_below_it` in
+`tests/unit/test_formatting.py` holds the 1 MAC line. An agent file's MAC is
+held to the same floor when the file is read, so the error names the file's
+field (`test_an_agent_file_with_a_mac_too_small_to_divide_by_is_refused_by_its_payload`
+in `tests/unit/test_parameters.py`).
 <!-- provenance: data/agents/isoflurane.json mac_at_age_40_percent = 1.17 -->
 <!-- provenance: data/agents/desflurane.json mac_at_age_40_percent = 6.6 -->
 
