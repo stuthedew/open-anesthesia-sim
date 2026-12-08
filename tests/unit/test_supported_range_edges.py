@@ -158,8 +158,10 @@ from anesthesia_sim.core.simulation import SimulationState
 from anesthesia_sim.core.stored_states import Keyframe, StoredStates
 from anesthesia_sim.core.supported_ranges import (
     MAXIMUM_ELAPSED_SIMULATION_TIME_S,
+    AlveolarVentilation,
     CardiacOutput,
     CaseInstant,
+    FreshGasFlow,
     StepCount,
     TimeStep,
     describe_count,
@@ -321,7 +323,10 @@ TIED: Mapping[tuple[type, type], Callable[[typing.Any], object]] = {
 # MAC whose multiple at the chart's top is past 100%. The equations' settings
 # hold the dial at or below the coupled model's input ceiling of 99%. The
 # guard is applied to the drawn value, which goes where the record first takes
-# its type: for the equations' settings, that is the dial.
+# its type: for the equations' settings, that is the dial. A patient's two
+# default flows and a machine's stated opening flow are held above zero, as the
+# loader holds them, though each flow's supported range starts at zero
+# (`PL-LHCL`).
 # The record must refuse every value that the guard refuses, with the
 # simulator's own error, and build at every other.
 NARROWED: Mapping[tuple[type, type], Callable[[typing.Any], object]] = {
@@ -338,6 +343,15 @@ NARROWED: Mapping[tuple[type, type], Callable[[typing.Any], object]] = {
     (SimulationState, StepCount): require_supported_step_count,
     (UptakeEquationSettings, Percent): lambda percent: require_within_input_ceiling(
         "delivered_concentration_percent", percent
+    ),
+    (ReferenceAdultParameters, AlveolarVentilation): lambda flow: require_positive_finite(
+        "default_alveolar_ventilation_l_min", flow
+    ),
+    (ReferenceAdultParameters, CardiacOutput): lambda flow: require_positive_finite(
+        "default_cardiac_output_l_min", flow
+    ),
+    (BreathingCircuitParameters, FreshGasFlow): lambda flow: require_positive_finite(
+        "default_fresh_gas_flow_l_min", flow
     ),
 }
 

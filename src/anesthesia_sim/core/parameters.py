@@ -37,9 +37,9 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, field_validator, mo
 from pydantic import ValidationError as PydanticValidationError
 
 from anesthesia_sim.core.blood_flow import PerfusionFraction, require_perfusion_fraction
-from anesthesia_sim.core.checked_number import shown
+from anesthesia_sim.core.checked_number import CheckedQuantity, shown
 from anesthesia_sim.core.checked_record import require_state_by_name, restored_through_checks
-from anesthesia_sim.core.circuit import DeliverableFreshGasFlowRange
+from anesthesia_sim.core.circuit import DeliverableFreshGasFlowRange, require_a_machine_range
 from anesthesia_sim.core.concentration import (
     MINIMUM_MAC_PERCENT,
     MacMultiple,
@@ -58,7 +58,15 @@ from anesthesia_sim.core.numerical_envelope import (
     tissue_blood_partition_coefficient,
 )
 from anesthesia_sim.core.rounding import FLOW_FRACTION_TOLERANCE
-from anesthesia_sim.core.validation import require_positive_finite
+from anesthesia_sim.core.supported_ranges import (
+    AlveolarVentilation,
+    CardiacOutput,
+    FreshGasFlow,
+    require_alveolar_ventilation,
+    require_cardiac_output,
+    require_fresh_gas_flow,
+)
+from anesthesia_sim.core.validation import require_nonnegative_finite, require_positive_finite
 
 
 @restored_through_checks
@@ -290,12 +298,72 @@ class MacAwakeReference:
     denominators are not the same kind of thing. Katoh's denominator is each
     patient's own age-adjusted MAC, and Chortkoff's is a single population
     figure. A fraction with no stated denominator is the "correct number with
-    the wrong context" failure that `CLAUDE.md` names.
+    the wrong context" failure that `CLAUDE.md` names. So the record refuses
+    a basis that is empty or only spaces, as the loader does.
+
+    The record checks its band when it is built, by the rule that
+    `mac_awake_band_fractions` states, so a record that holds a band that
+    cannot be drawn does not exist. The loader checks the same rule when it
+    reads a data file, and the record checks it again for a record built
+    directly or restored from a copy (`PL-LHCL`). `MacMultiple` checks
+    nothing, so the record also refuses a value that was built as another
+    checked quantity. Sevoflurane's MAC-awake built as a `Fraction` of one
+    atmosphere, 0.0061, would otherwise pass as 0.0061 of MAC, and the band
+    would be drawn at 0.011% instead of 0.61% (`PL-BQ46`).
+
+    Raises:
+        TypeError: the fraction or its standard deviation was built as a
+            checked quantity, such as a `Fraction`, or is not an `int` or a
+            `float`, or is a `bool`, as `require_a_number` says.
+        SimulationConfigurationError: the fraction is not positive and
+            finite, the standard deviation is negative or not finite, either
+            is an `int` too large for a `float`, the band cannot be drawn, or
+            the reference basis is not a nonempty string. The band cannot be
+            drawn when its lower edge is not above zero, its upper edge is not
+            above its lower edge, or its upper edge is not below 1 MAC.
     """
 
     fraction_of_mac: MacMultiple
     standard_deviation_fraction_of_mac: MacMultiple
     mac_reference_basis: str
+
+    def __post_init__(self) -> None:
+        for name, value in (
+            ("MAC-awake fraction_of_mac", self.fraction_of_mac),
+            (
+                "MAC-awake standard_deviation_fraction_of_mac",
+                self.standard_deviation_fraction_of_mac,
+            ),
+        ):
+            if isinstance(value, CheckedQuantity):
+                raise TypeError(
+                    f"{name} of {shown(value)} was built as {type(value).__name__}, and a "
+                    "MAC-awake value is a multiple of MAC: give the fraction of MAC itself, "
+                    "not a value checked as another quantity (core/concentration.py, "
+                    "MacMultiple)"
+                )
+
+        require_positive_finite("MAC-awake fraction_of_mac", self.fraction_of_mac)
+        require_nonnegative_finite(
+            "MAC-awake standard_deviation_fraction_of_mac", self.standard_deviation_fraction_of_mac
+        )
+
+        try:
+            mac_awake_band_fractions(
+                fraction_of_mac=self.fraction_of_mac,
+                standard_deviation_fraction_of_mac=self.standard_deviation_fraction_of_mac,
+            )
+        except ValueError as refused:
+            raise SimulationConfigurationError(str(refused)) from refused
+
+        try:
+            _validate_nonempty_string(self.mac_reference_basis)
+        except ValueError as refused:
+            raise SimulationConfigurationError(
+                f"MAC-awake mac_reference_basis {refused}, and "
+                f"{shown(self.mac_reference_basis)} is not one: say which MAC the fraction is "
+                'a fraction of (docs/PARAMETERS.md, "The MAC-awake fractions")'
+            ) from refused
 
 
 def mac_awake_band_fractions(
@@ -308,9 +376,10 @@ def mac_awake_band_fractions(
     `fraction_of_mac + standard_deviation_fraction_of_mac`. Both edges are
     drawn, so both are values a user acts on. This function is the one
     statement of which bands can be drawn. The loader's `_MacAwakePayload`
-    calls it when it reads a data file, and `mac_awake_band_percent` in
-    `app/formatting.py` calls it before it places the band on the chart. So a
-    band that one accepts cannot be refused by the other (`PL-WRVX`).
+    calls it when it reads a data file, `MacAwakeReference` calls it whenever
+    a record is built, and `mac_awake_band_percent` in `app/formatting.py`
+    calls it before it places the band on the chart. So a band that one
+    accepts cannot be refused by another (`PL-WRVX`, `PL-LHCL`).
 
     Every argument is keyword-only. The mean and its standard deviation are
     two dimensionless numbers of the same magnitude, so a positional call is
@@ -395,8 +464,9 @@ class AgentParameters:
             built, so nothing here checks it again. A MAC passed in as a
             fraction would be a hundred times too small, and every MAC multiple
             shown divides by it (`PL-4R3W`). Also raised when `liquid_density`
-            is not a `LiquidDensity`. A `LiquidDensity` checks its own fields
-            when it is built.
+            is not a `LiquidDensity`, or `mac_awake` is not a
+            `MacAwakeReference`. Each of the two checks its own fields when it
+            is built.
         SimulationConfigurationError: `max_delivered_concentration_percent`
             is zero. A vaporizer that delivers nothing has no dial to set. A
             `Percent` refuses a negative value when it is built, so zero is the
@@ -479,6 +549,12 @@ class AgentParameters:
                 f"{shown(self.liquid_density)} has type {type(self.liquid_density).__name__}"
             )
 
+        if not isinstance(self.mac_awake, MacAwakeReference):
+            raise TypeError(
+                "mac_awake must be a MacAwakeReference, which checks its own band, and "
+                f"{shown(self.mac_awake)} has type {type(self.mac_awake).__name__}"
+            )
+
         # Compute the vapor-per-liquid volume ratio once here, just as the tissue:blood
         # quotients are computed above. A density and a molar mass whose ratio is not a
         # positive finite number are then rejected when this record is built, not at
@@ -535,11 +611,20 @@ class ReferenceAdultParameters:
     The five volumes are `CompartmentVolume`s, built only inside the
     numerical envelope (`core/numerical_envelope.py`, `PL-QX2G`). The three
     perfusion fractions are `PerfusionFraction`s, built only above 0 and at
-    most 1 (`core/blood_flow.py`, `PL-GKG4`).
+    most 1 (`core/blood_flow.py`, `PL-GKG4`). The default alveolar ventilation
+    and cardiac output are an `AlveolarVentilation` and a `CardiacOutput`,
+    built only inside their supported ranges when the file is read
+    (`core/supported_ranges.py`, `PL-LHCL`). Both supported ranges start at
+    zero, so the two types accept a default of zero. The record therefore
+    checks the weight and both default flows as positive and finite, as the
+    loader does.
 
     Raises:
-        TypeError: a volume was not built as a `CompartmentVolume`, or a
-            perfusion fraction as a `PerfusionFraction`.
+        TypeError: a volume was not built as a `CompartmentVolume`, a
+            perfusion fraction as a `PerfusionFraction`, or a default flow as
+            its checked type, or the weight is not an `int` or a `float`.
+        SimulationConfigurationError: the weight or a default flow is not
+            positive and finite.
     """
 
     schema_version: int
@@ -548,8 +633,8 @@ class ReferenceAdultParameters:
     weight_kg: float
     alveolar_gas_volume_l: CompartmentVolume
     venous_pool_volume_l: CompartmentVolume
-    default_alveolar_ventilation_l_min: float
-    default_cardiac_output_l_min: float
+    default_alveolar_ventilation_l_min: AlveolarVentilation
+    default_cardiac_output_l_min: CardiacOutput
     vessel_rich_volume_l: CompartmentVolume
     vessel_rich_perfusion_fraction: PerfusionFraction
     muscle_volume_l: CompartmentVolume
@@ -577,6 +662,14 @@ class ReferenceAdultParameters:
             "fat_perfusion_fraction",
         ):
             require_perfusion_fraction(field, getattr(self, field))
+
+        require_positive_finite("weight_kg", self.weight_kg)
+        require_alveolar_ventilation(self.default_alveolar_ventilation_l_min)
+        require_positive_finite(
+            "default_alveolar_ventilation_l_min", self.default_alveolar_ventilation_l_min
+        )
+        require_cardiac_output(self.default_cardiac_output_l_min)
+        require_positive_finite("default_cardiac_output_l_min", self.default_cardiac_output_l_min)
 
     @property
     def total_perfusion_fraction(self) -> float:
@@ -627,8 +720,10 @@ class BreathingCircuitParameters:
     # and it read no manufacturer's manual. A run built
     # from a profile that states none opens instead at
     # `TEACHING_DEFAULT_FRESH_GAS_FLOW_L_MIN` in `core/circuit.py`, whose
-    # docstring gives its authority (`PL-QW19`).
-    default_fresh_gas_flow_l_min: float | None
+    # docstring gives its authority (`PL-QW19`). A flow it states is a
+    # `FreshGasFlow`, built only inside the supported range when the file is
+    # read (`core/supported_ranges.py`, `PL-LHCL`).
+    default_fresh_gas_flow_l_min: FreshGasFlow | None
     # The range this machine's flowmeters can actually set, or `None` if the
     # profile declares no range. `None` means the profile makes no claim, not
     # that the machine is known to be unlimited. With `None`, the model's
@@ -642,14 +737,32 @@ class BreathingCircuitParameters:
     provenance_gap: str | None
 
     def __post_init__(self) -> None:
-        """Require the circuit volume as a `CompartmentVolume`.
+        """Require the circuit volume and any opening flow as their checked types.
 
         Raises:
             TypeError: `circuit_volume_l` was not built as a
-                `CompartmentVolume` (`core/numerical_envelope.py`).
+                `CompartmentVolume` (`core/numerical_envelope.py`), a stated
+                `default_fresh_gas_flow_l_min` was not built as a
+                `FreshGasFlow` (`core/supported_ranges.py`), or a declared
+                `deliverable_fresh_gas_flow_range` is not a
+                `DeliverableFreshGasFlowRange`, which checks its own bounds.
+                `require_a_machine_range` in `core/circuit.py` makes that
+                last check for the record and for a run.
+            SimulationConfigurationError: a stated default flow is not
+                positive and finite, as the loader also requires. The
+                supported range starts at zero, so a `FreshGasFlow` alone
+                accepts a default of zero.
         """
 
         require_compartment_volume("circuit_volume_l", self.circuit_volume_l)
+
+        if self.default_fresh_gas_flow_l_min is not None:
+            require_fresh_gas_flow(self.default_fresh_gas_flow_l_min)
+            require_positive_finite(
+                "default_fresh_gas_flow_l_min", self.default_fresh_gas_flow_l_min
+            )
+
+        require_a_machine_range(self.deliverable_fresh_gas_flow_range)
 
 
 def _validate_nonempty_string(value: object) -> str:
@@ -1328,12 +1441,12 @@ class _BreathingCircuitPayload(_StrictPayload):
     `docs/MODEL.md` § "Breathing circuit" states the rule.
 
     `default_fresh_gas_flow_l_min` is checked here only as positive and
-    finite, not against `core/supported_ranges.py`. The reference patient's
-    flows are handled the same way. The range is checked once, where
-    `AgentUptakeSystem.for_agent` builds the value as a `FreshGasFlow`. A data
-    file that names an unsupported flow is therefore refused there, with the
-    message that names the interval, rather than by a second copy of the
-    interval here (`PL-0YYV`).
+    finite. `parse_breathing_circuit_parameters` then builds it as a
+    `FreshGasFlow`, which checks it against its supported range, and the
+    reference patient's flows are built as their types the same way. A data
+    file that names an unsupported flow is therefore refused when it is read,
+    with the message that names the interval, and no second copy of the
+    interval is kept here (`PL-0YYV`, `PL-LHCL`).
 
     The field is also optional. Omitting it or writing `null` means *this
     profile states no startup flow*, never *this machine has none*
@@ -1489,8 +1602,10 @@ def parse_reference_adult_parameters(payload: object) -> ReferenceAdultParameter
         venous_pool_volume_l=CompartmentVolume(
             model.venous_pool_volume_l, name="venous_pool_volume_l"
         ),
-        default_alveolar_ventilation_l_min=model.default_alveolar_ventilation_l_min,
-        default_cardiac_output_l_min=model.default_cardiac_output_l_min,
+        default_alveolar_ventilation_l_min=AlveolarVentilation(
+            model.default_alveolar_ventilation_l_min
+        ),
+        default_cardiac_output_l_min=CardiacOutput(model.default_cardiac_output_l_min),
         vessel_rich_volume_l=CompartmentVolume(
             tissue_groups.vessel_rich.volume_l, name="tissue_groups.vessel_rich.volume_l"
         ),
@@ -1536,7 +1651,11 @@ def parse_breathing_circuit_parameters(payload: object) -> BreathingCircuitParam
         id=model.id,
         display_name=model.display_name,
         circuit_volume_l=CompartmentVolume(model.circuit_volume_l, name="circuit_volume_l"),
-        default_fresh_gas_flow_l_min=model.default_fresh_gas_flow_l_min,
+        default_fresh_gas_flow_l_min=(
+            None
+            if model.default_fresh_gas_flow_l_min is None
+            else FreshGasFlow(model.default_fresh_gas_flow_l_min)
+        ),
         deliverable_fresh_gas_flow_range=(
             None
             if declared_range is None

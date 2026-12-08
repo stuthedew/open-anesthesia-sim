@@ -538,3 +538,142 @@ stopped once the hosted verdict had answered.
 The closing commit also corrects the module docstring of
 `tests/unit/test_supported_range_edges.py`, which still said that a lookup
 instant is a plain `float` drawn by no type.
+
+**Step (e) slice 2 built 2026-12-08: the stored values.** The patient's
+default alveolar ventilation and cardiac output, and the machine's default
+fresh gas flow, are now an `AlveolarVentilation`, a `CardiacOutput` and a
+`FreshGasFlow` on the parameter records. The parse functions in
+`core/parameters.py` build them when a file is read. So a file that states a
+flow outside its supported range is refused when it is loaded, with the
+message a refused control gives, and each record refuses a bare `float` with
+`TypeError`. `AgentUptakeSystem.for_agent` and
+`PatientCompartments.from_parameters` pass the typed values on.
+`MacAwakeReference` now checks its fraction as positive and finite, its
+spread as nonnegative and finite, and its band through
+`mac_awake_band_fractions`, whenever it is built. It also refuses a value
+built as another checked quantity, such as a `Fraction` of one atmosphere.
+`ReferenceAdultParameters` checks its weight as positive and finite.
+`AgentParameters` refuses a `mac_awake` that is not a `MacAwakeReference`,
+and `BreathingCircuitParameters` a declared range that is not a
+`DeliverableFreshGasFlowRange`.
+
+Two values got past before this slice. A `MacAwakeReference` built directly
+or by `replace` held a NaN fraction, a negative spread or a band reaching
+1 MAC, and the chart refused the band only when it drew it. An agent record
+held any object as its `mac_awake`, so even the new band check could be
+passed by. A patient record built the same way held a weight of NaN, zero or
+less.
+
+The other stored values were already checked by the record that holds them:
+`LiquidDensity`'s three fields, `DeliverableFreshGasFlowRange`'s two bounds,
+and `AgentParameters.molar_mass_g_mol`, which the vapour ratio checks when
+the record forms it. `.claude/rules/core-domain.md` § "Where it stops" says
+such a record is already the checked type for its fields. So the bare list
+gives them a permanent reason, `CHECKED_BY_ITS_RECORD`, beside the
+`MacAwakeReference` fields and the weight. The five schema versions get
+`VERSION_NUMBER`, because the model computes nothing with them. The band
+function's two arguments and the vapour ratio's molar mass are guards, under
+`THE_CHECK`. Five computed values move to `DERIVED`. `liquid_volume_ml`'s
+vapour volume and its result move to `AGENT_AMOUNT`, so slice 4 decides them
+with the other amounts and `tests/reference/test_published_vapour_to_liquid.py`
+stays as it is. `STORED_PARAMETER` is gone. The list went from 177 entries to
+174, and 125 of them remain for slices 3 to 5.
+
+**The plan's line on the default flows is reversed.** The plan above said the
+default flows stay range-checked where `AgentUptakeSystem.for_agent` builds
+them. That is how `PL-0YYV` built them, as part of `PL-51B7`'s slice 1
+(project owner, 2026-10-04, ratified, over a range check in the settings
+record alone). `PL-0YYV`'s reason was that `core/parameters.py` should keep no
+second copy of the ranges. Building the type in the parse function keeps no
+copy either, because the type's own guard is the one statement of each range.
+It also removes three bare fields, and the two places that built the type
+from them. The refusal comes at the same moment for a user, because
+`for_agent` reads the files when it builds the run, and it gives the same
+message. No shipped value changes.
+
+**Failed first.** A replay that uses only interfaces the old code had, run
+against `b99ac117`'s source exported with `git archive` and put first on the
+path (`PYTHONPATH=base/src python -m pytest -q -p no:cacheprovider
+test_replay_e2.py`), failed 14 of its 15 cases. The five MAC-awake bands and the four
+weights failed with `Failed: DID NOT RAISE Exception`. The bare cardiac
+output, a stand-in object as the MAC-awake reference, a MAC-awake built as a
+`Fraction` and a pair of numbers as the machine's range failed with `Failed:
+DID NOT RAISE TypeError`, and a MAC-awake fraction of `10**400` with `Failed:
+DID NOT RAISE SimulationConfigurationError`. The fifteenth case, a molar mass
+of NaN, passed on the old code too, because forming the vapour ratio already
+refused it. The tests that keep this behaviour are in
+`tests/unit/test_parameters.py`: the five that start
+`test_a_mac_awake_record_refuses_`,
+`test_an_agent_record_refuses_a_mac_awake_that_is_not_a_mac_awake_reference`,
+`test_a_patient_record_refuses_a_weight_that_is_not_positive_and_finite`,
+`test_a_patient_record_refuses_a_default_flow_not_built_as_its_checked_type`
+and `test_a_machine_record_refuses_a_deliverable_range_that_is_not_one`.
+
+**Docs checked for slice 2:** `docs/INTERFACE.md` (§ "Supported input
+ranges", the opening-flow refusal and the MAC-awake note for developers),
+`docs/VERIFICATION.md` (§ "Every input's range"), `docs/ARCHITECTURE.md` (how
+`for_agent` passes each value), `docs/MODEL.md` and `docs/PARAMETERS.md` (the
+provenance markers for the three flows and the weight, whose values did not
+change), `.claude/rules/core-domain.md`, and the docstrings of
+`mac_awake_band_fractions`, `MacAwakeReference`, `ReferenceAdultParameters`,
+`BreathingCircuitParameters`, `AgentUptakeSystem.for_agent` and
+`PatientCompartments.from_parameters`. Only the docstrings needed changes.
+
+**The blind review of slice 2, 2026-12-08, and what it changed.** Two passes
+read the change in their own copies: one for the type boundary and state, one
+for whether the tests catch a wrong implementation, by 59 single-edit
+mutations, of which 6 survived and 3 were equivalent.
+
+1. Should-fix, fixed. `AgentParameters` accepted any object as its
+   `mac_awake`, and `BreathingCircuitParameters` a tuple as its range. Both
+   now refuse what is not the record that checks itself.
+2. Should-fix, fixed. The docstrings of `require_fresh_gas_flow`,
+   `require_alveolar_ventilation` and `require_cardiac_output` list where
+   each flow is stored and checked. They now name the two parameter records.
+3. Should-fix, fixed. The three tests of a file with an out-of-range flow
+   matched only "supported input range", so swapping the ventilation and the
+   cardiac output in the parse function passed them. Each now compares the
+   whole message.
+4. Optional, fixed. `MacAwakeReference` accepted a `Fraction` of one
+   atmosphere as a fraction of MAC (`PL-BQ46`), and let an `int` too large
+   for a `float` escape as `OverflowError`. It now refuses both by name.
+5. Optional, fixed. `MacMultiple`'s docstring said only the loader bounds the
+   MAC-awake fraction. Three tests gained cases that the surviving mutants
+   showed missing: a weight given as a string or a `bool`, a bare zero flow,
+   and the band refusal's `ValueError` kept as its cause.
+
+**The generalist blind review of slice 2, 2026-12-08.** `tools/blind_review.py`
+gave two passes the branch as committed in `747fef78`. Each found two optional
+faults, and one fault was found by both. All three are fixed.
+
+1. `MacAwakeReference` checked its two numbers and its band but not
+   `mac_reference_basis`, which the loader requires to be a nonempty string.
+   A record built by `replace` could hold an empty basis, so its fraction had
+   no stated denominator. The record now refuses one, with the loader's
+   wording and the field's name.
+2. `BreathingCircuitParameters` refused a range that is not a
+   `DeliverableFreshGasFlowRange` with a second copy of the circuit's guard,
+   worded differently. The guard is now public, as
+   `require_a_machine_range` in `core/circuit.py`, and the record calls it.
+3. The supported ranges of the three flows start at zero, so a default built
+   as `FreshGasFlow(0.0)`, `AlveolarVentilation(0.0)` or `CardiacOutput(0.0)`
+   passed the records, while the loader refuses a zero default in a file. The
+   records now check each default as positive and finite, the sign guard that
+   `.claude/rules/core-domain.md` leaves with the record that holds the field.
+
+**Audit of slice 2, 2026-12-08.** The mutation verdict ran in a one-off hosted
+job (run 48055253690, the same command as slice 1's, 23 minutes). It counted
+94 mutants caught and 3 not caught. All three were real. Each changed the
+spread's name in `MacAwakeReference`'s refusal of a value built as another
+quantity, and only the fraction's refusal was tested.
+`test_a_mac_awake_record_refuses_a_value_built_as_another_quantity` now
+covers the spread as well and compares the whole message. With
+`"mac-awake standard_deviation_fraction_of_mac"` written into the record by
+hand, its spread case fails.
+
+The full `make check` failed once on this slice, in
+`tests/unit/test_supported_range_edges.py`. The records now refuse a default
+flow of zero, which the flows' types admit, so the test's draw of
+`FreshGasFlow(0.0)` and the two others was refused. The test now names the
+three records in `NARROWED` with the sign guard that each applies
+(`5bd8eb26`).

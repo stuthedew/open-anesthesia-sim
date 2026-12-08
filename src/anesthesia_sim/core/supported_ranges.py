@@ -700,12 +700,14 @@ def require_fresh_gas_flow(fresh_gas_flow_l_min: object) -> None:
     and not the range, which the constructor has already checked. It runs
     where a flow is stored, rather than at each layer that forwards one, so a
     bare `float` is refused once, before anything changes. A flow is stored
-    in two places. The first is every write to
+    in three places. The first is every write to
     `BreathingCircuit.fresh_gas_flow_l_min`, where the circuit's
     `__setattr__` refuses a bare value before the field changes. That holds
     whether the constructor, `set_fresh_gas_flow` or an assignment that
     bypasses both makes the write (`PL-LBQY`). The second is
-    `UptakeEquationSettings`, as it is built.
+    `UptakeEquationSettings`, as it is built. The third is the machine
+    profile read from a data file, `BreathingCircuitParameters`, as it is
+    built (`PL-LHCL`).
 
     Raises:
         TypeError: `fresh_gas_flow_l_min` is not a `FreshGasFlow` - a bare
@@ -723,8 +725,9 @@ def require_alveolar_ventilation(alveolar_ventilation_l_min: object) -> None:
     This is the runtime half of the type, as `require_fresh_gas_flow`
     explains. It runs where a ventilation is stored. That is every write to
     `AlveolarCompartment.alveolar_ventilation_l_min`, where the compartment's
-    `__setattr__` refuses a bare value before the field changes, and
-    `UptakeEquationSettings`.
+    `__setattr__` refuses a bare value before the field changes,
+    `UptakeEquationSettings`, and the patient profile read from a data file,
+    `ReferenceAdultParameters` (`PL-LHCL`).
 
     Raises:
         TypeError: `alveolar_ventilation_l_min` is not an
@@ -741,8 +744,9 @@ def require_cardiac_output(cardiac_output_l_min: object) -> None:
     This is the runtime half of the type, as `require_fresh_gas_flow`
     explains. It runs where a cardiac output is stored. That is every write
     to `PatientCompartments.cardiac_output_l_min`, where the patient's
-    `__setattr__` refuses a bare value before the field changes, and
-    `UptakeEquationSettings`.
+    `__setattr__` refuses a bare value before the field changes,
+    `UptakeEquationSettings`, and the patient profile read from a data file,
+    `ReferenceAdultParameters` (`PL-LHCL`).
 
     Raises:
         TypeError: `cardiac_output_l_min` is not a `CardiacOutput` - a bare
