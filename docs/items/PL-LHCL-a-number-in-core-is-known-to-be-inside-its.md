@@ -548,14 +548,21 @@ flow outside its supported range is refused when it is loaded, with the
 message a refused control gives, and each record refuses a bare `float` with
 `TypeError`. `AgentUptakeSystem.for_agent` and
 `PatientCompartments.from_parameters` pass the typed values on.
-`MacAwakeReference` now checks its band through `mac_awake_band_fractions`
-whenever it is built, and `ReferenceAdultParameters` checks its weight as
-positive and finite.
+`MacAwakeReference` now checks its fraction as positive and finite, its
+spread as nonnegative and finite, and its band through
+`mac_awake_band_fractions`, whenever it is built. It also refuses a value
+built as another checked quantity, such as a `Fraction` of one atmosphere.
+`ReferenceAdultParameters` checks its weight as positive and finite.
+`AgentParameters` refuses a `mac_awake` that is not a `MacAwakeReference`,
+and `BreathingCircuitParameters` a declared range that is not a
+`DeliverableFreshGasFlowRange`.
 
 Two values got past before this slice. A `MacAwakeReference` built directly
 or by `replace` held a NaN fraction, a negative spread or a band reaching
-1 MAC, and the chart refused the band only when it drew it. A patient record
-built the same way held a weight of NaN, zero or less.
+1 MAC, and the chart refused the band only when it drew it. An agent record
+held any object as its `mac_awake`, so even the new band check could be
+passed by. A patient record built the same way held a weight of NaN, zero or
+less.
 
 The other stored values were already checked by the record that holds them:
 `LiquidDensity`'s three fields, `DeliverableFreshGasFlowRange`'s two bounds,
@@ -587,15 +594,20 @@ message. No shipped value changes.
 **Failed first.** A replay that uses only interfaces the old code had, run
 against `b99ac117`'s source exported with `git archive` and put first on the
 path (`PYTHONPATH=base/src python -m pytest -q -p no:cacheprovider
-test_replay_e2.py`), failed 10 of its 11 cases. The five MAC-awake bands and the four
-weights failed with `Failed: DID NOT RAISE Exception`, and the bare cardiac
-output with `Failed: DID NOT RAISE TypeError`. The eleventh case, a molar mass
+test_replay_e2.py`), failed 14 of its 15 cases. The five MAC-awake bands and the four
+weights failed with `Failed: DID NOT RAISE Exception`. The bare cardiac
+output, a stand-in object as the MAC-awake reference, a MAC-awake built as a
+`Fraction` and a pair of numbers as the machine's range failed with `Failed:
+DID NOT RAISE TypeError`, and a MAC-awake fraction of `10**400` with `Failed:
+DID NOT RAISE SimulationConfigurationError`. The fifteenth case, a molar mass
 of NaN, passed on the old code too, because forming the vapour ratio already
-refused it. The tests that keep this behaviour are
-`test_a_mac_awake_record_refuses_a_band_that_cannot_be_drawn`,
-`test_a_patient_record_refuses_a_weight_that_is_not_positive_and_finite` and
+refused it. The tests that keep this behaviour are in
+`tests/unit/test_parameters.py`: the five that start
+`test_a_mac_awake_record_refuses_`,
+`test_an_agent_record_refuses_a_mac_awake_that_is_not_a_mac_awake_reference`,
+`test_a_patient_record_refuses_a_weight_that_is_not_positive_and_finite`,
 `test_a_patient_record_refuses_a_default_flow_not_built_as_its_checked_type`
-in `tests/unit/test_parameters.py`.
+and `test_a_machine_record_refuses_a_deliverable_range_that_is_not_one`.
 
 **Docs checked for slice 2:** `docs/INTERFACE.md` (§ "Supported input
 ranges", the opening-flow refusal and the MAC-awake note for developers),
@@ -606,3 +618,26 @@ change), `.claude/rules/core-domain.md`, and the docstrings of
 `mac_awake_band_fractions`, `MacAwakeReference`, `ReferenceAdultParameters`,
 `BreathingCircuitParameters`, `AgentUptakeSystem.for_agent` and
 `PatientCompartments.from_parameters`. Only the docstrings needed changes.
+
+**The blind review of slice 2, 2026-12-08, and what it changed.** Two passes
+read the change in their own copies: one for the type boundary and state, one
+for whether the tests catch a wrong implementation, by 59 single-edit
+mutations, of which 6 survived and 3 were equivalent.
+
+1. Should-fix, fixed. `AgentParameters` accepted any object as its
+   `mac_awake`, and `BreathingCircuitParameters` a tuple as its range. Both
+   now refuse what is not the record that checks itself.
+2. Should-fix, fixed. The docstrings of `require_fresh_gas_flow`,
+   `require_alveolar_ventilation` and `require_cardiac_output` list where
+   each flow is stored and checked. They now name the two parameter records.
+3. Should-fix, fixed. The three tests of a file with an out-of-range flow
+   matched only "supported input range", so swapping the ventilation and the
+   cardiac output in the parse function passed them. Each now compares the
+   whole message.
+4. Optional, fixed. `MacAwakeReference` accepted a `Fraction` of one
+   atmosphere as a fraction of MAC (`PL-BQ46`), and let an `int` too large
+   for a `float` escape as `OverflowError`. It now refuses both by name.
+5. Optional, fixed. `MacMultiple`'s docstring said only the loader bounds the
+   MAC-awake fraction. Three tests gained cases that the surviving mutants
+   showed missing: a weight given as a string or a `bool`, a bare zero flow,
+   and the band refusal's `ValueError` kept as its cause.

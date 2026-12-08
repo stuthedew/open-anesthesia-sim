@@ -37,7 +37,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, field_validator, mo
 from pydantic import ValidationError as PydanticValidationError
 
 from anesthesia_sim.core.blood_flow import PerfusionFraction, require_perfusion_fraction
-from anesthesia_sim.core.checked_number import require_a_number, shown
+from anesthesia_sim.core.checked_number import CheckedQuantity, shown
 from anesthesia_sim.core.checked_record import require_state_by_name, restored_through_checks
 from anesthesia_sim.core.circuit import DeliverableFreshGasFlowRange
 from anesthesia_sim.core.concentration import (
@@ -66,7 +66,7 @@ from anesthesia_sim.core.supported_ranges import (
     require_cardiac_output,
     require_fresh_gas_flow,
 )
-from anesthesia_sim.core.validation import require_positive_finite
+from anesthesia_sim.core.validation import require_nonnegative_finite, require_positive_finite
 
 
 @restored_through_checks
@@ -304,14 +304,21 @@ class MacAwakeReference:
     `mac_awake_band_fractions` states, so a record that holds a band that
     cannot be drawn does not exist. The loader checks the same rule when it
     reads a data file, and the record checks it again for a record built
-    directly or restored from a copy (`PL-LHCL`).
+    directly or restored from a copy (`PL-LHCL`). `MacMultiple` checks
+    nothing, so the record also refuses a value that was built as another
+    checked quantity. Sevoflurane's MAC-awake built as a `Fraction` of one
+    atmosphere, 0.0061, would otherwise pass as 0.0061 of MAC, and the band
+    would be drawn at 0.011% instead of 0.61% (`PL-BQ46`).
 
     Raises:
-        TypeError: the fraction or its standard deviation is not an `int` or
-            a `float`, or is a `bool`, as `require_a_number` says.
-        SimulationConfigurationError: the band cannot be drawn: an edge is
-            not finite, the lower edge is not above zero, the upper edge is
-            not above the lower edge, or the upper edge is not below 1 MAC.
+        TypeError: the fraction or its standard deviation was built as a
+            checked quantity, such as a `Fraction`, or is not an `int` or a
+            `float`, or is a `bool`, as `require_a_number` says.
+        SimulationConfigurationError: the fraction is not positive and
+            finite, the standard deviation is negative or not finite, either
+            is an `int` too large for a `float`, or the band cannot be drawn:
+            the lower edge is not above zero, the upper edge is not above the
+            lower edge, or the upper edge is not below 1 MAC.
     """
 
     fraction_of_mac: MacMultiple
@@ -319,8 +326,23 @@ class MacAwakeReference:
     mac_reference_basis: str
 
     def __post_init__(self) -> None:
-        require_a_number("MAC-awake fraction_of_mac", self.fraction_of_mac)
-        require_a_number(
+        for name, value in (
+            ("MAC-awake fraction_of_mac", self.fraction_of_mac),
+            (
+                "MAC-awake standard_deviation_fraction_of_mac",
+                self.standard_deviation_fraction_of_mac,
+            ),
+        ):
+            if isinstance(value, CheckedQuantity):
+                raise TypeError(
+                    f"{name} of {shown(value)} was built as {type(value).__name__}, and a "
+                    "MAC-awake value is a multiple of MAC: give the fraction of MAC itself, "
+                    "not a value checked as another quantity (core/concentration.py, "
+                    "MacMultiple)"
+                )
+
+        require_positive_finite("MAC-awake fraction_of_mac", self.fraction_of_mac)
+        require_nonnegative_finite(
             "MAC-awake standard_deviation_fraction_of_mac", self.standard_deviation_fraction_of_mac
         )
 
@@ -431,8 +453,9 @@ class AgentParameters:
             built, so nothing here checks it again. A MAC passed in as a
             fraction would be a hundred times too small, and every MAC multiple
             shown divides by it (`PL-4R3W`). Also raised when `liquid_density`
-            is not a `LiquidDensity`. A `LiquidDensity` checks its own fields
-            when it is built.
+            is not a `LiquidDensity`, or `mac_awake` is not a
+            `MacAwakeReference`. Each of the two checks its own fields when it
+            is built.
         SimulationConfigurationError: `max_delivered_concentration_percent`
             is zero. A vaporizer that delivers nothing has no dial to set. A
             `Percent` refuses a negative value when it is built, so zero is the
@@ -513,6 +536,12 @@ class AgentParameters:
             raise TypeError(
                 "liquid_density must be a LiquidDensity, which checks its own fields, and "
                 f"{shown(self.liquid_density)} has type {type(self.liquid_density).__name__}"
+            )
+
+        if not isinstance(self.mac_awake, MacAwakeReference):
+            raise TypeError(
+                "mac_awake must be a MacAwakeReference, which checks its own band, and "
+                f"{shown(self.mac_awake)} has type {type(self.mac_awake).__name__}"
             )
 
         # Compute the vapor-per-liquid volume ratio once here, just as the tissue:blood
@@ -694,15 +723,28 @@ class BreathingCircuitParameters:
 
         Raises:
             TypeError: `circuit_volume_l` was not built as a
-                `CompartmentVolume` (`core/numerical_envelope.py`), or a
-                stated `default_fresh_gas_flow_l_min` was not built as a
-                `FreshGasFlow` (`core/supported_ranges.py`).
+                `CompartmentVolume` (`core/numerical_envelope.py`), a stated
+                `default_fresh_gas_flow_l_min` was not built as a
+                `FreshGasFlow` (`core/supported_ranges.py`), or a declared
+                `deliverable_fresh_gas_flow_range` is not a
+                `DeliverableFreshGasFlowRange`, which checks its own bounds.
         """
 
         require_compartment_volume("circuit_volume_l", self.circuit_volume_l)
 
         if self.default_fresh_gas_flow_l_min is not None:
             require_fresh_gas_flow(self.default_fresh_gas_flow_l_min)
+
+        machine_range = self.deliverable_fresh_gas_flow_range
+
+        if machine_range is not None and not isinstance(
+            machine_range, DeliverableFreshGasFlowRange
+        ):
+            raise TypeError(
+                "deliverable_fresh_gas_flow_range must be a DeliverableFreshGasFlowRange, "
+                f"which checks its own bounds, or None, and {shown(machine_range)} has type "
+                f"{type(machine_range).__name__}"
+            )
 
 
 def _validate_nonempty_string(value: object) -> str:

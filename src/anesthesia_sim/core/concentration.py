@@ -355,8 +355,9 @@ screen to say so (`PL-BQ46`).
 
 It has no upper bound, deliberately, because a compartment may sit above 1 MAC.
 The one value that is bounded is `MacAwakeReference.fraction_of_mac`, which
-must stay below 1 MAC. `core/parameters.py`'s payload validator enforces that
-bound, not this type, which checks nothing. That is why `MacMultiple` stays a
+must stay below 1 MAC. `MacAwakeReference` enforces that bound whenever a
+record is built, and so does the loader when it reads a data file. This type
+checks nothing. That is why `MacMultiple` stays a
 `NewType` while `Fraction` and `Percent` became checked types (`PL-4R3W`). A
 type built through a range check needs a range. This one has only a lower
 bound, which no computation that produces it can cross. There is one type

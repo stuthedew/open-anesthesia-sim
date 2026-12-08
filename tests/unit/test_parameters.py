@@ -7,6 +7,7 @@ from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import fields, replace
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import doc_check
@@ -17,7 +18,7 @@ from pydantic import ValidationError as PydanticValidationError
 from anesthesia_sim.core import parameters as parameters_module
 from anesthesia_sim.core import patient as patient_module
 from anesthesia_sim.core.circuit import DeliverableFreshGasFlowRange
-from anesthesia_sim.core.concentration import MacMultiple, MacPercent, Percent
+from anesthesia_sim.core.concentration import Fraction, MacMultiple, MacPercent, Percent
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.parameters import (
     AGENT_DATA_FILENAMES,
@@ -1112,18 +1113,57 @@ def test_rejects_a_mac_awake_block_missing_its_reference_basis() -> None:
         (
             math.nan,
             0.05,
-            "the MAC-awake band's fraction and standard deviation must be finite, got nan and 0.05",
+            "MAC-awake fraction_of_mac must be positive and finite, and nan is not finite",
+        ),
+        (
+            0.0,
+            0.05,
+            "MAC-awake fraction_of_mac must be positive and finite, and 0.0 is not greater "
+            "than zero",
         ),
         (
             0.34,
             math.inf,
-            "the MAC-awake band's fraction and standard deviation must be finite, got 0.34 and inf",
+            "MAC-awake standard_deviation_fraction_of_mac must be nonnegative and finite, and "
+            "inf is not finite",
         ),
-        (0.05, 0.05, "the MAC-awake band's lower edge must be strictly positive, got 0.05 - 0.05"),
         (
             0.34,
             -0.05,
-            "the MAC-awake band's upper edge must lie above its lower edge, got 0.34 ± -0.05",
+            "MAC-awake standard_deviation_fraction_of_mac must be nonnegative and finite, and "
+            "-0.05 is negative",
+        ),
+    ],
+)
+def test_a_mac_awake_record_refuses_a_fraction_or_spread_that_is_not_a_measurement(
+    fraction_of_mac: float, standard_deviation_fraction_of_mac: float, message: str
+) -> None:
+    """`PL-LHCL`: the record checks each of its two numbers when it is built, not only the loader.
+
+    Before this test, a `MacAwakeReference` built directly or by `replace`
+    held a NaN fraction or a negative spread without an error. Each case
+    states the whole message, so a changed condition, field or value fails
+    the test.
+    """
+
+    with pytest.raises(SimulationConfigurationError) as refused:
+        MacAwakeReference(
+            fraction_of_mac=MacMultiple(fraction_of_mac),
+            standard_deviation_fraction_of_mac=MacMultiple(standard_deviation_fraction_of_mac),
+            mac_reference_basis="test basis only",
+        )
+
+    assert str(refused.value) == message
+
+
+@pytest.mark.parametrize(
+    ("fraction_of_mac", "standard_deviation_fraction_of_mac", "message"),
+    [
+        (0.05, 0.05, "the MAC-awake band's lower edge must be strictly positive, got 0.05 - 0.05"),
+        (
+            0.34,
+            0.0,
+            "the MAC-awake band's upper edge must lie above its lower edge, got 0.34 ± 0.0",
         ),
         (
             0.98,
@@ -1136,13 +1176,11 @@ def test_rejects_a_mac_awake_block_missing_its_reference_basis() -> None:
 def test_a_mac_awake_record_refuses_a_band_that_cannot_be_drawn(
     fraction_of_mac: float, standard_deviation_fraction_of_mac: float, message: str
 ) -> None:
-    """`PL-LHCL`: the record checks its band when it is built, not only the loader.
+    """`PL-LHCL`: the record refuses a band that the chart could not draw, when it is built.
 
-    Before this test, a `MacAwakeReference` built directly or by `replace`
-    held a NaN fraction, a negative spread or a band reaching 1 MAC without
-    an error. The band was refused only later, when the chart drew it. Each
-    case states the whole message that `mac_awake_band_fractions` gives, so
-    a changed condition or a changed value in the message fails the test.
+    Before this test, a band reaching 1 MAC was refused only when the chart
+    drew it. The message is the one that `mac_awake_band_fractions` gives,
+    and its `ValueError` is kept as the cause.
     """
 
     with pytest.raises(SimulationConfigurationError) as refused:
@@ -1153,6 +1191,68 @@ def test_a_mac_awake_record_refuses_a_band_that_cannot_be_drawn(
         )
 
     assert str(refused.value) == message
+    assert isinstance(refused.value.__cause__, ValueError)
+
+
+def test_a_mac_awake_record_refuses_a_fraction_built_as_another_quantity() -> None:
+    """A share of one atmosphere is not a fraction of MAC (`PL-BQ46`).
+
+    `MacMultiple` checks nothing, so `MacMultiple(Fraction(0.0061))` is the
+    `Fraction` itself. Sevoflurane's MAC-awake given as a share of one
+    atmosphere would put the band at 0.011% instead of 0.61%.
+    """
+
+    with pytest.raises(TypeError) as refused:
+        MacAwakeReference(
+            fraction_of_mac=MacMultiple(Fraction(0.0061)),
+            standard_deviation_fraction_of_mac=MacMultiple(0.0009),
+            mac_reference_basis="test basis only",
+        )
+
+    assert str(refused.value) == (
+        "MAC-awake fraction_of_mac of 0.0061 was built as Fraction, and a MAC-awake value is a "
+        "multiple of MAC: give the fraction of MAC itself, not a value checked as another "
+        "quantity (core/concentration.py, MacMultiple)"
+    )
+
+
+def test_a_mac_awake_record_refuses_an_integer_too_large_for_a_float_by_name() -> None:
+    """Before this test, `10**400` escaped as Python's `OverflowError` from the band check."""
+
+    agent = load_agent_parameters("sevoflurane")
+
+    with pytest.raises(SimulationConfigurationError) as refused:
+        replace(agent.mac_awake, fraction_of_mac=10**400)
+
+    assert str(refused.value) == (
+        f"MAC-awake fraction_of_mac of {10**400} is outside the range a float holds, "
+        f"{-sys.float_info.max!r} to {sys.float_info.max!r}"
+    )
+
+
+@pytest.mark.parametrize(
+    ("mac_awake", "shown_and_type"),
+    [
+        (
+            SimpleNamespace(fraction_of_mac=math.nan),
+            "namespace(fraction_of_mac=nan) has type SimpleNamespace",
+        ),
+        ({"fraction_of_mac": 0.34}, "{'fraction_of_mac': 0.34} has type dict"),
+    ],
+)
+def test_an_agent_record_refuses_a_mac_awake_that_is_not_a_mac_awake_reference(
+    mac_awake: object, shown_and_type: str
+) -> None:
+    """`PL-LHCL`: the band's own check would never run for a stand-in object."""
+
+    agent = load_agent_parameters("sevoflurane")
+
+    with pytest.raises(TypeError) as refused:
+        replace(agent, mac_awake=mac_awake)
+
+    assert str(refused.value) == (
+        f"mac_awake must be a MacAwakeReference, which checks its own band, and {shown_and_type}"
+    )
 
 
 @pytest.mark.parametrize(
@@ -1211,6 +1311,23 @@ def test_a_patient_record_refuses_a_weight_that_is_not_positive_and_finite(
 
 
 @pytest.mark.parametrize(
+    ("weight_kg", "shown_and_type"), [("70", "'70' has type str"), (True, "True has type bool")]
+)
+def test_a_patient_record_refuses_a_weight_that_is_not_a_number(
+    weight_kg: object, shown_and_type: str
+) -> None:
+    """The weight is refused as the wrong type before any comparison reads it."""
+
+    with pytest.raises(TypeError) as refused:
+        replace(load_reference_adult_parameters(), weight_kg=weight_kg)
+
+    assert str(refused.value) == (
+        f"weight_kg of {shown_and_type}, not int or float: build it from an int or a float, "
+        "which is then checked against its range (core/checked_number.py)"
+    )
+
+
+@pytest.mark.parametrize(
     ("field", "message"),
     [
         (
@@ -1253,14 +1370,40 @@ def test_a_patient_file_with_an_alveolar_ventilation_above_the_supported_range_i
     payload = _valid_patient_payload()
     payload["default_alveolar_ventilation_l_min"] = 12.5
 
-    with pytest.raises(SimulationConfigurationError, match="supported input range"):
+    with pytest.raises(SimulationConfigurationError) as refused:
         parse_reference_adult_parameters(payload)
+
+    assert str(refused.value) == (
+        "alveolar_ventilation_l_min of 12.5 is outside the supported input range of 0.0 to "
+        "12.0 L/min, which is the domain this compartment model is claimed to represent a "
+        'patient over (docs/INTERFACE.md, "Supported input ranges")'
+    )
+
+
+def test_a_machine_record_refuses_a_deliverable_range_that_is_not_one() -> None:
+    """`PL-LHCL`: a pair of numbers is not a range whose own bounds were checked.
+
+    Before this test, the record held `(5.0, 1.0)`, a minimum above its
+    maximum, and only `BreathingCircuit` refused it when a run was built.
+    """
+
+    machine = load_reference_circle_system_parameters()
+
+    with pytest.raises(TypeError) as refused:
+        replace(machine, deliverable_fresh_gas_flow_range=(5.0, 1.0))
+
+    assert str(refused.value) == (
+        "deliverable_fresh_gas_flow_range must be a DeliverableFreshGasFlowRange, which checks "
+        "its own bounds, or None, and (5.0, 1.0) has type tuple"
+    )
 
 
 def test_a_machine_record_refuses_a_default_fresh_gas_flow_not_built_as_one() -> None:
     """`PL-LHCL`: a machine's stated default flow is a `FreshGasFlow` from the file onward.
 
-    `None` still means that the profile states no default.
+    `None` still means that the profile states no default. A bare zero is
+    refused as well, because the record tests the flow against `None` and not
+    for a false value.
     """
 
     machine = load_reference_circle_system_parameters()
@@ -1268,14 +1411,15 @@ def test_a_machine_record_refuses_a_default_fresh_gas_flow_not_built_as_one() ->
     assert isinstance(machine.default_fresh_gas_flow_l_min, FreshGasFlow)
     assert replace(machine, default_fresh_gas_flow_l_min=None).default_fresh_gas_flow_l_min is None
 
-    with pytest.raises(TypeError) as refused:
-        replace(machine, default_fresh_gas_flow_l_min=6.0)
+    for bare_flow in (6.0, 0.0):
+        with pytest.raises(TypeError) as refused:
+            replace(machine, default_fresh_gas_flow_l_min=bare_flow)
 
-    assert str(refused.value) == (
-        "fresh_gas_flow_l_min of 6.0 was not built as FreshGasFlow, it is float: build it as "
-        "FreshGasFlow(...) where it is set, which checks it against the supported range once "
-        '(docs/INTERFACE.md, "Supported input ranges")'
-    )
+        assert str(refused.value) == (
+            f"fresh_gas_flow_l_min of {bare_flow} was not built as FreshGasFlow, it is float: "
+            "build it as FreshGasFlow(...) where it is set, which checks it against the "
+            'supported range once (docs/INTERFACE.md, "Supported input ranges")'
+        )
 
 
 def test_a_machine_file_with_a_default_fresh_gas_flow_above_the_supported_range_is_refused() -> (
@@ -1289,8 +1433,14 @@ def test_a_machine_file_with_a_default_fresh_gas_flow_above_the_supported_range_
     payload = _valid_breathing_circuit_payload()
     payload["default_fresh_gas_flow_l_min"] = 10.5
 
-    with pytest.raises(SimulationConfigurationError, match="supported input range"):
+    with pytest.raises(SimulationConfigurationError) as refused:
         parse_breathing_circuit_parameters(payload)
+
+    assert str(refused.value) == (
+        "fresh_gas_flow_l_min of 10.5 is outside the supported input range of 0.0 to "
+        "10.0 L/min, which is the domain this compartment model is claimed to represent a "
+        'patient over (docs/INTERFACE.md, "Supported input ranges")'
+    )
 
 
 def test_no_agent_file_stores_mac_awake_as_a_percent() -> None:

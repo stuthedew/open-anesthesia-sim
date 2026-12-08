@@ -508,8 +508,14 @@ def test_a_patient_file_with_a_cardiac_output_above_the_supported_range_is_refus
     )
     payload["default_cardiac_output_l_min"] = 1000.0
 
-    with pytest.raises(SimulationConfigurationError, match="supported input range"):
+    with pytest.raises(SimulationConfigurationError) as refused:
         parse_reference_adult_parameters(payload)
+
+    assert str(refused.value) == (
+        "cardiac_output_l_min of 1000.0 is outside the supported input range of 0.0 to "
+        "10.0 L/min, which is the domain this compartment model is claimed to represent a "
+        'patient over (docs/INTERFACE.md, "Supported input ranges")'
+    )
 
     with pytest.raises(TypeError, match="^cardiac_output_l_min of 1000.0 was not built as Cardiac"):
         replace(load_reference_adult_parameters(), default_cardiac_output_l_min=1000.0)
