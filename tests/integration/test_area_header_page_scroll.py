@@ -208,17 +208,19 @@ def test_a_page_scrolled_sideways_keeps_each_line_of_an_area_s_header_and_pinned
 def test_a_pinned_row_gives_each_of_its_lines_the_height_its_words_need_where_it_is_drawn(
     application: QApplication, shown: list[SimulationView]
 ) -> None:
-    """`PL-BQB6`: a pinned row narrower than its control and its text side by side cuts no line.
+    """`PL-BQB6`, `PL-BMBB`: a pinned row cuts no line, and hides a control it cannot hold.
 
-    The row holds the schematic's unit lines, a control 120 px wide and the
-    line the schematic shows under its axis-top control, and is drawn 90 px
-    wide, as an Area's heading draws it where the Area's part in view is that
-    narrow. The control then stands under the
-    unit lines. Qt's box layout measures a line's height at no less than the
-    line's least width, which here is the control's. So the row measures
-    each of its lines at the width it is drawn (`_panel_row`). Without that,
-    the row's first line was given the height its words take at 120 px, and
-    the control at its foot was cut.
+    The row holds the schematic's unit lines, a control 80 px wide and the
+    line the schematic shows under its axis-top control. Qt's box layout
+    measures a line's height at no less than the line's least width. So the
+    row measures each of its lines at the width it is drawn (`_panel_row`).
+    Without that, the row's first line was given the height its words take at
+    a wider width, and the line under it was cut. Drawn 90 px wide, as an
+    Area's heading draws it where the Area's part in view is that narrow, the
+    row's 14 px margins leave less room than the control. So the control is
+    hidden rather than cut at the row's edge, and so is the line under it,
+    which tells the user to use the control (`PL-BMBB`). At 110 px both show,
+    and each line has the height its words need.
     """
 
     label = wrapping_label(
@@ -226,7 +228,7 @@ def test_a_pinned_row_gives_each_of_its_lines_the_height_its_words_need_where_it
     )
     notice = wrapping_label(UNSAVED_CHART_CEILING_TEXT, color=MUTED, italic=True)
     control = QPushButton("Axis top")
-    control.setFixedWidth(120)
+    control.setFixedWidth(80)
     row = _panel_row(label, "test_pinned_row", control, notice)
     host = QWidget()
     column = QVBoxLayout(host)
@@ -239,17 +241,21 @@ def test_a_pinned_row_gives_each_of_its_lines_the_height_its_words_need_where_it
     try:
         application.processEvents()
 
-        # The premise: the row is drawn narrower than its control.
-        assert row.width() == 90 < control.width()
+        # The premise: the row is drawn narrower than its control and margins.
+        assert row.width() == 90 < control.width() + 2 * 14
+
+        assert not control.isVisible() and not notice.isVisible()
+        drawn = _clipped(host, label).height()
+        assert drawn >= label.heightForWidth(label.width()) > 0, drawn
+
+        host.resize(110, 800)
+        application.processEvents()
+
+        assert _clipped(host, control).size() == control.size()
 
         for line in (label, notice):
             drawn = _clipped(host, line).height()
             assert drawn >= line.heightForWidth(line.width()) > 0, (line.text(), drawn)
-
-        # The control is cut at the row's right edge, as `docs/INTERFACE.md`
-        # says a control is where the part in view is narrower than it, but
-        # never at its foot.
-        assert _clipped(host, control).height() == control.height()
     finally:
         host.close()
         host.deleteLater()
@@ -289,6 +295,69 @@ def test_a_labelled_control_that_wraps_puts_its_control_under_its_label_where_th
     finally:
         host.close()
         host.deleteLater()
+
+
+def test_the_axis_top_hidden_by_a_sideways_scroll_hands_the_focus_to_the_view_chooser_and_back(
+    application: QApplication, shown: list[SimulationView]
+) -> None:
+    """`PL-BMBB`: a pinned-row control hidden where it does not fit keeps the focus in its Area.
+
+    The schematic's axis-top control has the keyboard focus. The page then
+    scrolls sideways until the Area's part in view is narrower than the
+    control, which the pinned row hides. Qt would move the focus to the next
+    control in the focus order, and the page would scroll to show it. The
+    focus goes to the Area's View chooser instead, as it does when the View
+    hides (`PL-WV2L`), and back to the control once the page scrolls back.
+    """
+
+    view = _scrolling_sideways(application, shown, COMPARTMENT_SCHEMATIC)
+    across = view._page_scroll.horizontalScrollBar()
+    frame = view.layout_container.frame(AreaId(1))
+    selector = frame.content.ceiling_selector
+    # The window must be the active one for a widget in it to hold the focus.
+    view.activateWindow()
+    selector.setFocus(Qt.FocusReason.TabFocusReason)
+    application.processEvents()
+    assert application.focusWidget() is selector, "the window did not take the focus"
+
+    # Scroll one pixel at a time to the first position that hides the control.
+    for position in range(across.maximum() + 1):
+        across.setValue(position)
+        application.processEvents()
+
+        if not selector.isVisible():
+            break
+
+    # The premise: the control is hidden, and the pinned row still shows.
+    assert not selector.isVisible() and frame.pinned_row.isVisible(), position
+    assert application.focusWidget() is frame.chooser
+    assert across.value() == position, "the page moved to show the control with the focus"
+
+    across.setValue(0)
+    application.processEvents()
+
+    assert selector.isVisible()
+    assert application.focusWidget() is selector
+
+    # A user who moves the focus off the chooser after the hand-over, and
+    # then back to it, keeps it on the chooser when the control shows again.
+    across.setValue(position)
+    application.processEvents()
+    assert application.focusWidget() is frame.chooser
+    other = next(
+        widget
+        for widget in view.findChildren(QWidget)
+        if widget.isVisible()
+        and widget.focusPolicy() & Qt.FocusPolicy.TabFocus
+        and widget not in (frame.chooser, selector)
+    )
+    other.setFocus(Qt.FocusReason.TabFocusReason)
+    frame.chooser.setFocus(Qt.FocusReason.BacktabFocusReason)
+    application.processEvents()
+    across.setValue(0)
+    application.processEvents()
+
+    assert application.focusWidget() is frame.chooser
 
 
 def _row_splitter(view: SimulationView) -> _AreaSplitter:
@@ -680,16 +749,23 @@ def _check_every_area(view: SimulationView, where: str) -> set[AreaId]:
             assert _on_page(page, qualifier).bottom() < highest, f"{where}: {text!r} is below"
 
         # A control in the pinned row, such as the schematic's axis top, is
-        # whole wherever the Area's part in view is as wide as the control and
-        # the row's margins. A narrower part cuts the control at the window's
-        # edge.
-        if frame.pinned_row is not None:
+        # shown whole wherever the Area's part in view is as wide as the
+        # control and the row's margins. Where the part is narrower, the
+        # control is hidden, never drawn cut (`PL-BMBB`).
+        if frame.pinned_row is not None and frame.pinned_row.isVisible():
             margins = frame.pinned_row.layout().contentsMargins()
+            room = part.width() - margins.left() - margins.right()
 
             for control in _controls_in(frame.pinned_row):
-                if part.width() >= control.width() + margins.left() + margins.right():
+                name = f"{where}: {control.accessibleName()!r}"
+
+                if control.isVisible():
                     shown = _clipped(page, control).size()
-                    assert shown == control.size(), f"{where}: {control.accessibleName()!r} is cut"
+                    assert shown == control.size(), f"{name} is cut"
+
+                assert control.isVisible() == (room >= control.width()), (
+                    f"{name} is {'shown' if control.isVisible() else 'hidden'} in {room} px"
+                )
 
         for run in runs:
             # The heading's own lines can stand at the window's lower edge,
@@ -926,16 +1002,17 @@ def _below(page: QScrollArea, value: QWidget, chrome: QRect) -> QRect:
     return shown if shown.height() > 0 and shown.width() > 0 else QRect()
 
 
-def _controls_in(row: QWidget | None) -> list[QWidget]:
-    """Return the visible controls of a View's pinned row that Tab reaches."""
+def _controls_in(row: QWidget) -> list[QWidget]:
+    """Return the controls of a View's pinned row that Tab reaches, whether shown or hidden.
 
-    if row is None:
-        return []
+    A control's pop-up list, such as a selector's, is a window of its own and
+    is left out.
+    """
 
     return [
         widget
         for widget in row.findChildren(QWidget)
-        if widget.isVisible() and widget.focusPolicy() & Qt.FocusPolicy.TabFocus
+        if widget.focusPolicy() & Qt.FocusPolicy.TabFocus and widget.window() is row.window()
     ]
 
 

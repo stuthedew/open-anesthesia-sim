@@ -87,11 +87,11 @@ __all__ = [
     "DISCARD_REFUSED_KEEP_LABEL",
     "DISCARD_REFUSED_LABEL",
     "DISCARD_REFUSED_WARNING",
-    "LIQUID_CAPTION_TEMPLATE",
+    "LIQUID_CAPTION",
     "NOT_CONVERTED_TEXT",
     "UNIT_CHOICE_LABEL",
     "UNIT_CHOICES",
-    "VAPOUR_CAPTION_TEMPLATE",
+    "VAPOUR_CAPTION",
     "WITHHELD_AGENT_NAME",
     "WITHHELD_DELIVERED",
     "DeliveredShown",
@@ -114,11 +114,11 @@ DELIVERED_LABEL_TEMPLATE: Final = "{agent} delivered"
 #: agent that the vaporizer used, and the caption says so. It names the temperature the
 #: conversion uses, read from the constant itself (`PL-RJN9`). The wording is a placeholder,
 #: but what the caption must say is not (`PL-B396`).
-LIQUID_CAPTION_TEMPLATE: Final = f"Liquid used by the vaporizer, at {REFERENCE_TEMPERATURE_LABEL}."
+LIQUID_CAPTION: Final = f"Liquid used by the vaporizer, at {REFERENCE_TEMPERATURE_LABEL}."
 
 #: What the vapor figure is, and the temperature and pressure it is stated at
 #: (`PL-HQPF`). The wording is a placeholder.
-VAPOUR_CAPTION_TEMPLATE: Final = f"Vapor put out by the vaporizer, at {REFERENCE_CONDITION_LABEL}."
+VAPOUR_CAPTION: Final = f"Vapor put out by the vaporizer, at {REFERENCE_CONDITION_LABEL}."
 
 #: What the View shows in place of a liquid figure that cannot be computed.
 #: The conversion fails only on a ratio or an amount that is not finite, which
@@ -225,12 +225,12 @@ def _captions() -> tuple[str, ...]:
     The captions name no agent, so every run shows the same ones.
     """
 
-    templates = {
-        AgentAmountUnit.MILLILITRES_OF_LIQUID: LIQUID_CAPTION_TEMPLATE,
-        AgentAmountUnit.LITRES_OF_VAPOUR: VAPOUR_CAPTION_TEMPLATE,
+    captions = {
+        AgentAmountUnit.MILLILITRES_OF_LIQUID: LIQUID_CAPTION,
+        AgentAmountUnit.LITRES_OF_VAPOUR: VAPOUR_CAPTION,
     }
 
-    return tuple(templates[unit] for unit in AGENT_COST_VIEW_UNITS)
+    return tuple(captions[unit] for unit in AGENT_COST_VIEW_UNITS)
 
 
 def delivered_shown(snapshot: SimulationSnapshot) -> DeliveredShown:

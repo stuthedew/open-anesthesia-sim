@@ -403,7 +403,9 @@ def _passed_callbacks(
         return None
 
     if called == "connect":
-        (slot,) = call.args
+        # A second argument, if any, is the connection's type, such as a
+        # queued connection, which changes when the slot runs but not which.
+        slot = call.args[0]
         return [(callback, "connect") for callback in _followed(slot, assigned)]
 
     slots = call.args[1:] if called in _CALLS_THAT_TAKE_A_SLOT else []
