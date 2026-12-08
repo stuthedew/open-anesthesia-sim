@@ -759,7 +759,8 @@ def test_a_generated_run_of_the_supported_length_keeps_what_must_hold(plan: Plan
 
     Rounding that grows with the number of steps shows only in a long run. The
     first test's runs take at most 8 000 steps, so this test takes the whole
-    supported length, divided among up to four actions (`PL-GJ1W`).
+    supported length, divided among up to four actions (`PL-GJ1W`). mutmut's
+    runs leave this test out, and `[tool.mutmut]` in `pyproject.toml` says why.
     """
 
     _require_what_must_hold(plan)

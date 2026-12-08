@@ -970,3 +970,22 @@ without coverage, the test took 163 s before the change and 27 s after it, and
 the whole file passes in 129 s on four workers. The `Fraction` case is now the
 slowest in the file, at 80 s, and slice 4c changes the fractions, so 4c times
 it again.
+
+**The mutation copy check of slice 4b, 2026-12-08.** The `mutation-copy` job
+on #2418 ran past its 15-minute limit on `5c2cc75f` and again on `acb3b8b1`.
+That job runs the unit tests once in a copy of the tree in which every file
+is mutated, so that every call into a mutated function passes through
+mutmut's wrapper. Run that way here, 4,921 tests passed in 16 minutes, and
+`test_a_generated_run_of_the_supported_length_keeps_what_must_hold` in
+`tests/unit/test_generated_runs.py` failed by passing the 300-second limit on
+one test. Alone in each copy on four cores, it took 242 s at `57a357cd` and
+314 s with slice 4b, whose steps build more checked numbers. Slices 4c to 4e
+add more, so the test was taken out of mutmut's runs in `pyproject.toml`
+rather than given a longer limit. With every file mutated it fails mutmut's
+first step, and in a run that mutates only the changed files it would still
+run five day-long simulations for each mutant that every faster test misses.
+The first test in the same file holds runs of up to 8 000 steps to the same
+checks and stays in. The list of the tests left out in
+`docs/mutation-testing.md` now names it. It also names the fifth, which it
+had missed (`PL-SZ6G`), and counts the edges test's 17 cases, where it said
+12.
