@@ -1,0 +1,37 @@
+# Throwaway: measures PL-N7CP's two-run 24-hour frame on a macOS runner, before
+# and after the change. It is removed again before the pull request merges.
+name: PL-N7CP Mac frame cost
+on:
+  push:
+    branches: [claude/project-thread-76glh2]
+    paths: [.github/workflows/n7cp-mac-frame-cost.yml]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v9.0.0
+      - run: uv sync --locked --dev
+      - run: git worktree add "$RUNNER_TEMP/before" origin/main
+      - name: Measure before and after, alternating
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          sysctl -n machdep.cpu.brand_string
+          for round in 1 2; do
+            for tree in "$RUNNER_TEMP/before" "$GITHUB_WORKSPACE"; do
+              echo "=== round $round, tree $tree"
+              PYTHONPATH="$tree/src" uv run --no-sync python -c "import anesthesia_sim; print(anesthesia_sim.__file__)"
+              PYTHONPATH="$tree/src" uv run --no-sync python tests/benchmarks/frame_cost.py --runs 2 --warm-up-minutes 1400
+            done
+          done
+      - name: Compare the drawn seconds and states of both trees
+        run: |
+          for tree in "$RUNNER_TEMP/before" "$GITHUB_WORKSPACE"; do
+            echo "=== tree $tree"
+            PYTHONPATH="$tree/src" uv run --no-sync python .github/n7cp/compare_windows.py
+          done
