@@ -72,6 +72,7 @@ from anesthesia_sim.app.formatting import (
     mac_axis_ticks,
     mac_multiple,
     reaches_concentration_display_resolution,
+    reference_percent_digits,
 )
 from anesthesia_sim.app_metadata import APP_BUILD, APP_BUILD_VERSION, APP_VERSION
 from anesthesia_sim.core.concentration import (
@@ -721,6 +722,22 @@ def test_format_mac_reference_states_the_divisor_the_readouts_used() -> None:
     )
 
 
+def test_a_mac_below_the_readouts_resolution_is_stated_as_below_it() -> None:
+    """A MAC that would round to 0.00% prints as `<0.01%`, as a percent readout does.
+
+    `docs/INTERFACE.md` § "Displayed precision" shows a positive value that
+    would round to 0.00% as `<0.01%`. Before `PL-LHCL`, the 1 MAC line raised
+    `ValueError` for such a MAC, though `MacPercent` admits it.
+    """
+
+    assert (
+        format_mac_reference("Sevoflurane", MacPercent(0.001), age_years=40)
+        == "1 MAC sevoflurane (age 40) = <0.01%"
+    )
+    assert reference_percent_digits(0.004) == "<0.01"
+    assert reference_percent_digits(0.006) == "0.01"
+
+
 @pytest.mark.parametrize(
     ("agent_id", "reference_line"),
     [
@@ -778,19 +795,22 @@ def test_a_multiple_of_the_mac_in_percent_prints_two_decimals_with_no_trailing_z
     assert float(readout.removesuffix("%")) == float(digits)
 
 
-@pytest.mark.parametrize("percent", [0.0, 0.004, -1.0, math.nan, math.inf])
-def test_a_multiple_of_the_mac_that_rounds_to_nothing_or_is_not_finite_is_refused(
-    percent: float,
-) -> None:
-    """A percent that rounds to zero, or is not finite, is refused rather than printed.
+@pytest.mark.parametrize("percent", [0.0, -1.0, math.nan, math.inf])
+def test_a_multiple_of_the_mac_not_above_zero_or_not_finite_is_refused(percent: float) -> None:
+    """A percent that is not above zero, or is not finite, is refused rather than printed.
 
-    The smallest such percent the simulator states is isoflurane's 1.5 ×MAC
-    top, 1.75%, so a smaller value is a fault upstream. Printing it would
-    show a scale from 0 to 0% or to `nan%`.
+    A MAC and every multiple of it are above zero, so such a value is a fault
+    upstream. Printing it would show a scale from 0 to 0% or to `nan%`. A
+    positive percent too small to show is printed as below the resolution
+    instead (`test_a_mac_below_the_readouts_resolution_is_stated_as_below_it`).
     """
 
-    with pytest.raises(ValueError, match=re.escape(f"got {percent!r}")):
-        formatting_module.reference_percent_digits(percent)
+    with pytest.raises(ValueError) as refused:
+        reference_percent_digits(percent)
+
+    assert str(refused.value) == (
+        f"a percent stated as a multiple of the MAC must be finite and above 0%, got {percent!r}"
+    )
 
 
 def test_the_mac_awake_band_is_the_stored_fraction_scaled_by_the_stored_mac() -> None:

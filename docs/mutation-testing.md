@@ -392,11 +392,11 @@ date.
   pytest_add_cli_args_test_selection` deselects them. The first two list the
   functions in the modules of `core/`, and inside mutmut the list also holds
   mutmut's generated copies.
-  `tests/unit/test_supported_range_edges.py::test_each_guard_admits_only_what_its_functions_compute`
-  would call those copies. It is deselected, which drops all 7 of its
-  parametrized cases. A survivor in `core/supported_ranges.py`, or in a
-  constructor that one of its guards checks, is therefore not evidence of a gap
-  until the second tier has run.
+  `tests/unit/test_supported_range_edges.py::test_each_checked_type_admits_only_what_its_functions_compute`
+  would call those copies. It is deselected, which drops all 12 of its
+  parametrized cases, one for each checked type. A survivor in a checked
+  type's check, or in a function that takes a checked type, is therefore not
+  evidence of a gap until the second tier has run.
   `tests/unit/test_bare_numbers.py::test_every_bare_number_in_core_is_listed_with_its_reason`
   would find the copies' numbers, which its list does not name. It reads the
   source text, which is the same whichever mutant is running, so it could

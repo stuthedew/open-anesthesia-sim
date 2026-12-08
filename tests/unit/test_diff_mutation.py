@@ -1855,6 +1855,29 @@ def test_a_changed_test_the_table_deselects_is_not_compared(repo: Path, runs: Ru
     assert runs.asked == []
 
 
+def test_a_deselected_test_that_the_branch_renames_is_not_compared(repo: Path, runs: Runs) -> None:
+    """The base's own table deselects the base version's test, not the branch's table.
+
+    The branch renames `test_label` and deselects it under its new name. The
+    base version is still named `test_label`, which only the base's table
+    deselects. Run under mutmut, it would fail as the test it stands for does
+    (`PL-P4F4`, found on #2413).
+    """
+    deselecting = TABLE_TOML.replace(
+        '["@selected-tests.txt"]', '["@selected-tests.txt", "--deselect", "{test}"]'
+    )
+    _git(repo, "checkout", "-q", "main")
+    _write(repo, "pyproject.toml", deselecting.format(test="tests/unit/test_d.py::test_label"))
+    _git(repo, "commit", "-qam", "deselect the label test")
+    _git(repo, "checkout", "-qB", "work", "main")
+    _write(repo, "tests/unit/test_d.py", DISPLAY_TEST.replace("test_label", "test_name"))
+    _write(repo, "pyproject.toml", deselecting.format(test="tests/unit/test_d.py::test_name"))
+    change = branch_change(repo, "main", mutmut_table(repo))
+
+    assert compare_tests(repo, change, mutmut_table(repo)) == Compared()
+    assert runs.asked == []
+
+
 #: A stand-in for `COPY_SCRIPT`, which needs mutmut: it builds `mutants/` from
 #: the source and the tests alone, as mutmut does for a file that `also_copy`
 #: does not name.

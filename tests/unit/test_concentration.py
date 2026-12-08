@@ -596,9 +596,13 @@ def test_a_mac_handed_in_as_a_fraction_is_refused() -> None:
         replace(sevoflurane, mac_at_age_40_percent=Fraction(0.018))  # type: ignore[arg-type]
 
 
-@pytest.mark.parametrize("value", [nextafter(0.0, 1.0), 1.2, 2.0, 6.0, 100.0])
+@pytest.mark.parametrize("value", [100.0 / sys.float_info.max, 1.2, 2.0, 6.0, 100.0])
 def test_a_mac_above_zero_is_the_number_it_was_built_from(value: float) -> None:
-    """A `MacPercent` is a `Percent` above zero, and stores the number as given."""
+    """A `MacPercent` is a `Percent` above zero, and stores the number as given.
+
+    The smallest value is the smallest MAC that 100% can be divided by without
+    the quotient overflowing.
+    """
 
     built = MacPercent(value)
 
@@ -629,6 +633,32 @@ def test_a_mac_of_zero_is_refused_where_it_is_built_and_pinned_whole() -> None:
 
     with pytest.raises(SimulationConfigurationError, match="^mac_percent of 150.0 is outside 0"):
         MacPercent(150.0)
+
+
+def test_a_mac_too_small_to_divide_100_percent_by_is_refused() -> None:
+    """A MAC that 100% divided by overflows would make every MAC multiple shown infinite.
+
+    The test finds the edge by its own calculation. 100% divided by the
+    largest `float` is a MAC that builds, and 100% divided by it is finite.
+    The next `float` below it is refused, and so is the smallest `float`
+    above zero. Before `PL-LHCL`, `MacPercent(5e-324)` was built, and
+    `mac_multiple` returned `inf` for every fraction above zero.
+    """
+
+    smallest = 100.0 / sys.float_info.max
+
+    assert 100.0 / MacPercent(smallest) <= sys.float_info.max
+
+    for too_small in (nextafter(smallest, 0.0), nextafter(0.0, 1.0)):
+        with pytest.raises(SimulationConfigurationError) as refused:
+            MacPercent(too_small)
+
+        assert str(refused.value) == (
+            f"mac_percent of {too_small!r} is too small to be a MAC: 100% divided by it is "
+            "larger than any number the simulator holds, so every MAC multiple shown would "
+            "be infinite. Check the MAC in the agent's data file, which is stated in percent "
+            "of one atmosphere"
+        )
 
 
 def test_only_a_mac_built_as_one_passes_where_a_mac_is_required() -> None:

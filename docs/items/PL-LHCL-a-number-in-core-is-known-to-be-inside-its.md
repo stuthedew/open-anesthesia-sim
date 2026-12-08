@@ -6,7 +6,7 @@ effort: L
 status: ready
 classes: safety
 feature: floating-point-domain
-touches: src/anesthesia_sim/core, tests/unit, tests/integration, docs/MODEL.md, docs/ARCHITECTURE.md, .claude/rules/core-domain.md
+touches: src/anesthesia_sim/core, src/anesthesia_sim/app/formatting.py, tests/unit, tests/integration, docs/MODEL.md, docs/VERIFICATION.md, docs/ARCHITECTURE.md, docs/mutation-testing.md, pyproject.toml, .claude/rules/core-domain.md
 deferred-from: v0.7.0 - filed 2026-11-11, after the gate froze; a large structural change whose design waits on the owner's answer. Hazard not live, checked 2026-11-16 at 68fc719a: both wrong values it cites are fixed (PL-GKG4's 5e-324 L/min blood flow and PL-8W1Q's restored Keyframe at -50 s are done), and no open item reports a wrong value from a bare number reaching a user; PL-VZ57's unconfirmed lead names core/ functions that take bare numbers, with no wrong value shown. The item prevents the next instance
 added: 2026-11-11
 filed-pr: 2095
@@ -271,3 +271,116 @@ positive value.
   reads and writes those far more often.
 
 **Checked 2026-11-22** against `d4e8200`: partly done. Steps (a) to (c) have landed: (a) the walking test `tests/unit/test_bare_numbers.py` (#2099), (b) the blood-flow type (#2114), and (c) restores that run each record's checks, which `PL-8W1Q` built in #2166 rather than this item. Steps (d) and (e) are left. `tests/unit/test_supported_range_edges.py` still finds a quantity through its `require_supported_*` guard rather than from each checked type. The bare list has grown rather than shrunk: `MOST_BARE_NUMBERS` was 165 after step (b), 172 after #2121 and is 169 at `d4e8200`.
+
+**Step (d) built 2026-12-08.** `tests/unit/test_supported_range_edges.py` now
+draws every subclass of `CheckedQuantity`, twelve types, instead of the
+quantities that a `require_supported_*` guard takes. The guards reached five
+of them: `AlveolarVentilation`, `CardiacOutput`, `CaseInstant`,
+`FreshGasFlow` and `StepCount`. The bounds are read from every module that
+defines a checked type. A type built from two others, `BloodFlow`, is drawn
+from the values its parts admit. `NARROWED` now also names the agent's MAC
+and vaporizer maximum, the dial that a controller accepts, and the MAC that a
+chart frame can hold. `ALONGSIDE` derives the MAC axis's top from the drawn
+MAC, as both callers do. A function that takes a type at several places gets
+every pair of the type's edge values at every pair of places, from one small
+table of rows (`_covering_rows`), so a snapshot's six fractions cost about as
+much as one pair of them. With a separate pass for each pair of places, the
+fraction case took 183 s, and every combination at more places took over
+300 s. With the table it takes 28 s, and the draw and the sweep together take
+145 s (measured 2026-12-08 in this container, beside a mutation run). The
+guard-based draw took about 22 s.
+
+The draw found three values that a checked type admitted and a function could
+not compute with. Each is fixed, and each fix has a test that failed on the
+code before it (`.claude/rules/test-oracles.md` rule 6), replayed by stashing
+`src/` and running the new tests:
+
+1. `run_rounding` and `largest_squaring_allowance` returned a bound for a
+   `StepCount` past `MAXIMUM_STEP_COUNT`, where no derivation covers it, and
+   raised `OverflowError` for a count of 5,001 digits. Both now refuse a count
+   past the supported run through `require_supported_step_count`.
+   `test_a_bound_for_more_steps_than_the_longest_run_is_refused` failed with
+   `DID NOT RAISE SimulationConfigurationError` and
+   `OverflowError: int too large to convert to float`.
+2. `MacPercent` admitted 5e-324, for which `mac_multiple` returned `inf`. It
+   now refuses a MAC below `MINIMUM_MAC_PERCENT`, 100% divided by the largest
+   `float`, about 5.6e-307%. This is a limit of the arithmetic, not a clinical
+   one. It reverses the sentence in `MacPercent`'s docstring that the check
+   sets no other lower bound, written under `PL-F9TC`, which was a session's
+   choice. `test_a_mac_too_small_to_divide_100_percent_by_is_refused` failed
+   with `DID NOT RAISE SimulationConfigurationError`.
+3. The 1 MAC line raised `ValueError` for a MAC below 0.005%, because
+   `reference_percent_digits` refused a percent that rounds to zero
+   (`PL-7LZ7`). It now returns `<0.01`, so the line reads `<0.01%`.
+   `docs/INTERFACE.md` § "Displayed precision" gives that form to a positive
+   value that would round to 0.00%, so the choice follows that requirement
+   rather than taste. No shipped agent reaches it: the smallest MAC printed is
+   isoflurane's 1.17%.
+   `test_a_mac_below_the_readouts_resolution_is_stated_as_below_it` failed
+   with `ValueError: a percent stated as a multiple of the MAC must be finite
+   and at least 0.01%, got 0.001`.
+
+A fourth, `mac_axis_ticks` building about 1e306 ticks for a top unrelated to
+its MAC, cannot be reached from the interface and is `PL-T8P5`.
+
+**Point 4 of the plan, the sweep's edges, is met in a different form.** The
+plan said the hand-written edges in `tests/unit/test_numerical_envelope_sweep.py`
+would be read from the types. They stay written out. They are the sweep's
+expected values, transcribed from `docs/VERIFICATION.md` § "Every input's
+range", and reading them from the modules would test each type against
+itself, so a bound that moved would pass (`CLAUDE.md`: "A test's expected
+value and a published value beside its citation stay copies";
+`.claude/rules/test-oracles.md` rule 1). The part of the goal that still
+holds, that no type goes unswept, is now a check:
+`test_every_checked_type_is_swept_at_its_own_interval` fails on a type with
+no row. It failed before `MacPercent` was given one, with `add a row to EDGES
+in test_numerical_envelope_sweep.py for ['MacPercent']`. `docs/VERIFICATION.md`'s
+table gained the MAC's row.
+
+The mutation run deselects the renamed draw, as it deselected the old one,
+because the draw would call mutmut's copies (`pyproject.toml`,
+`docs/mutation-testing.md`).
+
+**The blind review of step (d), 2026-12-08, and what it changed.** Two passes
+read the diff without this session's reasoning, and both found the same three
+things.
+
+1. Should fix: the draw let a record that takes a type at several places
+   refuse any drawing, so such a record could refuse every value and pass.
+   Only the three records whose own check ties two places of one type may now
+   refuse a drawing (`TIED_PLACES`), and each of them must build at one
+   drawing at least. That check then found one more table entry: the
+   equations' settings refuse a dial above the coupled model's input ceiling
+   of 99% (`PL-9B1M`), so the drawn value 99.99999999999999% never built.
+   That is a designed limit, and `NARROWED` now names it.
+2. Optional: a `Percent`'s top was written as `PERCENT_PER_UNIT_FRACTION`, so
+   the draw, which reads `MAXIMUM_` constants, never drew 100% or the value
+   below it. The check now uses `MAXIMUM_PERCENT`.
+3. Optional: an agent file's MAC was checked only as above zero, so a MAC of
+   1e-310% was refused later, by `MacPercent`, outside the errors that the
+   file's payload collects. The payload now applies the same floor
+   (`MacPercentInFile`). Replayed against the parameters module before this
+   change, `test_an_agent_file_with_a_mac_too_small_to_divide_by_is_refused_by_its_payload`
+   failed with `assert '1 validation error for _AgentPayload\nmac_at_age_40_percent\n'
+   in "mac_at_age_40_percent of 1e-310 is too small to be a MAC: ..."`.
+
+**Docs checked for step (d):** `docs/VERIFICATION.md` (the MAC paragraph
+gained the agent file's floor, and the range table the MAC's row),
+`docs/MODEL.md`, `docs/PARAMETERS.md`, `docs/INTERFACE.md`,
+`docs/ARCHITECTURE.md`, `docs/mutation-testing.md` and
+`.claude/rules/core-domain.md`. None but the first and
+`docs/mutation-testing.md` states anything that this step changed.
+
+**Audit of step (d), 2026-12-08.** `bin/docket verify --self PL-LHCL PL-P4F4`
+accepted both items on `ec6d0594`. Its mutation check caught 19 mutants and
+missed none on a changed line, and `make check` passed. The first hosted run
+of the audit's command ended with no answer, because the comparison ran the
+renamed draw test's base version under mutmut (`PL-P4F4`, fixed on this
+branch). The rerun, hosted run 48027089038, returned 19 caught, nothing
+uncaught and nothing undecided, and all 259 mutants that the base version of
+`tests/unit/test_numerical_envelope_sweep.py` catches were still caught. The
+comparison left out `tests/unit/test_concentration.py` and
+`tests/unit/test_formatting.py`, because their changed base tests fail on this
+branch's code: those tests held the two behaviours this step changed, a MAC of
+5e-324% accepted and a MAC below 0.005% refused on the 1 MAC line. The one-off
+hosted job was removed in the closing commit. The item stays open for step (e).

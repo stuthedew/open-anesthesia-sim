@@ -2,6 +2,7 @@ import importlib.resources
 import json
 import math
 import re
+import sys
 from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import fields, replace
@@ -420,6 +421,31 @@ def test_rejects_nonpositive_mac_percent() -> None:
 
     with pytest.raises(SimulationConfigurationError, match="mac_at_age_40_percent"):
         parse_agent_parameters(payload)
+
+
+def test_an_agent_file_with_a_mac_too_small_to_divide_by_is_refused_by_its_payload() -> None:
+    """The file meets the same floor as `MacPercent`, and the payload's error names the field.
+
+    Before `PL-LHCL`'s review, the payload accepted any MAC above 0%, and a
+    MAC of 1e-310% was refused only later, by `MacPercent`, outside the errors
+    that the payload collects for the file.
+    """
+
+    payload = _valid_agent_payload()
+    payload["mac_at_age_40_percent"] = 1e-310
+
+    with pytest.raises(SimulationConfigurationError) as refused:
+        parse_agent_parameters(payload)
+
+    assert "1 validation error for _AgentPayload\nmac_at_age_40_percent\n" in str(refused.value)
+    assert (
+        "must be at least 5.6e-307, because 100 divided by a smaller MAC is larger than any "
+        "number the simulator holds"
+    ) in str(refused.value)
+
+    payload["mac_at_age_40_percent"] = 100.0 / sys.float_info.max
+
+    assert parse_agent_parameters(payload).mac_at_age_40_percent == 100.0 / sys.float_info.max
 
 
 def test_an_agent_with_a_non_positive_mac_is_refused() -> None:

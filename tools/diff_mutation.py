@@ -403,6 +403,19 @@ def deselected(table: Mapping[str, object]) -> frozenset[str]:
     )
 
 
+def base_deselected(root: Path, fork: str) -> frozenset[str]:
+    """The test ids that the base's own `[tool.mutmut]` table deselects.
+
+    A branch that renames a deselected test names the new name in its table,
+    so the branch's table no longer leaves out the base version of that test.
+    The comparison runs the base version under mutmut, where it fails as the
+    test it stands for does (`PL-P4F4`). A base with no table deselects nothing.
+    """
+    found = tomllib.loads(read_git(["show", f"{fork}:pyproject.toml"], root))
+    table = found.get("tool", {}).get("mutmut")
+    return deselected(table) if isinstance(table, dict) else frozenset()
+
+
 def is_mutated(path: str, table: Mapping[str, object]) -> bool:
     """Whether mutmut mutates the file at `path`, by the rule it applies to the table.
 
@@ -1647,8 +1660,9 @@ def compare_tests(root: Path, change: Change, table: Mapping[str, object]) -> Co
         path: read_git(["show", f"{change.fork}:{path}"], root) for path in listed_paths(listing)
     }
     # A test the table deselects never runs under mutmut, and a selection of
-    # nothing but such tests would collect none.
-    skipped = deselected(table)
+    # nothing but such tests would collect none. The base's table counts too,
+    # for a deselected test that the branch renamed.
+    skipped = deselected(table) | base_deselected(root, change.fork)
     selections: list[tuple[str, tuple[str, ...]]] = []
     imported: dict[str, set[str]] = {}
     first: list[str] = []

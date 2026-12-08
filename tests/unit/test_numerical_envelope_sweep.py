@@ -27,6 +27,7 @@ a guard stops firing, this test fails and names the input.
 """
 
 import itertools
+import sys
 from collections.abc import Callable
 from math import inf, isfinite, nextafter
 from typing import NamedTuple
@@ -39,7 +40,7 @@ from anesthesia_sim.core.alveolar import AlveolarCompartment
 from anesthesia_sim.core.blood import VenousBloodCompartment
 from anesthesia_sim.core.blood_flow import BloodFlow, PerfusionFraction
 from anesthesia_sim.core.circuit import BreathingCircuit
-from anesthesia_sim.core.concentration import Fraction, Percent, percent_from_fraction
+from anesthesia_sim.core.concentration import Fraction, MacPercent, Percent, percent_from_fraction
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.governing_equations import (
     DELIVERED_AGENT_L,
@@ -690,6 +691,7 @@ EDGES = (
     Edge("a compartment's own step", _build_compartment_step, 1e-3, 86_400.0),
     Edge("Fraction", Fraction, 0.0, 1.0),
     Edge("Percent", Percent, 0.0, 100.0),
+    Edge("MacPercent", MacPercent, 100.0 / sys.float_info.max, 100.0),
     Edge(
         "the delivered concentration a settings record holds",
         _build_dial_in_a_settings_record,
@@ -704,7 +706,9 @@ EDGES = (
 
 The bounds are written out here rather than read from the modules that define
 them. So a bound that moves fails this test and is noticed. A case instant and
-a step count are whole numbers, so they are in `WHOLE_EDGES`.
+a step count are whole numbers, so they are in `WHOLE_EDGES`. Every checked
+type has a row here, and `test_supported_range_edges.py` fails on one that
+does not.
 """
 
 WHOLE_EDGES = (

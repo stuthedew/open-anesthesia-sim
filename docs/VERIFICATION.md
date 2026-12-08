@@ -772,6 +772,7 @@ outside it.
 | A run's step count | 0 to 86 400, one step for each second | `require_supported_step_count` |
 | A partial pressure, as a fraction of one atmosphere | 0 to 1 | `Fraction` |
 | The same, as a percent of one atmosphere | 0 to 100 | `Percent` |
+| An agent's MAC, as a percent of one atmosphere | from 100% divided by the largest `float`, about 5.6e-307%, to 100 | `MacPercent` |
 | The delivered concentration in the whole model | 0 to 99% | `UptakeEquationSettings` and `AgentUptakeSystem.set_delivered_concentration_percent` |
 | Each fraction the whole model is built with | 0 to 0.99 | `AgentUptakeSystem` |
 | The state a run starts from, each fraction | 0 to 1, and each cumulative amount of agent 0 to 14 400 L | `require_canonical_state` |
@@ -3649,9 +3650,18 @@ the percent it came from for 126 of the 801 settings. The first failure is at
 
 The agent's MAC is stored as a `MacPercent`, a `Percent` that rejects zero when
 it is built. Every formatter that computes a MAC multiple accepts only that
-kind of percent as its divisor. No other lower limit is set on the MAC, so a MAC
-far below any real agent's would still give multiples too large to read. The
-shipped MACs at age 40 are 1.17% to 6.6%.
+kind of percent as its divisor. A MAC so small that 100% divided by it is larger
+than any `float` is refused as well, because every multiple shown would then be
+infinite. No other lower limit is set on the MAC, so a MAC far below any real
+agent's would still give multiples too large to read, and its 1 MAC line would
+read `<0.01%`. The shipped MACs at age 40 are 1.17% to 6.6%.
+`test_a_mac_too_small_to_divide_100_percent_by_is_refused` in
+`tests/unit/test_concentration.py` holds the refusal, and
+`test_a_mac_below_the_readouts_resolution_is_stated_as_below_it` in
+`tests/unit/test_formatting.py` holds the 1 MAC line. An agent file's MAC is
+held to the same floor when the file is read, so the error names the file's
+field (`test_an_agent_file_with_a_mac_too_small_to_divide_by_is_refused_by_its_payload`
+in `tests/unit/test_parameters.py`).
 <!-- provenance: data/agents/isoflurane.json mac_at_age_40_percent = 1.17 -->
 <!-- provenance: data/agents/desflurane.json mac_at_age_40_percent = 6.6 -->
 

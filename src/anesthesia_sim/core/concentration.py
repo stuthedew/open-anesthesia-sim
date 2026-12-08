@@ -123,6 +123,7 @@ twelve hand-written conversions were twelve chances of such a failure.
 
 from __future__ import annotations
 
+import sys
 from typing import Final, NewType, Self
 
 from anesthesia_sim.core.checked_number import (
@@ -144,6 +145,24 @@ PERCENT_PER_UNIT_FRACTION: Final = 100.0
 A percent *is* a fraction of one atmosphere multiplied by a hundred. So this
 factor is a definition rather than a measured constant, and it carries no
 provenance note.
+"""
+
+MAXIMUM_PERCENT: Final = PERCENT_PER_UNIT_FRACTION
+"""The highest percent of one atmosphere that a `Percent` holds, 100%.
+
+A fraction of one atmosphere is at most 1, so its percent is at most this
+factor. Naming the top of the range as a bound lets a test find it with the
+module's other bounds (`PL-LHCL`).
+"""
+
+MINIMUM_MAC_PERCENT: Final = PERCENT_PER_UNIT_FRACTION / sys.float_info.max
+"""The smallest MAC that 100% can be divided by without overflowing, about 5.6e-307%.
+
+Division rounds monotonically. So 100% divided by a MAC at or above this one
+is at most the largest `float`, and 100% divided by the `float` just below it
+is infinite. `MacPercent` refuses a MAC below it, because every MAC multiple
+shown would then be infinite (`PL-LHCL`). It is a limit of the arithmetic,
+far below any real agent's MAC, and not a clinical limit.
 """
 
 
@@ -249,14 +268,14 @@ class Percent(float, CheckedQuantity):
         require_not_another_quantity(name, percent, cls)
         require_a_number(name, percent)
 
-        if not 0.0 <= percent <= PERCENT_PER_UNIT_FRACTION:
+        if not 0.0 <= percent <= MAXIMUM_PERCENT:
             raise SettingOutsideRange(
                 f"{name} of {shown(percent)} is outside 0 to 100, the range a percent of one "
                 'atmosphere takes (docs/VERIFICATION.md, "Concentrations")',
                 quantity=name,
                 requested=percent,
                 lowest=0.0,
-                highest=PERCENT_PER_UNIT_FRACTION,
+                highest=MAXIMUM_PERCENT,
                 limit=SettingLimit.PERCENT,
             )
 
@@ -269,10 +288,13 @@ class MacPercent(Percent):
     Every MAC multiple the interface shows is divided by the MAC. The MAC is
     also the number in the `1 MAC = x%` reference beside the chart. A MAC of
     zero would leave every multiple undefined. So the check that a MAC is
-    above zero is made once, when one of these is built. The check sets no
-    other lower bound. A MAC far smaller than any real agent's, such as
-    0.001%, still prints as `= 0.00%` in the reference line, and one near
-    the smallest float makes the multiples overflow. The shipped MACs at
+    above zero is made once, when one of these is built. A MAC so small that
+    100%, the largest percent a fraction converts to, divided by it is
+    larger than any `float` is refused too (`MINIMUM_MAC_PERCENT`), because
+    every multiple shown would then be infinite. The check sets no other
+    lower bound. A MAC far
+    smaller than any real agent's, such as 0.001%, still prints as
+    `= <0.01%` in the reference line. The shipped MACs at
     age 40 are 1.17% to 6.6%. `AgentParameters` holds the agent's MAC at
     age 40 as a `MacPercent`, `core/mac.py`'s `PatientMac` holds the MAC a
     run divides by as one, and each
@@ -291,7 +313,8 @@ class MacPercent(Percent):
         TypeError: for the reasons `Percent` gives, or the value was built as
             a `Percent`.
         SimulationConfigurationError: for the reasons `Percent` gives, or the
-            value is zero. The message gives the value under `name`.
+            value is zero, or it is so small that 100% divided by it is not
+            finite. The message gives the value under `name`.
     """
 
     __slots__ = ()
@@ -303,6 +326,14 @@ class MacPercent(Percent):
             raise SimulationConfigurationError(
                 f"{name} of {shown(built)} is not a MAC: a MAC is above 0%, because every "
                 "MAC multiple shown divides by it"
+            )
+
+        if built < MINIMUM_MAC_PERCENT:
+            raise SimulationConfigurationError(
+                f"{name} of {shown(built)} is too small to be a MAC: 100% divided by it is "
+                "larger than any number the simulator holds, so every MAC multiple shown "
+                "would be infinite. Check the MAC in the agent's data file, which is stated in "
+                "percent of one atmosphere"
             )
 
         return built

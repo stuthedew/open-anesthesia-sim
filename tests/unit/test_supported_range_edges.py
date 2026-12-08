@@ -1,33 +1,32 @@
-"""Each supported-range guard accepts only values that the functions behind it can compute with.
+"""Each checked type admits only values that the functions which take it can compute with.
 
-A guard in `core/supported_ranges.py` sits in front of the model's
-arithmetic. The defect that a guard exists to stop was
-found one function at a time (`PL-YZ17`, `PL-5F76`, `PL-BPRK`). A guard
-accepted a value that the function behind it could not compute with, or
-refused a value by raising a Python error rather than the simulator's own
-error. Each defect was found by somebody trying the value after the function
-had shipped, because each guard's tests covered only the edges that its
-author thought of (`PL-V10T`).
+A checked type, a subclass of `CheckedQuantity`, is built only through its
+own check, and every function past that point takes the type
+(`core/checked_number.py`). The defect that such a check exists to stop was
+found one function at a time (`PL-YZ17`, `PL-5F76`, `PL-BPRK`). A check
+accepted a value that a function could not compute with, or refused a value
+by raising a Python error rather than the simulator's own error. Each defect
+was found by somebody trying the value after the function had shipped,
+because each check's tests covered only the edges that its author thought
+of (`PL-V10T`).
 
-So this module draws the values instead, for every guard, and checks one
-property. Every value that a guard refuses, it refuses with the simulator's
-own error. Every function behind a guard can compute with every value that
-the guard accepts, giving either a finite result or the simulator's own
-error. The test
-fails if an `OverflowError`, a `ValueError`, a `ZeroDivisionError` or a
-non-finite number escapes.
+So this module draws the values instead, for every checked type, and checks
+one property. Every value that a type refuses, it refuses with the
+simulator's own error. Every function that takes the type can compute with
+every value that the type admits, giving either a finite result or the
+simulator's own error. The test fails if an `OverflowError`, a `ValueError`,
+a `ZeroDivisionError` or a non-finite number escapes.
 
-**Found by type rather than listed.** The guards are every
-`require_supported_*` function that the module defines, so a guard added to
-the module is drawn without editing this file. Each guard's quantity has one
-type once it is checked. The run's step count has the type that its guards
-take, `StepCount` (`PL-CN5S`). A quantity that a guard takes as a bare `float`
-or a bare `int` has the subclass that is built only through that guard. Those
-are the three flows since `PL-0YYV`, which are floats, and the case instant
-since `PL-CN5S`, which is a whole number of seconds. A function is behind a
-guard wherever it takes that type, under any name and on any class. So
-`RunDefinition`'s `opened_at_s` is drawn, although its guard names the
-quantity `instant_s`. A record is drawn through its constructor. So
+**Found by type rather than listed.** The types are every subclass of
+`CheckedQuantity` that the package defines, so a type added later is drawn
+without editing this file. Until `PL-LHCL` step (d), this module found a
+quantity through its `require_supported_*` guard instead, and so reached
+five of the twelve types. A type that is built from other checked types, as
+a `BloodFlow` is built from a `CardiacOutput` and a `PerfusionFraction`
+(`core/blood_flow.py`), is drawn from the values those types admit. A
+function takes a type wherever a parameter is annotated with it, under any
+name and on any class. So `RunDefinition`'s `opened_at_s` is drawn as a
+`CaseInstant`. A record is drawn through its constructor. So
 `UptakeEquationSettings`'s three flows are drawn at their edges, in the
 record that a run is built from. That record is how flows outside the
 supported ranges reached a run in `PL-HSFV` (`PL-51B7`). A constructor
@@ -37,15 +36,17 @@ or a `__setattr__` of its own, which checks each field as the constructor
 writes it (`PL-19Y0`). A constructor does not count where it only stores,
 as `app/controller.py`'s `ResumePoint` does. An instant at which a run is
 only *read*, as in `state_at` and `segment_at`, is a plain `float` and is
-behind no guard here. The run's own opening and reach bound those instants.
-A function that is handed a collection of instants whole is handed the one
-in `TYPICAL`.
+drawn by no type here. The run's own opening and reach bound those instants.
+A function that is handed a collection of values whole is handed the one in
+`TYPICAL`.
 
-**Every place, every edge.** A function is handed the drawn value where it
-first takes the quantity's type. Where it takes the type again, it is handed
-each edge that the type accepts, in turn. For example, a step's span is two
-instants, and a crossing inside the span is computed only where the two
-differ.
+**The values a type admits at its edges.** A type's pool is every value it
+admits among the edges of what it is built from. A function is handed the
+drawn value where it first takes the type. Where it takes the type again,
+it is handed values from the pool: each pair of those places gets every
+pair of values, and every other place keeps the drawn value. For example, a
+step's span is two instants, and a crossing inside the span is computed
+only where the two differ.
 
 **A run steps by one second and no other step** (`core/simulation_step.py`,
 `PL-SZ6G`). So no step is drawn. Whatever is built or set is stepped by its
@@ -55,13 +56,20 @@ own `advance()`, which takes no argument.
 name rather than going untested.** `RECEIVERS` builds each class that a
 method is found on. It also builds the record that a constructor is built
 from, with only its drawn fields replaced. `TYPICAL` holds a value for a
-parameter that no guard draws, where a function takes one without a default.
+parameter that no type draws, where a function takes one without a default.
 `TIED` builds a record whose own check ties a drawn field to other fields, as
 `UptakeEquationSettings` ties cardiac output to the tissue flows that sum to
-it. A constructor is held to a stricter rule than the rest. Nothing else that
-it is handed has moved off a value it accepts, so it must build at every
-value its guard accepts, and a record that refuses one is named. That rule
-stops a tie that `TIED` does not list from silently drawing nothing at all.
+it. `TIED_PLACES` names a record whose own check ties two places of one
+type, as a dial may not exceed the vaporizer's maximum. `NARROWED` names a
+record that holds a field to a narrower range than the field's type, with
+the guard that states the narrower range, as a run's state holds no more
+steps than the supported run length allows. A constructor is held to a
+stricter rule than the rest. It must build at every drawing whose values its
+types admit outside `NARROWED`'s range, and a record that refuses one is
+named. It must also refuse every value that `NARROWED` refuses. A record in
+`TIED_PLACES` may refuse a drawing, but not every drawing of a value. That
+rule stops a tie that the tables do not list from silently drawing nothing
+at all.
 
 **One infinity is the domain's own.** A time constant is infinite where
 nothing flows. `core/__init__.py` has each compartment return infinity there
@@ -72,7 +80,8 @@ Nothing else may compute `inf`, and nothing at all may compute `-inf` or
 `nan`.
 
 **Drawn, and the edges every time.** Hypothesis draws each value across and
-beyond every bound that the module declares. Every ordinary run draws the
+beyond every bound that a module defining a checked type declares, as a
+`MINIMUM_` or `MAXIMUM_` constant. Every ordinary run draws the
 same values, so a failing run reproduces exactly, and a weekly run draws new
 ones (`tests/hypothesis_profiles.py`). Some
 edges are checked on every run, whatever Hypothesis draws. For a `float` they
@@ -88,6 +97,7 @@ from __future__ import annotations
 import dataclasses
 import importlib
 import inspect
+import itertools
 import math
 import pkgutil
 import sys
@@ -101,6 +111,8 @@ from itertools import product
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from test_numerical_envelope_sweep import EDGES as SWEPT
+from test_numerical_envelope_sweep import WHOLE_EDGES as SWEPT_WHOLE
 
 import anesthesia_sim
 from anesthesia_sim.app.bookmarks import BookmarkCrossing, BookmarkSet, TimeBookmark
@@ -115,16 +127,30 @@ from anesthesia_sim.app.controller import (
     SimulationController,
     SimulationSnapshot,
 )
-from anesthesia_sim.app.formatting import ChartCeiling
+from anesthesia_sim.app.formatting import ChartCeiling, chart_axis_top_percent
 from anesthesia_sim.app.run_series import COMPARTMENT_QUANTITIES
-from anesthesia_sim.core import supported_ranges
 from anesthesia_sim.core.agent_simulation_validation import UNCOMPENSATED, AgentSimulationValidator
 from anesthesia_sim.core.alveolar import AlveolarCompartment
 from anesthesia_sim.core.blood import VenousBloodCompartment
-from anesthesia_sim.core.circuit import BreathingCircuit
-from anesthesia_sim.core.concentration import Fraction
+from anesthesia_sim.core.blood_flow import BloodFlow
+from anesthesia_sim.core.checked_number import CheckedQuantity
+from anesthesia_sim.core.circuit import BreathingCircuit, BreathingCircuitState
+from anesthesia_sim.core.concentration import Fraction, MacPercent, Percent
 from anesthesia_sim.core.exceptions import AnesthesiaSimulationError
-from anesthesia_sim.core.governing_equations import UptakeEquationSettings
+from anesthesia_sim.core.governing_equations import (
+    TissueGroupEquationSettings,
+    UptakeEquationSettings,
+)
+from anesthesia_sim.core.numerical_envelope import PartitionCoefficient
+from anesthesia_sim.core.parameters import (
+    AgentParameters,
+    BreathingCircuitParameters,
+    ReferenceAdultParameters,
+    load_reference_adult_parameters,
+    load_reference_circle_system_parameters,
+    load_sevoflurane_parameters,
+    require_one_mac_deliverable,
+)
 from anesthesia_sim.core.patient import PatientCompartments
 from anesthesia_sim.core.run_definition import RunDefinition
 from anesthesia_sim.core.simulation import SimulationState
@@ -135,13 +161,16 @@ from anesthesia_sim.core.supported_ranges import (
     CaseInstant,
     StepCount,
     describe_count,
+    require_supported_step_count,
+    require_within_input_ceiling,
 )
 from anesthesia_sim.core.tissue import TissueGroup
 from anesthesia_sim.core.uptake_system import AgentUptakeSystem
-
-GUARD_MODULES = (supported_ranges,)
+from anesthesia_sim.core.validation import require_positive_finite, require_within_vaporizer_maximum
 
 Function = Callable[..., object]
+
+SEVOFLURANE = load_sevoflurane_parameters()
 
 
 def _run_definition() -> RunDefinition:
@@ -161,6 +190,35 @@ def _equation_settings_at(cardiac_output_l_min: CardiacOutput) -> UptakeEquation
     system.set_cardiac_output(cardiac_output_l_min)
 
     return system.equation_settings()
+
+
+def _agent_with_vaporizer_maximum(percent: Percent) -> AgentParameters:
+    """Return sevoflurane's parameters with this vaporizer maximum, and its MAC no higher.
+
+    An agent's MAC must be deliverable by its own vaporizer
+    (`require_one_mac_deliverable`), so a maximum below sevoflurane's MAC
+    lowers the MAC to the maximum.
+    """
+
+    mac_percent = min(float(SEVOFLURANE.mac_at_age_40_percent), float(percent))
+
+    return dataclasses.replace(
+        SEVOFLURANE,
+        max_delivered_concentration_percent=percent,
+        mac_at_age_40_percent=MacPercent(mac_percent),
+    )
+
+
+def _require_room_for_a_mac(percent: Percent) -> None:
+    """Refuse a vaporizer maximum below the smallest MAC that `MacPercent` builds.
+
+    An agent's MAC must be deliverable by its own vaporizer
+    (`require_one_mac_deliverable`). So below that smallest MAC, no MAC fits
+    under the maximum, and the agent's record cannot be built at all.
+    """
+
+    require_positive_finite("max_delivered_concentration_percent", percent)
+    MacPercent(float(percent), name="max_delivered_concentration_percent")
 
 
 # A time bookmark has no default. So the bookmark that the bookmark classes are
@@ -199,13 +257,14 @@ def _chart_frame() -> ChartFrame:
 CHART_PLOT_WIDTH_PX = 600.0
 
 
-# How to build each class that a guard's quantity is found on, and the record
+# How to build each class that a checked type is found on, and the record
 # that a constructor is built from, with only its drawn fields replaced. Each
 # is built at its defaults where it has them. The bookmark set holds the one
 # mark, and the crossing names it, because a crossing names at least one mark.
 # This map is kept by hand, and checked: a method found on a class missing
 # here fails the test by name.
 RECEIVERS: Mapping[type, Callable[[], object]] = {
+    AgentParameters: lambda: SEVOFLURANE,
     AgentUptakeSystem: AgentUptakeSystem.default,
     ChartFrame: _chart_frame,
     AlveolarCompartment: lambda: AgentUptakeSystem.default().alveoli,
@@ -213,6 +272,8 @@ RECEIVERS: Mapping[type, Callable[[], object]] = {
     BookmarkSet: lambda: BookmarkSet(time_bookmarks=(MARK,)),
     BranchedCase: lambda: BranchedCase(SimulationController()),
     BreathingCircuit: lambda: AgentUptakeSystem.default().circuit,
+    BreathingCircuitParameters: load_reference_circle_system_parameters,
+    BreathingCircuitState: lambda: AgentUptakeSystem.default().circuit.capture_state(),
     ControlAdjustment: lambda: ControlAdjustment(
         ControlInput.FRESH_GAS_FLOW, CaseInstant(0), CaseInstant(0), 6.0, 2.0, 1
     ),
@@ -221,6 +282,7 @@ RECEIVERS: Mapping[type, Callable[[], object]] = {
     ),
     Keyframe: lambda: Keyframe(CaseInstant(0), AgentUptakeSystem.default().case_state()),
     PatientCompartments: lambda: AgentUptakeSystem.default().patient,
+    ReferenceAdultParameters: load_reference_adult_parameters,
     RunDefinition: _run_definition,
     # A run's settings, record and snapshot check that a failure's reason and its
     # kind are recorded together (`PL-XWCH`), so their constructors are drawn.
@@ -234,6 +296,7 @@ RECEIVERS: Mapping[type, Callable[[], object]] = {
     ),
     TimeBookmark: lambda: MARK,
     TissueGroup: lambda: AgentUptakeSystem.default().patient.fat,
+    TissueGroupEquationSettings: lambda: AgentUptakeSystem.default().equation_settings().tissues[0],
     UptakeEquationSettings: lambda: AgentUptakeSystem.default().equation_settings(),
     VenousBloodCompartment: lambda: AgentUptakeSystem.default().patient.venous_blood,
 }
@@ -243,11 +306,56 @@ RECEIVERS: Mapping[type, Callable[[], object]] = {
 # every value except the one it already holds. Here, the tissue flows must sum
 # to cardiac output.
 TIED: Mapping[tuple[type, type], Callable[[typing.Any], object]] = {
-    (UptakeEquationSettings, CardiacOutput): _equation_settings_at
+    (AgentParameters, Percent): _agent_with_vaporizer_maximum,
+    (UptakeEquationSettings, CardiacOutput): _equation_settings_at,
 }
 
-# A value for each parameter that the guard being drawn does not bound, where
-# a function behind the guard takes one without a default. The values are the
+# A record that holds one of its fields to a narrower range than the field's
+# type, and the guard that states the narrower range. A run's state holds no
+# more steps than the supported run length allows, though a step count is any
+# whole number from zero up. An agent's MAC and its dial are held to what its
+# vaporizer delivers, and the vaporizer's maximum must leave room for a MAC.
+# A chart frame holds its top as a percent of one atmosphere, so it refuses a
+# MAC whose multiple at the chart's top is past 100%. The equations' settings
+# hold the dial at or below the coupled model's input ceiling of 99%. The
+# guard is applied to the drawn value, which goes where the record first takes
+# its type: for the equations' settings, that is the dial.
+# The record must refuse every value that the guard refuses, with the
+# simulator's own error, and build at every other.
+NARROWED: Mapping[tuple[type, type], Callable[[typing.Any], object]] = {
+    (AgentParameters, MacPercent): lambda mac: require_one_mac_deliverable(
+        mac, SEVOFLURANE.max_delivered_concentration_percent
+    ),
+    (ChartFrame, MacPercent): lambda mac: Percent(
+        chart_axis_top_percent(mac, ChartCeiling.STANDARD), name="axis_top_percent"
+    ),
+    (AgentParameters, Percent): _require_room_for_a_mac,
+    (SimulationController, Percent): lambda percent: require_within_vaporizer_maximum(
+        "delivered_concentration_percent", percent, SEVOFLURANE.max_delivered_concentration_percent
+    ),
+    (SimulationState, StepCount): require_supported_step_count,
+    (UptakeEquationSettings, Percent): lambda percent: require_within_input_ceiling(
+        "delivered_concentration_percent", percent
+    ),
+}
+
+# A record whose own check ties two places that take the same type. A drawing
+# that moves one of those places against the other may be refused, but each
+# value of the type must still build with some value at the other places. A
+# dial may not exceed the vaporizer's maximum. Each tissue:blood coefficient,
+# a tissue:gas coefficient divided by the blood:gas one, must lie in the
+# numerical envelope. Every other record that takes a type at several places
+# must build at every drawing, as a record that takes it once must.
+TIED_PLACES: frozenset[tuple[type, type]] = frozenset(
+    {
+        (AgentParameters, PartitionCoefficient),
+        (BreathingCircuit, Percent),
+        (UptakeEquationSettings, Percent),
+    }
+)
+
+# A value for each parameter that the type being drawn does not bound, where
+# a function that takes the type takes one without a default. The values are the
 # count of a run that has not stepped and the state it opens at, and the
 # narrowest width that the chart's selector offers. A chart frame is assembled
 # for one run that has not started, with every compartment shown, and a
@@ -259,17 +367,31 @@ TIED: Mapping[tuple[type, type], Callable[[typing.Any], object]] = {
 # seconds is given none, so it predicts nothing past its opening. The F_A/F_I
 # reading is taken at an alveolar fraction half the inspired one, a state on the
 # wash-in curve, so the drawn ventilation alone decides the reading's domain.
+# Where a value belongs to an agent, such as the name on the 1 MAC line or the
+# MAC-awake band's fraction and spread, it is sevoflurane's at age 40, from its
+# data file.
 TYPICAL: Mapping[str, object] = {
     "adjustment_count": 0,
     "after": {},
+    "age_years": 40,
+    "agent_display_name": SEVOFLURANE.display_name,
     "alveolar_partial_pressure_fraction": 0.01,
     "before": {},
+    "arterial_partial_pressure_fraction": Fraction(0.01),
+    "blood_flow_l_min": AgentUptakeSystem.default().patient.fat.blood_flow_l_min_at(
+        CardiacOutput(5.0)
+    ),
+    "blood_gas_partition_coefficient": SEVOFLURANE.blood_gas_partition_coefficient,
+    "cardiac_output_l_min": CardiacOutput(5.0),
     "ceiling": ChartCeiling.STANDARD,
     "compensation": UNCOMPENSATED,
+    "fraction_of_mac": SEVOFLURANE.mac_awake.fraction_of_mac,
     "initial_state": AgentUptakeSystem.default().state_vector(),
     "inspired_partial_pressure_fraction": 0.02,
+    "mac_percent": MacPercent(float(SEVOFLURANE.mac_at_age_40_percent)),
     "name": "Branch 1",
     "opening": AgentUptakeSystem.default().case_state(),
+    "partial_pressure_fraction": Fraction(0.01),
     "plot_width_px": CHART_PLOT_WIDTH_PX,
     "reached_crossings": frozenset(),
     "run_failed": False,
@@ -277,6 +399,7 @@ TYPICAL: Mapping[str, object] = {
     "seconds": (),
     "shown": COMPARTMENT_QUANTITIES,
     "squarings": 0,
+    "standard_deviation_fraction_of_mac": SEVOFLURANE.mac_awake.standard_deviation_fraction_of_mac,
     "start_s": 0.0,
     "simulation_step_s": 1.0,
     "snapshot": None,
@@ -286,14 +409,27 @@ TYPICAL: Mapping[str, object] = {
     "tissue_return_partial_pressure_fraction": Fraction(0.0),
 }
 
+# A value that a function takes beside the drawn one, and that every caller
+# derives from the drawn one, so a fixed value would describe no call. The
+# chart's top is always a multiple of the running agent's MAC, so the MAC axis
+# is placed against the standard top for the drawn MAC. Given a top unrelated
+# to its MAC, `mac_axis_ticks` would build one tick per step up to that top.
+ALONGSIDE: Mapping[str, Callable[[Mapping[str, object]], object]] = {
+    "max_percent": lambda drawing: chart_axis_top_percent(
+        typing.cast(MacPercent, drawing["mac_percent"]), ChartCeiling.STANDARD
+    )
+}
+
 # These are the properties and methods that may compute `inf`. Each is a time
 # constant that is `inf` where nothing flows, or where so little flows that the
 # quotient overflows. The venous pool's time constant takes the cardiac output,
-# so it is drawn (`PL-GKG4`). A tissue's time constant behaves the same way. It
-# is not listed here because it takes a `BloodFlow`, which no guard in these
-# modules builds.
+# and a tissue's takes its `BloodFlow`, so both are drawn (`PL-GKG4`).
 INFINITE_WHERE_NOTHING_FLOWS: frozenset[object] = frozenset(
-    {BreathingCircuit.time_constant_s, VenousBloodCompartment.time_constant_s}
+    {
+        BreathingCircuit.time_constant_s,
+        TissueGroup.time_constant_s,
+        VenousBloodCompartment.time_constant_s,
+    }
 )
 
 
@@ -389,97 +525,66 @@ def _callables() -> Iterator[tuple[type | None, Function]]:
                         yield value, member
 
 
-GUARDS: tuple[Function, ...] = tuple(
-    function
-    for module in GUARD_MODULES
-    for name, function in vars(module).items()
-    if name.startswith("require_supported_")
-    and inspect.isfunction(function)
-    and function.__module__ == module.__name__
-)
-
 CALLABLES = tuple(_callables())
 
 
-def _built_types() -> dict[str, type]:
-    """Return the `float` or `int` subclass that each guarded quantity is built as.
+def _checked_types() -> tuple[type, ...]:
+    """Return every checked type that the package defines, in the order of their names.
 
-    Each subclass is keyed by the name that its constructor gives the
-    quantity. For example, `FreshGasFlow(fresh_gas_flow_l_min)` names the
-    quantity that `require_supported_fresh_gas_flow` bounds (`PL-0YYV`), and
-    `CaseInstant(instant_s)` names the one that
-    `require_supported_case_instant` bounds.
+    A checked type is a subclass of `CheckedQuantity`, which can be built only
+    through its own check (`core/checked_number.py`). So a type added later is
+    drawn without editing this file.
     """
 
-    return {
-        name: value
-        for module in GUARD_MODULES
+    found = {
+        value
+        for module in _modules()
         for value in vars(module).values()
         if inspect.isclass(value)
-        and issubclass(value, (float, int))
+        and issubclass(value, CheckedQuantity)
+        and value is not CheckedQuantity
         and value.__module__ == module.__name__
-        for name in _parameters(value.__new__)
     }
 
-
-def _checked_types() -> dict[str, type]:
-    """Return the type that each guarded quantity has once it is checked.
-
-    That type is the narrowest type that any guard gives the quantity's name.
-    A quantity that no guard takes as more than a `float` or an `int` gets the
-    type that is built through its guard. That is how the three flows and the
-    case instant are found.
-    """
-
-    checked: dict[str, type] = {}
-    built = _built_types()
-
-    for guard in GUARDS:
-        for name, annotation in _parameters(guard).items():
-            assert isinstance(annotation, type)
-
-            if name in built and issubclass(built[name], annotation):
-                annotation = built[name]
-
-            if name not in checked or issubclass(annotation, checked[name]):
-                checked[name] = annotation
-
-    return checked
+    return tuple(sorted(found, key=lambda checked: checked.__qualname__))
 
 
-CHECKED = _checked_types()
+CHECKED_TYPES = _checked_types()
+
+BOUND_MODULES = tuple(
+    sorted(
+        {sys.modules[checked.__module__] for checked in CHECKED_TYPES},
+        key=lambda module: module.__name__,
+    )
+)
+"""The modules that define a checked type. Their bounds are the edges every type is drawn at."""
 
 
-def _behind(guard: Function) -> tuple[tuple[type | None, Function], ...]:
-    """Return every function that takes a type the guard's quantities are checked as.
-
-    The function may give the parameter any name, and may be on any class.
-    """
-
-    checked = {CHECKED[name] for name in _parameters(guard)}
+def _behind(checked: type) -> tuple[tuple[type | None, Function], ...]:
+    """Return every function that takes `checked`, under any parameter name and on any class."""
 
     return tuple(
         (owner, function)
         for owner, function in CALLABLES
-        if function is not guard and not checked.isdisjoint(_parameters(function).values())
+        if checked in _parameters(function).values()
     )
 
 
 BOUNDS = sorted(
     {
         value
-        for module in GUARD_MODULES
+        for module in BOUND_MODULES
         for name, value in vars(module).items()
         if name.startswith(("MINIMUM_", "MAXIMUM_")) and type(value) is float
     }
 )
 
-# The bounds that the module declares as whole numbers: the supported run
-# length in seconds, and the count of one-second steps that reaches it.
+# The bounds declared as whole numbers: the supported run length in seconds,
+# and the count of one-second steps that reaches it.
 WHOLE_BOUNDS = sorted(
     {
         value
-        for module in GUARD_MODULES
+        for module in BOUND_MODULES
         for name, value in vars(module).items()
         if name.startswith(("MINIMUM_", "MAXIMUM_")) and type(value) is int
     }
@@ -547,30 +652,42 @@ WHOLE_NUMBERS = st.one_of(
 )
 
 
-def _admitted_count(count: int) -> StepCount | None:
-    try:
-        return StepCount(count)
-    except AnesthesiaSimulationError:
-        return None
+def _constructor_parts(checked: type) -> dict[str, object]:
+    """Return what a checked type is built from: each parameter without a default, with its type.
+
+    Most types are built from one `float` or one `int`. A `BloodFlow` is built
+    from a `CardiacOutput` and a `PerfusionFraction` (`core/blood_flow.py`). A
+    parameter with a default, such as the name that a `Fraction` gives in a
+    refusal, is left at its default.
+    """
+
+    annotations = _parameters(checked.__new__)
+
+    return {
+        name: annotations[name]
+        for name, parameter in inspect.signature(checked.__new__).parameters.items()
+        if name != "cls" and parameter.default is inspect.Parameter.empty
+    }
 
 
-# The counts at a count guard's edges, as `StepCount` accepts them. The
-# negative edges are offered to the type, which must refuse them with the
-# simulator's own error or this module fails to import. They are never passed
-# to a guard, because a count is checked for being whole and nonnegative once,
-# where it is built (`PL-CN5S`).
-COUNT_EDGES = tuple(count for count in map(_admitted_count, WHOLE_EDGES) if count is not None)
+def _built(checked: type, arguments: Mapping[str, object]) -> object | None:
+    """Build `checked` from `arguments`, or return None where the type refuses them.
 
-COUNTS = st.one_of(
-    st.integers(min_value=0),
-    st.sampled_from(COUNT_EDGES),
-    *(st.integers(min_value=0, max_value=2 * bound + 1) for bound in WHOLE_BOUNDS),
-).map(StepCount)
+    A refusal must be the simulator's own error. Any other error escapes and
+    fails the test.
+    """
+
+    with _naming(checked.__name__, arguments):
+        try:
+            built: object = checked(**arguments)
+        except AnesthesiaSimulationError:
+            return None
+
+    return built
 
 
 def _edges(annotation: object) -> tuple[object, ...]:
-    if annotation is StepCount:
-        return COUNT_EDGES
+    """Return the edge values of one part that a checked type is built from."""
 
     if annotation is float:
         return FLOAT_EDGES
@@ -578,12 +695,14 @@ def _edges(annotation: object) -> tuple[object, ...]:
     if annotation is int:
         return WHOLE_EDGES
 
-    pytest.fail(f"no edges for a guard parameter of type {annotation!r}")
+    if annotation in CHECKED_TYPES:
+        return _pool(annotation)
+
+    pytest.fail(f"no edges for a part of a checked type of type {annotation!r}")
 
 
 def _drawn(annotation: object) -> st.SearchStrategy[object]:
-    if annotation is StepCount:
-        return COUNTS
+    """Return the drawn values of one part that a checked type is built from."""
 
     if annotation is float:
         return FLOATS
@@ -591,31 +710,27 @@ def _drawn(annotation: object) -> st.SearchStrategy[object]:
     if annotation is int:
         return WHOLE_NUMBERS
 
-    pytest.fail(f"no strategy for a guard parameter of type {annotation!r}")
+    if annotation in CHECKED_TYPES:
+        return st.sampled_from(_pool(annotation))
+
+    pytest.fail(f"no strategy for a part of a checked type of type {annotation!r}")
 
 
 @cache
-def _pools(guard: Function) -> dict[type, tuple[object, ...]]:
-    """Return, for each of the guard's quantities, every edge that its type accepts.
+def _pool(checked: type) -> tuple[object, ...]:
+    """Return every value that `checked` accepts at the edges of what it is built from.
 
-    Each edge is built as the quantity's type. A place that takes the type
-    again is handed these values.
+    Each edge is built as the type. A place that takes the type again is
+    handed these values.
     """
 
-    pools: dict[type, tuple[object, ...]] = {}
+    parts = _constructor_parts(checked)
+    built = (
+        _built(checked, dict(zip(parts, values, strict=True)))
+        for values in product(*(_edges(annotation) for annotation in parts.values()))
+    )
 
-    for name, annotation in _parameters(guard).items():
-        admitted = []
-
-        for edge in _edges(annotation):
-            try:
-                admitted.append(CHECKED[name](edge))
-            except AnesthesiaSimulationError:
-                continue
-
-        pools[CHECKED[name]] = tuple(admitted)
-
-    return pools
+    return tuple(value for value in built if value is not None)
 
 
 def _require_finite(value: object, function: Function) -> None:
@@ -635,8 +750,11 @@ def _drawings(
     """Yield each way to hand `function` what was drawn.
 
     The drawn value goes where the function first takes the value's type.
-    Where the function takes the type again, it gets every value of the
-    type's pool in turn.
+    Where the function takes the type again, it gets values from the type's
+    pool, so that each pair of those places gets every pair of values.
+    Every combination at more places would grow as a power of the pool's
+    size: a run's snapshot takes six fractions. `_covering_rows` gives every
+    pair in about as many calls as one pair of places takes alone.
     """
 
     first: dict[str, object] = {}
@@ -651,16 +769,56 @@ def _drawings(
             else:
                 first[name] = values[typing.cast(type, annotation)]
 
-    for chosen in product(*again.values()):
-        yield {**first, **dict(zip(again, chosen, strict=True))}
+    if not again:
+        yield first
+        return
+
+    places = list(again)
+    levels = max(len(pool) for pool in again.values())
+
+    for row in _covering_rows(len(places), levels):
+        yield {
+            **first,
+            **{
+                name: again[name][index % len(again[name])]
+                for name, index in zip(places, row, strict=True)
+            },
+        }
+
+
+def _covering_rows(columns: int, levels: int) -> Iterator[tuple[int, ...]]:
+    """Yield rows of indices in which each pair of columns takes every pair below `levels`.
+
+    With one column, the rows are each index once. Otherwise, let p be the
+    smallest prime that is at least `levels` and at least `columns`. Row
+    (a, b), for a and b from 0 to p - 1, holds (a + j*b) mod p in column j.
+    For two columns i and j, the map from (a, b) to the row's two entries is
+    one to one, because j - i is not a multiple of p. So the p*p rows hold
+    every pair of entries in those two columns exactly once. The caller
+    reduces an entry at or above a pool's size by that size, which still
+    leaves every pair of the pool's values in the rows.
+    """
+
+    if columns == 1:
+        yield from ((index,) for index in range(levels))
+        return
+
+    prime = next(
+        candidate
+        for candidate in itertools.count(max(levels, columns))
+        if all(candidate % divisor for divisor in range(2, math.isqrt(candidate) + 1))
+    )
+
+    for a, b in product(range(prime), repeat=2):
+        yield tuple((a + column * b) % prime for column in range(columns))
 
 
 def _arguments(function: Function, drawing: Mapping[str, object]) -> dict[str, object]:
     """Return the arguments to call `function` with.
 
-    Each argument is what was drawn for it. Otherwise it is the parameter's
-    default, the shipped value that `TYPICAL` holds, or the class that
-    `RECEIVERS` builds.
+    Each argument is what was drawn for it. Otherwise it is what `ALONGSIDE`
+    derives from what was drawn, the parameter's default, the shipped value
+    that `TYPICAL` holds, or the class that `RECEIVERS` builds.
     """
 
     annotations = _parameters(function)
@@ -672,6 +830,8 @@ def _arguments(function: Function, drawing: Mapping[str, object]) -> dict[str, o
 
         if name in drawing:
             arguments[name] = drawing[name]
+        elif name in ALONGSIDE:
+            arguments[name] = ALONGSIDE[name](drawing)
         elif parameter.default is not inspect.Parameter.empty:
             continue
         elif name in TYPICAL:
@@ -680,7 +840,7 @@ def _arguments(function: Function, drawing: Mapping[str, object]) -> dict[str, o
             arguments[name] = RECEIVERS[typing.cast(type, annotations[name])]()
         else:
             pytest.fail(
-                f"{function.__qualname__} takes {name}, which this guard does not draw and "
+                f"{function.__qualname__} takes {name}, which this type does not draw and "
                 f"TYPICAL holds no value for"
             )
 
@@ -762,24 +922,43 @@ def _computes_with(
     values: Mapping[type, object],
     pools: Mapping[type, tuple[object, ...]],
 ) -> None:
-    """Call one function behind a guard with what the guard accepted.
+    """Call one function that takes a checked type with values the type admits.
 
     The function must return a finite result or raise the simulator's own
-    refusal, and a constructor must build.
+    refusal. A constructor must build, except where `NARROWED` refuses the
+    value, and there it must refuse. A record in `TIED_PLACES` may refuse a
+    drawing, but must build at one drawing at least.
     """
+
+    constructor = owner is not None and function.__name__ == "__init__"
+    tied = any((owner, checked) in TIED_PLACES for checked in values)
+    built_once = False
 
     for drawing in _drawings(function, values, pools):
         with _naming(function.__qualname__, drawing):
-            if owner is not None and function.__name__ == "__init__":
+            if constructor:
+                assert owner is not None
+
                 try:
                     built: object | None = _build(owner, function, values, drawing)
                 except AnesthesiaSimulationError as refusal:
+                    if tied or _narrowed_refuses(owner, values):
+                        continue
+
                     pytest.fail(
-                        f"{owner.__qualname__} refused what its guard admits, with nothing else "
-                        f"moved: {refusal}. A record whose own check ties the drawn field to "
-                        "others is built through TIED"
+                        f"{owner.__qualname__} refused what its type admits: {refusal}. A "
+                        "record whose own check ties the drawn field to other fields is built "
+                        "through TIED, one that ties two places of one type is named in "
+                        "TIED_PLACES, and one that holds the field to a narrower range is "
+                        "named in NARROWED"
                     )
 
+                if _narrowed_refuses(owner, values):
+                    pytest.fail(
+                        f"{owner.__qualname__} built at a value that NARROWED says it refuses"
+                    )
+
+                built_once = True
                 result: object = None
             else:
                 built = RECEIVERS[owner]() if owner is not None else None
@@ -799,55 +978,118 @@ def _computes_with(
                 except AnesthesiaSimulationError:
                     continue
 
+    if constructor and tied and not built_once:
+        assert owner is not None
 
-def _check(guard: Function, values: Mapping[str, object]) -> None:
-    """Check the property for one draw.
-
-    A refusal must be the simulator's own error, and every function behind
-    the guard must compute with an accepted value.
-    """
-
-    with _naming(guard.__name__, values):
-        try:
-            guard(**values)
-        except AnesthesiaSimulationError:
-            return
-
-        admitted = {CHECKED[name]: CHECKED[name](value) for name, value in values.items()}
-
-        for owner, function in _behind(guard):
-            _computes_with(owner, function, admitted, _pools(guard))
+        if not _narrowed_refuses(owner, values):
+            pytest.fail(f"{function.__qualname__} refused every drawing at {dict(values)}")
 
 
-@pytest.mark.parametrize("guard", GUARDS, ids=lambda guard: guard.__name__)
-def test_each_guard_admits_only_what_its_functions_compute(guard: Function) -> None:
-    behind = _behind(guard)
+def _narrowed_refuses(owner: type, values: Mapping[type, object]) -> bool:
+    """Return whether `NARROWED` says that `owner` refuses one of the drawn values."""
+
+    for checked, value in values.items():
+        guard = NARROWED.get((owner, checked))
+
+        if guard is not None:
+            try:
+                guard(value)
+            except AnesthesiaSimulationError:
+                return True
+
+    return False
+
+
+def _check(checked: type, value: object) -> None:
+    """Check that every function that takes `checked` computes with `value`, a value of it."""
+
+    for owner, function in _behind(checked):
+        _computes_with(owner, function, {checked: value}, {checked: _pool(checked)})
+
+
+@pytest.mark.parametrize("checked", CHECKED_TYPES, ids=lambda checked: checked.__name__)
+def test_each_checked_type_admits_only_what_its_functions_compute(checked: type) -> None:
+    behind = _behind(checked)
     uncallable = [
         function.__qualname__
         for owner, function in behind
         if owner is not None and function.__name__ != "__init__" and owner not in RECEIVERS
     ]
 
-    assert behind, f"{guard.__name__} has no function behind it that this test can find"
+    assert behind, f"{checked.__name__} has no function that takes it that this test can find"
     assert not uncallable, f"no way to build the class behind {uncallable}: add it to RECEIVERS"
 
-    annotations = _parameters(guard)
-    edges = [_edges(annotation) for annotation in annotations.values()]
+    for value in _pool(checked):
+        _check(checked, value)
 
-    for values in product(*edges):
-        _check(guard, dict(zip(annotations, values, strict=True)))
+    parts = _constructor_parts(checked)
 
     @settings(max_examples=50)
     @given(st.data())
     def drawn(data: st.DataObject) -> None:
-        values = {
-            name: data.draw(_drawn(annotation), label=name)
-            for name, annotation in annotations.items()
+        arguments = {
+            name: data.draw(_drawn(annotation), label=name) for name, annotation in parts.items()
         }
+        value = _built(checked, arguments)
 
-        _check(guard, values)
+        if value is not None:
+            _check(checked, value)
 
     drawn()
+
+
+def test_every_checked_type_is_swept_at_its_own_interval() -> None:
+    """Each checked type has a row in the sweep, which builds it at its edges and one value past.
+
+    The sweep's bounds are written out, so that a bound that moves fails
+    there (`test_numerical_envelope_sweep.py`). Only the list of types is read
+    from the code, so a type added later fails here until it has a row. A row
+    covers a type when the row's name starts with the type's name. A type
+    built only from other checked types, as a `BloodFlow` is built from a
+    `CardiacOutput` and a `PerfusionFraction`, has no interval of its own, and
+    is swept through theirs. Before `PL-LHCL` step (d), `MacPercent` had no
+    row.
+    """
+
+    swept = {edge.name.split()[0] for edge in SWEPT + SWEPT_WHOLE}
+    derived = {
+        checked
+        for checked in CHECKED_TYPES
+        if all(part in CHECKED_TYPES for part in _constructor_parts(checked).values())
+    }
+
+    unswept = [
+        checked.__name__
+        for checked in CHECKED_TYPES
+        if checked not in derived and checked.__name__ not in swept
+    ]
+
+    assert derived == {BloodFlow}
+    assert unswept == [], f"add a row to EDGES in test_numerical_envelope_sweep.py for {unswept}"
+
+
+@pytest.mark.parametrize(("columns", "levels"), [(1, 4), (2, 4), (5, 19), (4, 16), (6, 3)])
+def test_the_covering_rows_hold_every_pair_of_values_at_every_pair_of_places(
+    columns: int, levels: int
+) -> None:
+    """A place that takes a type again is drawn only as well as these rows cover its pairs.
+
+    A snapshot takes six fractions from a pool of 19, and a patient's record
+    five volumes from a pool of 16, so those sizes are among the cases.
+    """
+
+    rows = list(_covering_rows(columns, levels))
+    pairs = itertools.combinations(range(columns), 2) if columns > 1 else [(0, 0)]
+
+    for left, right in pairs:
+        held = {(row[left] % levels, row[right] % levels) for row in rows}
+        wanted = (
+            {(index, index) for index in range(levels)}
+            if columns == 1
+            else set(product(range(levels), repeat=2))
+        )
+
+        assert held == wanted
 
 
 def test_the_records_that_check_every_write_are_drawn() -> None:

@@ -25,3 +25,5 @@ time	session	guard	rule
 2026-12-08T07:24:02.212809+00:00	9590e00b-88f5-5f8e-91ee-024a8722f5dc	gh-write-guard	gh-write
 2026-12-08T07:51:04.893454+00:00	9590e00b-88f5-5f8e-91ee-024a8722f5dc	gate-status-guard	status-swallowed:ruff
 2026-12-08T08:39:00.434498+00:00	9590e00b-88f5-5f8e-91ee-024a8722f5dc	gate-status-guard	status-swallowed:bin/docket verify
+2026-12-08T08:41:17.585461+00:00	9590e00b-88f5-5f8e-91ee-024a8722f5dc	gh-write-guard	gh-write
+2026-12-08T08:53:33.988156+00:00	9590e00b-88f5-5f8e-91ee-024a8722f5dc	git-ref-guard	delete-tracking-ref
