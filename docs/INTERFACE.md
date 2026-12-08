@@ -1044,9 +1044,9 @@ input ranges are a claim about where the compartment structure represents a pati
 calculated from the other. Widening a range means re-running the reference tests at the new
 extreme setting, without revisiting the step. A compartment advanced alone is calculated
 exactly at any step, so it still takes a step of any length from 1 ms to the supported run
-length (`require_compartment_step` in `core/supported_ranges.py`).
+length (`TimeStep` in `core/supported_ranges.py`).
 <!-- provenance: core/simulation_step.py SIMULATION_STEP_S = 1 -->
-<!-- provenance: core/supported_ranges.py MINIMUM_COMPARTMENT_STEP_S = 0.001 -->
+<!-- provenance: core/supported_ranges.py MINIMUM_TIME_STEP_S = 0.001 -->
 
 #### Why a setting outside the ranges is refused
 

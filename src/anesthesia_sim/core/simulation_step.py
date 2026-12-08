@@ -17,8 +17,8 @@ governing equations over one second with no truncation error, and the propagator
 for each stretch of constant settings (`AgentUptakeSystem`). What a one-second step costs is
 control resolution, and the comment on `SIMULATION_STEP_S` states that cost.
 
-A compartment stepped on its own still takes a step of any supported length, as a plain
-`float`. `require_compartment_step` in `core/supported_ranges.py` checks that step.
+A compartment stepped on its own still takes a step of any supported length. It takes the
+step as a `TimeStep` (`core/supported_ranges.py`), which is checked where it is built.
 """
 
 from __future__ import annotations

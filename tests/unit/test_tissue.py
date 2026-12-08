@@ -10,7 +10,11 @@ from anesthesia_sim.core.blood_flow import BloodFlow, PerfusionFraction
 from anesthesia_sim.core.concentration import Fraction
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.numerical_envelope import CompartmentVolume, PartitionCoefficient
-from anesthesia_sim.core.supported_ranges import MAXIMUM_ELAPSED_SIMULATION_TIME_S, CardiacOutput
+from anesthesia_sim.core.supported_ranges import (
+    MAXIMUM_ELAPSED_SIMULATION_TIME_S,
+    CardiacOutput,
+    TimeStep,
+)
 from anesthesia_sim.core.tissue import TissueGroup
 
 
@@ -374,7 +378,7 @@ def test_a_refused_blood_flow_leaves_the_flow_as_it_was(blood_flow_l_min: float)
     with pytest.raises(TypeError, match=refused):
         tissue.advance(
             arterial_partial_pressure_fraction=Fraction(1.0),
-            simulation_step_s=1.0,
+            simulation_step_s=TimeStep(1.0),
             blood_flow_l_min=blood_flow_l_min,  # type: ignore[arg-type]
             blood_gas_partition_coefficient=BLOOD_GAS,
         )
@@ -417,7 +421,7 @@ def test_one_time_constant_reaches_expected_fraction() -> None:
 
     tissue.advance(
         arterial_partial_pressure_fraction=Fraction(1.0),
-        simulation_step_s=tissue.time_constant_s(BLOOD_FLOW_L_MIN, BLOOD_GAS),
+        simulation_step_s=TimeStep(tissue.time_constant_s(BLOOD_FLOW_L_MIN, BLOOD_GAS)),
         blood_flow_l_min=BLOOD_FLOW_L_MIN,
         blood_gas_partition_coefficient=BLOOD_GAS,
     )
@@ -478,7 +482,7 @@ def test_zero_flow_preserves_tissue_state() -> None:
     amount_before = tissue.agent_amount_l
     amount_change = tissue.advance(
         arterial_partial_pressure_fraction=Fraction(1.0),
-        simulation_step_s=60.0,
+        simulation_step_s=TimeStep(60.0),
         blood_flow_l_min=_blood_flow(0.0),
         blood_gas_partition_coefficient=BLOOD_GAS,
     )
@@ -495,7 +499,7 @@ def test_washout_returns_agent_to_blood() -> None:
 
     amount_change = tissue.advance(
         arterial_partial_pressure_fraction=Fraction(0.0),
-        simulation_step_s=10.0,
+        simulation_step_s=TimeStep(10.0),
         blood_flow_l_min=BLOOD_FLOW_L_MIN,
         blood_gas_partition_coefficient=BLOOD_GAS,
     )
@@ -510,7 +514,7 @@ def test_exact_update_is_independent_of_step_size() -> None:
 
     one_step.advance(
         arterial_partial_pressure_fraction=Fraction(0.08),
-        simulation_step_s=60.0,
+        simulation_step_s=TimeStep(60.0),
         blood_flow_l_min=BLOOD_FLOW_L_MIN,
         blood_gas_partition_coefficient=BLOOD_GAS,
     )
@@ -518,7 +522,7 @@ def test_exact_update_is_independent_of_step_size() -> None:
     for _ in range(600):
         many_steps.advance(
             arterial_partial_pressure_fraction=Fraction(0.08),
-            simulation_step_s=0.1,
+            simulation_step_s=TimeStep(0.1),
             blood_flow_l_min=BLOOD_FLOW_L_MIN,
             blood_gas_partition_coefficient=BLOOD_GAS,
         )
@@ -650,19 +654,20 @@ def test_a_capacity_that_overflows_is_refused_at_build(factor: float) -> None:
 
 
 @pytest.mark.parametrize("simulation_step_s", [nextafter(1e-3, 0.0), 1e-6, 1e-14, 5e-324])
-def test_a_step_below_the_floor_is_refused_when_a_tissue_is_stepped_alone(
+def test_a_tissue_cannot_be_stepped_alone_by_a_step_below_the_floor(
     simulation_step_s: float,
 ) -> None:
-    """`PL-WP52`: a tissue group stepped on its own refuses a step shorter than 1 ms.
+    """`PL-WP52`: a tissue group stepped on its own cannot take a step shorter than 1 ms.
 
     Rounding grows as the step shrinks in a tissue stepped alone, as it does in a run. A
     tissue built like this one, held at a fraction of 0.01 and stepped toward 0.02 at
     1 L/min, did not change at all over 10 000 steps of 1e-14 s, although the exact change
-    is not zero. The step is refused, and the amount held does not change. The lower bound
+    is not zero. Such a step cannot be built as a `TimeStep`. The tissue refuses the same
+    value passed as a bare `float`, and the amount it holds does not change. The lower bound
     itself is accepted. So is a step of 1 s, which is longer than the run's 0.1 s upper
     bound, because that upper bound does not apply to a compartment stepped alone. The
     expected lower bound, 0.001 s, is written out here rather than read from
-    `MINIMUM_SIMULATION_STEP_S`.
+    `MINIMUM_TIME_STEP_S`.
     """
 
     tissue = _build_tissue()
@@ -671,18 +676,27 @@ def test_a_step_below_the_floor_is_refused_when_a_tissue_is_stepped_alone(
     with pytest.raises(
         SimulationConfigurationError,
         match=(
-            rf"^test simulation_step_s of {re.escape(str(simulation_step_s))} s is shorter "
+            rf"^simulation_step_s of {re.escape(str(simulation_step_s))} s is shorter "
             r"than the smallest supported step of 0\.001 s, below which rounding is a "
             r'growing share of what each step changes \(docs/VERIFICATION.md, "Supported '
             r'simulation step"\)$'
         ),
     ):
-        tissue.advance(Fraction(0.02), simulation_step_s, BLOOD_FLOW_L_MIN, BLOOD_GAS)
+        TimeStep(simulation_step_s, name="simulation_step_s")
+
+    with pytest.raises(
+        TypeError,
+        match=(
+            rf"^test simulation_step_s of {re.escape(repr(simulation_step_s))} was not built "
+            r"as TimeStep, it is float: "
+        ),
+    ):
+        tissue.advance(Fraction(0.02), simulation_step_s, BLOOD_FLOW_L_MIN, BLOOD_GAS)  # type: ignore[arg-type]
 
     assert tissue.agent_amount_l == held_l
 
-    tissue.advance(Fraction(0.02), 0.001, BLOOD_FLOW_L_MIN, BLOOD_GAS)
-    tissue.advance(Fraction(0.02), 1.0, BLOOD_FLOW_L_MIN, BLOOD_GAS)
+    tissue.advance(Fraction(0.02), TimeStep(0.001), BLOOD_FLOW_L_MIN, BLOOD_GAS)
+    tissue.advance(Fraction(0.02), TimeStep(1.0), BLOOD_FLOW_L_MIN, BLOOD_GAS)
 
     assert tissue.agent_amount_l > held_l
 
@@ -691,18 +705,19 @@ def test_a_step_below_the_floor_is_refused_when_a_tissue_is_stepped_alone(
     "simulation_step_s",
     [nextafter(MAXIMUM_ELAPSED_SIMULATION_TIME_S, inf), 1e6, 1.7976931348623157e308],
 )
-def test_a_step_past_the_run_length_is_refused_when_a_tissue_is_stepped_alone(
+def test_a_tissue_cannot_be_stepped_alone_by_a_step_past_the_run_length(
     simulation_step_s: float,
 ) -> None:
-    """The tissue group, stepped on its own, refuses a step longer than 24 h (`PL-YT3T`).
+    """A tissue group stepped on its own cannot take a step longer than 24 h (`PL-YT3T`).
 
     Every compartment stepped on its own has the same ceiling, which is the supported run
-    length. So one function defines which steps any compartment accepts. The tissue group
-    refuses the step, and the amount it holds does not change. The group accepts a step of
-    exactly 86 400 s, which brings it to its equilibrium amount, 0.02 of its capacity. The test
-    builds the step just past the ceiling from `MAXIMUM_ELAPSED_SIMULATION_TIME_S`. It writes
-    out the expected ceiling and the refusal message as literal expected values, so a change to
-    the run length fails this test on purpose (`PL-DPDG`).
+    length, because each takes its step as a `TimeStep`. Such a step cannot be built. The
+    tissue group refuses the same value passed as a bare `float`, and the amount it holds
+    does not change. The group accepts a step of exactly 86 400 s, which brings it to its
+    equilibrium amount, 0.02 of its capacity. The test builds the step just past the ceiling
+    from `MAXIMUM_ELAPSED_SIMULATION_TIME_S`. It writes out the expected ceiling and the
+    refusal message as literal expected values, so a change to the run length fails this
+    test on purpose (`PL-DPDG`).
     """
 
     tissue = _build_tissue()
@@ -711,16 +726,25 @@ def test_a_step_past_the_run_length_is_refused_when_a_tissue_is_stepped_alone(
     with pytest.raises(
         SimulationConfigurationError,
         match=(
-            rf"^test simulation_step_s of {re.escape(str(simulation_step_s))} s is longer "
+            rf"^simulation_step_s of {re.escape(str(simulation_step_s))} s is longer "
             r"than the supported run length of 86400 s \(24 h\), the most simulated time "
             r"this model is claimed to represent a patient over, so no single step may be "
             r'longer \(docs/VERIFICATION.md, "Supported simulation step"\)$'
         ),
     ):
-        tissue.advance(Fraction(0.02), simulation_step_s, BLOOD_FLOW_L_MIN, BLOOD_GAS)
+        TimeStep(simulation_step_s, name="simulation_step_s")
+
+    with pytest.raises(
+        TypeError,
+        match=(
+            rf"^test simulation_step_s of {re.escape(repr(simulation_step_s))} was not built "
+            r"as TimeStep, it is float: "
+        ),
+    ):
+        tissue.advance(Fraction(0.02), simulation_step_s, BLOOD_FLOW_L_MIN, BLOOD_GAS)  # type: ignore[arg-type]
 
     assert tissue.agent_amount_l == held_l
 
-    tissue.advance(Fraction(0.02), 86_400.0, BLOOD_FLOW_L_MIN, BLOOD_GAS)
+    tissue.advance(Fraction(0.02), TimeStep(86_400.0), BLOOD_FLOW_L_MIN, BLOOD_GAS)
 
     assert tissue.agent_amount_l == pytest.approx(0.02 * tissue.capacity_l, rel=1e-15, abs=0.0)

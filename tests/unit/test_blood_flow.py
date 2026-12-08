@@ -24,7 +24,7 @@ from anesthesia_sim.core.concentration import Fraction
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.governing_equations import TissueGroupEquationSettings
 from anesthesia_sim.core.numerical_envelope import CompartmentVolume, PartitionCoefficient
-from anesthesia_sim.core.supported_ranges import CardiacOutput, FreshGasFlow
+from anesthesia_sim.core.supported_ranges import CardiacOutput, FreshGasFlow, TimeStep
 from anesthesia_sim.core.tissue import TissueGroup
 from anesthesia_sim.core.uptake_system import AgentUptakeSystem
 
@@ -338,7 +338,7 @@ def test_a_flow_too_small_for_a_finite_time_constant_leaves_a_tissue_unchanged()
     exact_change_l = 4.0 * (86_400.0 * 5e-324 / (60.0 * 2.0 * 4.0))
 
     assert tissue.time_constant_s(flow, blood_gas) == inf
-    assert tissue.advance(Fraction(1.0), 86_400.0, flow, blood_gas) == 0.0
+    assert tissue.advance(Fraction(1.0), TimeStep(86_400.0), flow, blood_gas) == 0.0
     assert tissue.agent_amount_l == 0.0
     assert 0.0 < exact_change_l < 5e-296
 
@@ -405,6 +405,6 @@ def test_a_cardiac_output_too_small_for_a_finite_time_constant_leaves_the_pool_u
 
     assert venous_blood.time_constant_s(CardiacOutput(1e-306)) == 60.0 / 1e-306
     assert venous_blood.time_constant_s(CardiacOutput(1e-307)) == inf
-    assert venous_blood.advance(Fraction(0.99), 86_400.0, CardiacOutput(1e-307)) == 0.0
+    assert venous_blood.advance(Fraction(0.99), TimeStep(86_400.0), CardiacOutput(1e-307)) == 0.0
     assert venous_blood.agent_amount_l == 0.0
     assert 0.0 < exact_change_l < 5e-296

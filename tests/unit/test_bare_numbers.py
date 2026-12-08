@@ -36,8 +36,9 @@ CORE = Path(core.__file__).resolve().parent
 
 BARE_TYPES = frozenset({"float", "int"})
 
-# The first three reasons are permanent. A number has to be bare where it is
-# checked, and where a checked type hands back the plain number it stores.
+# The first four reasons are permanent. A number has to be bare where it is
+# checked, where a checked type hands back the plain number it stores, and
+# where an interface that the published tests call must stay as it was.
 THE_CHECK = (
     "This is the check itself: a checked type's constructor, or a guard, takes the bare "
     "number and refuses it or passes it."
@@ -50,6 +51,11 @@ SHOWN_IN_A_REFUSAL = (
     "A number that a refusal shows or carries. It may be the value refused, which no "
     "checked type would accept."
 )
+PRESERVED_INTERFACE = (
+    "The v0.0.2 circuit interface, which the analytic wash-in tests call with a plain "
+    'number. Those tests must stay unchanged (docs/VERIFICATION.md, "Preserved circuit '
+    'reference tests"), so the method builds the checked type itself.'
+)
 
 # Each of the other reasons names a quantity that one item (`PL-LHCL`) has
 # yet to give a checked type. An entry leaves the list when its quantity
@@ -60,13 +66,6 @@ COMPARED_BY_A_GUARD = (
     "leaves the number's own check to its caller, so it accepts NaN. The amounts, "
     "capacities and concentrations that these guards take are still to get checked types "
     "(PL-LHCL)."
-)
-COMPARTMENT_STEP = (
-    "A compartment's own step for its closed form. It is still to get a checked type (PL-LHCL)."
-)
-INSTANT_OR_WINDOW = (
-    "An instant, an interval, or a window's bound, spacing or column count. It is still to "
-    "get a checked type (PL-LHCL)."
 )
 STATE_VECTOR = (
     "A state vector of amounts and fractions. It is to get a checked type with the agent "
@@ -84,8 +83,8 @@ STORED_PARAMETER = (
 )
 CLOSED_FORM = (
     "An argument or result of the exponential closed form, which states its own valid "
-    "inputs. It is to get a checked type with the amounts and steps it is called with "
-    "(PL-LHCL)."
+    "inputs. It is to get a checked type with the amounts and time constants it is called "
+    "with (PL-LHCL)."
 )
 AGENT_AMOUNT = (
     "An agent amount in liters, or a total or error of amounts, on a compartment, the "
@@ -129,7 +128,7 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "CaseInstant.__new__(instant_s)",
             "FreshGasFlow.__new__(fresh_gas_flow_l_min)",
             "StepCount.__new__(step_count)",
-            "require_compartment_step(simulation_step_s)",
+            "TimeStep.__new__(step_s)",
             "require_supported_alveolar_ventilation(alveolar_ventilation_l_min)",
             "require_supported_cardiac_output(cardiac_output_l_min)",
             "require_supported_case_instant(instant_s)",
@@ -176,21 +175,7 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
         ),
         "supported_ranges": ("describe_count(count)",),
     },
-    COMPARTMENT_STEP: {
-        "blood": ("VenousBloodCompartment.advance(simulation_step_s)",),
-        "circuit": (
-            "BreathingCircuit.advance(simulation_step_s)",
-            "BreathingCircuit.advance_fresh_gas(simulation_step_s)",
-        ),
-        "tissue": ("TissueGroup.advance(simulation_step_s)",),
-    },
-    INSTANT_OR_WINDOW: {
-        "matrix_exponential": ("matrix_exponential(interval_s)", "squarings_for(interval_s)"),
-        "run_definition": (
-            "RunDefinition.reaching_segment_at(instant_s)",
-            "RunDefinition.segment_at(instant_s)",
-        ),
-    },
+    PRESERVED_INTERFACE: {"circuit": ("BreathingCircuit.advance(simulation_step_s)",)},
     STATE_VECTOR: {
         "matrix_exponential": ("propagate -> return", "propagate(state)"),
         "prediction": (
@@ -268,7 +253,6 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "exponential_approach -> return",
             "exponential_approach(equilibrium)",
             "exponential_approach(initial)",
-            "exponential_approach(step_s)",
             "exponential_approach(time_constant_s)",
             "exponential_approach_in_time_constants -> return",
             "exponential_approach_in_time_constants(equilibrium)",
@@ -403,8 +387,11 @@ BARE_NUMBERS: dict[str, str] = {
 # The agent balance's limit widened by the squarings added eleven: the count of
 # squarings a propagator takes, the allowance it adds, the allowance each record
 # carries and the limit the check reports (`PL-TLKY`). The largest allowance
-# that a number of steps can carry added one more (`PL-TLKY`).
-MOST_BARE_NUMBERS = 185
+# that a number of steps can carry added one more (`PL-TLKY`). The time step
+# that a closed form, a compartment and the propagator take, and the instant at
+# which a run definition is asked for its stretch, took out eight. The circuit's
+# v0.0.2 step stays bare for good (`PL-LHCL` step (e)).
+MOST_BARE_NUMBERS = 177
 
 
 def _names_a_bare_number(

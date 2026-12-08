@@ -26,7 +26,7 @@ from anesthesia_sim.core.numerical_envelope import (
     require_compartment_volume,
     tissue_blood_partition_coefficient,
 )
-from anesthesia_sim.core.supported_ranges import CardiacOutput, require_compartment_step
+from anesthesia_sim.core.supported_ranges import CardiacOutput, TimeStep, require_time_step
 from anesthesia_sim.core.units import SECONDS_PER_MINUTE
 from anesthesia_sim.core.validation import (
     require_a_capacity_with_room_for_the_agent,
@@ -395,7 +395,7 @@ class TissueGroup:
     def advance(
         self,
         arterial_partial_pressure_fraction: Fraction,
-        simulation_step_s: float,
+        simulation_step_s: TimeStep,
         blood_flow_l_min: BloodFlow,
         blood_gas_partition_coefficient: PartitionCoefficient,
     ) -> float:
@@ -420,15 +420,13 @@ class TissueGroup:
         Raises:
             TypeError: the arterial fraction was not built as a `Fraction`,
                 which is the type that checks it lies in the range 0 to 1
-                (`core/concentration.py`), or the blood flow was not built as a
-                `BloodFlow`, or the blood:gas coefficient was not built as a
-                `PartitionCoefficient`.
+                (`core/concentration.py`), or the step was not built as a
+                `TimeStep`, which checks it against the supported steps
+                (`core/supported_ranges.py`, `PL-WP52`, `PL-YT3T`), or the blood
+                flow was not built as a `BloodFlow`, or the blood:gas
+                coefficient was not built as a `PartitionCoefficient`.
             SimulationConfigurationError: the tissue:blood coefficient lies
-                outside the numerical envelope, or `simulation_step_s` is outside the range that
-                `require_compartment_step` accepts (`PL-WP52`, `PL-YT3T`). The
-                step must be positive and finite, no shorter than
-                `MINIMUM_COMPARTMENT_STEP_S`, and no longer than the supported run
-                length, `MAXIMUM_ELAPSED_SIMULATION_TIME_S`. These checks run
+                outside the numerical envelope. These checks run
                 before anything changes. The error is also raised when the amount
                 held is already more than the capacity. Only a write that bypasses
                 `__setattr__` can have stored such an amount. This method always
@@ -440,7 +438,7 @@ class TissueGroup:
         require_fraction(
             f"{self.name} arterial_partial_pressure_fraction", arterial_partial_pressure_fraction
         )
-        require_compartment_step(f"{self.name} simulation_step_s", simulation_step_s)
+        require_time_step(f"{self.name} simulation_step_s", simulation_step_s)
         time_constant_s = self.time_constant_s(blood_flow_l_min, blood_gas_partition_coefficient)
 
         initial_amount_l = self.agent_amount_l

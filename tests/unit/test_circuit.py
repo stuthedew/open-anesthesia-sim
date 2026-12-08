@@ -32,6 +32,7 @@ from anesthesia_sim.core.supported_ranges import (
     MAXIMUM_FRESH_GAS_FLOW_L_MIN,
     MINIMUM_FRESH_GAS_FLOW_L_MIN,
     FreshGasFlow,
+    TimeStep,
 )
 from anesthesia_sim.core.uptake_system import AgentUptakeSystem
 
@@ -1075,6 +1076,15 @@ def test_the_accepted_range_is_exactly_the_flows_the_circuit_accepts(
             circuit.set_fresh_gas_flow(FreshGasFlow(past))
 
 
+def _not_built_as_a_time_step(simulation_step_s: float) -> str:
+    """Return how the refusal of a bare `float` step passed to `advance_fresh_gas` begins."""
+
+    return (
+        rf"^circuit simulation_step_s of {re.escape(repr(simulation_step_s))} was not built as "
+        r"TimeStep, it is float: "
+    )
+
+
 @pytest.mark.parametrize("simulation_step_s", [nextafter(1e-3, 0.0), 1e-6, 1e-14, 5e-324])
 def test_a_step_below_the_floor_is_refused_when_the_circuit_is_stepped_alone(
     simulation_step_s: float,
@@ -1082,11 +1092,13 @@ def test_a_step_below_the_floor_is_refused_when_the_circuit_is_stepped_alone(
     """`PL-WP52`: the circuit stepped on its own refuses a step shorter than 1 ms.
 
     Rounding grows as the step shrinks in the circuit stepped alone. Over 10 000
-    steps of 1e-14 s, a 6 L circuit's wash-in at 6 L/min was 4% wrong. Both
-    `advance_fresh_gas` and `advance` refuse the step, and the inspired fraction
-    does not change. The 1 ms minimum itself is accepted, and so is a step of 1 s.
+    steps of 1e-14 s, a 6 L circuit's wash-in at 6 L/min was 4% wrong. `advance`
+    builds its step as a `TimeStep`, which refuses it. `advance_fresh_gas` takes
+    a `TimeStep` and refuses the same value passed as a bare `float`. Either
+    way the inspired fraction does not change. The 1 ms minimum itself is
+    accepted, and so is a step of 1 s.
     The expected minimum, 0.001 s, is written out here rather than read from
-    `MINIMUM_COMPARTMENT_STEP_S`.
+    `MINIMUM_TIME_STEP_S`.
     """
 
     circuit = BreathingCircuit(
@@ -1102,15 +1114,15 @@ def test_a_step_below_the_floor_is_refused_when_the_circuit_is_stepped_alone(
         r'simulation step"\)$'
     )
 
-    with pytest.raises(SimulationConfigurationError, match=refusal):
-        circuit.advance_fresh_gas(simulation_step_s)
+    with pytest.raises(TypeError, match=_not_built_as_a_time_step(simulation_step_s)):
+        circuit.advance_fresh_gas(simulation_step_s)  # type: ignore[arg-type]
 
     with pytest.raises(SimulationConfigurationError, match=refusal):
         circuit.advance(simulation_step_s)
 
     assert circuit.inspired_partial_pressure_fraction == 0.0
 
-    circuit.advance_fresh_gas(0.001)
+    circuit.advance_fresh_gas(TimeStep(0.001))
     circuit.advance(1.0)
 
     assert circuit.inspired_partial_pressure_fraction > 0.0
@@ -1126,12 +1138,13 @@ def test_a_step_past_the_run_length_is_refused_when_the_circuit_is_stepped_alone
     """The circuit, stepped on its own, refuses a step longer than 24 h (`PL-YT3T`).
 
     Before the ceiling existed, a step near 1e308 s made the number of elapsed time constants
-    overflow to `inf`. The exhaust then came back as `inf` or `nan`. Both `advance_fresh_gas`
-    and `advance` refuse such a step, and the inspired fraction does not change. A step equal
-    to the ceiling is accepted. The test builds the step just past the ceiling from
-    `MAXIMUM_ELAPSED_SIMULATION_TIME_S`. It writes out the expected ceiling, 86 400 s, and the
-    refusal message as literal expected values, so a change to the run length fails this test
-    on purpose (`PL-DPDG`).
+    overflow to `inf`. The exhaust then came back as `inf` or `nan`. `advance` builds its step
+    as a `TimeStep`, which refuses such a step. `advance_fresh_gas` takes a `TimeStep` and
+    refuses the same value passed as a bare `float`. Either way the inspired fraction does not
+    change. A step equal to the ceiling is accepted. The test builds the step just past the
+    ceiling from `MAXIMUM_ELAPSED_SIMULATION_TIME_S`. It writes out the expected ceiling,
+    86 400 s, and the refusal message as literal expected values, so a change to the run length
+    fails this test on purpose (`PL-DPDG`).
     """
 
     circuit = BreathingCircuit(
@@ -1147,8 +1160,8 @@ def test_a_step_past_the_run_length_is_refused_when_the_circuit_is_stepped_alone
         r'longer \(docs/VERIFICATION.md, "Supported simulation step"\)$'
     )
 
-    with pytest.raises(SimulationConfigurationError, match=refusal):
-        circuit.advance_fresh_gas(simulation_step_s)
+    with pytest.raises(TypeError, match=_not_built_as_a_time_step(simulation_step_s)):
+        circuit.advance_fresh_gas(simulation_step_s)  # type: ignore[arg-type]
 
     with pytest.raises(SimulationConfigurationError, match=refusal):
         circuit.advance(simulation_step_s)
@@ -1195,7 +1208,7 @@ def test_the_circuit_stepped_alone_at_the_ceiling_returns_a_finite_exchange_at_t
     )
     circuit.set_inspired_partial_pressure_fraction(Fraction(starting_fraction))
 
-    exchange = circuit.advance_fresh_gas(86_400.0)
+    exchange = circuit.advance_fresh_gas(TimeStep(86_400.0))
 
     assert circuit.inspired_partial_pressure_fraction == pytest.approx(
         dial_percent / 100.0, rel=1e-15, abs=0.0
@@ -1229,7 +1242,7 @@ def test_a_long_circuit_washout_keeps_its_residual(time_constants: float) -> Non
         context.prec = 40
         reference = (-Decimal(time_constants)).exp()
 
-    circuit.advance_fresh_gas(time_constants * 90.0)
+    circuit.advance_fresh_gas(TimeStep(time_constants * 90.0))
 
     held = Decimal(circuit.inspired_partial_pressure_fraction)
 
@@ -1259,7 +1272,7 @@ def test_a_full_circuit_wash_in_lands_on_the_dial_exactly() -> None:
         )
         circuit.set_inspired_partial_pressure_fraction(Fraction(draw.uniform(0.0, 0.04)))
 
-        circuit.advance_fresh_gas(60 * 90.0)
+        circuit.advance_fresh_gas(TimeStep(60 * 90.0))
 
         assert circuit.inspired_partial_pressure_fraction == 0.08
 
@@ -1303,7 +1316,7 @@ def test_a_long_circuit_step_closes_the_balance_and_exhausts_no_negative_agent(
     circuit.set_inspired_partial_pressure_fraction(Fraction(starting_fraction))
     held_fraction_before = circuit.inspired_partial_pressure_fraction
 
-    exchange = circuit.advance_fresh_gas(simulation_step_s)
+    exchange = circuit.advance_fresh_gas(TimeStep(simulation_step_s))
 
     held_fraction_after = circuit.inspired_partial_pressure_fraction
     residual_l = abs(

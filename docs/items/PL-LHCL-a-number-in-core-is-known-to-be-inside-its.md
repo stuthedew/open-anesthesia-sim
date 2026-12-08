@@ -384,3 +384,82 @@ comparison left out `tests/unit/test_concentration.py` and
 branch's code: those tests held the two behaviours this step changed, a MAC of
 5e-324% accepted and a MAC below 0.005% refused on the 1 MAC line. The one-off
 hosted job was removed in the closing commit. The item stays open for step (e).
+
+**Step (e), planned 2026-12-08.** At `6187da21` the bare list held 185
+entries. 31 are permanent: the check itself, the plain number a type stores,
+the values a refusal shows, and the patient's age, which waits on `PL-8F9D`.
+The other 154 come off in five pull requests, one quantity group each, so that
+each one is small enough to review:
+
+1. The time step and the case instant: nine entries, the four under the
+   compartment-step reason, the four under the instant-or-window reason and
+   the closed form's step. No stored value changes.
+2. The stored values: the default flows, the machine's deliverable range,
+   molar mass, liquid density, weight, schema versions, MAC-awake and the MAC
+   multiple, and the vapour ratio (27 under `STORED_PARAMETER`, with the
+   derived values that come from them). The default flows stay range-checked
+   where `AgentUptakeSystem.for_agent` builds them, as `PL-0YYV`'s note in
+   `core/parameters.py` explains. The deliverable range is the machine's own
+   statement (`PL-8PS6`), so it is not a `FreshGasFlow`.
+3. The numerical bookkeeping: the squaring counts, the rounding allowances
+   and the relative limits.
+4. The agent amounts, the capacities, the fractions, the time constants and
+   the closed form's start and end values (`AGENT_AMOUNT`,
+   `UNCHECKED_AMOUNT`, `COMPARED_BY_A_GUARD`, `CLOSED_FORM`). A checked type
+   here is built at every step, so its cost is measured against the 61 µs
+   step first. This slice changes how `tests/reference/` builds a circuit and
+   sets an amount, so the owner reads it.
+5. The state vectors and the matrices, with the same cost measurement.
+
+`tests/reference/test_published_vapour_to_liquid.py` calls
+`liquid_volume_ml` with a bare vapour volume, so slice 2 or 4 keeps that call
+working or has the owner read the change.
+
+**Step (e) slice 1 built 2026-12-08: the time step and the case instant.**
+`TimeStep` in `core/supported_ranges.py` replaces `require_compartment_step`.
+It refuses a step shorter than 1 ms or longer than the 24-hour run length
+when it is built, with the messages the compartments gave before. Each
+compartment's `advance`, `BreathingCircuit.advance_fresh_gas`,
+`exponential_approach`, `matrix_exponential` and `squarings_for` now take a
+`TimeStep`. The compartments and the propagator refuse a bare number with
+`TypeError`. `MINIMUM_COMPARTMENT_STEP_S` is renamed `MINIMUM_TIME_STEP_S`,
+because the propagator uses the same floor: its error was measured only from
+1 ms up (`PL-X9KD`). `RunDefinition.segment_at` and `reaching_segment_at` now
+take a `CaseInstant` and refuse anything else.
+
+Two values got past before this slice. `matrix_exponential` and
+`squarings_for` checked only that the interval was positive and finite, so a
+propagator could be formed over 1e-9 s or 1e9 s. `segment_at` and
+`reaching_segment_at` took any finite `float`, so a stretch could be looked up
+at 6.5 s, an instant no run reaches.
+
+`BreathingCircuit.advance` keeps its plain-number step for good. The
+preserved v0.0.2 wash-in tests call it with one and must stay unchanged
+(`docs/VERIFICATION.md` § "Preserved circuit reference tests"). It builds the
+`TimeStep` itself, so a step outside the range is still refused there. The
+bare list gives it a fourth permanent reason, `PRESERVED_INTERFACE`.
+
+The bare list went from 185 entries to 177. Eight entries left it, and the
+circuit's v0.0.2 step moved to the permanent reason, so 145 of the 154 remain
+for slices 2 to 5. The tissue and venous-pool step
+tests now check both routes: `TimeStep` refuses the out-of-range step when it
+is built, and the compartment refuses the same value passed as a bare number.
+The amount held does not change either way.
+
+**Failed first.** A replay that uses only interfaces the old code had, run in
+a worktree at `ee42da12` with `uv run pytest -q -p no:cacheprovider
+test_replay_e1.py`, failed all three cases. The propagator over 1e-9 s and
+over 1e9 s failed with `Failed: DID NOT RAISE any of (TypeError, Exception)`,
+and `segment_at(6.5)` with `Failed: DID NOT RAISE TypeError`. The same file
+passes on this branch. The tests that keep this behaviour are
+`test_both_entry_points_refuse_an_interval_not_built_as_a_time_step` in
+`tests/unit/test_matrix_exponential.py` and
+`test_a_run_definition_refuses_an_instant_not_built_as_one` in
+`tests/unit/test_run_definition.py`.
+
+**Docs checked for slice 1:** `docs/VERIFICATION.md` (the step-floor
+paragraph and the range table's step row), `docs/INTERFACE.md` (the supported
+run length's pointer to the step type), `docs/MODEL.md`, `docs/PARAMETERS.md`,
+`docs/ARCHITECTURE.md`, `docs/mutation-testing.md` and
+`.claude/rules/core-domain.md`. Only the first two named the old check, and
+both now name `TimeStep`.

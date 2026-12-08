@@ -39,7 +39,7 @@ from anesthesia_sim.core.blood_flow import BloodFlow, PerfusionFraction
 from anesthesia_sim.core.circuit import BreathingCircuit, FreshGasExchange
 from anesthesia_sim.core.concentration import Fraction, Percent, fraction_from_percent
 from anesthesia_sim.core.numerical_envelope import CompartmentVolume, PartitionCoefficient
-from anesthesia_sim.core.supported_ranges import CardiacOutput, FreshGasFlow
+from anesthesia_sim.core.supported_ranges import CardiacOutput, FreshGasFlow, TimeStep
 from anesthesia_sim.core.tissue import TissueGroup
 from anesthesia_sim.core.units import SECONDS_PER_MINUTE
 
@@ -215,7 +215,7 @@ def _build_circuit(fresh_gas_flow_l_min: float) -> BreathingCircuit:
 
 
 def _step_circuit(circuit: BreathingCircuit, simulation_step_s: float) -> float:
-    exchange = circuit.advance_fresh_gas(simulation_step_s)
+    exchange = circuit.advance_fresh_gas(TimeStep(simulation_step_s))
 
     return exchange.delivered_agent_l + exchange.exhausted_agent_l
 
@@ -283,7 +283,7 @@ PRIMITIVES = (
         build=_build_tissue,
         step=lambda tissue, step_s: tissue.compartment.advance(
             arterial_partial_pressure_fraction=DRIVING_FRACTION,
-            simulation_step_s=step_s,
+            simulation_step_s=TimeStep(step_s),
             blood_flow_l_min=tissue.blood_flow_l_min,
             blood_gas_partition_coefficient=BLOOD_GAS,
         ),
@@ -299,7 +299,7 @@ PRIMITIVES = (
         build=_build_venous_blood,
         step=lambda venous_blood, step_s: venous_blood.compartment.advance(
             tissue_return_partial_pressure_fraction=DRIVING_FRACTION,
-            simulation_step_s=step_s,
+            simulation_step_s=TimeStep(step_s),
             cardiac_output_l_min=venous_blood.blood_flow_l_min,
         ),
         stored_agent_l=lambda venous_blood: venous_blood.compartment.agent_amount_l,
@@ -359,7 +359,7 @@ PATIENT_PRIMITIVES = (
         build=_tissue_holding,
         step=lambda tissue, driving_fraction, step_s: tissue.compartment.advance(
             arterial_partial_pressure_fraction=driving_fraction,
-            simulation_step_s=step_s,
+            simulation_step_s=TimeStep(step_s),
             blood_flow_l_min=tissue.blood_flow_l_min,
             blood_gas_partition_coefficient=BLOOD_GAS,
         ),
@@ -371,7 +371,7 @@ PATIENT_PRIMITIVES = (
         build=_venous_blood_holding,
         step=lambda venous_blood, driving_fraction, step_s: venous_blood.compartment.advance(
             tissue_return_partial_pressure_fraction=driving_fraction,
-            simulation_step_s=step_s,
+            simulation_step_s=TimeStep(step_s),
             cardiac_output_l_min=venous_blood.blood_flow_l_min,
         ),
         stored_agent_l=lambda venous_blood: venous_blood.compartment.agent_amount_l,
@@ -548,7 +548,7 @@ def test_the_circuit_exhaust_is_finite_where_its_time_constant_overflows(
     # side, from what it bounds.
     exhaust_bound_l = larger_fraction * (fresh_gas_flow_l_min / SECONDS_PER_MINUTE * FINE_STEP_S)
 
-    exchange = circuit.advance_fresh_gas(FINE_STEP_S)
+    exchange = circuit.advance_fresh_gas(TimeStep(FINE_STEP_S))
 
     assert circuit.time_constant_s == inf
     assert isfinite(exchange.exhausted_agent_l)
@@ -567,7 +567,11 @@ def _advance_circuit_in_state(
     circuit.set_delivered_concentration_percent(delivered_concentration_percent)
     circuit.set_inspired_partial_pressure_fraction(inspired_partial_pressure_fraction)
 
-    return circuit, inspired_partial_pressure_fraction, circuit.advance_fresh_gas(simulation_step_s)
+    return (
+        circuit,
+        inspired_partial_pressure_fraction,
+        circuit.advance_fresh_gas(TimeStep(simulation_step_s)),
+    )
 
 
 @pytest.mark.parametrize("fresh_gas_flow_l_min", CANCELLING_FLOWS_L_MIN)

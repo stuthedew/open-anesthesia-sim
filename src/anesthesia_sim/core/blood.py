@@ -25,8 +25,9 @@ from anesthesia_sim.core.numerical_envelope import (
 )
 from anesthesia_sim.core.supported_ranges import (
     CardiacOutput,
+    TimeStep,
     require_cardiac_output,
-    require_compartment_step,
+    require_time_step,
 )
 from anesthesia_sim.core.units import SECONDS_PER_MINUTE
 from anesthesia_sim.core.validation import (
@@ -249,7 +250,7 @@ class VenousBloodCompartment:
     def advance(
         self,
         tissue_return_partial_pressure_fraction: Fraction,
-        simulation_step_s: float,
+        simulation_step_s: TimeStep,
         cardiac_output_l_min: CardiacOutput,
     ) -> float:
         """Mix tissue return into venous blood exactly, for a constant return and flow.
@@ -268,14 +269,12 @@ class VenousBloodCompartment:
         Raises:
             TypeError: the tissue return fraction was not built as a
                 `Fraction`, which is the type that checks it lies in the range
-                0 to 1 (`core/concentration.py`), or the cardiac output was not
-                built as a `CardiacOutput`.
-            SimulationConfigurationError: `simulation_step_s` is outside the range that
-                `require_compartment_step` accepts (`PL-WP52`, `PL-YT3T`). The
-                step must be positive and finite, no shorter than
-                `MINIMUM_COMPARTMENT_STEP_S`, and no longer than the supported run
-                length, `MAXIMUM_ELAPSED_SIMULATION_TIME_S`. These checks run
-                before anything changes. The error is also raised when the amount
+                0 to 1 (`core/concentration.py`), or the step was not built as
+                a `TimeStep`, which checks it against the supported steps
+                (`core/supported_ranges.py`, `PL-WP52`, `PL-YT3T`), or the
+                cardiac output was not built as a `CardiacOutput`. These checks
+                run before anything changes.
+            SimulationConfigurationError: the amount
                 held is already more than the capacity. Only a write that bypasses
                 `__setattr__` can have stored such an amount. This method always
                 writes the new amount through `__setattr__`, which refuses an
@@ -287,7 +286,7 @@ class VenousBloodCompartment:
             "venous tissue_return_partial_pressure_fraction",
             tissue_return_partial_pressure_fraction,
         )
-        require_compartment_step("venous simulation_step_s", simulation_step_s)
+        require_time_step("venous simulation_step_s", simulation_step_s)
         time_constant_s = self.time_constant_s(cardiac_output_l_min)
 
         initial_amount_l = self.agent_amount_l

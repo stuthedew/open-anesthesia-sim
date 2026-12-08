@@ -50,6 +50,7 @@ from anesthesia_sim.core.supported_ranges import (
     CaseInstant,
     FreshGasFlow,
     StepCount,
+    TimeStep,
 )
 from anesthesia_sim.core.uptake_system import AgentUptakeSystem
 
@@ -718,7 +719,7 @@ def test_a_bare_float_is_refused_wherever_a_concentration_is_held() -> None:
     venous = system.patient.venous_blood
     fat = system.patient.fat
     vector_before = system.state_vector()
-    step = 0.1
+    step = TimeStep(0.1)
 
     with pytest.raises(TypeError) as as_a_fraction:
         system.circuit.set_inspired_partial_pressure_fraction(0.0)  # type: ignore[arg-type]
