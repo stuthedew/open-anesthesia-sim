@@ -2691,6 +2691,18 @@ class AreaFrame(QFrame):
         # (`_move_focus_out_of`).
         self._focus_before_hiding: QWidget | None = None
 
+        # A control that the pinned row hides where the Area's part in view
+        # is too narrow for it gives the focus to the View chooser first, as
+        # a hidden View does, and takes it back when it shows again (`PL-BMBB`).
+        if self.pinned_row is not None:
+            for row in self.pinned_row.findChildren(FlowLayout):
+                row.withholding.connect(self._withholding)
+                row.restored.connect(self._restored)
+
+        # A user who moves the focus off the View chooser after a hand-over
+        # keeps it where they put it (`_give_focus_back`).
+        self.chooser.installEventFilter(self)
+
         self.corners: tuple[_CornerZone, ...] = ()
 
         if drags is not None:
@@ -2852,6 +2864,39 @@ class AreaFrame(QFrame):
                 self._focus_before_hiding = focus
                 self.chooser.setFocus(Qt.FocusReason.OtherFocusReason)
                 return
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # Qt spells this in camelCase.
+        """Forget where to give the focus back once the user moves it off the chooser.
+
+        The window losing the focus, or a popup such as the chooser's menu
+        taking it, is not the user moving it.
+        """
+
+        if (
+            watched is self.chooser
+            and event.type() == QEvent.Type.FocusOut
+            and isinstance(event, QFocusEvent)
+            and event.reason() not in _FOCUS_KEPT
+        ):
+            self._focus_before_hiding = None
+
+        return super().eventFilter(watched, event)
+
+    def _withholding(self, widget: QWidget) -> None:
+        """Give the View chooser the focus if it is in `widget`, which the pinned row will hide.
+
+        A View kept by a new layout moves to a new Area, whose pinned row is
+        the same widget. Only the Area that holds the row now acts.
+        """
+
+        if self.isAncestorOf(widget):
+            self._move_focus_out_of((widget,))
+
+    def _restored(self, widget: QWidget) -> None:
+        """Give the focus back once the pinned row shows `widget` again."""
+
+        if self.isAncestorOf(widget):
+            self._give_focus_back()
 
     def _give_focus_back(self) -> None:
         """Give the keyboard focus back to the widget that `_move_focus_out_of` took it from.
