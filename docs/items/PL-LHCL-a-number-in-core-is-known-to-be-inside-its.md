@@ -755,3 +755,11 @@ which do not mention the count or the allowance, and the docstrings of
 **The generalist blind review of slice 3, 2026-12-08.** `tools/blind_review.py`
 gave two passes the branch as committed in `963f33bb`. Neither found a fault.
 The full `make check` passed on the same tree (14 173 passed).
+
+**Audit of slice 3, 2026-12-08.** The mutation verdict ran in a one-off hosted
+job (run 48065578471, the same command as slice 1's, 27 minutes). It counted
+53 mutants caught and none missed, and the 638 mutants that the changed test
+files caught before this slice were all still caught. mutmut does not mutate
+`__new__`, so the two new constructors had no mutants. Their refusals are held
+instead by the whole-message tests in `tests/unit/test_matrix_exponential.py`
+and `tests/unit/test_rounding.py`, which name each bound and each value.
