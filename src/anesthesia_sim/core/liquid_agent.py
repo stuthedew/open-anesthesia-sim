@@ -50,7 +50,14 @@ from dataclasses import dataclass
 from math import isfinite
 from typing import Final
 
-from anesthesia_sim.core.checked_number import require_a_number, shown
+from anesthesia_sim.core.agent_amount import AgentAmount
+from anesthesia_sim.core.checked_number import (
+    CheckedQuantity,
+    negative_zero_as_zero,
+    require_a_number,
+    require_not_another_quantity,
+    shown,
+)
 from anesthesia_sim.core.checked_record import restored_through_checks
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.units import LITRES_PER_CUBIC_METRE, MILLILITRES_PER_LITRE
@@ -145,9 +152,107 @@ class LiquidDensity:
             )
 
 
+class VapourPerLiquid(float, CheckedQuantity):
+    """The milliliters of vapor that one milliliter of liquid agent gives, checked to be positive.
+
+    `vapour_volume_per_liquid_volume` builds it from the liquid's density and
+    its molar mass, and the module docstring gives the equation. The check
+    refuses a ratio that is zero, negative or not finite. It compares and
+    computes as the `float` it was built from, and `name` is what an error
+    message calls the value, as it is for `AgentAmount`.
+
+    Raises:
+        TypeError: the ratio was built as another checked quantity, which is a
+            swapped argument. Also raised when it is not an `int` or a
+            `float`, or is a `bool` (`core/checked_number.py`).
+        SimulationConfigurationError: the ratio is zero, negative or not
+            finite.
+    """
+
+    __slots__ = ()
+
+    def __new__(
+        cls, vapour_per_liquid: float, *, name: str = "vapour_per_liquid"
+    ) -> VapourPerLiquid:
+        require_not_another_quantity(name, vapour_per_liquid, cls)
+        require_positive_finite(name, vapour_per_liquid)
+
+        return super().__new__(cls, vapour_per_liquid)
+
+
+class LiquidVolume(float, CheckedQuantity):
+    """A volume of liquid agent, in milliliters, checked to be nonnegative and finite when built.
+
+    `liquid_volume_ml` builds it from an amount of vapor. It compares and
+    computes as the `float` it was built from, and `name` works as it does for
+    `VapourPerLiquid`.
+
+    Raises:
+        TypeError: the volume was built as another checked quantity, or is not
+            an `int` or a `float`, or is a `bool` (`core/checked_number.py`).
+        SimulationConfigurationError: the volume is negative or not finite.
+    """
+
+    __slots__ = ()
+
+    def __new__(cls, liquid_ml: float, *, name: str = "liquid_ml") -> LiquidVolume:
+        require_not_another_quantity(name, liquid_ml, cls)
+        require_nonnegative_finite(name, liquid_ml)
+
+        return super().__new__(cls, negative_zero_as_zero(liquid_ml))
+
+
+def require_liquid_volume(name: str, liquid_ml: object) -> None:
+    """Require a volume that was built as a `LiquidVolume`, and so checked.
+
+    It runs where the interface stores the delivered agent as liquid, in
+    `DeliveredShown` (`app/agent_cost.py`), which the cost is computed from.
+
+    Raises:
+        TypeError: `liquid_ml` is not a `LiquidVolume`. A bare `float` is
+            refused too, whatever its value.
+    """
+
+    if isinstance(liquid_ml, LiquidVolume):
+        return
+
+    require_not_another_quantity(name, liquid_ml, LiquidVolume)
+
+    raise TypeError(
+        f"{name} of {shown(liquid_ml)} was not built as LiquidVolume, it is "
+        f"{type(liquid_ml).__name__}: convert the vapor with liquid_volume_ml(...), which "
+        "checks the result once (core/liquid_agent.py)"
+    )
+
+
+def require_vapour_per_liquid(name: str, vapour_per_liquid: object) -> None:
+    """Require a ratio that was built as a `VapourPerLiquid`, and so checked.
+
+    It is the run-time check of the type, for the callers that `mypy` does not
+    check, as `require_agent_amount` is for an amount. It runs in
+    `liquid_volume_ml`.
+
+    Raises:
+        TypeError: `vapour_per_liquid` is not a `VapourPerLiquid`. A bare
+            `float` is refused too, whatever its value.
+    """
+
+    if isinstance(vapour_per_liquid, VapourPerLiquid):
+        return
+
+    require_not_another_quantity(name, vapour_per_liquid, VapourPerLiquid)
+
+    raise TypeError(
+        f"{name} of {shown(vapour_per_liquid)} was not built as VapourPerLiquid, it is "
+        f"{type(vapour_per_liquid).__name__}: take it from the agent's "
+        "vapour_volume_per_liquid_volume, which derives it from the stored density and "
+        "molar mass (core/liquid_agent.py)"
+    )
+
+
 def vapour_volume_per_liquid_volume(
     liquid_density: LiquidDensity, molar_mass_g_mol: float
-) -> float:
+) -> VapourPerLiquid:
     """Return the milliliters of vapor that one milliliter of liquid agent gives.
 
     The result is the vapor's volume at the model's reference condition, which is
@@ -177,35 +282,38 @@ def vapour_volume_per_liquid_volume(
             f"{shown(vapour_per_liquid)}, which is not a positive finite number"
         )
 
-    return vapour_per_liquid
+    return VapourPerLiquid(vapour_per_liquid)
 
 
-def liquid_volume_ml(vapour_volume_l: float, vapour_per_liquid: float) -> float:
+def liquid_volume_ml(vapour_volume_l: float, vapour_per_liquid: VapourPerLiquid) -> LiquidVolume:
     """Return the milliliters of liquid agent that gave `vapour_volume_l` liters of vapor.
 
     `vapour_per_liquid` is the agent's `vapour_volume_per_liquid_volume`, in
     milliliters of vapor per milliliter of liquid. `vapour_volume_l` is an
     amount of agent, which the model expresses as a volume of vapor at 20 °C
-    and one standard atmosphere. The result is exact for an amount delivered,
-    an amount exhausted or an amount in the circuit. It is too high for an
-    amount in the alveoli, in venous blood or in a tissue, by the factor
+    and one standard atmosphere. It may be a plain number, because a
+    published-data test passes one, and it is built as an `AgentAmount` here.
+    The result is exact for an amount delivered, an amount exhausted or an
+    amount in the circuit. It is too high for an amount in the alveoli, in
+    venous blood or in a tissue, by the factor
     `docs/MODEL.md` § "Units and symbols" gives. The module docstring describes
     both cases.
 
     Raises:
-        TypeError: `vapour_volume_l` or `vapour_per_liquid` is not an `int` or
-            a `float`, or is a `bool`. `require_nonnegative_finite` and
-            `require_positive_finite` raise it.
+        TypeError: `vapour_volume_l` is not an `int` or a `float`, is a
+            `bool`, or was built as a checked quantity other than an
+            `AgentAmount`. Also raised when
+            `vapour_per_liquid` was not built as a `VapourPerLiquid`.
         SimulationConfigurationError: `vapour_volume_l` is negative or not
-            finite, or `vapour_per_liquid` is not positive and finite. Also
-            raised when both inputs pass those checks but the liquid volume
-            overflows to infinity. The message names both inputs.
+            finite. Also raised when both inputs pass their checks but the
+            liquid volume overflows to infinity. The message names both
+            inputs.
     """
 
-    require_nonnegative_finite("vapour_volume_l", vapour_volume_l)
-    require_positive_finite("vapour_per_liquid", vapour_per_liquid)
+    vapour_l = AgentAmount(vapour_volume_l, name="vapour_volume_l")
+    require_vapour_per_liquid("vapour_per_liquid", vapour_per_liquid)
 
-    liquid_ml = vapour_volume_l * MILLILITRES_PER_LITRE / vapour_per_liquid
+    liquid_ml = vapour_l * MILLILITRES_PER_LITRE / vapour_per_liquid
 
     if not isfinite(liquid_ml):
         raise SimulationConfigurationError(
@@ -213,4 +321,4 @@ def liquid_volume_ml(vapour_volume_l: float, vapour_per_liquid: float) -> float:
             "per mL of liquid gives a liquid volume that is not finite"
         )
 
-    return liquid_ml
+    return LiquidVolume(liquid_ml)

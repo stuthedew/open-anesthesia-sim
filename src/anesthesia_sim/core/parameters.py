@@ -49,7 +49,11 @@ from anesthesia_sim.core.concentration import (
     require_percent,
 )
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
-from anesthesia_sim.core.liquid_agent import LiquidDensity, vapour_volume_per_liquid_volume
+from anesthesia_sim.core.liquid_agent import (
+    LiquidDensity,
+    VapourPerLiquid,
+    vapour_volume_per_liquid_volume,
+)
 from anesthesia_sim.core.numerical_envelope import (
     CompartmentVolume,
     PartitionCoefficient,
@@ -563,7 +567,7 @@ class AgentParameters:
         _ = self.vapour_volume_per_liquid_volume
 
     @property
-    def vapour_volume_per_liquid_volume(self) -> float:
+    def vapour_volume_per_liquid_volume(self) -> VapourPerLiquid:
         """Derive the milliliters of vapor that one milliliter of this liquid agent gives."""
 
         return vapour_volume_per_liquid_volume(self.liquid_density, self.molar_mass_g_mol)

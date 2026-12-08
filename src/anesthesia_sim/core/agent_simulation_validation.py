@@ -14,7 +14,12 @@ from anesthesia_sim.core.agent_amount import (
     require_agent_amount,
     require_agent_change,
 )
-from anesthesia_sim.core.checked_number import shown
+from anesthesia_sim.core.checked_number import (
+    CheckedQuantity,
+    negative_zero_as_zero,
+    require_not_another_quantity,
+    shown,
+)
 from anesthesia_sim.core.checked_record import (
     require_state_by_name,
     restored_through_checks,
@@ -33,6 +38,7 @@ from anesthesia_sim.core.rounding import (
     require_squaring_allowance,
     squaring_allowance,
 )
+from anesthesia_sim.core.validation import require_nonnegative_finite
 
 MINIMUM_RELATIVE_SCALE_L = 1e-15
 """The least amount of agent, in liters, that the relative error is divided by.
@@ -41,6 +47,56 @@ Before any agent is delivered to a run that opened empty, the agent handled is
 zero, and this floor keeps the relative error from being 0/0. It is not an
 allowance for rounding, so it is defined here and not in `core/rounding.py`.
 """
+
+
+class ShareOfAgentHandled(float, CheckedQuantity):
+    """A share of the agent handled, checked to be nonnegative and finite when built.
+
+    The agent handled is the agent a run opened with plus the agent delivered
+    since. The accounting divides the agent left unaccounted for by it, and
+    holds that share to a limit that is a share too
+    (`AgentSimulationValidator.relative_limit`). Both are reported with the
+    check, and the interface shows a failing check. It compares and computes
+    as the `float` it was built from, and `name` is what an error message
+    calls the value, as it is for `AgentAmount`.
+
+    Raises:
+        TypeError: the share was built as another checked quantity, which is a
+            swapped argument. Also raised when it is not an `int` or a
+            `float`, or is a `bool` (`core/checked_number.py`).
+        SimulationConfigurationError: the share is negative or not finite.
+    """
+
+    __slots__ = ()
+
+    def __new__(cls, share: float, *, name: str = "share_of_agent_handled") -> ShareOfAgentHandled:
+        require_not_another_quantity(name, share, cls)
+        require_nonnegative_finite(name, share)
+
+        return super().__new__(cls, negative_zero_as_zero(share))
+
+
+def require_share_of_agent_handled(name: str, share: object) -> None:
+    """Require a share that was built as a `ShareOfAgentHandled`, and so checked.
+
+    It runs where a share is stored, in `AgentSimulationValidationResult`.
+
+    Raises:
+        TypeError: `share` is not a `ShareOfAgentHandled`. A bare `float` is
+            refused too, whatever its value.
+    """
+
+    if isinstance(share, ShareOfAgentHandled):
+        return
+
+    require_not_another_quantity(name, share, ShareOfAgentHandled)
+
+    raise TypeError(
+        f"{name} of {shown(share)} was not built as ShareOfAgentHandled, it is "
+        f"{type(share).__name__}: build it as ShareOfAgentHandled(...) where it is computed, "
+        "which checks it once (core/agent_simulation_validation.py)"
+    )
+
 
 #: The three totals, which `AgentSimulationValidator.__setattr__` requires to
 #: be built as an `AgentAmount`, which is nonnegative and finite.
@@ -182,7 +238,9 @@ class AgentSimulationValidationResult:
     Raises:
         TypeError: a total, the stored amount or the absolute error was not
             built as an `AgentAmount`, or the unaccounted agent was not built
-            as an `AgentChange` (`core/agent_amount.py`).
+            as an `AgentChange` (`core/agent_amount.py`). Also raised when the
+            relative error or the relative limit was not built as a
+            `ShareOfAgentHandled`.
     """
 
     initial_agent_l: AgentAmount
@@ -191,8 +249,8 @@ class AgentSimulationValidationResult:
     currently_stored_agent_l: AgentAmount
     unaccounted_agent_l: AgentChange
     absolute_error_l: AgentAmount
-    relative_error: float
-    relative_limit: float
+    relative_error: ShareOfAgentHandled
+    relative_limit: ShareOfAgentHandled
     passes_validation: bool
 
     def __post_init__(self) -> None:
@@ -206,6 +264,8 @@ class AgentSimulationValidationResult:
             require_agent_amount(name, getattr(self, name))
 
         require_agent_change("unaccounted_agent_l", self.unaccounted_agent_l)
+        require_share_of_agent_handled("relative_error", self.relative_error)
+        require_share_of_agent_handled("relative_limit", self.relative_limit)
 
 
 @restored_through_checks
@@ -444,7 +504,7 @@ class AgentSimulationValidator:
         self.squaring_allowance = SquaringAllowance(self.squaring_allowance + widening)
 
     @property
-    def relative_limit(self) -> float:
+    def relative_limit(self) -> ShareOfAgentHandled:
         """The largest share of the agent handled that a step may leave unaccounted for and pass.
 
         It is `AGENT_ACCOUNTING_RELATIVE_TOLERANCE` plus the period's squaring
@@ -452,7 +512,9 @@ class AgentSimulationValidator:
         the reason (`PL-TLKY`).
         """
 
-        return AGENT_ACCOUNTING_RELATIVE_TOLERANCE + self.squaring_allowance
+        return ShareOfAgentHandled(
+            AGENT_ACCOUNTING_RELATIVE_TOLERANCE + self.squaring_allowance, name="relative_limit"
+        )
 
     def check_agent_accounting(
         self, currently_stored_agent_l: AgentAmount
@@ -487,9 +549,9 @@ class AgentSimulationValidator:
         accounting_scale_l = max(
             self.initial_agent_l + self.delivered_agent_l, MINIMUM_RELATIVE_SCALE_L
         )
-        relative_error = absolute_error_l / accounting_scale_l
+        error_share = absolute_error_l / accounting_scale_l
 
-        if not isfinite(relative_error):
+        if not isfinite(error_share):
             raise SimulationConfigurationError(
                 f"the unaccounted agent of {shown(absolute_error_l)} L is too large to state as "
                 f"a share of the {shown(accounting_scale_l)} L of agent handled, so the "
@@ -497,6 +559,7 @@ class AgentSimulationValidator:
                 "compartment can hold"
             )
 
+        relative_error = ShareOfAgentHandled(error_share, name="relative_error")
         relative_limit = self.relative_limit
 
         passes_validation = (
