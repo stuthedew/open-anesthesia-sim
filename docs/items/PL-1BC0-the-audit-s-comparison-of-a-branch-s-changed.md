@@ -11,6 +11,7 @@ deferred-from: v0.7.0 - found after the gate froze; it changes how the close-out
 added: 2026-12-08
 filed-pr: 2405
 payoff: a branch that changes the envelope sweep's tests can be closed with the audit's own verdict instead of one assembled by hand
+recurrences: 2026-12-08 PL-P4F4
 ---
 
 **Problem.** The audit's comparison of a branch's changed tests runs past its 2-hour limit when the branch changes a test in the envelope sweep, so the audit has no answer for that branch.
