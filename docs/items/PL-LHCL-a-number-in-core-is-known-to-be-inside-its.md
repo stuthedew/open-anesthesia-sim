@@ -751,3 +751,7 @@ which do not mention the count or the allowance, and the docstrings of
 `squarings_for`, the three bounds, `largest_squaring_allowance`,
 `TotalsCompensation`, `AgentSimulationValidator` and its
 `record_step_squarings`, `StoredStates` and `AgentUptakeSystem`.
+
+**The generalist blind review of slice 3, 2026-12-08.** `tools/blind_review.py`
+gave two passes the branch as committed in `963f33bb`. Neither found a fault.
+The full `make check` passed on the same tree (14 173 passed).
