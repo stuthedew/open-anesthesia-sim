@@ -22,7 +22,10 @@ on a decorator overrides the profile, so no run ever drew new inputs.
 
 So a test's decorator sets only `max_examples`, the number of inputs it
 draws, which is chosen for that test's cost. Both profiles keep that number,
-so the weekly run takes no longer than an ordinary one.
+so the weekly run takes no longer than an ordinary one. The generated-run
+tests are the one exception: `drift.yml`'s weekly `generated-runs` job runs
+them alone, with 50 times their usual number of inputs
+(`tests/unit/test_generated_runs.py`).
 
 Both profiles start from Hypothesis's built-in `ci` profile, which Hypothesis
 loads by itself on a CI runner. It turns off the example database, a

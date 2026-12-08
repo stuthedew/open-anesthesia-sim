@@ -1295,7 +1295,8 @@ step, `run_rounding` the bound for $`n`$ steps, and `RUNNING_TOTAL_ROUNDING` the
 running total. `tests/unit/test_rounding.py` checks each
 figure and that no other module in `core/` or `app/` defines an allowance.
 Two tolerances for the shares of a window that its areas take stay in `layout/`.
-`tests/unit/test_generated_runs.py` holds generated runs to the bounds after every action, and
+`tests/unit/test_generated_runs.py` holds generated runs to the bounds after every action,
+including runs of the full 24 h, and a weekly job draws 50 times as many new runs.
 `tests/unit/test_numerical_envelope_sweep.py` holds one step from each corner of the envelope to
 the bound for one step. The factor of 10 is `PROPAGATOR_ROUNDING_UNITS`, whose docstring gives
 the derivation. It counts the roundings with the standard model of floating-point arithmetic and
@@ -1590,9 +1591,12 @@ Two tests enforce this requirement:
    Each comparison allows the summed rounding bound of the steps taken (§ "How far a
    computed value can be from the exact one"). It is
    `test_a_generated_run_keeps_what_must_hold_after_every_action` in
-   `tests/unit/test_generated_runs.py`.
+   `tests/unit/test_generated_runs.py`. A second test there,
+   `test_a_generated_run_of_the_supported_length_keeps_what_must_hold`, does the same
+   over runs of the full 24 h, 86 400 steps.
 2. The independent solution takes 80 steps in each of the model's steps, and the two
    agree to within rounding (§ "Independent-solution test" below).
+<!-- provenance: core/supported_ranges.py MAXIMUM_ELAPSED_SIMULATION_TIME_S = 86400 -->
 
 Passing these tests shows only that dividing a run into steps does not change the
 solution of the model's equations. It does not show that the model
@@ -3207,12 +3211,18 @@ one second, fails it.
 
 The test is
 `test_each_predicted_second_matches_the_second_the_run_stepped` in
-`tests/unit/test_prediction.py`. `tests/unit/test_generated_runs.py` also holds
-each prediction to the exact solution worked out to 50 digits. Other tests
+`tests/unit/test_prediction.py`. Past its first hour, a preview predicts only the
+seconds that the chart draws, each from the one before by one calculation over the
+gap. `test_a_prediction_at_chosen_seconds_matches_the_seconds_the_run_stepped`
+holds that route to the run, and allows each gap the rounding bound of its own
+squarings. `tests/unit/test_generated_runs.py` holds both routes to the exact
+solution worked out to 50 digits, over runs of up to 24 h, with columns as far
+apart as a chart draws them. Other tests
 compare stepped runs in two more cases: a system resumed at a stored state and
 stepped from there, and a branch compared against its parent
 (`tests/unit/test_resume_at.py` and
 `tests/integration/controller/test_controller_branching.py`).
+<!-- provenance: core/supported_ranges.py MAXIMUM_ELAPSED_SIMULATION_TIME_S = 86400 -->
 
 ### Parameter-recovery test
 

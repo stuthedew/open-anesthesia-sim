@@ -1171,7 +1171,7 @@ The digest that starts each session names every `drift.yml` job whose newest
 run on `main` did not pass, and tells the session to fix what it found or
 record it as an item (`PL-JTWV`).
 
-The workflow runs three other report-only checks on its schedule, which test
+The workflow runs four other report-only checks on its schedule, which test
 something other than versions. The comment above each job in `drift.yml` says
 how it works.
 
@@ -1182,6 +1182,11 @@ how it works.
   documentation is still on its page (`PL-S7LT`).
 - *`restated-constants`* checks each month that no test copies a
   supported-range limit's value instead of importing it (`PL-0Z0F`).
+- *`generated-runs`* draws 5 000 new runs of the model and 100 new runs of the
+  full 24 hours every Monday. After every action of each run it checks that
+  every fraction stays in its range, that the agent balances, and that the
+  state agrees with the exact solution. Its log prints the seed that
+  reproduces a failure (`PL-GJ1W`).
 
 **What does not happen: automated upgrades.** No automated pull request
 raises a dependency's version, and no campaign raises them on a schedule.
