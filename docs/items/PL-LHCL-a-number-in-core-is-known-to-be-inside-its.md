@@ -896,9 +896,10 @@ the check's saved state (`AgentSimulationValidatorState`), its result
 (`AgentSimulationValidationResult`, with the unaccounted agent an
 `AgentChange` and its size an `AgentAmount`), the carried terms
 (`TotalsCompensation`), the agent that a step delivers and exhausts
-(`FreshGasExchange`), the anchor that `AgentUptakeSystem.resume_at` takes, and
-the controller's `ResumePoint`. Each record refuses a bare number with
-`TypeError`. `record_external_agent_transfer` keeps plain number parameters,
+(`FreshGasExchange`), and the anchor that `AgentUptakeSystem.resume_at` takes.
+Each of these refuses a bare number with `TypeError`. The controller's
+`ResumePoint`, which only stores the anchor until `resume_at` reads it,
+declares the type and checks none of its fields. `record_external_agent_transfer` keeps plain number parameters,
 because published-data tests call it with plain numbers, and builds both
 amounts itself (`PRESERVED_INTERFACE`). The list of bare numbers falls from
 151 to 127. `liquid_volume_ml` and the check's relative error and limit,
@@ -947,3 +948,11 @@ passages on the stored compensation terms and the resume, still true);
 `.claude/rules/core-domain.md` § "Where it stops", still true; and the
 docstrings of `core/agent_amount.py`, `core/agent_simulation_validation.py`,
 `FreshGasExchange`, `resume_at` and `ResumePoint`.
+
+**The generalist blind review of slice 4b, 2026-12-08.** `tools/blind_review.py`
+gave two passes the branch as committed in `d4892e14`. Pass 2 found nothing.
+Pass 1 found one optional fault: this record said that `ResumePoint` refuses a
+bare number, and it has no check. The record above now says what it does. No
+caller can build one with a plain number, because its one constructor reads
+the anchor from the validator, which holds an `AgentAmount`, and strict type
+checking refuses a `float` there.
