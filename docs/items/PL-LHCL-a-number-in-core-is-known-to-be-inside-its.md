@@ -809,12 +809,51 @@ built as another quantity, such as a `Fraction`. The list's
 an interface that any published-data test calls with a plain number.
 
 **The cost to weigh.** One `AgentUptakeSystem.advance()` took 28.8 µs on
-2026-12-08 13:02 UTC, and one checked float takes about 0.3 µs to build
-(`scratchpad/e4_cost.py`, measured on this container). 4a builds about ten
+2026-12-08 13:02 UTC, and one checked float takes about 0.3 µs to build,
+each the best of five timed repeats on this container. 4a builds about ten
 amounts a step: five compartment writes, the patient's total twice, the
-system's total, and two changes. That is about 3 µs, or 10% of the step.
-`docs/INTERFACE.md` § "The code and tests behind the interface boundary"
-sets the bound that matters: at most 1 000 steps in a 100 ms tick, derived
-when a step took about 53 µs. A step 10% or even
-25% slower stays well inside it. Each pull request measures the step before
-and after.
+system's total, and two changes. The estimate was about 3 µs, or 10% of the
+step. `docs/INTERFACE.md` § "The code and tests behind the interface
+boundary" sets the bound that matters: at most 1 000 steps in a 100 ms tick,
+derived when a step took about 53 µs. Each pull request measures the step
+before and after.
+
+**4a measured 2026-12-08 14:55 UTC.** The best of five repeats of 20 000
+steps of the default sevoflurane system at a 2% dial, run three times on
+each tree in turn: 28.4, 28.9 and 36.9 µs on `main` at `871a7c63`, and
+36.2, 37.3 and 47.6 µs with 4a, the third pair under load. So 4a adds about
+8 µs, 28% of the step, which is more than the estimate. A profile of 1 000
+steps counts ten `AgentAmount` builds and ten stored-amount checks a step,
+and each build runs the shared number check, the float-range check and the
+sign check. 1 000 steps now take about 37 ms of the 100 ms tick, against
+about 29 ms before, so the bound still holds with room. 4b and 4c add
+builds of their own, so each measures again.
+
+**Failed first.** A replay that uses only interfaces the old code had, run
+against `871a7c63`'s source in a worktree (`.venv/bin/python -m pytest -q -p
+no:randomly -p no:cacheprovider test_replay_state_amount.py`), failed with
+`Failed: DID NOT RAISE TypeError`: `TissueGroupState(agent_amount_l=math.nan)`
+was stored. With 4a the same case passes. The tests that keep this behaviour
+are `test_a_compartment_state_refuses_an_amount_not_built_as_one` and
+`test_a_step_result_refuses_a_transfer_not_built_as_a_change` in
+`tests/unit/test_agent_amount.py`.
+
+**Docs checked for slice 4a:** `docs/VERIFICATION.md` (the input table's row
+for an amount of agent, which now names `AgentAmount` and each compartment's
+capacity check); `docs/ARCHITECTURE.md` (the tree line for
+`core/agent_amount.py`, the count of sign-and-finiteness guards, and the
+paragraph on `SimulationConfigurationError`); `docs/INTERFACE.md` (the note
+for developers on supported inputs, the snapshot's
+`compartment_agent_amounts` and the schematic's `agent_amount_l`, all still
+true); `docs/MODEL.md` and `docs/PARAMETERS.md`, which do not name the type or
+the guards; `.claude/rules/core-domain.md` § "Where it stops", which now names
+the evidence and the two types; and the docstrings of `core/checked_number.py`,
+`core/validation.py`, each compartment's state record and `advance`, and
+`UptakeStepResult`. The `SimulationConfigurationError` paragraph listed the
+modules that hold checked types and had missed slice 3's two, and its list of
+the types built from an `int` alone had missed `SquaringCount`. Both now
+point at what decides them, `core/checked_number.py`'s list and a subclass of
+`int`, rather than naming the modules again.
+
+**The generalist blind review of slice 4a, 2026-12-08.** `tools/blind_review.py`
+gave two passes the branch as committed in `b79efe24`. Neither found a fault.

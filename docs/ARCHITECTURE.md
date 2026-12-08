@@ -836,10 +836,8 @@ different treatment:
 
 - `SimulationConfigurationError` means that a value was rejected before it
   changed anything. The guards in `core/validation.py` raise it. So do the
-  checked types' constructors (`Fraction`, `Percent` and `MacPercent` in
-  `core/concentration.py`, and those in `core/supported_ranges.py`,
-  `core/numerical_envelope.py` and
-  `core/blood_flow.py`). Compartment
+  constructors of the checked types that `core/checked_number.py` lists, when
+  a number fails the type's own check. Compartment
   constructors and setters raise it too. So does a compartment field written
   directly, because its record checks every write in `__setattr__` (`PL-19Y0`).
   The parameter-file loaders raise it as well. The view's `_apply_setting`
@@ -849,8 +847,8 @@ different treatment:
   first is a setter, or a compartment field written directly, that is handed a
   value not built as its type. The second is a checked type built from something
   it does not accept. That means a `bool`, a `Decimal` or a string for any
-  checked type, and a `float` for `StepCount` and `CaseInstant`, which are built
-  from an `int` alone. For all of them, it also means a value already built as another checked
+  checked type, and a `float` for each checked type that is a subclass of
+  `int`, which is built from an `int` alone. For all of them, it also means a value already built as another checked
   quantity. The checked type raises before it reads the range
   (`core/checked_number.py`). The third is the three sign-and-finiteness guards in
   `core/validation.py`. They also reject an `int` past the float range by name.
