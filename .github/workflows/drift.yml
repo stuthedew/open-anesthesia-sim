@@ -425,8 +425,9 @@ jobs:
   # was found only after 300 to 1 000 draws, so this job draws 50 times as
   # many, new each week (`PL-GJ1W`). The test multiplies its draws by
   # `GENERATED_RUN_DRAWS_MULTIPLIER`. The seed is the date, as in the `order`
-  # job, and a red run names it in its header. To reproduce one, run the
-  # command below with that seed.
+  # job, and the step prints it before the tests run, because pytest's header
+  # does not show a Hypothesis seed. To reproduce a red run, run the command
+  # below with that seed.
   generated-runs:
     if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 6 * * 1'
     runs-on: ubuntu-latest
@@ -452,6 +453,6 @@ jobs:
       # options), and each of these takes many minutes here. A local run of
       # this command on 2026-12-07 failed both tests on that limit alone. So
       # the job gives each test 50 minutes, inside its own 60.
-      - run: uv run pytest -n 2 --timeout=3000 tests/unit/test_generated_runs.py --hypothesis-profile=exploring --hypothesis-seed="$(date -u +%Y%m%d)"
+      - run: seed="$(date -u +%Y%m%d)"; echo "Hypothesis seed $seed"; uv run pytest -n 2 --timeout=3000 tests/unit/test_generated_runs.py --hypothesis-profile=exploring --hypothesis-seed="$seed"
         env:
           GENERATED_RUN_DRAWS_MULTIPLIER: '50'

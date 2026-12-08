@@ -6,7 +6,7 @@ effort: L
 status: ready
 classes: safety
 feature: floating-point-domain
-touches: src/anesthesia_sim/core, tests/unit, docs/MODEL.md, docs/VERIFICATION.md, tests/hypothesis_profiles.py, .github/workflows/drift.yml
+touches: src/anesthesia_sim/core, tests/unit, docs/MODEL.md, docs/VERIFICATION.md, docs/maintainer.md, tests/hypothesis_profiles.py, .github/workflows/drift.yml
 deferred-from: v0.7.0 - filed 2026-11-11, after the gate froze; a large structural change whose design waits on the owner's answer. Hazard not live, checked 2026-11-16 at 68fc719a: every item it cites is closed, so no rounding error it reports still reaches a user; the item prevents the next instance, and open pull request #2121 builds its rounding bounds
 added: 2026-11-11
 payoff: a user is not shown a run that halts, a trend labelled the wrong way or two readings that disagree because of rounding in the last digits
@@ -594,4 +594,14 @@ after one step at 14.7 times its allowance, and three other listed plans failed
 too. With the listed plans turned off, the fifth drawn plan failed after 127
 steps at 256 times its allowance. In part (a) the same kind of defect passed
 the suite's 100 draws and was found only at 1 000.
+
+**Docs checked, for part (c).** `docs/VERIFICATION.md`: four passages name
+the generated runs, and two now say that the runs include the full 24 h and
+that a weekly job draws more. `docs/maintainer.md`: the list of the drift
+workflow's report-only checks now includes `generated-runs`. `docs/mutation-testing.md`:
+its note on the 20-second test still holds, since the first test took 22 s.
+`tests/hypothesis_profiles.py`: now names the one exception to the rule that
+both profiles keep each test's number of draws. `docs/apparatus.md`,
+`docs/ARCHITECTURE.md`, `README.md` and `CONTRIBUTING.md` name neither the
+generated runs nor the drift workflow's jobs.
 
