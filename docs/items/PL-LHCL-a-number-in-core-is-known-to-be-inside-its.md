@@ -1208,3 +1208,24 @@ found that `TimeConstant`'s docstring cited `docs/MODEL.md` § "Time
 constants", which gives the whole model's six time constants. The type holds
 each compartment's own time constant, which § "Tissue groups", § "Venous
 blood" and § "Breathing circuit" define, and the docstring now cites those.
+
+**Audit of slice 4d, 2026-12-08.** `tools/diff_mutation.py --verdict` ran
+once in a hosted job that the closing commit removes (run 48187015673 on
+`b9323970`, 19 minutes). It caught 73 mutants and did not catch 4. Each of
+the four is in a function this slice did not change, and the base version of
+`tests/unit/test_numerical_envelope_sweep.py` and
+`tests/unit/test_validation.py` caught it: three in
+`SupportedSchemaVersions.__post_init__` in `core/parameters.py`, and one in
+`_largest_allowance` in `core/rounding.py`, which passes `None` as the count
+of squarings. Each of those functions runs when its module is imported.
+Written into the source by hand on this branch, each of the four stops
+`tests/unit/test_numerical_envelope_sweep.py` from being collected: the three
+with the schema window's refusal, and the fourth with a `TypeError`. So the
+branch's tests catch all four. The verdict counted them because of how it
+selects the tests it runs against a mutant, as it did for
+`format_compartment_amount` in #2196. Five changed test
+files were not compared, because their changed tests check what this slice
+changed: `test_bare_numbers.py`, `test_blood.py`, `test_checked_number.py`,
+`test_exponential_approach.py` and `test_tissue.py`. Three changed functions
+have no mutants, because mutmut does not mutate `__new__` or a property: the
+two new types' constructors and the circuit's `time_constant_s`.
