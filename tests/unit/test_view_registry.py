@@ -376,6 +376,26 @@ def test_the_too_small_notice_says_to_make_the_window_taller_where_no_border_can
     )
 
 
+@pytest.mark.parametrize(
+    ("border_can_enlarge", "then"),
+    [(True, "drag a border to enlarge it"), (False, "make the window taller")],
+)
+def test_the_too_small_notice_says_to_hide_a_run_s_open_failure_details_first(
+    border_can_enlarge: bool, then: str
+) -> None:
+    """`PL-95TL`: open failure details take the room, so hiding them is the first way named."""
+
+    assert too_small_text(
+        PixelSize(300, 186),
+        PixelSize(300, 138),
+        border_can_enlarge=border_can_enlarge,
+        run_details_shown=True,
+    ) == (
+        "It needs at least 300 by 186 px; this Area is 300 by 138. Hide the failure details, "
+        f"{then}, or choose a smaller View from the menu above."
+    )
+
+
 def test_the_too_small_notice_refuses_a_size_that_is_not_a_pixel_size() -> None:
     with pytest.raises(TypeError, match="a size on screen is a PixelSize, not tuple"):
         too_small_text((300, 246), PixelSize(212, 97), border_can_enlarge=True)  # type: ignore[arg-type]

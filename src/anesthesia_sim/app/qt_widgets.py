@@ -3850,6 +3850,11 @@ class FailureDetails(QWidget):
 
         return self._details
 
+    def shown(self) -> bool:
+        """Whether the details are open: the run has failed, and the user chose to show them."""
+
+        return self._details is not None and self.toggle.isChecked()
+
     def copy_details(self) -> None:
         """Put the details on the clipboard, as plain text."""
 

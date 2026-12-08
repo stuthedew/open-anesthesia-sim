@@ -539,6 +539,8 @@ class AreaLayout(QWidget):
         self._drawn: frozenset[AreaId] = frozenset()
         # The pinned run's name, and whether it is absent (`show_pin`).
         self._pin: tuple[str | None, bool] = (None, False)
+        # Whether a halted run's failure details are open (`show_run_details`).
+        self._run_details_shown = False
         self._settling = False
         self._least: PixelSize | None = None
         # Each Area's need as of the last settle, measured at its least width. When
@@ -1278,6 +1280,19 @@ class AreaLayout(QWidget):
         self._pin = (run_name, absent)
         self._show_pin_on_every_area()
 
+    def show_run_details(self, shown: bool) -> None:
+        """Say on every Area whether a halted run's failure details are open above the Areas.
+
+        The open details take height from the Areas, so a too-small notice then
+        names hiding them as a way to make room (`too_small_text`). The state is
+        kept across rebuilds, so an Area made by a split states it too.
+        """
+
+        self._run_details_shown = shown
+
+        for frame in self._frames.values():
+            frame.show_run_details(shown)
+
     def _show_pin_on_every_area(self) -> None:
         """Write the pin into each Area's frame, as its View's scope allows (`show_pin`)."""
 
@@ -1404,6 +1419,7 @@ class AreaLayout(QWidget):
                 node.id, chooser, self._content_for(node), name=name, menu=menu, drags=self
             )
             frame.body.slid.connect(self._heading_slid)
+            frame.show_run_details(self._run_details_shown)
             self._frames[node.id] = frame
             drawn = self._views.get(node.id)
 
@@ -2684,6 +2700,8 @@ class AreaFrame(QFrame):
         self._needed: PixelSize | None = None
         # Whether the too-small notice's advice is to drag a border (`show_too_small`).
         self._border_can_enlarge = True
+        # Whether the notice's advice starts with hiding a run's failure details.
+        self._run_details_shown = False
         self.absent_notice: AreaNotice | None = None
         self._absent = False
         # The widget that had the keyboard focus when the View or its pinned
@@ -2769,6 +2787,13 @@ class AreaFrame(QFrame):
         self._set_content_hidden(True)
         notice.setHidden(self._absent)
         self._restate()
+
+    def show_run_details(self, shown: bool) -> None:
+        """Say whether a halted run's failure details are open, which the too-small notice names."""
+
+        if shown != self._run_details_shown:
+            self._run_details_shown = shown
+            self._restate()
 
     def show_pin(self, run_name: str | None, *, absent: bool) -> None:
         """Show the pinned run's name in the header, and whether the run is absent.
@@ -2969,7 +2994,12 @@ class AreaFrame(QFrame):
         room = has.height_px
         row = self.pinned_row
         notice.body_label.setText(
-            too_small_text(needed, has, border_can_enlarge=self._border_can_enlarge)
+            too_small_text(
+                needed,
+                has,
+                border_can_enlarge=self._border_can_enlarge,
+                run_details_shown=self._run_details_shown,
+            )
         )
 
         if row is not None and not self._absent:
