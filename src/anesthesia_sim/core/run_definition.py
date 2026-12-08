@@ -363,12 +363,13 @@ class RunDefinition:
 
     def reaching_stretches(
         self, first_s: CaseInstant, last_s: CaseInstant
-    ) -> tuple[tuple[RunSegment, int], ...]:
-        """Return the stretch that reached each second from `first_s` to `last_s`, as counts.
+    ) -> tuple[tuple[RunSegment, CaseInstant, CaseInstant], ...]:
+        """Return the stretch that reached each second from `first_s` to `last_s`, as ranges.
 
-        Each entry is a stretch and the number of consecutive seconds it
-        reached, starting where the entry before it ended. The counts add up
-        to `last_s - first_s + 1`. At every second the stretch is the one that
+        Each entry is a stretch and the first and last second of the range
+        that it reached. Each range starts on the second after the one before
+        it ends, and together they cover `first_s` to `last_s` once. At every
+        second the stretch is the one that
         `reaching_segment_at` returns. A stretch reaches every second after
         its opening up to the opening of the next stretch, because the step
         that reaches a second where a setting changed ran before the change.
@@ -395,23 +396,25 @@ class RunDefinition:
                 f"a range from {first_s} s to {last_s} s ends before it begins"
             )
 
-        stretches: list[tuple[RunSegment, int]] = []
+        stretches: list[tuple[RunSegment, CaseInstant, CaseInstant]] = []
         index = self._reaching_index_at(first_s)
-        # A plain number, because the second after the range may lie past the
-        # supported run length, where no `CaseInstant` can stand.
-        second = int(first_s)
+        from_s = first_s
 
-        while second <= last_s:
+        while True:
             if index + 1 < len(self._segments):
                 through_s = min(self._segments[index + 1].opened_at_s, last_s)
             else:
                 through_s = last_s
 
-            stretches.append((self._segments[index], int(through_s) - second + 1))
-            second = int(through_s) + 1
-            index += 1
+            stretches.append((self._segments[index], from_s, through_s))
 
-        return tuple(stretches)
+            if through_s == last_s:
+                return tuple(stretches)
+
+            # The next stretch opens at `through_s`, which is before `last_s`,
+            # so the second after it is still inside the run.
+            from_s = CaseInstant(through_s + 1)
+            index += 1
 
     def _reaching_index_at(self, instant_s: float) -> int:
         """Return the index of the last stretch that opens strictly before `instant_s`, or 0.

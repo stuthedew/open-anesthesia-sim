@@ -7322,6 +7322,14 @@ in `tests/unit/test_dashboard_frame.py`). The centered time window comes from
 `chart_time_base.preview_window`, and the wording of the off-scale notice from
 `dashboard_frame.PREVIEW_OFF_SCALE_NOTICE_TEMPLATE`.
 
+`tests/benchmarks/frame_cost.py` measures how long a frame takes to draw. A
+24-hour window holds 86,400 seconds, so the controller searches them for peaks,
+troughs and wash-in crossings as whole arrays (`chart_time_base.extreme_seconds`
+and `wash_in.wash_in_quotients`) rather than one second at a time (`PL-N7CP`).
+`test_a_long_window_does_its_per_second_work_on_arrays` in
+`tests/unit/test_controller_drawn_seconds.py` fails if that work goes back to
+one call for each second.
+
 The platform's convention is the style hint `SH_Slider_AbsoluteSetButtons`.
 Qt's source at tag v6.11.2 sets it to the left and middle buttons in
 `qmacstyle_mac.mm`, to the left button in `qwindows11style.cpp`, and to the

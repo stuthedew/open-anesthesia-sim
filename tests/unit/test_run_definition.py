@@ -359,14 +359,13 @@ def test_the_reaching_stretch_is_refused_outside_the_run(instant_s: float) -> No
         _changed_at_12_and_30().reaching_segment_at(instant_s)
 
 
-def test_the_reaching_stretches_of_a_range_count_the_seconds_each_stretch_reached() -> None:
+def test_the_reaching_stretches_of_a_range_name_the_seconds_each_stretch_reached() -> None:
     """Each stretch reaches the seconds after its opening, up to and including the next opening.
 
     The run is opened at 0 s at 4 L/min, changed to 1.5 L/min at 12 s and to
     6 L/min at 30 s, and has reached 45 s. The step that reaches 12 s runs
-    under 4 L/min, so the first stretch reaches 0 s to 12 s, thirteen
-    seconds. The second reaches 13 s to 30 s, eighteen. The third reaches
-    31 s to 45 s, fifteen.
+    under 4 L/min, so the first stretch reaches 0 s to 12 s. The second
+    reaches 13 s to 30 s, and the third 31 s to 45 s.
     """
 
     definition = _changed_at_12_and_30()
@@ -374,15 +373,15 @@ def test_the_reaching_stretches_of_a_range_count_the_seconds_each_stretch_reache
     first, second, third = definition.segments
 
     assert definition.reaching_stretches(CaseInstant(0), CaseInstant(45)) == (
-        (first, 13),
-        (second, 18),
-        (third, 15),
+        (first, 0, 12),
+        (second, 13, 30),
+        (third, 31, 45),
     )
     assert definition.reaching_stretches(CaseInstant(12), CaseInstant(13)) == (
-        (first, 1),
-        (second, 1),
+        (first, 12, 12),
+        (second, 13, 13),
     )
-    assert definition.reaching_stretches(CaseInstant(31), CaseInstant(31)) == ((third, 1),)
+    assert definition.reaching_stretches(CaseInstant(31), CaseInstant(31)) == ((third, 31, 31),)
 
 
 def test_the_reaching_stretches_name_each_second_s_reaching_stretch_over_every_range() -> None:
@@ -400,7 +399,9 @@ def test_the_reaching_stretches_name_each_second_s_reaching_stretch_over_every_r
     for first_s in range(46):
         for last_s in range(first_s, 46):
             stretches = definition.reaching_stretches(CaseInstant(first_s), CaseInstant(last_s))
-            per_second = [segment for segment, count in stretches for _ in range(count)]
+            per_second = [
+                segment for segment, from_s, to_s in stretches for _ in range(from_s, to_s + 1)
+            ]
 
             assert per_second == [
                 definition.reaching_segment_at(second) for second in range(first_s, last_s + 1)
@@ -414,8 +415,8 @@ def test_the_reaching_stretches_of_a_run_that_opens_after_zero_start_at_its_open
     first, second = definition.segments
 
     assert definition.reaching_stretches(CaseInstant(600), CaseInstant(1200)) == (
-        (first, 301),
-        (second, 300),
+        (first, 600, 900),
+        (second, 901, 1200),
     )
 
 
@@ -428,7 +429,7 @@ def test_the_reaching_stretches_reach_the_end_of_the_supported_run_length() -> N
     last_s = CaseInstant(MAXIMUM_ELAPSED_SIMULATION_TIME_S)
 
     assert definition.reaching_stretches(CaseInstant(last_s - 1), last_s) == (
-        (definition.segments[0], 2),
+        (definition.segments[0], last_s - 1, last_s),
     )
 
 

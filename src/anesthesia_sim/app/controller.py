@@ -2983,11 +2983,11 @@ class SimulationController:
             np.array(
                 [
                     is_ventilated(stretch.settings.alveolar_ventilation_l_min)
-                    for stretch, _ in stretches
+                    for stretch, _, _ in stretches
                 ],
                 dtype=np.bool_,
             ),
-            [count for _, count in stretches],
+            [last_s - first_s + 1 for _, first_s, last_s in stretches],
         )
 
     def start(self) -> None:
