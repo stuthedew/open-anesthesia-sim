@@ -13,6 +13,7 @@ import pytest
 
 from anesthesia_sim.core.agent_simulation_validation import TotalsCompensation
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
+from anesthesia_sim.core.rounding import SquaringAllowance
 from anesthesia_sim.core.stored_states import Keyframe, StoredStates
 from anesthesia_sim.core.supported_ranges import CaseInstant
 
@@ -29,15 +30,17 @@ AFTER_THREE = (0.013, 0.0068, 0.0011, 0.0019, 5.5e-05, 3.1e-06, 0.3 / 3.0, 0.03,
 # allowance, a share of the agent handled. Each term is the size of a rounding
 # error in its total, and a term may be negative. The allowances differ from
 # second to second, as a run's do when its steps take squarings (`PL-TLKY`).
-NO_TERMS = TotalsCompensation(delivered_l=0.0, exhausted_l=0.0, squaring_allowance=0.0)
+NO_TERMS = TotalsCompensation(
+    delivered_l=0.0, exhausted_l=0.0, squaring_allowance=SquaringAllowance(0.0)
+)
 TERMS_AFTER_ONE = TotalsCompensation(
-    delivered_l=6.9e-18, exhausted_l=-1.1e-18, squaring_allowance=1.6e-14
+    delivered_l=6.9e-18, exhausted_l=-1.1e-18, squaring_allowance=SquaringAllowance(1.6e-14)
 )
 TERMS_AFTER_TWO = TotalsCompensation(
-    delivered_l=-2.3e-17, exhausted_l=5.4e-17, squaring_allowance=3.1e-14
+    delivered_l=-2.3e-17, exhausted_l=5.4e-17, squaring_allowance=SquaringAllowance(3.1e-14)
 )
 TERMS_AFTER_THREE = TotalsCompensation(
-    delivered_l=7.6e-17, exhausted_l=1.1e-17, squaring_allowance=4.7e-14
+    delivered_l=7.6e-17, exhausted_l=1.1e-17, squaring_allowance=SquaringAllowance(4.7e-14)
 )
 
 
@@ -235,7 +238,7 @@ def test_restarting_a_record_discards_every_state_it_held() -> None:
     terms = TotalsCompensation(
         delivered_l=TERMS_AFTER_TWO.delivered_l,
         exhausted_l=TERMS_AFTER_TWO.exhausted_l,
-        squaring_allowance=0.0,
+        squaring_allowance=SquaringAllowance(0.0),
     )
 
     record.restart_from(AFTER_TWO, CaseInstant(0), terms)
@@ -269,7 +272,9 @@ TEN_STIFFEST_STEPS = 10 * 10.0 * (2.0**22 - 1.0) * 2.0**-52 * (1.0 + 10 * 2.0**-
 
 
 def _with_allowance(allowance: float) -> TotalsCompensation:
-    return TotalsCompensation(delivered_l=0.0, exhausted_l=0.0, squaring_allowance=allowance)
+    return TotalsCompensation(
+        delivered_l=0.0, exhausted_l=0.0, squaring_allowance=SquaringAllowance(allowance)
+    )
 
 
 def test_a_second_s_allowance_above_what_the_steps_before_it_can_add_is_refused() -> None:

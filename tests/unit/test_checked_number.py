@@ -38,7 +38,9 @@ from anesthesia_sim.core.checked_number import (
 )
 from anesthesia_sim.core.concentration import Fraction, MacPercent, Percent
 from anesthesia_sim.core.exceptions import AnesthesiaSimulationError
+from anesthesia_sim.core.matrix_exponential import SquaringCount
 from anesthesia_sim.core.numerical_envelope import CompartmentVolume, PartitionCoefficient
+from anesthesia_sim.core.rounding import SquaringAllowance
 from anesthesia_sim.core.supported_ranges import (
     AlveolarVentilation,
     CardiacOutput,
@@ -72,8 +74,10 @@ INSIDE_EVERY_RANGE: dict[type[Any], float] = {
     PartitionCoefficient: 0.05,
     PerfusionFraction: 0.05,
     TimeStep: 0.05,
+    SquaringCount: 1,
+    SquaringAllowance: 0.0005,
 }
-"""For each checked type, a number that every other type's range accepts, with one exception.
+"""For each checked type, a number that every other type's range accepts, with two exceptions.
 
 0.05 is a flow of 0.05 L/min, a fraction of 0.05, a dial at 0.05%, a volume
 of 0.05 L, a partition coefficient of 0.05, a perfusion fraction of 0.05 and
@@ -86,8 +90,14 @@ the type and not from the number. The one exception is a count or an instant
 built from 0.05. Each of those two types is built from an `int` alone, so it
 would refuse a bare 0.05 too, as a `float`. That refusal is also a
 `TypeError`, in other words. The message that the pair test asserts is what
-proves that the type the value was built as was checked first. The values are
-built inside each test rather than here, for the reason that `_AFloat` gives.
+proves that the type the value was built as was checked first. A count of one
+squaring is 1 as well. The second exception is a squaring allowance, which is
+at most about 8.0e-4. No number lies inside its range and also inside the
+ranges of a volume, a coefficient and a step, which start at 1e-3 or above.
+So a volume, a coefficient or a step would refuse its 0.0005 by range as well,
+and again the pair test's message shows that the type was checked first. The
+values are built inside each test rather than here, for the reason that
+`_AFloat` gives.
 """
 
 NAMED_AS: dict[type[Any], str] = {
@@ -103,12 +113,15 @@ NAMED_AS: dict[type[Any], str] = {
     PartitionCoefficient: "partition_coefficient",
     PerfusionFraction: "perfusion_fraction",
     TimeStep: "step_s",
+    SquaringCount: "squarings",
+    SquaringAllowance: "squaring_allowance",
 }
 """The name that each constructor gives its value in a refusal.
 
-The name is the constructor's parameter, with one exception. A
+The name is the constructor's parameter, with two exceptions. A
 concentration, a volume, a partition coefficient, a perfusion fraction and a
-step use their default `name`."""
+step use their default `name`. A squaring allowance is named for the field
+that holds it."""
 
 BUILT_FROM_TWO_QUANTITIES: frozenset[type[Any]] = frozenset({BloodFlow})
 """The checked types that are built from other checked quantities, not from one number.
@@ -448,6 +461,8 @@ OUTSIDE_ITS_RANGE: dict[type[Any], float] = {
     PartitionCoefficient: 1e5,
     PerfusionFraction: 1.5,
     TimeStep: 1e5,
+    SquaringCount: 33,
+    SquaringAllowance: 1.0,
 }
 """For each checked type, a number that its own range refuses, written into a pickle by hand."""
 

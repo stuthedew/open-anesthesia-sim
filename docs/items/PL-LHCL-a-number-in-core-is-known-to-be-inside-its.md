@@ -677,3 +677,89 @@ flow of zero, which the flows' types admit, so the test's draw of
 `FreshGasFlow(0.0)` and the two others was refused. The test now names the
 three records in `NARROWED` with the sign guard that each applies
 (`5bd8eb26`).
+
+**Step (e) slice 3 built 2026-12-08: the squaring count and the squaring
+allowance.** The number of squarings that a propagator takes is now a
+`SquaringCount` (`core/matrix_exponential.py`), a whole number from 0 to
+`MAXIMUM_SQUARINGS`, 32. `squarings_for` builds it, and `MOST_STEP_SQUARINGS`
+is built as one. `propagator_rounding`, `squaring_allowance`, `run_rounding`
+and `AgentSimulationValidator.record_step_squarings` take it, and each refuses
+a bare `int` with `TypeError`. How far the agent balance's limit widens is now
+a `SquaringAllowance` (`core/rounding.py`), from zero to
+`MAXIMUM_SQUARING_ALLOWANCE`, about 8.05e-4. `squaring_allowance` and
+`largest_squaring_allowance` return it, and `TotalsCompensation`, the
+validator's field and `StoredStates` hold it. The two hand checks,
+`_require_squarings` in `core/rounding.py` and `_require_squaring_allowance`
+in `core/agent_simulation_validation.py`, are gone, so each range is stated
+once, in its type's constructor. `MOST_SQUARING_ALLOWANCE` is renamed
+`MAXIMUM_SQUARING_ALLOWANCE`, so that `tests/unit/test_supported_range_edges.py`
+reads it as a bound and draws every checked type at it.
+
+No value outside either range got past before this slice, because each place
+that took a count or an allowance checked its range by hand. What got past was
+a number built as another quantity. A `StepCount` of 3 was taken as three
+squarings, and a `Fraction` of one atmosphere was taken as an allowance. Both
+are now refused by name.
+
+The bare list lost ten entries and gained the two constructors under
+`THE_CHECK`, so it went from 174 entries to 166. Because `core/matrix_exponential.py`
+and `core/rounding.py` now define checked types, the edges test also draws
+every type at 0.0625, at 32 and at the allowance's cap. It builds a validator
+for `record_step_squarings`, and `TYPICAL` holds the compensation's two terms
+and a run's step count. The sweep in `tests/unit/test_numerical_envelope_sweep.py`
+has a row for each new type, with its bounds written out.
+
+**The relative limits move to slice 4.** The plan above put the relative
+limits in this slice. `AgentSimulationValidator.relative_limit`, and
+`relative_error` and `relative_limit` on `AgentSimulationValidationResult`,
+stay under `DERIVED`. The result record also holds six agent amounts that
+slice 4 types, and its relative error is a ratio of two of them. Typing the
+record's fields in one slice lets one review read the whole record.
+`propagator_rounding`'s and `run_rounding`'s results stay under `DERIVED` too.
+No function in `core/` takes either one, and only tests compare values with
+them. Whether they keep a permanent reason instead of a type is for the end
+of step (e). It would narrow point 2 of the decided design, that a derived
+quantity gets a type that only its derivation builds, so it goes to the
+coordinator then rather than being decided here.
+
+**Failed first.** A replay that uses only interfaces the old code had, run
+against `2ee8db15`'s source exported with `git archive` and put first on the
+path (`PYTHONPATH=base/src python -m pytest -q -p no:cacheprovider -p
+no:randomly test_replay_e3.py`), failed all six of its cases with `Failed: DID
+NOT RAISE TypeError`. The cases hand a bare `int` and a `StepCount` to the
+three bounds and to `record_step_squarings`, and a bare `float` and a
+`Fraction` to `TotalsCompensation`, to a write of the validator's field and to
+`restore_state`. The tests that keep this behaviour are
+`test_each_bound_refuses_a_count_not_built_as_a_squaring_count`,
+`test_each_bound_refuses_a_count_of_steps_as_a_count_of_squarings` and
+`test_another_quantity_is_not_taken_as_an_allowance` in
+`tests/unit/test_rounding.py`;
+`test_a_count_of_squarings_the_propagator_cannot_take_is_refused_and_changes_nothing`
+and `test_a_squaring_allowance_not_built_as_one_is_refused_where_it_is_written`
+in `tests/unit/test_agent_simulation_validation.py`;
+`test_a_count_not_built_as_a_squaring_count_is_refused_whatever_its_value` in
+`tests/unit/test_matrix_exponential.py`; and
+`test_a_compensation_refuses_an_allowance_not_built_as_one` in
+`tests/unit/test_resume_at.py`.
+
+**Docs checked for slice 3:** `docs/VERIFICATION.md` (§ "The mass-balance
+check at the hardest corners", where one sentence now names the type that
+holds the cap, and the two statements of the 32-squaring limit),
+`docs/ARCHITECTURE.md` (the stored allowance), `docs/MODEL.md`,
+`docs/PARAMETERS.md`, `docs/INTERFACE.md` and `.claude/rules/core-domain.md`,
+which do not mention the count or the allowance, and the docstrings of
+`squarings_for`, the three bounds, `largest_squaring_allowance`,
+`TotalsCompensation`, `AgentSimulationValidator` and its
+`record_step_squarings`, `StoredStates` and `AgentUptakeSystem`.
+
+**The generalist blind review of slice 3, 2026-12-08.** `tools/blind_review.py`
+gave two passes the branch as committed in `963f33bb`. Neither found a fault.
+The full `make check` passed on the same tree (14 173 passed).
+
+**Audit of slice 3, 2026-12-08.** The mutation verdict ran in a one-off hosted
+job (run 48065578471, the same command as slice 1's, 27 minutes). It counted
+53 mutants caught and none missed, and the 638 mutants that the changed test
+files caught before this slice were all still caught. mutmut does not mutate
+`__new__`, so the two new constructors had no mutants. Their refusals are held
+instead by the whole-message tests in `tests/unit/test_matrix_exponential.py`
+and `tests/unit/test_rounding.py`, which name each bound and each value.

@@ -51,8 +51,10 @@ from anesthesia_sim.core.governing_equations import (
     TissueGroupEquationSettings,
     UptakeEquationSettings,
 )
+from anesthesia_sim.core.matrix_exponential import SquaringCount
 from anesthesia_sim.core.numerical_envelope import CompartmentVolume, PartitionCoefficient
 from anesthesia_sim.core.patient import PatientCompartmentsState
+from anesthesia_sim.core.rounding import SquaringAllowance
 from anesthesia_sim.core.supported_ranges import AlveolarVentilation, CardiacOutput, FreshGasFlow
 from anesthesia_sim.core.tissue import TissueGroup
 from anesthesia_sim.core.uptake_system import AgentUptakeSystem, AgentUptakeSystemState
@@ -132,10 +134,10 @@ def _agent_simulation_validator() -> AgentSimulationValidator:
     validator = AgentSimulationValidator(
         initial_agent_l=0.31, delivered_agent_l=0.79, exhausted_agent_l=0.17
     )
-    # A squaring allowance of zero would be perturbed to 1, which is above any
-    # allowance a run can reach and so is refused (`PL-TLKY`). One step of 22
-    # squarings gives it a value that halving keeps inside its limit.
-    validator.record_step_squarings(22)
+    # A squaring allowance is halved when it is perturbed, and zero halved is
+    # still zero. One step of 22 squarings gives it a value that halving
+    # changes and keeps inside its limit (`PL-TLKY`).
+    validator.record_step_squarings(SquaringCount(22))
 
     return validator
 
@@ -228,6 +230,12 @@ def _perturb(value: object) -> object:
         # A perfusion fraction is halved, because it has no room above 1, and the halved
         # value is built as its type again.
         return PerfusionFraction(value / 2.0)
+
+    if isinstance(value, SquaringAllowance):
+        # An allowance is halved, because one above the most a run can carry is
+        # refused. Arithmetic on it gives a plain float, so the halved value is
+        # built as its type again.
+        return SquaringAllowance(value / 2.0)
 
     if isinstance(value, float):
         # The plain floats left are amounts of agent. Each is halved, because a compartment

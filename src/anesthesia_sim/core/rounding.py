@@ -50,11 +50,19 @@ Two tolerances in `layout/` stay there: `BORDER_ALIGNMENT_TOLERANCE` and
 that its areas take, and no computed clinical value depends on them.
 """
 
+from __future__ import annotations
+
 import sys
 from typing import Final
 
+from anesthesia_sim.core.checked_number import (
+    CheckedQuantity,
+    negative_zero_as_zero,
+    require_not_another_quantity,
+    shown,
+)
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
-from anesthesia_sim.core.matrix_exponential import MAXIMUM_SQUARINGS
+from anesthesia_sim.core.matrix_exponential import SquaringCount, require_squaring_count
 from anesthesia_sim.core.numerical_envelope import MOST_STEP_SQUARINGS
 from anesthesia_sim.core.supported_ranges import (
     MAXIMUM_STEP_COUNT,
@@ -62,6 +70,7 @@ from anesthesia_sim.core.supported_ranges import (
     require_step_count,
     require_supported_step_count,
 )
+from anesthesia_sim.core.validation import require_nonnegative_finite
 
 MACHINE_EPSILON: Final = sys.float_info.epsilon
 """The spacing of 64-bit floats just above 1, which is 2**-52, about 2.2e-16.
@@ -178,7 +187,7 @@ allowance within 51 steps (`PL-XST1`, replayed 2026-11-11).
 """
 
 
-def propagator_rounding(squarings: int) -> float:
+def propagator_rounding(squarings: SquaringCount) -> float:
     """Return the bound on one propagator's rounding, as a share of the state's scale.
 
     The bound is `PROPAGATOR_ROUNDING_UNITS` times 2**squarings times
@@ -189,22 +198,20 @@ def propagator_rounding(squarings: int) -> float:
     Args:
         squarings: How many times the scaled propagator was squared. The
             matrix exponential module chooses that number from the fastest
-            rate in the system and the interval.
+            rate in the system and the interval. A `SquaringCount` is built
+            only from 0 to `MAXIMUM_SQUARINGS`, the counts for which a bound
+            is stated (`core/matrix_exponential.py`).
 
     Raises:
-        TypeError: `squarings` is not an `int`. A `bool` is refused too,
-            because `True` would count as one squaring.
-        SimulationConfigurationError: `squarings` is negative or above
-            `MAXIMUM_SQUARINGS`. The matrix exponential module refuses to
-            build a propagator that needs more, so no bound is stated for one.
+        TypeError: `squarings` was not built as a `SquaringCount`.
     """
 
-    _require_squarings(squarings)
+    require_squaring_count(squarings)
 
     return PROPAGATOR_ROUNDING_UNITS * 2.0**squarings * MACHINE_EPSILON
 
 
-def squaring_allowance(squarings: int) -> float:
+def squaring_allowance(squarings: SquaringCount) -> SquaringAllowance:
     """Return what one step's squarings add to its rounding bound, as a share of the state's scale.
 
     It is `propagator_rounding(squarings)` less `propagator_rounding(0)`, which
@@ -216,17 +223,26 @@ def squaring_allowance(squarings: int) -> float:
     corner of the numerical envelope needs 22, which adds 9.3e-9.
 
     Raises:
-        TypeError: `squarings` is not an `int`. A `bool` is refused too.
-        SimulationConfigurationError: `squarings` is negative or above
-            `MAXIMUM_SQUARINGS`.
+        TypeError: `squarings` was not built as a `SquaringCount`.
     """
 
-    _require_squarings(squarings)
+    require_squaring_count(squarings)
+
+    return SquaringAllowance(_step_allowance(squarings))
+
+
+def _step_allowance(squarings: int) -> float:
+    """Return the number that `squaring_allowance` returns as a `SquaringAllowance`.
+
+    The arithmetic is kept here so that `MAXIMUM_SQUARING_ALLOWANCE` can be
+    computed from it before `SquaringAllowance`, which checks against that
+    constant, exists.
+    """
 
     return PROPAGATOR_ROUNDING_UNITS * (2.0**squarings - 1.0) * MACHINE_EPSILON
 
 
-def run_rounding(squarings: int, steps: StepCount) -> float:
+def run_rounding(squarings: SquaringCount, steps: StepCount) -> float:
     """Return the bound on the rounding of `steps` steps in a row, as a share of the state's scale.
 
     The bound is `steps` times `propagator_rounding(squarings)`: each step's
@@ -237,12 +253,12 @@ def run_rounding(squarings: int, steps: StepCount) -> float:
         steps: How many steps the value has behind it.
 
     Raises:
-        TypeError: `steps` was not built as a `StepCount`, or `squarings`
-            is not an `int`.
-        SimulationConfigurationError: `squarings` is negative or above
-            `MAXIMUM_SQUARINGS`, or `steps` is more than `MAXIMUM_STEP_COUNT`.
-            The bound is derived only for the steps of a run of the supported
-            length, and a count far past it is too large for a `float`.
+        TypeError: `steps` was not built as a `StepCount`, or `squarings` as
+            a `SquaringCount`.
+        SimulationConfigurationError: `steps` is more than
+            `MAXIMUM_STEP_COUNT`. The bound is derived only for the steps of
+            a run of the supported length, and a count far past it is too
+            large for a `float`.
     """
 
     require_step_count(steps)
@@ -251,34 +267,7 @@ def run_rounding(squarings: int, steps: StepCount) -> float:
     return propagator_rounding(squarings) * steps
 
 
-def _require_squarings(squarings: int) -> None:
-    """Require a number of squarings that the matrix exponential module can perform.
-
-    Raises:
-        TypeError: `squarings` is not an `int`. A `bool` is refused too,
-            because `True` would count as one squaring.
-        SimulationConfigurationError: `squarings` is negative or above
-            `MAXIMUM_SQUARINGS`. The matrix exponential module refuses to
-            build a propagator that needs more, so no bound is stated for one.
-    """
-
-    if isinstance(squarings, bool) or not isinstance(squarings, int):
-        raise TypeError(f"squarings must be an int, not a {type(squarings).__name__}")
-
-    if squarings < 0:
-        raise SimulationConfigurationError(
-            f"squarings must be at least zero, and {squarings} is not"
-        )
-
-    if squarings > MAXIMUM_SQUARINGS:
-        raise SimulationConfigurationError(
-            f"squarings must be at most {MAXIMUM_SQUARINGS}, and {squarings} is not; "
-            "core/matrix_exponential.py refuses a propagator that needs more, so its "
-            "rounding has no stated bound"
-        )
-
-
-def largest_squaring_allowance(steps: StepCount) -> float:
+def largest_squaring_allowance(steps: StepCount) -> SquaringAllowance:
     """Return the largest squaring allowance that `steps` steps can carry.
 
     Like the allowance, it is a share of the agent handled. The allowance is
@@ -312,19 +301,94 @@ def largest_squaring_allowance(steps: StepCount) -> float:
     require_step_count(steps)
     require_supported_step_count(steps)
 
-    return steps * squaring_allowance(MOST_STEP_SQUARINGS) * (1.0 + steps * MACHINE_EPSILON)
+    return SquaringAllowance(_largest_allowance(steps))
 
 
-MOST_SQUARING_ALLOWANCE: Final = largest_squaring_allowance(StepCount(MAXIMUM_STEP_COUNT))
+def _largest_allowance(steps: int) -> float:
+    """Return the number that `largest_squaring_allowance` returns as a `SquaringAllowance`.
+
+    It is kept apart for the reason that `_step_allowance` gives.
+    """
+
+    return steps * _step_allowance(MOST_STEP_SQUARINGS) * (1.0 + steps * MACHINE_EPSILON)
+
+
+MAXIMUM_SQUARING_ALLOWANCE: Final = _largest_allowance(MAXIMUM_STEP_COUNT)
 """The largest squaring allowance that the agent balance can carry, about 8.0e-4.
 
 It is `largest_squaring_allowance` for `MAXIMUM_STEP_COUNT` steps, because a
-run takes no step past the supported run length. The validator refuses an
-allowance above this one wherever it is written
-(`AgentSimulationValidator.__setattr__`, `TotalsCompensation`). So an
-allowance that no supported run could reach cannot widen the limit until a
-real loss of agent passes (`PL-TLKY`).
+run takes no step past the supported run length. A `SquaringAllowance` is
+built only up to this value. So an allowance that no supported run could
+reach cannot widen the limit until a real loss of agent passes (`PL-TLKY`).
 """
+
+
+class SquaringAllowance(float, CheckedQuantity):
+    """How far the agent balance's limit widens for squarings, as a share of the agent handled.
+
+    One step's allowance is what its squarings add to its rounding bound
+    (`squaring_allowance`). An accounting period's allowance is the sum over
+    the steps checked in it, which the validator carries
+    (`AgentSimulationValidator.squaring_allowance`). Both are built only from
+    zero to `MAXIMUM_SQUARING_ALLOWANCE`, the most that a run of the supported
+    length can carry. A larger allowance would let a loss or a gain of agent
+    pass that rounding does not explain (`PL-TLKY`). Until `PL-LHCL` step
+    (e), each record that held an allowance checked it by hand.
+
+    It compares and computes as the `float` it was built from, except that
+    minus zero is stored as zero (`core/checked_number.py`). A sum of two
+    allowances is a plain `float`, so the validator builds the period's new
+    allowance again where it stores it.
+
+    Raises:
+        TypeError: `allowance` was built as another checked quantity, is not
+            an `int` or a `float`, or is a `bool` (`core/checked_number.py`).
+        SimulationConfigurationError: `allowance` is negative, not finite, or
+            above `MAXIMUM_SQUARING_ALLOWANCE`.
+    """
+
+    __slots__ = ()
+
+    def __new__(cls, allowance: float) -> SquaringAllowance:
+        require_not_another_quantity("squaring_allowance", allowance, cls)
+        require_nonnegative_finite("squaring_allowance", allowance)
+
+        if allowance > MAXIMUM_SQUARING_ALLOWANCE:
+            raise SimulationConfigurationError(
+                f"squaring_allowance must be at most {shown(MAXIMUM_SQUARING_ALLOWANCE)}, what "
+                f"{MAXIMUM_STEP_COUNT} steps of {MOST_STEP_SQUARINGS} squarings add, and "
+                f"{shown(allowance)} is not; no run of the supported length reaches it "
+                "(MAXIMUM_SQUARING_ALLOWANCE in core/rounding.py)"
+            )
+
+        return super().__new__(cls, negative_zero_as_zero(allowance))
+
+
+def require_squaring_allowance(allowance: object) -> None:
+    """Require an allowance that was built as a `SquaringAllowance`, and so checked.
+
+    This is the runtime half of the type, for the callers that `mypy` does
+    not check, as `require_step_count` explains (`core/supported_ranges.py`).
+    It runs wherever an allowance is stored: in `TotalsCompensation` as it is
+    built, and at every write to the validator's field
+    (`core/agent_simulation_validation.py`).
+
+    Raises:
+        TypeError: `allowance` is not a `SquaringAllowance`, a bare `float`
+            included, whatever its value. A value built as another checked
+            quantity is named as that quantity (`require_not_another_quantity`).
+    """
+
+    if isinstance(allowance, SquaringAllowance):
+        return
+
+    require_not_another_quantity("squaring_allowance", allowance, SquaringAllowance)
+
+    raise TypeError(
+        f"squaring_allowance of {shown(allowance)} was not built as SquaringAllowance, it is "
+        f"{type(allowance).__name__}: build it as SquaringAllowance(...) where it is summed, "
+        "which checks once that a run of the supported length could carry it"
+    )
 
 
 # The fixed allowances. Each belongs to one kind of comparison.
@@ -352,7 +416,7 @@ envelope a step needs 22 squarings, and the limit grows by 9.3e-9 a step.
 One propagator's bound is then 9.3e-9, above the fixed share alone, which
 halted such a run on its first step although nothing was wrong with its
 accounting (`PL-D88N`). An imbalance larger than the widened limit still
-halts the run. The widening is never more than `MOST_SQUARING_ALLOWANCE`, about
+halts the run. The widening is never more than `MAXIMUM_SQUARING_ALLOWANCE`, about
 8.0e-4, the most that a day of the stiffest steps adds.
 
 The widening leaves out the rounding that a step carries without squarings,

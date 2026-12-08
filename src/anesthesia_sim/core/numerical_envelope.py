@@ -89,6 +89,7 @@ from anesthesia_sim.core.checked_number import (
     shown,
 )
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
+from anesthesia_sim.core.matrix_exponential import SquaringCount
 
 # The smallest compartment volume, in liters, that core accepts.
 #
@@ -132,10 +133,10 @@ MAXIMUM_PARTITION_COEFFICIENT = 1e4
 #
 # The module docstring gives the measurement, taken at every corner. The agent
 # balance's limit widens by what each step's squarings add, and the largest
-# widening a run can carry is derived from this count (`MOST_SQUARING_ALLOWANCE`
+# widening a run can carry is derived from this count (`MAXIMUM_SQUARING_ALLOWANCE`
 # in `core/rounding.py`). So `AgentSimulationValidator.record_step_squarings`
 # refuses a step that needs more (`PL-TLKY`).
-MOST_STEP_SQUARINGS = 22
+MOST_STEP_SQUARINGS = SquaringCount(22)
 
 _ENVELOPE_SECTION = '(docs/VERIFICATION.md, "The numerical envelope")'
 

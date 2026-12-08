@@ -38,6 +38,7 @@ from anesthesia_sim.core.governing_equations import (
 from anesthesia_sim.core.matrix_exponential import (
     MAXIMUM_SERIES_ARGUMENT_NORM,
     Matrix,
+    SquaringCount,
     matrix_exponential,
 )
 from anesthesia_sim.core.numerical_envelope import (
@@ -409,13 +410,14 @@ def _settings(
     )
 
 
-def _squarings(matrix: Matrix, interval_s: float) -> int:
+def _squarings(matrix: Matrix, interval_s: float) -> SquaringCount:
     """Return how many squarings scale the shifted matrix to the series bound, computed here.
 
     `core/matrix_exponential.py` documents the rule. Shift the diagonal by the
     fastest rate, take the largest row sum times the interval, and halve it
     until it is at most `MAXIMUM_SERIES_ARGUMENT_NORM`. This is the same rule,
-    computed independently of the module's own code.
+    computed independently of the module's own code. The count is returned
+    as a `SquaringCount`, which the rounding bounds take.
     """
 
     shift = max(-matrix[index][index] for index in range(STATE_SIZE))
@@ -425,9 +427,9 @@ def _squarings(matrix: Matrix, interval_s: float) -> int:
     )
 
     if norm <= MAXIMUM_SERIES_ARGUMENT_NORM:
-        return 0
+        return SquaringCount(0)
 
-    return ceil(log2(norm / MAXIMUM_SERIES_ARGUMENT_NORM))
+    return SquaringCount(ceil(log2(norm / MAXIMUM_SERIES_ARGUMENT_NORM)))
 
 
 def _corner_settings() -> list[UptakeEquationSettings]:

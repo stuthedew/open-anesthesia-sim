@@ -1093,12 +1093,13 @@ step needs more than three squarings.
 needs more than 22 squarings (`MOST_STEP_SQUARINGS` in `core/numerical_envelope.py`), the most
 that any corner's step needs, because the limit was derived for no more. A run takes at most
 86 400 steps, so the widening is at most 86 400 times what one step of 22 squarings adds. That
-is 8.0e-4 (`MOST_SQUARING_ALLOWANCE` in `core/rounding.py`, which also allows for the rounding
-of the sum). The check refuses a larger widening wherever one is written, so a branch or a
-restored state handed one cannot loosen it (`PL-TLKY`). The record of a run's states also refuses,
-for each second, a widening above what that second's number of steps can add
-(`largest_squaring_allowance` in `core/rounding.py`), because a run takes one step a second
-from 0 s. So a saved record cannot hold a limit wider than its own steps explain.
+is 8.0e-4 (`MAXIMUM_SQUARING_ALLOWANCE` in `core/rounding.py`, which also allows for the rounding
+of the sum). A widening is held as a `SquaringAllowance`, which is built only up to that cap, so
+a branch or a restored state handed a larger one cannot loosen the limit (`PL-TLKY`, `PL-LHCL`).
+The record of a run's states also refuses, for each second, a widening above what that second's
+number of steps can add (`largest_squaring_allowance` in `core/rounding.py`), because a run takes
+one step a second from 0 s. So a saved record cannot hold a limit wider than its own steps
+explain.
 `test_a_squaring_allowance_no_supported_run_reaches_is_refused_where_it_is_written` in
 `tests/unit/test_agent_simulation_validation.py` holds the refusal, and
 `test_a_day_of_the_stiffest_steps_stays_inside_the_largest_allowance` beside it holds that a

@@ -58,7 +58,11 @@ from anesthesia_sim.core.governing_equations import (
     build_system_matrix,
 )
 from anesthesia_sim.core.matrix_exponential import matrix_exponential, propagate
-from anesthesia_sim.core.rounding import AGENT_ACCOUNTING_ABSOLUTE_TOLERANCE_L, MACHINE_EPSILON
+from anesthesia_sim.core.rounding import (
+    AGENT_ACCOUNTING_ABSOLUTE_TOLERANCE_L,
+    MACHINE_EPSILON,
+    SquaringAllowance,
+)
 from anesthesia_sim.core.simulation import SimulationState
 from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
 from anesthesia_sim.core.stored_states import Keyframe
@@ -531,7 +535,9 @@ def test_a_refused_resume_leaves_the_accounting_period_as_it_was(
     system_parent, opening = _run()
     system = _like(system_parent)
 
-    held = TotalsCompensation(delivered_l=3e-18, exhausted_l=-2e-18, squaring_allowance=4.7e-14)
+    held = TotalsCompensation(
+        delivered_l=3e-18, exhausted_l=-2e-18, squaring_allowance=SquaringAllowance(4.7e-14)
+    )
     system.resume_at(opening.state, initial_agent_l=0.125, compensation=held)
 
     restore = AgentSimulationValidator.restore_state
@@ -567,7 +573,7 @@ def test_resuming_with_compensation_terms_puts_them_in_the_accounting() -> None:
     system_parent, opening = _run()
     system = _like(system_parent)
     terms = TotalsCompensation(
-        delivered_l=6.9e-18, exhausted_l=-1.1e-18, squaring_allowance=1.6e-14
+        delivered_l=6.9e-18, exhausted_l=-1.1e-18, squaring_allowance=SquaringAllowance(1.6e-14)
     )
 
     system.resume_at(opening.state, initial_agent_l=0.0, compensation=terms)
@@ -583,7 +589,7 @@ def test_resuming_with_compensation_terms_puts_them_in_the_accounting() -> None:
     system.resume_at(opening.state, initial_agent_l=0.0)
 
     assert system.accounting_compensation() == TotalsCompensation(
-        delivered_l=0.0, exhausted_l=0.0, squaring_allowance=0.0
+        delivered_l=0.0, exhausted_l=0.0, squaring_allowance=SquaringAllowance(0.0)
     )
     assert system.agent_simulation_validation.delivered_agent_l == opening.state[DELIVERED_AGENT_L]
 
@@ -613,28 +619,51 @@ def test_a_compensation_term_that_is_not_finite_cannot_be_built(
     delivered_l: float, exhausted_l: float, names: str
 ) -> None:
     with pytest.raises(SimulationConfigurationError, match=names):
-        TotalsCompensation(delivered_l=delivered_l, exhausted_l=exhausted_l, squaring_allowance=0.0)
+        TotalsCompensation(
+            delivered_l=delivered_l,
+            exhausted_l=exhausted_l,
+            squaring_allowance=SquaringAllowance(0.0),
+        )
 
 
 @pytest.mark.parametrize("term", ["0.0", None, True])
 def test_a_compensation_term_that_is_not_a_number_cannot_be_built(term: object) -> None:
     with pytest.raises(TypeError):
-        TotalsCompensation(delivered_l=0.0, exhausted_l=term, squaring_allowance=0.0)  # type: ignore[arg-type]
+        TotalsCompensation(
+            delivered_l=0.0,
+            exhausted_l=term,  # type: ignore[arg-type]
+            squaring_allowance=SquaringAllowance(0.0),
+        )
 
 
 @pytest.mark.parametrize(
     ("allowance", "message"),
     [
         (-1e-15, "squaring_allowance must be nonnegative and finite, and -1e-15 is negative"),
-        (float("nan"), "nan is not finite"),
-        (float("inf"), "inf is not finite"),
+        (float("nan"), "squaring_allowance must be nonnegative and finite, and nan is not finite"),
+        (float("inf"), "squaring_allowance must be nonnegative and finite, and inf is not finite"),
     ],
 )
 def test_a_squaring_allowance_that_is_negative_or_not_finite_cannot_be_built(
     allowance: float, message: str
 ) -> None:
-    with pytest.raises(SimulationConfigurationError, match=message):
-        TotalsCompensation(delivered_l=0.0, exhausted_l=0.0, squaring_allowance=allowance)
+    with pytest.raises(SimulationConfigurationError) as refused:
+        SquaringAllowance(allowance)
+
+    assert str(refused.value) == message
+
+
+def test_a_compensation_refuses_an_allowance_not_built_as_one() -> None:
+    """`PL-LHCL`: the record takes the checked type, so a bare zero is refused too."""
+
+    with pytest.raises(TypeError) as refused:
+        TotalsCompensation(delivered_l=0.0, exhausted_l=0.0, squaring_allowance=0.0)
+
+    assert str(refused.value) == (
+        "squaring_allowance of 0.0 was not built as SquaringAllowance, it is float: build it as "
+        "SquaringAllowance(...) where it is summed, which checks once that a run of the "
+        "supported length could carry it"
+    )
 
 
 # The most that 86 400 one-second steps of 22 squarings each can add to the agent
@@ -653,7 +682,7 @@ def test_a_squaring_allowance_no_supported_run_reaches_cannot_resume_a_system(
 
     The allowance widens the agent balance's limit. A branch handed 0.1 would
     let a tenth of the agent handled go missing without a halt, so the record
-    refuses it when it is built, and the system resumes at nothing (`PL-TLKY`).
+    cannot be built, and the system resumes at nothing (`PL-TLKY`, `PL-LHCL`).
     """
 
     with pytest.raises(
@@ -661,7 +690,7 @@ def test_a_squaring_allowance_no_supported_run_reaches_cannot_resume_a_system(
         match=r"^squaring_allowance must be at most 0\.000804662\d+, what 86400 steps of 22 "
         r"squarings add, and [^ ]+ is not; ",
     ):
-        TotalsCompensation(delivered_l=0.0, exhausted_l=0.0, squaring_allowance=allowance)
+        SquaringAllowance(allowance)
 
 
 def test_the_allowance_of_a_day_of_the_stiffest_steps_can_resume_a_system() -> None:
@@ -670,7 +699,7 @@ def test_the_allowance_of_a_day_of_the_stiffest_steps_can_resume_a_system() -> N
     system_parent, opening = _run()
     system = _like(system_parent)
     terms = TotalsCompensation(
-        delivered_l=0.0, exhausted_l=0.0, squaring_allowance=LARGEST_DAY_WIDENING
+        delivered_l=0.0, exhausted_l=0.0, squaring_allowance=SquaringAllowance(LARGEST_DAY_WIDENING)
     )
 
     system.resume_at(opening.state, initial_agent_l=0.0, compensation=terms)
