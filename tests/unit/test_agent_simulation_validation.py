@@ -358,6 +358,28 @@ def test_a_copy_of_the_validator_is_held_to_the_same_checks() -> None:
         pickle.loads(pickle.dumps(smuggled))
 
 
+def test_the_check_refuses_a_stored_amount_not_built_as_its_type() -> None:
+    """A stored amount passed as a bare number is refused, by the name of the parameter.
+
+    A caller that `mypy` does not check can pass the compartments' summed
+    amount as a plain `float`, which carries no check that it is nonnegative
+    and finite. The whole message is compared, so a refusal under another
+    name fails.
+    """
+
+    validator = AgentSimulationValidator(initial_agent_l=AgentAmount(0.31))
+    message = (
+        "currently_stored_agent_l of 0.31 was not built as AgentAmount, it is float: "
+        "build it as AgentAmount(...) where it is computed, which checks it once "
+        "(core/agent_amount.py)"
+    )
+
+    with pytest.raises(TypeError) as refused:
+        validator.check_agent_accounting(0.31)  # type: ignore[arg-type]
+
+    assert str(refused.value) == message
+
+
 # At desflurane's 18% vaporizer maximum and 10 L/min of fresh gas, one 1 s step
 # delivers 0.18 * 10 L/min * (1 s / 60 s/min) = 0.03 L. No supported setting
 # transfers more in a step. The value is computed here rather than read from the

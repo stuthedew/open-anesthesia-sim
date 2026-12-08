@@ -989,3 +989,14 @@ checks and stays in. The list of the tests left out in
 `docs/mutation-testing.md` now names it. It also names the fifth, which it
 had missed (`PL-SZ6G`), and counts the edges test's 17 cases, where it said
 12.
+
+**Audit of slice 4b, 2026-12-08.** The mutation verdict ran in a one-off hosted
+job on `5c2cc75f` (run 48128752960, the same command as slice 1's, 43
+minutes). It counted 190 mutants caught and 3 not caught. It did not compare
+twelve changed test files with their base versions, because those base
+versions fail on this branch's source: the branch changed what they check.
+The three not caught each renamed or cleared the name with which
+`check_agent_accounting` refuses a stored amount not built as an
+`AgentAmount`, and no test passed it a bare number.
+`test_the_check_refuses_a_stored_amount_not_built_as_its_type` now does and
+compares the whole message. Each of the three, applied by hand, fails it.
