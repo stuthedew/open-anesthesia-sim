@@ -53,6 +53,7 @@ from anesthesia_sim.core.governing_equations import (
     UptakeEquationSettings,
     build_system_matrix,
 )
+from anesthesia_sim.core.matrix_exponential import SquaringCount
 from anesthesia_sim.core.numerical_envelope import (
     MAXIMUM_PARTITION_COEFFICIENT,
     MAXIMUM_VOLUME_L,
@@ -65,7 +66,12 @@ from anesthesia_sim.core.numerical_envelope import (
 from anesthesia_sim.core.parameters import AGENT_DATA_FILENAMES
 from anesthesia_sim.core.patient import PatientCompartments
 from anesthesia_sim.core.prediction import predicted_states
-from anesthesia_sim.core.rounding import MACHINE_EPSILON, propagator_rounding, run_rounding
+from anesthesia_sim.core.rounding import (
+    MACHINE_EPSILON,
+    SquaringAllowance,
+    propagator_rounding,
+    run_rounding,
+)
 from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
 from anesthesia_sim.core.supported_ranges import (
     MAXIMUM_ALVEOLAR_VENTILATION_L_MIN,
@@ -454,7 +460,7 @@ def _step_passing_the_balance_check(system: AgentUptakeSystem) -> UptakeStepResu
     # MACHINE_EPSILON of its sum. abs=0 because pytest.approx otherwise also
     # allows 1e-12, whatever rel says.
     assert result.agent_accounting.relative_limit == pytest.approx(
-        1e-9 + propagator_rounding(squarings) - propagator_rounding(0),
+        1e-9 + propagator_rounding(squarings) - propagator_rounding(SquaringCount(0)),
         rel=4 * MACHINE_EPSILON,
         abs=0,
     )
@@ -492,7 +498,7 @@ def test_a_step_after_a_settings_change_widens_the_limit_by_the_new_settings_squ
     # and one subtraction here, each at most half of MACHINE_EPSILON of its result.
     # abs=0 because pytest.approx otherwise also allows 1e-12, whatever rel says.
     assert system.agent_simulation_validator.squaring_allowance - held == pytest.approx(
-        propagator_rounding(squarings_after) - propagator_rounding(0),
+        propagator_rounding(squarings_after) - propagator_rounding(SquaringCount(0)),
         rel=2 * MACHINE_EPSILON,
         abs=0,
     )
@@ -695,19 +701,25 @@ EDGES = (
     Edge("the coupled system's dial", _build_dial_of_the_coupled_system, 0.0, 99.0),
     Edge("a fraction the coupled system opens from", _build_coupled_system_opening_at, 0.0, 0.99),
     Edge("PerfusionFraction", PerfusionFraction, SMALLEST_SUBNORMAL, 1.0),
+    Edge("SquaringAllowance", SquaringAllowance, 0.0, 8.04662512636672e-4),
 )
 """Every input with an interval of its own, and the interval `docs/VERIFICATION.md` records for it.
 
 The bounds are written out here rather than read from the modules that define
-them. So a bound that moves fails this test and is noticed. A case instant and
-a step count are whole numbers, so they are in `WHOLE_EDGES`. Every checked
-type has a row here, and `test_supported_range_edges.py` fails on one that
-does not.
+them. So a bound that moves fails this test and is noticed. A case instant,
+a step count and a count of squarings are whole numbers, so they are in
+`WHOLE_EDGES`. Every checked type has a row here, and
+`test_supported_range_edges.py` fails on one that does not. Two rows are
+not inputs but limits on the rounding. A squaring allowance is at most
+8.0e-4, what 86 400 steps of 22 squarings add, and a propagator takes at most
+32 squarings (`docs/VERIFICATION.md` § "The mass-balance check at the hardest
+corners").
 """
 
 WHOLE_EDGES = (
     Edge("CaseInstant", _build_case_instant, 0, 86_400),
     Edge("StepCount of a supported run", _build_step_count_of_a_supported_run, 0, 86_400),
+    Edge("SquaringCount", SquaringCount, 0, 32),
 )
 
 
@@ -930,7 +942,7 @@ SUPPORTED_SETTING_CORNERS = tuple(
 )
 """Each supported flow at either end of its range."""
 
-MOST_SQUARINGS_IN_A_SHIPPED_STEP = 3
+MOST_SQUARINGS_IN_A_SHIPPED_STEP = SquaringCount(3)
 """The most squarings that a shipped agent's one-second step needs, measured on 2026-11-21.
 
 Each shipped agent needs 2 at its default flows and 3 with every flow at the

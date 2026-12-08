@@ -159,10 +159,13 @@ multiplications on a small matrix, and the whole propagator is rebuilt only
 when a setting changes.
 """
 
+from __future__ import annotations
+
 from collections.abc import Sequence
 from math import ceil, exp, isfinite, log2
 from operator import mul
 
+from anesthesia_sim.core.checked_number import CheckedQuantity, require_not_another_quantity, shown
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.supported_ranges import TimeStep, require_time_step
 
@@ -220,6 +223,81 @@ about 100% in every entry, yet the run advanced three steps with its accounting
 check passing. The check passed because the same failure had affected every
 term of the accounting identity.
 """
+
+
+class SquaringCount(int, CheckedQuantity):
+    """How many times a propagator is squared, checked whole and from 0 to `MAXIMUM_SQUARINGS`.
+
+    `squarings_for` builds the count for one interval. The rounding bounds in
+    `core/rounding.py` and the agent balance's limit take it
+    (`AgentSimulationValidator.record_step_squarings`). Each squaring doubles
+    the rounding that the propagator carries, so a bound is stated only for a
+    count that this module performs. Until `PL-LHCL` step (e), each function
+    that took a count checked it by hand.
+
+    It compares and computes as the `int` it was built from, and arithmetic
+    on it returns a plain `int`. A `float`, a `str` or a `bool` is refused,
+    as `StepCount` refuses one (`core/supported_ranges.py`).
+
+    Raises:
+        TypeError: `squarings` was built as another checked quantity, is not
+            an `int`, or is a `bool`. Each is a programming error in the
+            caller rather than a refused setting (`core/checked_number.py`).
+        SimulationConfigurationError: `squarings` is negative or above
+            `MAXIMUM_SQUARINGS`.
+    """
+
+    __slots__ = ()
+
+    def __new__(cls, squarings: int) -> SquaringCount:
+        require_not_another_quantity("squarings", squarings, cls)
+
+        if isinstance(squarings, bool) or not isinstance(squarings, int):
+            raise TypeError(
+                f"squarings of {shown(squarings)} has type {type(squarings).__name__}, not "
+                "int: build it from the count itself, which is then checked against the "
+                "squarings that core/matrix_exponential.py performs"
+            )
+
+        if squarings < 0:
+            raise SimulationConfigurationError(
+                f"squarings must be at least zero, and {shown(squarings)} is not"
+            )
+
+        if squarings > MAXIMUM_SQUARINGS:
+            raise SimulationConfigurationError(
+                f"squarings must be at most {MAXIMUM_SQUARINGS}, and {shown(squarings)} is not; "
+                "core/matrix_exponential.py refuses a propagator that needs more, so its "
+                "rounding has no stated bound"
+            )
+
+        return super().__new__(cls, squarings)
+
+
+def require_squaring_count(squarings: object) -> None:
+    """Require a count that was built as a `SquaringCount`, and so checked.
+
+    This is the runtime half of the type, for the callers that `mypy` does
+    not check, as `require_step_count` explains (`core/supported_ranges.py`).
+    The rounding bounds and the agent balance each run it on the count they
+    take.
+
+    Raises:
+        TypeError: `squarings` is not a `SquaringCount`, a bare `int`
+            included, whatever its value. A value built as another checked
+            quantity is named as that quantity (`require_not_another_quantity`).
+    """
+
+    if isinstance(squarings, SquaringCount):
+        return
+
+    require_not_another_quantity("squarings", squarings, SquaringCount)
+
+    raise TypeError(
+        f"squarings of {shown(squarings)} was not built as SquaringCount, it is "
+        f"{type(squarings).__name__}: build it as SquaringCount(...) where the count is taken, "
+        "which checks once that core/matrix_exponential.py performs that many"
+    )
 
 
 def multiply(left: Matrix, right: Matrix) -> Matrix:
@@ -289,7 +367,7 @@ def matrix_exponential(matrix: Matrix, interval_s: TimeStep) -> Matrix:
     return propagator
 
 
-def squarings_for(matrix: Matrix, interval_s: TimeStep) -> int:
+def squarings_for(matrix: Matrix, interval_s: TimeStep) -> SquaringCount:
     """Return how many squarings `matrix_exponential(matrix, interval_s)` performs.
 
     Each squaring doubles the rounding error that the propagator carries, so
@@ -507,7 +585,7 @@ def _shifted(matrix: Matrix, interval_s: TimeStep) -> tuple[float, Matrix]:
     return shift, shifted
 
 
-def _squarings_for(shifted: Matrix, interval_s: float) -> int:
+def _squarings_for(shifted: Matrix, interval_s: float) -> SquaringCount:
     """Return how many squarings scale the series argument's norm down to the bound or below.
 
     Raises:
@@ -531,7 +609,7 @@ def _squarings_for(shifted: Matrix, interval_s: float) -> int:
     norm = max(sum(row) for row in shifted) * interval_s
 
     if norm <= MAXIMUM_SERIES_ARGUMENT_NORM:
-        return 0
+        return SquaringCount(0)
 
     scaled_norm = norm / MAXIMUM_SERIES_ARGUMENT_NORM
 
@@ -554,7 +632,7 @@ def _squarings_for(shifted: Matrix, interval_s: float) -> int:
             "established in double precision"
         )
 
-    return squarings
+    return SquaringCount(squarings)
 
 
 def _shifted_series(shifted: Matrix, interval_s: float) -> Matrix:

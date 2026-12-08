@@ -65,6 +65,7 @@ from anesthesia_sim.core.governing_equations import (
     INSPIRED_FRACTION,
     VENOUS_FRACTION,
 )
+from anesthesia_sim.core.matrix_exponential import SquaringCount
 from anesthesia_sim.core.numerical_envelope import CompartmentVolume, PartitionCoefficient
 from anesthesia_sim.core.rounding import propagator_rounding
 from anesthesia_sim.core.simulation import SimulationState
@@ -333,7 +334,7 @@ def test_rounding_can_carry_a_saturated_fraction_above_one(
     # `propagator_rounding(squarings)` of the largest fraction in the state, which is 1 here.
     # A shipped agent's step needs at most three squarings, so the limit is 80 times the
     # spacing of floats at 1, which is 1.8e-14. The largest excess measured is 1.1e-15.
-    assert 1.0 < float(refused.split()[-1]) <= 1.0 + propagator_rounding(3)
+    assert 1.0 < float(refused.split()[-1]) <= 1.0 + propagator_rounding(SquaringCount(3))
     assert system.capture_state() == before
 
 

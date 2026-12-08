@@ -81,7 +81,7 @@ from anesthesia_sim.core.governing_equations import (
     UptakeEquationSettings,
     build_system_matrix,
 )
-from anesthesia_sim.core.matrix_exponential import Matrix
+from anesthesia_sim.core.matrix_exponential import Matrix, SquaringCount
 from anesthesia_sim.core.numerical_envelope import MAXIMUM_VOLUME_L, MINIMUM_VOLUME_L
 from anesthesia_sim.core.parameters import AGENT_DATA_FILENAMES
 from anesthesia_sim.core.prediction import predicted_states, predicted_states_at
@@ -320,7 +320,7 @@ def _apply(system: AgentUptakeSystem, action: Action) -> None:
         )
 
 
-def _squarings_widening(squarings: int, steps: int) -> float:
+def _squarings_widening(squarings: SquaringCount, steps: int) -> float:
     """Return what `steps` steps of `squarings` squarings each add to the agent balance's limit.
 
     It is the summed rounding bound of those steps less the summed bound of as
@@ -329,7 +329,9 @@ def _squarings_widening(squarings: int, steps: int) -> float:
     read from the validator under test.
     """
 
-    return run_rounding(squarings, StepCount(steps)) - run_rounding(0, StepCount(steps))
+    return run_rounding(squarings, StepCount(steps)) - run_rounding(
+        SquaringCount(0), StepCount(steps)
+    )
 
 
 def _column_seconds(opened_s: int, last_s: int) -> tuple[CaseInstant, ...]:

@@ -14,6 +14,7 @@ from anesthesia_sim.core.exceptions import (
     SimulationExecutionError,
 )
 from anesthesia_sim.core.numerical_envelope import CompartmentVolume
+from anesthesia_sim.core.rounding import SquaringAllowance
 from anesthesia_sim.core.simulation import SimulationState
 from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
 from anesthesia_sim.core.stored_states import StoredStates
@@ -642,7 +643,9 @@ def test_an_opening_record_is_refused_where_the_system_holds_another_squaring_al
         record.state_at(CaseInstant(60)),
         initial_agent_l=0.0,
         compensation=TotalsCompensation(
-            delivered_l=stored.delivered_l, exhausted_l=stored.exhausted_l, squaring_allowance=0.0
+            delivered_l=stored.delivered_l,
+            exhausted_l=stored.exhausted_l,
+            squaring_allowance=SquaringAllowance(0.0),
         ),
     )
 

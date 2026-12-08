@@ -6,6 +6,8 @@ of two and from the supported ranges, and not read back from the module.
 
 import ast
 import math
+import re
+from collections.abc import Callable
 from decimal import ROUND_CEILING, ROUND_FLOOR, Context, Decimal, localcontext
 from functools import partial
 from pathlib import Path
@@ -17,6 +19,7 @@ from test_generated_runs import _COEFFICIENTS, _POSITIONS, _VOLUMES_L, ONE_STEP,
 from test_numerical_envelope import _decimal_exponential, _squarings
 from test_numerical_envelope_sweep import CEILING, Corner
 
+from anesthesia_sim.core.concentration import Fraction
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.governing_equations import (
     DELIVERED_AGENT_L,
@@ -28,6 +31,7 @@ from anesthesia_sim.core.matrix_exponential import (
     MAXIMUM_SERIES_ARGUMENT_NORM,
     MAXIMUM_SQUARINGS,
     SERIES_TERMS,
+    SquaringCount,
     matrix_exponential,
     propagate,
 )
@@ -38,12 +42,15 @@ from anesthesia_sim.core.rounding import (
     CARDIAC_OUTPUT_TOLERANCE_L_S,
     FLOW_FRACTION_TOLERANCE,
     MACHINE_EPSILON,
+    MAXIMUM_SQUARING_ALLOWANCE,
     PROPAGATOR_ROUNDING_UNITS,
     RUNNING_TOTAL_ROUNDING,
     SMALLEST_FULL_PRECISION_MAGNITUDE,
     WHOLE_COUNT_TOLERANCE,
+    SquaringAllowance,
     largest_squaring_allowance,
     propagator_rounding,
+    require_squaring_allowance,
     run_rounding,
     squaring_allowance,
 )
@@ -63,7 +70,7 @@ SOURCE_ROOT = Path(__file__).resolve().parents[2] / "src" / "anesthesia_sim"
 STEPS_IN_THE_LONGEST_RUN = int(MAXIMUM_STEP_COUNT)
 """The most steps a run can take: one for each second of the longest supported run."""
 
-MOST_SQUARINGS_IN_A_SHIPPED_STEP = 3
+MOST_SQUARINGS_IN_A_SHIPPED_STEP = SquaringCount(3)
 """The most squarings that a shipped agent's one-second step needs.
 
 `tests/unit/test_numerical_envelope_sweep.py` counts them at every corner of
@@ -106,15 +113,15 @@ def test_one_propagator_is_bounded_by_ten_times_the_doubled_spacing(squarings: i
     """
 
     assert PROPAGATOR_ROUNDING_UNITS == 10.0
-    assert propagator_rounding(squarings) == 10.0 * 2.0 ** (squarings - 52)
+    assert propagator_rounding(SquaringCount(squarings)) == 10.0 * 2.0 ** (squarings - 52)
 
 
 def test_the_bound_at_the_cap_on_squarings_is_under_one_part_in_100_000() -> None:
     """At 32 squarings the bound is 10 times 2**-20, which is 9.54e-6."""
 
     assert MAXIMUM_SQUARINGS == 32
-    assert propagator_rounding(MAXIMUM_SQUARINGS) == 10.0 * 2.0**-20
-    assert propagator_rounding(MAXIMUM_SQUARINGS) < 1e-5
+    assert propagator_rounding(SquaringCount(MAXIMUM_SQUARINGS)) == 10.0 * 2.0**-20
+    assert propagator_rounding(SquaringCount(MAXIMUM_SQUARINGS)) < 1e-5
 
 
 _DOWNWARD = Context(prec=40, rounding=ROUND_FLOOR)
@@ -395,62 +402,68 @@ def test_a_step_drawn_across_the_envelope_stays_inside_the_derived_bound(
     assert in_leading_terms <= PROPAGATOR_ROUNDING_UNITS
 
 
-@pytest.mark.parametrize("squarings", [-1, MAXIMUM_SQUARINGS + 1, 51])
-def test_no_bound_is_stated_outside_the_squarings_a_propagator_can_have(squarings: int) -> None:
-    """A negative count is not a count, and a propagator above the cap is never built."""
+@pytest.mark.parametrize(
+    "bound",
+    [propagator_rounding, squaring_allowance, partial(run_rounding, steps=StepCount(1))],
+    ids=["propagator", "allowance", "run"],
+)
+@pytest.mark.parametrize(
+    ("not_a_count", "shown_and_type"),
+    [
+        (3, "3 was not built as SquaringCount, it is int"),
+        (True, "True was not built as SquaringCount, it is bool"),
+        (2.5, "2.5 was not built as SquaringCount, it is float"),
+    ],
+    ids=["int", "bool", "float"],
+)
+def test_each_bound_refuses_a_count_not_built_as_a_squaring_count(
+    bound: Callable[[SquaringCount], float], not_a_count: object, shown_and_type: str
+) -> None:
+    """`PL-LHCL`: a bare count carries no proof that a propagator performs it, so it is refused.
 
-    with pytest.raises(SimulationConfigurationError, match="squarings"):
-        propagator_rounding(squarings)
+    Until `SquaringCount`, each bound checked a bare `int` against the cap by
+    hand. The count's own refusals are tested with the type, in
+    `tests/unit/test_matrix_exponential.py`.
+    """
 
-    with pytest.raises(SimulationConfigurationError, match="squarings"):
-        run_rounding(squarings, StepCount(1))
+    with pytest.raises(TypeError) as refusal:
+        bound(not_a_count)  # type: ignore[arg-type]
 
-
-@pytest.mark.parametrize("not_a_count", [True, 1.0, "1", None])
-def test_a_count_that_is_not_an_int_is_refused(not_a_count: object) -> None:
-    """A `bool` or a `float` is refused, so `True` and `2.5` cannot stand in for a count."""
-
-    with pytest.raises(TypeError, match="squarings must be an int"):
-        propagator_rounding(not_a_count)  # type: ignore[arg-type]
-
-    with pytest.raises(TypeError):
-        run_rounding(0, not_a_count)  # type: ignore[arg-type]
+    assert str(refusal.value) == (
+        f"squarings of {shown_and_type}: build it as SquaringCount(...) where the count is "
+        "taken, which checks once that core/matrix_exponential.py performs that many"
+    )
 
 
 @pytest.mark.parametrize(
-    ("squarings", "message"),
-    [
-        (-1, "squarings must be at least zero, and -1 is not"),
-        (
-            33,
-            "squarings must be at most 32, and 33 is not; core/matrix_exponential.py refuses "
-            "a propagator that needs more, so its rounding has no stated bound",
-        ),
-    ],
+    "bound",
+    [propagator_rounding, squaring_allowance, partial(run_rounding, steps=StepCount(1))],
+    ids=["propagator", "allowance", "run"],
 )
-def test_a_refused_number_of_squarings_is_named_with_its_limit(
-    squarings: int, message: str
+def test_each_bound_refuses_a_count_of_steps_as_a_count_of_squarings(
+    bound: Callable[[SquaringCount], float],
 ) -> None:
-    """The refusal gives the condition, the value that failed it and where the cap is set."""
+    """A `StepCount` of 3 counts steps, not squarings, so each bound refuses it by name.
 
-    with pytest.raises(SimulationConfigurationError) as refusal:
-        propagator_rounding(squarings)
+    Before `PL-LHCL` step (e), each bound took any `int` from 0 to 32, a
+    `StepCount` included.
+    """
 
-    assert str(refusal.value) == message
-
-
-def test_a_count_of_the_wrong_type_is_named_by_its_type() -> None:
     with pytest.raises(TypeError) as refusal:
-        propagator_rounding(2.5)  # type: ignore[arg-type]
+        bound(StepCount(3))  # type: ignore[arg-type]
 
-    assert str(refusal.value) == "squarings must be an int, not a float"
+    assert str(refusal.value) == (
+        "squarings of 3 was built as StepCount, which is not SquaringCount: it is another "
+        "quantity, so build SquaringCount from the value that squarings should hold, not from "
+        "this one (core/checked_number.py)"
+    )
 
 
 def test_a_number_of_steps_not_built_as_a_step_count_is_refused() -> None:
     """A bare `int` carries no proof that it is whole and nonnegative, so it is refused."""
 
     with pytest.raises(TypeError, match="StepCount"):
-        run_rounding(0, 5)  # type: ignore[arg-type]
+        run_rounding(SquaringCount(0), 5)  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize(
@@ -473,7 +486,7 @@ def test_a_bound_for_more_steps_than_the_longest_run_is_refused(steps: int, show
         'to represent a patient (docs/INTERFACE.md, "Supported run length")'
     )
 
-    for bound in (partial(run_rounding, 0), largest_squaring_allowance):
+    for bound in (partial(run_rounding, SquaringCount(0)), largest_squaring_allowance):
         with pytest.raises(SimulationConfigurationError) as refusal:
             bound(StepCount(steps))
 
@@ -491,10 +504,10 @@ def test_a_run_is_bounded_by_the_sum_of_its_steps_bounds(squarings: int, steps: 
 
     expected = steps * 10.0 * 2.0 ** (squarings - 52)
 
-    bound = run_rounding(squarings, StepCount(steps))
+    bound = run_rounding(SquaringCount(squarings), StepCount(steps))
 
     assert bound == expected
-    assert run_rounding(squarings, StepCount(0)) == 0.0
+    assert run_rounding(SquaringCount(squarings), StepCount(0)) == 0.0
 
 
 @pytest.mark.parametrize("squarings", [0, 1, 3, 22, MAXIMUM_SQUARINGS])
@@ -505,23 +518,131 @@ def test_a_steps_squarings_add_ten_times_one_less_than_their_power_of_two(squari
     of two rounds once, so the expected value is the same double.
     """
 
-    assert squaring_allowance(squarings) == 10.0 * (2.0**squarings - 1.0) * 2.0**-52
-    assert squaring_allowance(0) == 0.0
+    allowance = squaring_allowance(SquaringCount(squarings))
+
+    assert type(allowance) is SquaringAllowance
+    assert allowance == 10.0 * (2.0**squarings - 1.0) * 2.0**-52
+    assert squaring_allowance(SquaringCount(0)) == 0.0
+
+
+def test_the_largest_allowance_of_the_longest_run_is_about_8_parts_in_10_000() -> None:
+    """The cap on an allowance is what 86 400 steps of 22 squarings add, about 8.05e-4.
+
+    Worked by hand: one step of 22 squarings adds 10 times (2**22 - 1) times
+    2**-52, which is 9.313e-9. Over 86 400 steps that is 8.0466e-4, and the
+    factor for the rounding of the sum, 1 + 86 400 times 2**-52, moves it by
+    less than one part in 10**10. So the cap lies between 8.046e-4 and
+    8.047e-4, and it is the bound that `largest_squaring_allowance` returns
+    for the longest run.
+    """
+
+    largest = largest_squaring_allowance(StepCount(STEPS_IN_THE_LONGEST_RUN))
+
+    assert 8.046e-4 < MAXIMUM_SQUARING_ALLOWANCE < 8.047e-4
+    assert type(largest) is SquaringAllowance
+    assert largest == MAXIMUM_SQUARING_ALLOWANCE
+
+
+@pytest.mark.parametrize("allowance", [0.0, -0.0, 1e-12, MAXIMUM_SQUARING_ALLOWANCE])
+def test_an_allowance_from_none_to_the_cap_is_built(allowance: float) -> None:
+    """Every allowance a supported run can carry is built, and minus zero is stored as zero."""
+
+    built = SquaringAllowance(allowance)
+
+    require_squaring_allowance(built)
+    assert built == allowance
+    assert math.copysign(1.0, built) == 1.0
 
 
 @pytest.mark.parametrize(
-    ("squarings", "error", "message"),
+    ("allowance", "failure"),
     [
-        (-1, SimulationConfigurationError, "squarings must be at least zero, and -1 is not"),
-        (33, SimulationConfigurationError, "squarings must be at most 32, and 33 is not"),
-        (True, TypeError, "squarings must be an int, not a bool"),
+        (-1e-300, "-1e-300 is negative"),
+        (float("nan"), "nan is not finite"),
+        (float("inf"), "inf is not finite"),
     ],
 )
-def test_the_allowance_refuses_the_squarings_the_bound_refuses(
-    squarings: object, error: type[Exception], message: str
+def test_an_allowance_that_is_negative_or_not_finite_is_refused(
+    allowance: float, failure: str
 ) -> None:
-    with pytest.raises(error, match=f"^{message}"):
-        squaring_allowance(squarings)  # type: ignore[arg-type]
+    """A negative allowance would narrow the limit, and one that is not finite would void it."""
+
+    message = f"squaring_allowance must be nonnegative and finite, and {failure}"
+
+    with pytest.raises(SimulationConfigurationError, match=f"^{re.escape(message)}$"):
+        SquaringAllowance(allowance)
+
+
+def test_an_allowance_above_what_the_longest_run_carries_is_refused() -> None:
+    """The next float above the cap is refused, so no allowance can widen the limit past a run.
+
+    The cap is the derived bound for 86 400 steps of 22 squarings. An
+    allowance above it would let a loss or a gain of agent pass that rounding
+    does not explain.
+    """
+
+    above = math.nextafter(MAXIMUM_SQUARING_ALLOWANCE, math.inf)
+    message = (
+        f"squaring_allowance must be at most {MAXIMUM_SQUARING_ALLOWANCE!r}, what 86400 steps "
+        f"of 22 squarings add, and {above!r} is not; no run of the supported length reaches it "
+        "(MAXIMUM_SQUARING_ALLOWANCE in core/rounding.py)"
+    )
+
+    with pytest.raises(SimulationConfigurationError, match=f"^{re.escape(message)}$"):
+        SquaringAllowance(above)
+
+
+@pytest.mark.parametrize(
+    ("allowance", "type_name"), [(True, "bool"), ("0.0", "str"), (None, "NoneType")]
+)
+def test_an_allowance_is_built_only_from_a_number(allowance: object, type_name: str) -> None:
+    """A bool, a string or nothing is refused as a programming error, before its value is read."""
+
+    message = (
+        f"squaring_allowance of {allowance!r} has type {type_name}, not int or float: build it "
+        "from an int or a float, which is then checked against its range "
+        "(core/checked_number.py)"
+    )
+
+    with pytest.raises(TypeError, match=f"^{re.escape(message)}$"):
+        SquaringAllowance(allowance)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("allowance", [0.0, 1e-12, -1.0])
+def test_an_allowance_not_built_as_one_is_refused_whatever_its_value(allowance: float) -> None:
+    """A bare `float` is refused where an allowance is stored, even one inside the range."""
+
+    message = (
+        f"squaring_allowance of {allowance!r} was not built as SquaringAllowance, it is float: "
+        "build it as SquaringAllowance(...) where it is summed, which checks once that a run "
+        "of the supported length could carry it"
+    )
+
+    with pytest.raises(TypeError, match=f"^{re.escape(message)}$"):
+        require_squaring_allowance(allowance)
+
+
+@pytest.mark.parametrize(
+    ("other", "shown_as"),
+    [(SquaringCount(3), "3"), (Fraction(1e-9), "1e-09")],
+    ids=["squaring-count", "fraction"],
+)
+def test_another_quantity_is_not_taken_as_an_allowance(other: object, shown_as: str) -> None:
+    """A count of squarings or a fraction of one atmosphere is refused by name as an allowance.
+
+    Before `PL-LHCL` step (e), the allowance's hand check took any number in
+    its range, so a `Fraction` of 1e-9 was stored as an allowance of 1e-9.
+    """
+
+    message = (
+        f"squaring_allowance of {shown_as} was built as {type(other).__name__}, which is not "
+        "SquaringAllowance: it is another quantity, so build SquaringAllowance from the value "
+        "that squaring_allowance should hold, not from this one (core/checked_number.py)"
+    )
+
+    for refuse in (SquaringAllowance, require_squaring_allowance):
+        with pytest.raises(TypeError, match=f"^{re.escape(message)}$"):
+            refuse(other)  # type: ignore[arg-type]
 
 
 def test_the_agent_balance_limit_of_the_longest_shipped_run_is_2_3_parts_in_10_9() -> None:
@@ -560,9 +681,10 @@ def test_the_widened_limit_is_never_below_the_summed_bound_of_a_supported_run(
     """
 
     steps = STEPS_IN_THE_LONGEST_RUN
-    limit = AGENT_ACCOUNTING_RELATIVE_TOLERANCE + steps * squaring_allowance(squarings)
+    count = SquaringCount(squarings)
+    limit = AGENT_ACCOUNTING_RELATIVE_TOLERANCE + steps * squaring_allowance(count)
 
-    assert limit > run_rounding(squarings, StepCount(steps))
+    assert limit > run_rounding(count, StepCount(steps))
 
 
 def test_the_perfusion_allowance_admits_rounding_and_refuses_a_transcription_error() -> None:

@@ -56,6 +56,7 @@ from anesthesia_sim.core.governing_equations import (
 from anesthesia_sim.core.mac import mac_for_patient
 from anesthesia_sim.core.matrix_exponential import (
     Matrix,
+    SquaringCount,
     matrix_exponential,
     propagate,
     squarings_for,
@@ -173,7 +174,9 @@ class AgentUptakeSystem:
     settings and a rollback never changes them, so the cache is still correct
     for whatever state the rollback left.
     """
-    _propagator_squarings: int = field(default=0, init=False, repr=False, compare=False)
+    _propagator_squarings: SquaringCount = field(
+        default=SquaringCount(0), init=False, repr=False, compare=False
+    )
     """How many squarings the cached propagator took, which the agent balance's limit reads.
 
     `_step_propagator` writes it with the propagator, from the same matrix, so
@@ -226,7 +229,7 @@ class AgentUptakeSystem:
         self._propagator_key = None
         # The next step rebuilds the propagator, which writes this count before
         # the step reads it, so no value written here can change a result.
-        self._propagator_squarings = 0  # pragma: no mutate
+        self._propagator_squarings = SquaringCount(0)  # pragma: no mutate
 
         require_within_input_ceiling(
             "delivered_concentration_percent", self.circuit.delivered_concentration_percent

@@ -127,10 +127,12 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "Percent.__new__(percent)",
         ),
         "liquid_agent": ("vapour_volume_per_liquid_volume(molar_mass_g_mol)",),
+        "matrix_exponential": ("SquaringCount.__new__(squarings)",),
         "numerical_envelope": (
             "CompartmentVolume.__new__(volume_l)",
             "PartitionCoefficient.__new__(coefficient)",
         ),
+        "rounding": ("SquaringAllowance.__new__(allowance)",),
         "supported_ranges": (
             "AlveolarVentilation.__new__(alveolar_ventilation_l_min)",
             "CardiacOutput.__new__(cardiac_output_l_min)",
@@ -172,7 +174,6 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
         "agent_simulation_validation": (
             "TotalsCompensation.delivered_l",
             "TotalsCompensation.exhausted_l",
-            "TotalsCompensation.squaring_allowance",
         ),
         "blood_flow": ("BloodFlow.__reduce__ -> return",),
         "checked_number": (
@@ -322,10 +323,7 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
         "agent_simulation_validation": (
             "AgentSimulationValidationResult.relative_error",
             "AgentSimulationValidationResult.relative_limit",
-            "AgentSimulationValidator.record_step_squarings(squarings)",
             "AgentSimulationValidator.relative_limit -> return",
-            "AgentSimulationValidator.squaring_allowance",
-            "AgentSimulationValidatorState.squaring_allowance",
         ),
         "alveolar": ("AlveolarCompartment.partial_pressure_fraction -> return",),
         "blood": (
@@ -358,16 +356,7 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "PatientCompartments.tissue_return_partial_pressure_fraction -> return",
             "PatientCompartments.total_perfusion_fraction -> return",
         ),
-        "matrix_exponential": ("squarings_for -> return",),
-        "rounding": (
-            "largest_squaring_allowance -> return",
-            "propagator_rounding -> return",
-            "propagator_rounding(squarings)",
-            "run_rounding -> return",
-            "run_rounding(squarings)",
-            "squaring_allowance -> return",
-            "squaring_allowance(squarings)",
-        ),
+        "rounding": ("propagator_rounding -> return", "run_rounding -> return"),
         "tissue": (
             "TissueGroup.capacity_l -> return",
             "TissueGroup.partial_pressure_fraction -> return",
@@ -408,8 +397,10 @@ BARE_NUMBERS: dict[str, str] = {
 # which a run definition is asked for its stretch, took out eight. The circuit's
 # v0.0.2 step stays bare for good (`PL-LHCL` step (e)). The stored default flows,
 # built as their checked types when a data file is read, took out three
-# (`PL-LHCL` step (e)).
-MOST_BARE_NUMBERS = 174
+# (`PL-LHCL` step (e)). The count of squarings and the squaring allowance became
+# checked types, which took out ten and added their two constructors (`PL-LHCL`
+# step (e)).
+MOST_BARE_NUMBERS = 166
 
 
 def _names_a_bare_number(

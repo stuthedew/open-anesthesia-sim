@@ -25,9 +25,11 @@ from anesthesia_sim.core.matrix_exponential import (
     MAXIMUM_SERIES_ARGUMENT_NORM,
     MAXIMUM_SQUARINGS,
     Matrix,
+    SquaringCount,
     matrix_exponential,
     multiply,
     propagate,
+    require_squaring_count,
     squarings_for,
 )
 from anesthesia_sim.core.supported_ranges import TimeStep
@@ -415,6 +417,92 @@ def test_a_count_above_the_cap_is_refused_as_the_exponential_refuses_it() -> Non
     for compute in (matrix_exponential, squarings_for):
         with pytest.raises(SimulationConfigurationError, match="takes 33 squarings"):
             compute(_row_sum_of(rate_per_s), ONE_SECOND)
+
+
+def test_the_count_is_returned_as_a_squaring_count() -> None:
+    """The count comes back built as its type, so the rounding bounds can take it unchecked again.
+
+    The norm here is three times the series bound, which takes two squarings
+    to halve below it, worked out by hand as in the tests above.
+    """
+
+    squarings = squarings_for(_row_sum_of(3.0 * MAXIMUM_SERIES_ARGUMENT_NORM), ONE_SECOND)
+
+    assert type(squarings) is SquaringCount
+    assert squarings == 2
+
+
+@pytest.mark.parametrize("squarings", [0, 1, MAXIMUM_SQUARINGS])
+def test_a_squaring_count_holds_each_count_the_module_performs(squarings: int) -> None:
+    """A count of none, of one, and of 32, the most that `matrix_exponential` performs, is built."""
+
+    count = SquaringCount(squarings)
+
+    require_squaring_count(count)
+    assert count == squarings
+
+
+@pytest.mark.parametrize(
+    ("squarings", "message"),
+    [
+        (-1, "squarings must be at least zero, and -1 is not"),
+        (
+            MAXIMUM_SQUARINGS + 1,
+            "squarings must be at most 32, and 33 is not; core/matrix_exponential.py refuses a "
+            "propagator that needs more, so its rounding has no stated bound",
+        ),
+    ],
+)
+def test_a_squaring_count_outside_what_the_module_performs_is_refused(
+    squarings: int, message: str
+) -> None:
+    """A count below zero, or above the 32 squarings the module performs, cannot be built.
+
+    A count above 32 has no rounding bound, because `matrix_exponential`
+    refuses the propagator that would need it.
+    """
+
+    with pytest.raises(SimulationConfigurationError, match=f"^{re.escape(message)}$"):
+        SquaringCount(squarings)
+
+
+@pytest.mark.parametrize(
+    ("squarings", "shown_as", "type_name"),
+    [(2.0, "2.0", "float"), (True, "True", "bool"), ("2", "'2'", "str")],
+)
+def test_a_squaring_count_is_built_only_from_an_int(
+    squarings: object, shown_as: str, type_name: str
+) -> None:
+    """A float, a bool or a string is refused as a programming error, whatever its value."""
+
+    message = (
+        f"squarings of {shown_as} has type {type_name}, not int: build it from the count "
+        "itself, which is then checked against the squarings that "
+        "core/matrix_exponential.py performs"
+    )
+
+    with pytest.raises(TypeError, match=f"^{re.escape(message)}$"):
+        SquaringCount(squarings)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("squarings", [2, 0, -1])
+def test_a_count_not_built_as_a_squaring_count_is_refused_whatever_its_value(
+    squarings: int,
+) -> None:
+    """A bare `int` is refused even when it is a count the module performs.
+
+    Before `PL-LHCL` step (e), each rounding bound checked the count it took
+    by hand. Now the count is checked once, where it is built.
+    """
+
+    message = (
+        f"squarings of {squarings} was not built as SquaringCount, it is int: build it as "
+        "SquaringCount(...) where the count is taken, which checks once that "
+        "core/matrix_exponential.py performs that many"
+    )
+
+    with pytest.raises(TypeError, match=f"^{re.escape(message)}$"):
+        require_squaring_count(squarings)
 
 
 def test_rejects_a_negative_off_diagonal_entry() -> None:

@@ -62,7 +62,7 @@ from anesthesia_sim.core.governing_equations import (
     require_canonical_state,
 )
 from anesthesia_sim.core.numerical_envelope import MOST_STEP_SQUARINGS
-from anesthesia_sim.core.rounding import largest_squaring_allowance
+from anesthesia_sim.core.rounding import SquaringAllowance, largest_squaring_allowance
 from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
 from anesthesia_sim.core.supported_ranges import CaseInstant, StepCount, require_case_instant
 
@@ -118,7 +118,7 @@ def _carried_at(carried: array[float], first: int) -> TotalsCompensation:
     return TotalsCompensation(
         delivered_l=carried[first],
         exhausted_l=carried[first + 1],
-        squaring_allowance=carried[first + 2],
+        squaring_allowance=SquaringAllowance(carried[first + 2]),
     )
 
 

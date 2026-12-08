@@ -142,6 +142,7 @@ from anesthesia_sim.core.governing_equations import (
     UptakeEquationSettings,
     build_system_matrix,
 )
+from anesthesia_sim.core.matrix_exponential import SquaringCount
 from anesthesia_sim.core.numerical_envelope import PartitionCoefficient
 from anesthesia_sim.core.parameters import (
     AgentParameters,
@@ -158,6 +159,7 @@ from anesthesia_sim.core.simulation import SimulationState
 from anesthesia_sim.core.stored_states import Keyframe, StoredStates
 from anesthesia_sim.core.supported_ranges import (
     MAXIMUM_ELAPSED_SIMULATION_TIME_S,
+    MAXIMUM_STEP_COUNT,
     AlveolarVentilation,
     CardiacOutput,
     CaseInstant,
@@ -269,6 +271,7 @@ CHART_PLOT_WIDTH_PX = 600.0
 # here fails the test by name.
 RECEIVERS: Mapping[type, Callable[[], object]] = {
     AgentParameters: lambda: SEVOFLURANE,
+    AgentSimulationValidator: AgentSimulationValidator,
     AgentUptakeSystem: AgentUptakeSystem.default,
     ChartFrame: _chart_frame,
     AlveolarCompartment: lambda: AgentUptakeSystem.default().alveoli,
@@ -382,7 +385,9 @@ TIED_PLACES: frozenset[tuple[type, type]] = frozenset(
 # from the default system's matrix.
 # The other values give a bookmark set's view of a run that has reached no
 # mark, has crossed no height and is neither at its cap nor failed. The squarings
-# are those of a shipped agent's step, which needs none. A prediction at chosen
+# are those of a shipped agent's step, which needs none, and a bound on a run's
+# rounding is taken over the longest run. A compensation of the running totals
+# is built with nothing yet compensated. A prediction at chosen
 # seconds is given none, so it predicts nothing past its opening. The F_A/F_I
 # reading is taken at an alveolar fraction half the inspired one, a state on the
 # wash-in curve, so the drawn ventilation alone decides the reading's domain.
@@ -404,7 +409,9 @@ TYPICAL: Mapping[str, object] = {
     "cardiac_output_l_min": CardiacOutput(5.0),
     "ceiling": ChartCeiling.STANDARD,
     "compensation": UNCOMPENSATED,
+    "delivered_l": 0.0,
     "equilibrium": 0.02,
+    "exhausted_l": 0.0,
     "fraction_of_mac": SEVOFLURANE.mac_awake.fraction_of_mac,
     "initial": 0.01,
     "initial_state": AgentUptakeSystem.default().state_vector(),
@@ -420,12 +427,13 @@ TYPICAL: Mapping[str, object] = {
     "runs": _chart_runs(),
     "seconds": (),
     "shown": COMPARTMENT_QUANTITIES,
-    "squarings": 0,
+    "squarings": SquaringCount(0),
     "standard_deviation_fraction_of_mac": SEVOFLURANE.mac_awake.standard_deviation_fraction_of_mac,
     "start_s": 0.0,
     "simulation_step_s": TimeStep(1.0),
     "snapshot": None,
     "step_count": StepCount(0),
+    "steps": StepCount(MAXIMUM_STEP_COUNT),
     "stopped_at_cap": False,
     "time_base": SELECTABLE_TIME_BASES[0],
     "time_constant_s": 60.0,
