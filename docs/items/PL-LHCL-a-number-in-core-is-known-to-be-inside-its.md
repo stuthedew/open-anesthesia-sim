@@ -956,3 +956,17 @@ bare number, and it has no check. The record above now says what it does. No
 caller can build one with a plain number, because its one constructor reads
 the anchor from the validator, which holds an `AgentAmount`, and strict type
 checking refuses a `float` there.
+
+**The full check of slice 4b, 2026-12-08.** `make check` on `d4892e14` failed
+one of 14 371 tests, because the edges test for `AgentAmount`
+(`test_each_checked_type_admits_only_what_its_functions_compute[AgentAmount]`
+in `tests/unit/test_supported_range_edges.py`) ran past its 300-second limit.
+Slice 4b added `AgentSimulationValidationResult` to that test's `RECEIVERS`,
+and the entry built a whole default run for each drawing of the result's five
+agent amounts. Under the profiler those builds took 237 of the run's 325
+seconds, 110 565 of them. The result is frozen, so the test now builds it once
+at import, as `OPENING_VALIDATION`, and every drawing shares it. Run alone
+without coverage, the test took 163 s before the change and 27 s after it, and
+the whole file passes in 129 s on four workers. The `Fraction` case is now the
+slowest in the file, at 80 s, and slice 4c changes the fractions, so 4c times
+it again.

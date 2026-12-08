@@ -270,6 +270,13 @@ def _chart_frame() -> ChartFrame:
 CHART_PLOT_WIDTH_PX = 600.0
 
 
+# The validation result that the default run opens with. The result is
+# frozen, so this one record serves every drawing. The result's constructor
+# takes five agent amounts, and each combination of their values is drawn, so
+# building a run for each drawing took this test past its five-minute limit.
+OPENING_VALIDATION = AgentUptakeSystem.default().agent_simulation_validation
+
+
 # How to build each class that a checked type is found on, and the record
 # that a constructor is built from, with only its drawn fields replaced. Each
 # is built at its defaults where it has them. The bookmark set holds the one
@@ -278,9 +285,7 @@ CHART_PLOT_WIDTH_PX = 600.0
 # here fails the test by name.
 RECEIVERS: Mapping[type, Callable[[], object]] = {
     AgentParameters: lambda: SEVOFLURANE,
-    AgentSimulationValidationResult: lambda: (
-        AgentUptakeSystem.default().agent_simulation_validation
-    ),
+    AgentSimulationValidationResult: lambda: OPENING_VALIDATION,
     AgentSimulationValidator: AgentSimulationValidator,
     AgentSimulationValidatorState: lambda: AgentSimulationValidator().capture_state(),
     AgentUptakeSystem: AgentUptakeSystem.default,
