@@ -565,13 +565,15 @@ seven members were filed under it.
 second test, `test_a_generated_run_of_the_supported_length_keeps_what_must_hold`.
 It draws runs whose actions, up to four, add up to 86 400 one-second steps,
 the supported length, and holds each run to the first test's checks after
-every action. Every pass of the suite runs two plans the test lists and two
-drawn ones. The first listed plan is the stiffest envelope corner at the input
+every action. Every pass of the suite runs two plans the test lists, then
+three that Hypothesis draws. Its first draw is always the simplest plan, which
+checks nothing, so two of the three can fail (§ "Blind review, 2026-12-08"
+below). The first listed plan is the stiffest envelope corner at the input
 ceiling, where every step needs 22 squarings. The second is sevoflurane at its
 highest dial, with fresh gas at 0.5 L/min and ventilation and cardiac output at
 their maximum, whose agent balance was the worst of any shipped agent's over
-24 h. In one run on 2026-12-08 the four day-long runs took 27 s together, and
-the first test's 100 plans took 22 s.
+24 h. In one run on 2026-12-08, after the review's fixes, the five day-long
+runs took 40 s together, and the first test's 100 plans took 15 s.
 
 The step is one second rather than the 1 ms the build order named, because
 #2180 made every run step in whole seconds.
@@ -583,7 +585,8 @@ plans of up to 8 000 steps and 100 new plans of the supported length. It gives
 each test 3 000 s, because `pyproject.toml`'s limit of 300 s per test stopped
 both tests in a local run of the job's command on 2026-12-07. Run the job's way
 on 2026-12-08, with the seed 20261208 and two workers, both tests passed, in
-679 s and 629 s.
+679 s and 629 s. Run again after the review's fixes, they passed in 915 s and
+771 s.
 
 **Replay, 2026-12-07: the weekly job's draws find a defect of `PL-81Q2`'s
 kind.** A temporary copy of the test held the predicted state against the
@@ -595,6 +598,31 @@ too. With the listed plans turned off, the fifth drawn plan failed after 127
 steps at 256 times its allowance. In part (a) the same kind of defect passed
 the suite's 100 draws and was found only at 1 000.
 
+**Blind review, 2026-12-08.** Both passes found that Hypothesis first tries
+the simplest day-long plan: no agent, every flow and the dial at zero. Every
+compartment then stays at zero for 24 h, and every check compares zero with
+zero. With the count at 2, each pass of the suite ran only one day-long plan
+that could fail. A script that listed the plans the test is given, without
+running them, showed the simplest plan first under both Hypothesis profiles and
+two seeds. `DAY_EXAMPLES` is now `1 + 2 * DRAWS_MULTIPLIER`, so each pass draws
+two plans that can fail and each week draws 100.
+
+Pass 2 also found that the day-long test held only the one-second route of
+prediction, `predicted_states`, to the 50-digit solution. Past its first hour a
+preview draws from `predicted_states_at` instead, which applies one propagator
+over each gap between two chart columns. Both tests now also predict at the
+columns of a chart with the fewest columns any chart has
+(`CHART_COLUMN_BUDGET_PER_SERIES`), 579 s apart over a 24 h action. They hold
+the last of those states to the 50-digit solution, within the summed
+`propagator_rounding` of each gap's squarings. A copy of `predicted_states_at`
+that reused the first gap's propagator for every gap failed the day-long test
+on the sevoflurane plan, at 1.2e6 times this allowance, and no check before it
+in that run failed. With the correct code, the largest ratio to this allowance
+was 0.036 on the stiffest-corner plan, 0.0098 on the sevoflurane plan and 0.098
+on a drawn desflurane plan of four actions. The first test took 21.3 s without
+this comparison and 15.2 s with it, in single runs, so its cost is inside the
+spread between runs.
+
 **Docs checked, for part (c).** `docs/VERIFICATION.md`: four passages name
 the generated runs, and two now say that the runs include the full 24 h and
 that a weekly job draws more. `docs/maintainer.md`: the list of the drift
@@ -603,5 +631,8 @@ its note on the 20-second test still holds, since the first test took 22 s.
 `tests/hypothesis_profiles.py`: now names the one exception to the rule that
 both profiles keep each test's number of draws. `docs/apparatus.md`,
 `docs/ARCHITECTURE.md`, `README.md` and `CONTRIBUTING.md` name neither the
-generated runs nor the drift workflow's jobs.
+generated runs nor the drift workflow's jobs. After the review: the
+module docstring's fifth check names both routes of prediction, and
+`docs/VERIFICATION.md` § "Prediction agreement test" says that a preview past
+its first hour uses the second route and which tests hold it.
 

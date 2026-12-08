@@ -3211,12 +3211,18 @@ one second, fails it.
 
 The test is
 `test_each_predicted_second_matches_the_second_the_run_stepped` in
-`tests/unit/test_prediction.py`. `tests/unit/test_generated_runs.py` also holds
-each prediction to the exact solution worked out to 50 digits. Other tests
+`tests/unit/test_prediction.py`. Past its first hour, a preview predicts only the
+seconds that the chart draws, each from the one before by one calculation over the
+gap. `test_a_prediction_at_chosen_seconds_matches_the_seconds_the_run_stepped`
+holds that route to the run, and allows each gap the rounding bound of its own
+squarings. `tests/unit/test_generated_runs.py` holds both routes to the exact
+solution worked out to 50 digits, over runs of up to 24 h, with columns as far
+apart as a chart draws them. Other tests
 compare stepped runs in two more cases: a system resumed at a stored state and
 stepped from there, and a branch compared against its parent
 (`tests/unit/test_resume_at.py` and
 `tests/integration/controller/test_controller_branching.py`).
+<!-- provenance: core/supported_ranges.py MAXIMUM_ELAPSED_SIMULATION_TIME_S = 86400 -->
 
 ### Parameter-recovery test
 

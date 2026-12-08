@@ -17,9 +17,11 @@ action, both tests check what must hold for any run:
 3. Each running total equals the exactly rounded sum of its step amounts.
 4. The state agrees with the exact solution of the linear system over the
    action, evaluated at 50 digits.
-5. A prediction that starts from the state before the action and takes the
-   action's steps (`core/prediction.py`) agrees with the same exact solution.
-   A preview draws such a prediction.
+5. A prediction that starts from the state before the action agrees with the
+   same exact solution, by both routes in `core/prediction.py`. The first takes
+   the action's one-second steps (`predicted_states`). The second takes one
+   propagator over each gap between a chart's columns (`predicted_states_at`).
+   A preview draws the first route for its first hour and the second after it.
 6. A run is never described as elimination when every compartment starts at
    the same fraction, the flows never change and the dial only rises.
 
@@ -63,6 +65,8 @@ from test_numerical_envelope_sweep import (
     _system,
 )
 
+from anesthesia_sim.app.chart_frame import CHART_COLUMN_BUDGET_PER_SERIES
+from anesthesia_sim.app.chart_time_base import drawn_seconds, grid_spacing_s
 from anesthesia_sim.app.wash_in import WashInDomain, read_wash_in
 from anesthesia_sim.core.concentration import Percent
 from anesthesia_sim.core.governing_equations import (
@@ -80,10 +84,11 @@ from anesthesia_sim.core.governing_equations import (
 from anesthesia_sim.core.matrix_exponential import Matrix
 from anesthesia_sim.core.numerical_envelope import MAXIMUM_VOLUME_L, MINIMUM_VOLUME_L
 from anesthesia_sim.core.parameters import AGENT_DATA_FILENAMES
-from anesthesia_sim.core.prediction import predicted_states
+from anesthesia_sim.core.prediction import predicted_states, predicted_states_at
 from anesthesia_sim.core.rounding import (
     RUNNING_TOTAL_ROUNDING,
     SMALLEST_FULL_PRECISION_MAGNITUDE,
+    propagator_rounding,
     run_rounding,
 )
 from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
@@ -112,11 +117,14 @@ of the kind of `PL-81Q2` was found only after 300 to 1 000 draws (`PL-GJ1W`).
 EXAMPLES = 100 * DRAWS_MULTIPLIER
 """How many runs of up to `MOST_ACTIONS` actions the first test draws."""
 
-DAY_EXAMPLES = 2 * DRAWS_MULTIPLIER
+DAY_EXAMPLES = 1 + 2 * DRAWS_MULTIPLIER
 """How many runs of the supported length the second test draws, beside the two it lists.
 
-Each takes about 6 s on one core, checks and replay included (measured
-2026-12-07), so every pass of the suite draws only two.
+Hypothesis first tries the simplest plan. Here that plan holds no agent, sets
+every flow and the dial to zero, and so checks nothing. The count is therefore
+one more than the drawn runs it is meant to give. Each run takes about 6 s on
+one core, checks and replay included (measured 2026-12-07), so every pass of
+the suite draws only two runs besides that plan.
 """
 
 STEPS_IN_THE_LONGEST_RUN = int(MAXIMUM_STEP_COUNT)
@@ -322,6 +330,28 @@ def _squarings_widening(squarings: int, steps: int) -> float:
     """
 
     return run_rounding(squarings, StepCount(steps)) - run_rounding(0, StepCount(steps))
+
+
+def _column_seconds(opened_s: int, last_s: int) -> tuple[CaseInstant, ...]:
+    """Return the seconds after `opened_s` at which a chart draws, its axis spanning to `last_s`.
+
+    The chart has the fewest columns any chart has
+    (`CHART_COLUMN_BUDGET_PER_SERIES`), so its columns are as far apart as any
+    chart draws them: 579 s on an axis of 24 h. A propagator over a longer gap
+    takes more squarings, and its rounding bound doubles with each one. The
+    columns are spaced by the chart's own rule (`grid_spacing_s`) and fall on a
+    grid anchored to the case's zero (`drawn_seconds`). So the first gap and the
+    last can be shorter than the others, and a prediction at these seconds forms
+    up to three different propagators. The last second is always drawn.
+    """
+
+    spacing_s = grid_spacing_s((last_s - opened_s) / (CHART_COLUMN_BUDGET_PER_SERIES - 1))
+
+    return tuple(
+        second
+        for second in drawn_seconds(opened_s, last_s, spacing_s, events_s=())
+        if second > opened_s
+    )
 
 
 def _held_agent_l(settings_now: UptakeEquationSettings, state: tuple[float, ...]) -> float:
@@ -554,11 +584,9 @@ class _Run:
         # the same state, so it is held to the same rounding as the stepped
         # state. It is compared with the 50-digit solution and not with the
         # stepped state, so an error that both share cannot pass.
+        opened_s = self.elapsed_s - action.steps * SIMULATION_STEP_S
         predicted = predicted_states(
-            self.settings,
-            before,
-            CaseInstant(self.elapsed_s - action.steps * SIMULATION_STEP_S),
-            CaseInstant(self.elapsed_s),
+            self.settings, before, CaseInstant(opened_s), CaseInstant(self.elapsed_s)
         )
 
         assert len(predicted) == action.steps + 1, context
@@ -568,6 +596,28 @@ class _Run:
                 "the predicted state against the 50-digit solution over the action",
                 float(abs(Decimal(value) - reference)),
                 over_the_action * scale,
+                context,
+            )
+
+        # A prediction at a chart's columns applies one propagator over each
+        # gap between two columns. A longer gap's propagator takes more
+        # squarings, so each gap is held to `propagator_rounding` of its own
+        # squarings, and the prediction to their sum.
+        columns = _column_seconds(opened_s, self.elapsed_s)
+        at_columns = predicted_states_at(self.settings, before, CaseInstant(opened_s), columns)
+        gaps_s = [later - earlier for earlier, later in pairwise((opened_s, *columns))]
+        gap_rounding = {
+            gap_s: propagator_rounding(_squarings(self.matrix, gap_s)) for gap_s in set(gaps_s)
+        }
+        over_the_columns = math.fsum(gap_rounding[gap_s] for gap_s in gaps_s)
+
+        assert columns[-1] == self.elapsed_s, context
+
+        for value, reference, scale in zip(at_columns[-1], exact, scales, strict=True):
+            residuals.record(
+                "the state predicted at a chart's columns against the 50-digit solution",
+                float(abs(Decimal(value) - reference)),
+                over_the_columns * scale,
                 context,
             )
 

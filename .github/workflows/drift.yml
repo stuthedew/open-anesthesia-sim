@@ -433,8 +433,8 @@ jobs:
     runs-on: ubuntu-latest
     # Each of the two tests runs on its own worker. Run this way in a
     # session's container on 2026-12-08, with the seed 20261208, the 5 000
-    # runs of up to 8 000 steps took 679 s and the 102 runs of 24 h took
-    # 629 s. 60 minutes bounds a hang rather than a slow runner.
+    # runs of up to 8 000 steps took 915 s and the 103 runs of 24 h took
+    # 771 s. 60 minutes bounds a hang rather than a slow runner.
     timeout-minutes: 60
 
     steps:
