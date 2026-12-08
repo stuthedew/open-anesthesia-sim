@@ -387,6 +387,28 @@ def test_the_count_of_squarings_halves_the_norm_to_the_series_bound(
     assert squarings_for(_row_sum_of(rate_per_s), ONE_SECOND) == squarings
 
 
+@pytest.mark.parametrize(
+    ("interval_s", "squarings"),
+    [
+        (MAXIMUM_SERIES_ARGUMENT_NORM, 0),
+        (2.0 * MAXIMUM_SERIES_ARGUMENT_NORM, 1),
+        (3.0 * MAXIMUM_SERIES_ARGUMENT_NORM, 2),
+        # 86 400 s over the bound of 0.0625 is 1 382 400, between 2**20 and 2**21.
+        (86_400.0, 21),
+    ],
+)
+def test_the_count_of_squarings_grows_with_the_interval(interval_s: float, squarings: int) -> None:
+    """At a rate of 1 per second the norm is the interval itself, so the count follows it.
+
+    The test above holds the interval at one second and varies the rate. This
+    one holds the rate and varies the interval, from 0.0625 s to the
+    supported run length. Each expected count is worked out by hand from the
+    interval and the series bound.
+    """
+
+    assert squarings_for(_row_sum_of(1.0), TimeStep(interval_s)) == squarings
+
+
 def test_a_count_above_the_cap_is_refused_as_the_exponential_refuses_it() -> None:
     rate_per_s = 2.0 ** (MAXIMUM_SQUARINGS + 1) * MAXIMUM_SERIES_ARGUMENT_NORM
 

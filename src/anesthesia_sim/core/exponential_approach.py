@@ -148,7 +148,9 @@ def exponential_approach(
     it is arranged this way.
 
     This function checks nothing itself. The step is a `TimeStep`, which was
-    checked when it was built (`core/supported_ranges.py`). Before forming the
+    checked when it was built (`core/supported_ranges.py`). Each caller in
+    `core/` refuses a step that was not built as one before it calls this
+    function. Before forming the
     time constant, each caller has rejected a flow that is negative or not
     finite. So the time constant is positive, and it is `inf` at zero flow.
     """

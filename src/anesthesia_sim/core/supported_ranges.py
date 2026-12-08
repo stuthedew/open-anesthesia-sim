@@ -152,10 +152,11 @@ control record's instants are `CaseInstant` too: the instant of each change
 (`app/control_record.py`) and the start and end of each adjustment
 (`app/control_timeline.py`, `PL-RCYZ`).
 
-The instants at which a run is only *read* are a plain number: `RunDefinition`'s
-`state_at` and a drawn window's bounds. The run refuses such an instant when it
-falls outside the run's own opening and reach, which are both checked instants.
-That check relates the instant to the run, so it belongs to the run.
+The instants at which a run is only *read* are a `CaseInstant` too:
+`RunDefinition.segment_at`, `reaching_segment_at` and `reaching_stretches`
+take one. The run refuses such an instant when it falls outside the run's own
+opening and reach, which are both checked instants. That check relates the
+instant to the run, so it belongs to the run.
 
 The step count's type, `StepCount`, is an `int` subclass. It checks what can be
 known from the count alone: that the count is whole and nonnegative. How many
@@ -1004,7 +1005,8 @@ def require_time_step(name: str, step_s: object) -> None:
     explains. It runs in each compartment's `advance`, under the compartment's
     name, and where a propagator is formed over a step
     (`core/matrix_exponential.py`). The first-order approach only computes
-    with a step, so it takes the type and checks nothing.
+    with a step, so it takes the type and checks nothing, and each
+    compartment runs this check before it calls the approach.
 
     Raises:
         TypeError: `step_s` is not a `TimeStep` - a bare `float` included,

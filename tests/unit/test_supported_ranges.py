@@ -66,6 +66,7 @@ from anesthesia_sim.core.supported_ranges import (
     CaseInstant,
     FreshGasFlow,
     StepCount,
+    TimeStep,
     describe_count,
     require_alveolar_ventilation,
     require_cardiac_output,
@@ -79,6 +80,7 @@ from anesthesia_sim.core.supported_ranges import (
     require_supported_fresh_gas_flow,
     require_supported_run_length,
     require_supported_step_count,
+    require_time_step,
     require_within_input_ceiling,
 )
 from anesthesia_sim.core.uptake_system import AgentUptakeSystem
@@ -1378,3 +1380,51 @@ def test_a_dial_and_a_fraction_above_the_input_ceiling_are_refused_in_their_own_
         SimulationConfigurationError, match=r"^fraction of 0\.995 is above 0\.99 of"
     ):
         require_within_input_ceiling("fraction", 0.995)
+
+
+@pytest.mark.parametrize(
+    ("value", "type_name"),
+    [(True, "bool"), ("1.0", "str"), (Decimal(1), "Decimal"), (None, "NoneType")],
+)
+def test_a_time_step_is_built_only_from_an_int_or_a_float(value: object, type_name: str) -> None:
+    """A `bool`, a string, a `Decimal` or `None` is refused, so `True` never becomes a 1 s step."""
+
+    with pytest.raises(TypeError) as refused:
+        TimeStep(value, name="simulation_step_s")  # type: ignore[arg-type]
+
+    assert str(refused.value) == (
+        f"simulation_step_s of {value!r} has type {type_name}, not int or float: build it from "
+        "an int or a float, which is then checked against its range (core/checked_number.py)"
+    )
+
+
+def test_a_time_step_too_large_for_a_float_is_refused_as_a_setting() -> None:
+    """An `int` past the largest `float` is refused as a setting, not by an `OverflowError`."""
+
+    with pytest.raises(
+        SimulationConfigurationError,
+        match=r"^simulation_step_s of 1(0){400} is outside the range a float holds, ",
+    ):
+        TimeStep(10**400, name="simulation_step_s")
+
+
+@pytest.mark.parametrize(
+    ("swapped", "shown"),
+    [(CaseInstant(60), "60"), (StepCount(60), "60"), (FreshGasFlow(6.0), "6.0")],
+    ids=["case-instant", "step-count", "fresh-gas-flow"],
+)
+def test_another_quantity_where_a_step_belongs_is_named_as_what_it_was_built_as(
+    swapped: object, shown: str
+) -> None:
+    """A swapped argument is not told to be rebuilt as a step, because it holds another quantity."""
+
+    with pytest.raises(TypeError) as refused:
+        require_time_step("test simulation_step_s", swapped)
+
+    built_as = type(swapped).__name__
+
+    assert str(refused.value) == (
+        f"test simulation_step_s of {shown} was built as {built_as}, which is not TimeStep: it "
+        "is another quantity, so build TimeStep from the value that test simulation_step_s "
+        "should hold, not from this one (core/checked_number.py)"
+    )

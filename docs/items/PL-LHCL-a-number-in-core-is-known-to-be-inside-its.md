@@ -457,9 +457,46 @@ passes on this branch. The tests that keep this behaviour are
 `test_a_run_definition_refuses_an_instant_not_built_as_one` in
 `tests/unit/test_run_definition.py`.
 
+**A run's lookup instant reverses an earlier build call.** `PL-CN5S` kept the
+instants a run is only asked about as a plain `float` (pull request 1354,
+which the owner read), so that a drawn window need not build two
+`CaseInstant`s. This item's design, decided after it (project owner,
+2026-11-11, ratified), lists every bare number with a reason or gives it a
+type, and its list already said these instants would get one. The cost that
+`PL-CN5S` named no longer applies: every caller in `app/` already passes a
+`CaseInstant`, and `reaching_stretches`, the window's own lookup, took one
+before this slice.
+
 **Docs checked for slice 1:** `docs/VERIFICATION.md` (the step-floor
-paragraph and the range table's step row), `docs/INTERFACE.md` (the supported
-run length's pointer to the step type), `docs/MODEL.md`, `docs/PARAMETERS.md`,
-`docs/ARCHITECTURE.md`, `docs/mutation-testing.md` and
-`.claude/rules/core-domain.md`. Only the first two named the old check, and
-both now name `TimeStep`.
+paragraph, the stepped-alone section's opening, the propagator's measured
+range and the range table's step row), `docs/INTERFACE.md` (the supported run
+length's pointer to the step type, and the paragraph on instants a run is
+asked about), the module docstring of `core/supported_ranges.py` (the same
+paragraph, which also named a `state_at` that does not exist), `docs/MODEL.md`,
+`docs/PARAMETERS.md`, `docs/ARCHITECTURE.md`, `docs/mutation-testing.md` and
+`.claude/rules/core-domain.md`. The last five state nothing this slice changed.
+
+**The blind review of slice 1, 2026-12-08, and what it changed.** Two passes
+read the diff in their own worktrees: one for the type boundary and state, one
+for whether the tests catch a wrong implementation, by 27 single-edit
+mutations.
+
+1. Must-fix, fixed. `docs/INTERFACE.md` and the `core/supported_ranges.py`
+   module docstring still said a run's lookup instant is a plain `float`.
+2. Should-fix, fixed. `docs/VERIFICATION.md` still said code steps a
+   compartment by a plain number, and `test_simulation_step.py` said a
+   compartment takes a `float` step.
+3. Should-fix, fixed. Three mutants survived: `squarings_for` ignoring the
+   interval (the rewrite had held the interval at 1 s; a new test varies it
+   from 0.0625 s to 86 400 s), `TimeStep` converting its argument with
+   `float()` (new tests refuse `True`, a string, a `Decimal`, `None` and
+   `10**400`), and `require_time_step` without its swapped-quantity check (a
+   new test compares the whole refusal for a case instant, a count and a
+   flow). Each mutant now fails a test.
+4. Optional, fixed. `BreathingCircuit.advance`'s docstring gained its
+   `TypeError`, `exponential_approach`'s docstring says that its callers check
+   the step, two test docstrings lost a sentence about a 0.1 s run step, and
+   the 86 400 s comparisons name their limit as a numerical one.
+5. Filed. `predicted_states_at` multiplies a gap in seconds by the step in
+   seconds, which is right only while the step is 1 s (`PL-8HHR`). It was there
+   before this slice.

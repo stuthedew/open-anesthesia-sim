@@ -822,6 +822,9 @@ class BreathingCircuit:
         there, under the circuit's name.
 
         Raises:
+            TypeError: `simulation_step_s` is not an `int` or a `float`, is a
+                `bool`, or was built as another checked quantity, such as a
+                case instant (`core/checked_number.py`).
             SimulationConfigurationError: `simulation_step_s` is outside the
                 range that `TimeStep` accepts: not positive and finite, shorter
                 than `MINIMUM_TIME_STEP_S`, or longer than the supported run

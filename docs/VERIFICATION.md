@@ -689,7 +689,7 @@ the tick interval, and the speeds on screen stay true.
 **A compartment stepped on its own takes a step from 1 ms up to the supported run length.**
 In a run, the compartments are stepped only by the uptake system's step method
 (`AgentUptakeSystem.advance()`), always by one second. But code can step each compartment
-directly, by a step that it gives as a plain number. A finer step loses more to rounding. Each
+directly, by a step that it builds as a `TimeStep`. A finer step loses more to rounding. Each
 step adds its change to the stored amount. The finer the step, the smaller that change is beside
 the amount, so the same rounding is a larger share of the change. The table below records runs
 of 10 000 steps on 2026-10-19, with each
@@ -715,7 +715,7 @@ that the preserved circuit reference tests pass it, and builds a `TimeStep` from
 with no sudden jump, so the limit is declared, not derived, at the finest step at which the
 figures above were taken. The whole model's propagator is formed over a `TimeStep` too
 (`matrix_exponential` in `core/matrix_exponential.py`). Its own error was measured only from
-1 ms up (the comment on `SIMULATION_STEP_S` in `core/simulation_step.py`).
+1 ms to 3600 s (the comment on `SIMULATION_STEP_S` in `core/simulation_step.py`).
 <!-- provenance: core/supported_ranges.py MINIMUM_TIME_STEP_S = 0.001 -->
 
 **A compartment stepped on its own has its own largest step: the supported run length.** One step

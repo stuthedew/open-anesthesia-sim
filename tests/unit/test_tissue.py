@@ -664,10 +664,8 @@ def test_a_tissue_cannot_be_stepped_alone_by_a_step_below_the_floor(
     1 L/min, did not change at all over 10 000 steps of 1e-14 s, although the exact change
     is not zero. Such a step cannot be built as a `TimeStep`. The tissue refuses the same
     value passed as a bare `float`, and the amount it holds does not change. The lower bound
-    itself is accepted. So is a step of 1 s, which is longer than the run's 0.1 s upper
-    bound, because that upper bound does not apply to a compartment stepped alone. The
-    expected lower bound, 0.001 s, is written out here rather than read from
-    `MINIMUM_TIME_STEP_S`.
+    itself is accepted, and so is a step of 1 s. The expected lower bound, 0.001 s, is
+    written out here rather than read from `MINIMUM_TIME_STEP_S`.
     """
 
     tissue = _build_tissue()
@@ -747,4 +745,6 @@ def test_a_tissue_cannot_be_stepped_alone_by_a_step_past_the_run_length(
 
     tissue.advance(Fraction(0.02), TimeStep(86_400.0), BLOOD_FLOW_L_MIN, BLOOD_GAS)
 
+    # A numerical limit: the closed form and the expected product each round a few
+    # times, and 1e-15 is about 4.5 machine epsilons of the compared amount.
     assert tissue.agent_amount_l == pytest.approx(0.02 * tissue.capacity_l, rel=1e-15, abs=0.0)

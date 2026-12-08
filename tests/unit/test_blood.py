@@ -412,10 +412,9 @@ def test_the_pool_cannot_be_stepped_alone_by_a_step_below_the_floor(
     5 L/min. Over 10 000 steps of 1e-14 s, its change was 4% wrong. Such a step
     cannot be built as a `TimeStep`. The pool refuses the same value passed as a
     bare `float`, and the amount it holds does not change. A step equal to the
-    smallest supported step is accepted. So is a step of 1 s, which is longer
-    than the run's 0.1 s ceiling, because that ceiling does not apply to a
-    compartment stepped alone. The expected smallest step, 0.001 s, is written
-    out here rather than read from `MINIMUM_TIME_STEP_S`.
+    smallest supported step is accepted, and so is a step of 1 s. The expected
+    smallest step, 0.001 s, is written out here rather than read from
+    `MINIMUM_TIME_STEP_S`.
     """
 
     venous = _build_venous_blood()
@@ -495,6 +494,8 @@ def test_the_pool_cannot_be_stepped_alone_by_a_step_past_the_run_length(
 
     venous.advance(Fraction(0.02), TimeStep(86_400.0), CARDIAC_OUTPUT_L_MIN)
 
+    # A numerical limit: the closed form and the expected product each round a few
+    # times, and 1e-15 is about 4.5 machine epsilons of the compared amount.
     assert venous.agent_amount_l == pytest.approx(0.02 * venous.capacity_l, rel=1e-15, abs=0.0)
 
 
