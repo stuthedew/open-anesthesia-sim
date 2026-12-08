@@ -323,14 +323,22 @@ def wash_in_quotients(
         ventilated.
 
     Raises:
+        TypeError: `ventilated` does not hold true or false for each second.
         ValueError: The three series are not all one-dimensional and of one
             length. Paired anyway, one second's alveolar fraction would be
             divided by another second's inspired fraction.
     """
 
-    alveolar = np.asarray(alveolar_partial_pressure_fractions, dtype=np.float64)
-    inspired = np.asarray(inspired_partial_pressure_fractions, dtype=np.float64)
-    ventilated_at = np.asarray(ventilated, dtype=np.bool_)
+    alveolar = np.asarray(alveolar_partial_pressure_fractions)
+    inspired = np.asarray(inspired_partial_pressure_fractions)
+    ventilated_at = np.asarray(ventilated)
+
+    # Converting to true and false would read a NaN, or any number but zero,
+    # as a ventilated step.
+    if ventilated_at.dtype != np.bool_:
+        raise TypeError(
+            f"the ventilation must be true or false for each second, not {ventilated_at.dtype}"
+        )
 
     if not alveolar.ndim == inspired.ndim == ventilated_at.ndim == 1 or not (
         alveolar.size == inspired.size == ventilated_at.size

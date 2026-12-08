@@ -661,13 +661,13 @@ def extreme_seconds(first_s: int, traces: npt.ArrayLike, drawn_s: Sequence[int])
         ValueError: `traces` has more than two dimensions.
     """
 
-    values = np.asarray(traces, dtype=np.float64)
+    values = np.asarray(traces)
 
     if values.ndim > 2:
         raise ValueError(f"traces are one series or rows of series, not shape {values.shape}")
 
     values = np.atleast_2d(values)
-    drawn = np.asarray(drawn_s, dtype=np.int64) - first_s
+    drawn = np.asarray(drawn_s) - first_s
     # Only a stretch with at least one second between its ends is searched.
     searched = np.flatnonzero(np.diff(drawn) >= 2)
 

@@ -577,11 +577,30 @@ def test_the_quotients_of_any_series_are_the_quotient_at_each_second(
 def test_quotients_of_series_of_unequal_length_or_shape_are_refused() -> None:
     """Paired anyway, one second's alveolar fraction would be divided by another's inspired one."""
 
-    with pytest.raises(ValueError, match="one value for each second"):
+    with pytest.raises(ValueError) as refusal:
         wash_in_quotients([0.01, 0.02], [0.02, 0.02, 0.02], [True, True])
+
+    assert str(refusal.value) == (
+        "the alveolar fractions (2,), the inspired fractions (3,) and the ventilation (2,) "
+        "must be one value for each second of one series"
+    )
 
     with pytest.raises(ValueError, match="one value for each second"):
         wash_in_quotients([0.01, 0.02], [0.02, 0.02], [True])
 
     with pytest.raises(ValueError, match="one value for each second"):
         wash_in_quotients(np.zeros((2, 2)), np.ones((2, 2)), np.ones((2, 2), dtype=bool))
+
+
+@pytest.mark.parametrize(("ventilated", "dtype"), [([1, 0], "int64"), ([math.nan, 0.0], "float64")])
+def test_ventilation_that_is_not_true_or_false_is_refused(
+    ventilated: list[float], dtype: str
+) -> None:
+    """Read as true or false, a NaN or any number but zero would count as a ventilated step."""
+
+    with pytest.raises(TypeError) as refusal:
+        wash_in_quotients([0.01, 0.02], [0.02, 0.02], ventilated)
+
+    assert str(refusal.value) == (
+        f"the ventilation must be true or false for each second, not {dtype}"
+    )

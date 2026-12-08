@@ -2980,13 +2980,10 @@ class SimulationController:
         stretches = self._run_definition.reaching_stretches(first_s, last_s)
 
         return np.repeat(
-            np.array(
-                [
-                    is_ventilated(stretch.settings.alveolar_ventilation_l_min)
-                    for stretch, _, _ in stretches
-                ],
-                dtype=np.bool_,
-            ),
+            [
+                is_ventilated(stretch.settings.alveolar_ventilation_l_min)
+                for stretch, _, _ in stretches
+            ],
             [last_s - first_s + 1 for _, first_s, last_s in stretches],
         )
 
@@ -4232,7 +4229,7 @@ def _with_extremes(
     if len(drawn_s) == last_s - first_s + 1:
         return drawn_s
 
-    traces = [np.asarray(series, dtype=np.float64) for series in fractions]
+    traces = [np.asarray(series) for series in fractions]
     seconds = last_s - first_s + 1
 
     if any(trace.shape != (seconds,) for trace in traces):

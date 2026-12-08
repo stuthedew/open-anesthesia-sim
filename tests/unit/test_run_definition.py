@@ -433,14 +433,23 @@ def test_the_reaching_stretches_reach_the_end_of_the_supported_run_length() -> N
     )
 
 
-@pytest.mark.parametrize(("first_s", "last_s"), [(20, 19), (0, 31), (601, 900)])
+@pytest.mark.parametrize(
+    ("first_s", "last_s", "message"),
+    [
+        (20, 19, "a range from 20 s to 19 s ends before it begins"),
+        (0, 31, "this run has reached 30 s, so it has been under no settings at 31 s"),
+        (601, 900, "this run has reached 30 s, so it has been under no settings at 601 s"),
+    ],
+)
 def test_reaching_stretches_are_refused_for_a_range_the_run_does_not_hold(
-    first_s: int, last_s: int
+    first_s: int, last_s: int, message: str
 ) -> None:
     """A range that runs backwards, or reaches past the run, has no stretches."""
 
-    with pytest.raises(SimulationConfigurationError):
+    with pytest.raises(SimulationConfigurationError) as refusal:
         _changed_at_12_and_30().reaching_stretches(CaseInstant(first_s), CaseInstant(last_s))
+
+    assert str(refusal.value) == message
 
 
 def test_reaching_stretches_are_refused_before_a_run_opens() -> None:
@@ -448,12 +457,23 @@ def test_reaching_stretches_are_refused_before_a_run_opens() -> None:
         _opening_after_zero().reaching_stretches(CaseInstant(599), CaseInstant(700))
 
 
-@pytest.mark.parametrize(("first_s", "last_s"), [(0.0, CaseInstant(10)), (CaseInstant(0), 10.0)])
+@pytest.mark.parametrize(
+    ("first_s", "last_s", "named"),
+    [(0.0, CaseInstant(10), "first_s of 0.0"), (CaseInstant(0), 10.0, "last_s of 10.0")],
+)
 def test_reaching_stretches_refuse_a_second_not_built_as_a_case_instant(
-    first_s: float, last_s: float
+    first_s: float, last_s: float, named: str
 ) -> None:
-    with pytest.raises(TypeError):
+    """The refusal names the bound that was not built as a `CaseInstant`, and its value."""
+
+    with pytest.raises(TypeError) as refusal:
         _changed_at_12_and_30().reaching_stretches(first_s, last_s)  # type: ignore[arg-type]
+
+    assert str(refusal.value) == (
+        f"{named} was not built as CaseInstant, it is float: build it as CaseInstant(...) "
+        "where the instant is chosen, which checks it against the supported run length once "
+        '(docs/INTERFACE.md, "Supported run length")'
+    )
 
 
 def test_the_run_starts_where_the_system_does() -> None:

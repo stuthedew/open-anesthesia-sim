@@ -32,8 +32,15 @@ def test_an_alveolar_series_longer_than_the_inspired_one_is_refused() -> None:
     series = [[0.01, 0.02, 0.03, 0.02, 0.01] for _ in FRACTION_STATE_NAMES]
     series[_ALVEOLAR_SERIES] = [0.01, 0.02, 0.03, 0.02, 0.01, 0.02]
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError) as refusal:
         _with_extremes(0, 4, (CaseInstant(0), CaseInstant(4)), series, (True,) * 5)
+
+    shapes = [(5,)] * len(FRACTION_STATE_NAMES)
+    shapes[_ALVEOLAR_SERIES] = (6,)
+    assert str(refusal.value) == (
+        "each compartment's fractions must be one value for each of the 5 seconds from 0 s "
+        f"to 4 s, not {shapes}"
+    )
 
 
 def test_a_ventilation_series_shorter_than_the_fractions_is_refused() -> None:
