@@ -15,6 +15,7 @@ below zero through a rounding artifact, which would then be reported as a
 numerical failure of the model.
 """
 
+import re
 from math import exp, expm1, isclose
 
 import pytest
@@ -395,12 +396,26 @@ def test_rejects_a_negative_off_diagonal_entry() -> None:
         matrix_exponential(((-49.0, 24.0), (-64.0, 31.0)), 1.0)
 
 
-@pytest.mark.parametrize("interval_s", [0.0, -0.1, float("nan"), float("inf")])
-def test_rejects_an_interval_that_is_not_a_positive_duration(interval_s: float) -> None:
-    with pytest.raises(SimulationConfigurationError, match="interval_s"):
+@pytest.mark.parametrize(
+    ("interval_s", "failure"),
+    [
+        (0.0, "0.0 is not greater than zero"),
+        (-0.1, "-0.1 is not greater than zero"),
+        (float("nan"), "nan is not finite"),
+        (float("inf"), "inf is not finite"),
+    ],
+)
+def test_rejects_an_interval_that_is_not_a_positive_duration(
+    interval_s: float, failure: str
+) -> None:
+    """Both entry points refuse the interval by its name, with the value that failed."""
+
+    message = f"^{re.escape(f'interval_s must be positive and finite, and {failure}')}$"
+
+    with pytest.raises(SimulationConfigurationError, match=message):
         matrix_exponential(((0.0,),), interval_s)
 
-    with pytest.raises(SimulationConfigurationError, match="interval_s"):
+    with pytest.raises(SimulationConfigurationError, match=message):
         squarings_for(((0.0,),), interval_s)
 
 

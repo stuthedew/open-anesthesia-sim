@@ -1,5 +1,6 @@
 import copy
 import pickle
+import re
 from collections.abc import Callable
 from dataclasses import replace
 
@@ -645,7 +646,17 @@ def test_an_opening_record_is_refused_where_the_system_holds_another_squaring_al
         ),
     )
 
-    with pytest.raises(SimulationConfigurationError, match="its squaring allowance"):
+    message = (
+        "the uptake system does not stand at the state the opening record stores for 60 s, "
+        "so the run's next step would not continue that record. A branch places its system "
+        "there with AgentUptakeSystem.resume_at, passing the record's last state, its "
+        "compensation terms and its squaring allowance (StoredStates.compensation_at). A run "
+        "that is copied or loaded is checked the same way, and it fails when its state changed "
+        "after its last step, for example when its circuit volume, its alveolar gas volume or "
+        "a compartment's contents changed"
+    )
+
+    with pytest.raises(SimulationConfigurationError, match=f"^{re.escape(message)}$"):
         SimulationState(uptake_system=system, step_count=StepCount(60), opening_record=record)
 
 

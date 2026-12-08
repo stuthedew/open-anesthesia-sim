@@ -223,7 +223,9 @@ class AgentUptakeSystem:
 
         self._propagator = None
         self._propagator_key = None
-        self._propagator_squarings = 0
+        # The next step rebuilds the propagator, which writes this count before
+        # the step reads it, so no value written here can change a result.
+        self._propagator_squarings = 0  # pragma: no mutate
 
         require_within_input_ceiling(
             "delivered_concentration_percent", self.circuit.delivered_concentration_percent
