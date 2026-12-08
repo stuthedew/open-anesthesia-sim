@@ -3,16 +3,19 @@ id: PL-GJ1W
 title: Nothing states in one place how far a computed value in core/ or app/ can be from the exact one, so each comparison picks its own allowance (13 tolerance constants, and none where nobody thought of rounding) and no test runs generated settings over many steps: seven items from 2026-10-25 to 2026-11-01 on error that accumulates or a rounded result compared exactly
 priority: P1
 effort: L
-status: ready
+status: done
 classes: safety
 feature: floating-point-domain
 touches: src/anesthesia_sim/core, tests/unit, docs/MODEL.md, docs/VERIFICATION.md, docs/maintainer.md, tests/hypothesis_profiles.py, .github/workflows/drift.yml
 deferred-from: v0.7.0 - filed 2026-11-11, after the gate froze; a large structural change whose design waits on the owner's answer. Hazard not live, checked 2026-11-16 at 68fc719a: every item it cites is closed, so no rounding error it reports still reaches a user; the item prevents the next instance, and open pull request #2121 builds its rounding bounds
 added: 2026-11-11
+closed: 2026-12-08
+pr: 2412
 payoff: a user is not shown a run that halts, a trend labelled the wrong way or two readings that disagree because of rounding in the last digits
+tests: tests/unit/test_generated_runs.py::test_a_generated_run_keeps_what_must_hold_after_every_action, tests/unit/test_generated_runs.py::test_a_generated_run_of_the_supported_length_keeps_what_must_hold
 not-delegable: a root cause built in several pull requests that change core/ signatures or comparison allowances, each read by the project owner, and run at extra-high effort
 root-cause-of: PL-D88N, PL-XST1, PL-9B1M, PL-81Q2, PL-N559, PL-9SL5, PL-QVBR
-generator: live - each of the seven was fixed at its own comparison with its own allowance, and nothing states the rounding a computed value carries or tests generated settings over many steps, so the next exact comparison of a rounded result is found by a reviewer
+generator: spent - check: test_a_generated_run_keeps_what_must_hold_after_every_action and test_a_generated_run_of_the_supported_length_keeps_what_must_hold in tests/unit/test_generated_runs.py run drawn settings for up to the full 24 h on every pass, and 50 times as many each week, and hold each state to an exact solution within the allowance that core/rounding.py states once, so a rounded result compared exactly fails there
 misread: How far a computed value can be from the exact one, and so what a comparison on it proves
 ---
 
@@ -636,3 +639,16 @@ module docstring's fifth check names both routes of prediction, and
 `docs/VERIFICATION.md` § "Prediction agreement test" says that a preview past
 its first hour uses the second route and which tests hold it.
 
+
+**Audit, 2026-12-08.** `bin/docket verify --self PL-GJ1W` started at 06:38
+UTC and was stopped by the session's two-hour limit at 08:38, inside the
+mutation check's run of the branch's tests, so it gave no verdict
+(`PL-1BC0`). The audit's own command, `tools/diff_mutation.py --verdict --base
+origin/main`, ran to the end in a one-off GitHub Actions job on `ed7ca10f`
+(run 48003871580, 1 h 56 min), and the job was removed in the closing commit.
+It returned nothing caught, nothing uncaught and nothing undecided, because no
+function that mutmut mutates changed. The comparison ran the 964 mutants that
+the base version of `tests/unit/test_generated_runs.py` catches against the
+branch's version, and all 964 were still caught. `make check` passed on
+`fb3ad1d9` with 13,976 tests passed. The branch adds no suppression: no added
+line holds `noqa`, `type: ignore`, a `pragma`, a skip or an expected failure.
