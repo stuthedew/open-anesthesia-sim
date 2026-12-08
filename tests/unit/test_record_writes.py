@@ -51,6 +51,7 @@ import pytest
 from pydantic import BaseModel
 
 from anesthesia_sim import core
+from anesthesia_sim.core.agent_amount import AgentAmount
 from anesthesia_sim.core.alveolar import AlveolarCompartment
 from anesthesia_sim.core.blood import VenousBloodCompartment
 from anesthesia_sim.core.blood_flow import PerfusionFraction
@@ -114,7 +115,7 @@ def _tissue_group() -> TissueGroup:
         volume_l=CompartmentVolume(10.0),
         perfusion_fraction=PerfusionFraction(0.2),
         tissue_gas_partition_coefficient=PartitionCoefficient(2.0),
-        agent_amount_l=4.0,
+        agent_amount_l=AgentAmount(4.0),
     )
 
 
@@ -124,7 +125,7 @@ def _venous_blood() -> VenousBloodCompartment:
     return VenousBloodCompartment(
         volume_l=CompartmentVolume(2.0),
         blood_gas_partition_coefficient=PartitionCoefficient(0.65),
-        agent_amount_l=1.0,
+        agent_amount_l=AgentAmount(1.0),
     )
 
 
@@ -134,7 +135,7 @@ def _alveoli() -> AlveolarCompartment:
     return AlveolarCompartment(
         gas_volume_l=CompartmentVolume(2.5),
         alveolar_ventilation_l_min=AlveolarVentilation(4.0),
-        agent_amount_l=0.5,
+        agent_amount_l=AgentAmount(0.5),
     )
 
 
@@ -229,12 +230,12 @@ WRITES: dict[str, dict[str, Write]] = {
         "alveolar_ventilation_l_min": Write(
             OWN, why="The ventilation is tied to no other field. Its type carries its range check."
         ),
-        "agent_amount_l": Write(CHECKED, _alveoli, lambda alveoli: 5.0),
+        "agent_amount_l": Write(CHECKED, _alveoli, lambda alveoli: AgentAmount(5.0)),
     },
     "blood.VenousBloodCompartment": {
         "volume_l": Write(CHECKED, _venous_blood, lambda blood: CompartmentVolume(1.0)),
         "blood_gas_partition_coefficient": Write(ONCE, _venous_blood),
-        "agent_amount_l": Write(CHECKED, _venous_blood, lambda blood: 2.0),
+        "agent_amount_l": Write(CHECKED, _venous_blood, lambda blood: AgentAmount(2.0)),
     },
     "circuit.BreathingCircuit": {
         "circuit_volume_l": _accounted(
@@ -312,7 +313,7 @@ WRITES: dict[str, dict[str, Write]] = {
         "volume_l": Write(CHECKED, _tissue_group, lambda group: CompartmentVolume(1.0)),
         "perfusion_fraction": Write(ONCE, _tissue_group),
         "tissue_gas_partition_coefficient": Write(ONCE, _tissue_group),
-        "agent_amount_l": Write(CHECKED, _tissue_group, lambda group: 40.0),
+        "agent_amount_l": Write(CHECKED, _tissue_group, lambda group: AgentAmount(40.0)),
     },
     "uptake_system.AgentUptakeSystem": {
         **{

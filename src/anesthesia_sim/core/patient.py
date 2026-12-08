@@ -18,6 +18,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from anesthesia_sim.core.agent_amount import AgentAmount
 from anesthesia_sim.core.blood import VenousBloodCompartment, VenousBloodCompartmentState
 from anesthesia_sim.core.checked_record import restored_through_checks
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
@@ -326,9 +327,13 @@ class PatientCompartments:
         return self.venous_blood.partial_pressure_fraction
 
     @property
-    def total_agent_amount_l(self) -> float:
-        return (
-            sum(tissue.agent_amount_l for tissue in self.tissues) + self.venous_blood.agent_amount_l
+    def total_agent_amount_l(self) -> AgentAmount:
+        """Return the agent held in the patient's tissues and venous blood, in liters."""
+
+        return AgentAmount(
+            sum(tissue.agent_amount_l for tissue in self.tissues)
+            + self.venous_blood.agent_amount_l,
+            name="patient total_agent_amount_l",
         )
 
     def set_cardiac_output(self, cardiac_output_l_min: CardiacOutput) -> None:

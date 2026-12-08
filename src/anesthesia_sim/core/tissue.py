@@ -8,6 +8,13 @@ from dataclasses import dataclass
 from math import inf
 from typing import TYPE_CHECKING
 
+from anesthesia_sim.core.agent_amount import (
+    AgentAmount,
+    AgentChange,
+    require_a_capacity_with_room_for_the_agent,
+    require_agent_amount,
+    require_within_the_capacity,
+)
 from anesthesia_sim.core.blood_flow import (
     BloodFlow,
     PerfusionFraction,
@@ -28,11 +35,6 @@ from anesthesia_sim.core.numerical_envelope import (
 )
 from anesthesia_sim.core.supported_ranges import CardiacOutput, TimeStep, require_time_step
 from anesthesia_sim.core.units import SECONDS_PER_MINUTE
-from anesthesia_sim.core.validation import (
-    require_a_capacity_with_room_for_the_agent,
-    require_nonnegative_finite,
-    require_within_the_capacity,
-)
 
 
 @restored_through_checks
@@ -45,9 +47,16 @@ class TissueGroupState:
     not part of the trajectory. A tissue group stores no blood flow at all. Its
     flow is its perfusion fraction of the patient's cardiac output, which
     `blood_flow_l_min_at` computes wherever the flow is read (`PL-HQF5`).
+
+    Raises:
+        TypeError: the amount was not built as an `AgentAmount`, which checks
+            that it is nonnegative and finite (`core/agent_amount.py`).
     """
 
-    agent_amount_l: float
+    agent_amount_l: AgentAmount
+
+    def __post_init__(self) -> None:
+        require_agent_amount("tissue agent_amount_l", self.agent_amount_l)
 
 
 @restored_through_checks
@@ -72,7 +81,7 @@ class TissueGroup:
     volume_l: CompartmentVolume
     perfusion_fraction: PerfusionFraction
     tissue_gas_partition_coefficient: PartitionCoefficient
-    agent_amount_l: float = 0.0
+    agent_amount_l: AgentAmount = AgentAmount(0.0)
 
     if not TYPE_CHECKING:  # pragma: no branch - TYPE_CHECKING is False at run time
         # These methods are hidden from `mypy` on purpose, as
@@ -143,15 +152,16 @@ class TissueGroup:
                     Also raised when the volume was not built as a
                     `CompartmentVolume`, a coefficient as a
                     `PartitionCoefficient`, or the perfusion fraction as a
-                    `PerfusionFraction`, or when the agent amount is not an
-                    `int` or a `float` (`require_a_number`).
+                    `PerfusionFraction`, or the agent amount as an
+                    `AgentAmount`, which checks that it is nonnegative and
+                    finite (`core/agent_amount.py`).
                 SimulationConfigurationError: the name is blank, or the
                     perfusion fraction or the tissue:gas coefficient is written
                     to a group that already has one. Also raised when the agent
-                    amount is negative or not finite, or would be more than the
-                    tissue holds at a partial pressure of one atmosphere. That
-                    last check runs when the amount, the volume or the
-                    tissue:gas coefficient is written.
+                    amount would be more than the tissue holds at a partial
+                    pressure of one atmosphere. That check runs when the
+                    amount, the volume or the tissue:gas coefficient is
+                    written.
             """
 
             if name == "name":
@@ -221,7 +231,7 @@ class TissueGroup:
                         "with one built with the new coefficient"
                     )
             elif name == "agent_amount_l":
-                require_nonnegative_finite(field, value)
+                require_agent_amount(field, value)
                 require_within_the_capacity(field, value, self.capacity_l, compartment)
 
             super().__setattr__(name, value)
@@ -390,7 +400,7 @@ class TissueGroup:
         """
 
         require_fraction(f"{self.name} partial_pressure_fraction", partial_pressure_fraction)
-        self.agent_amount_l = self.capacity_l * partial_pressure_fraction
+        self.agent_amount_l = AgentAmount(self.capacity_l * partial_pressure_fraction)
 
     def advance(
         self,
@@ -398,7 +408,7 @@ class TissueGroup:
         simulation_step_s: TimeStep,
         blood_flow_l_min: BloodFlow,
         blood_gas_partition_coefficient: PartitionCoefficient,
-    ) -> float:
+    ) -> AgentChange:
         """Advance the tissue exactly for a constant arterial fraction and blood flow.
 
         This method is the tissue group's own closed-form solution. It is not how
@@ -442,14 +452,16 @@ class TissueGroup:
         time_constant_s = self.time_constant_s(blood_flow_l_min, blood_gas_partition_coefficient)
 
         initial_amount_l = self.agent_amount_l
-        self.agent_amount_l = exponential_approach(
-            initial_amount_l,
-            self.capacity_l * arterial_partial_pressure_fraction,
-            simulation_step_s,
-            time_constant_s,
+        self.agent_amount_l = AgentAmount(
+            exponential_approach(
+                initial_amount_l,
+                self.capacity_l * arterial_partial_pressure_fraction,
+                simulation_step_s,
+                time_constant_s,
+            )
         )
 
-        return self.agent_amount_l - initial_amount_l
+        return AgentChange(self.agent_amount_l - initial_amount_l)
 
     def capture_state(self) -> TissueGroupState:
         """Record run state so a failed step can be rolled back."""
@@ -478,4 +490,4 @@ class TissueGroup:
     def reset(self) -> None:
         """Clear stored agent while preserving tissue parameters."""
 
-        self.agent_amount_l = 0.0
+        self.agent_amount_l = AgentAmount(0.0)

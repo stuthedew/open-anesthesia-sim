@@ -6,6 +6,7 @@ from dataclasses import replace
 
 import pytest
 
+from anesthesia_sim.core.agent_amount import AgentAmount
 from anesthesia_sim.core.agent_simulation_validation import UNCOMPENSATED, TotalsCompensation
 from anesthesia_sim.core.concentration import Percent
 from anesthesia_sim.core.exceptions import (
@@ -937,7 +938,7 @@ def test_a_run_opened_from_directly_written_amounts_copies_before_its_first_step
 
     for amount_l in _DIRECTLY_WRITTEN_ALVEOLAR_AMOUNTS_L:
         system = AgentUptakeSystem.for_agent("sevoflurane")
-        system.alveoli.agent_amount_l = amount_l
+        system.alveoli.agent_amount_l = AgentAmount(amount_l)
         system.agent_simulation_validator.initial_agent_l = amount_l
         state = SimulationState(uptake_system=system)
 

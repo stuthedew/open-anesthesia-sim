@@ -208,6 +208,7 @@ from __future__ import annotations
 
 from typing import Final
 
+from anesthesia_sim.core.agent_amount import AgentAmount
 from anesthesia_sim.core.checked_number import (
     CheckedQuantity,
     negative_zero_as_zero,
@@ -525,7 +526,7 @@ def require_within_input_ceiling(name: str, concentration: float) -> None:
         raise _above_the_input_ceiling(name, shown(concentration), f"{MAXIMUM_INPUT_FRACTION:g}")
 
 
-def require_held_within_input_ceiling(name: str, held_l: float, capacity_l: float) -> None:
+def require_held_within_input_ceiling(name: str, held_l: AgentAmount, capacity_l: float) -> None:
     """Refuse a compartment that holds more agent than it would at the input ceiling.
 
     A compartment that stores an amount of agent derives its fraction by

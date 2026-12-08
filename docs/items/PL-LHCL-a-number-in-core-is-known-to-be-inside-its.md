@@ -763,3 +763,128 @@ files caught before this slice were all still caught. mutmut does not mutate
 `__new__`, so the two new constructors had no mutants. Their refusals are held
 instead by the whole-message tests in `tests/unit/test_matrix_exponential.py`
 and `tests/unit/test_rounding.py`, which name each bound and each value.
+
+**Slice 4 planned 2026-12-08: the agent amounts, in three pull requests.**
+After slice 3 the list holds 166 entries. The groups that slice 4 was to
+take hold 61 of them (`AGENT_AMOUNT` 22, `UNCHECKED_AMOUNT` 18,
+`COMPARED_BY_A_GUARD` 13 and `CLOSED_FORM` 8), and 29 more sit under
+`DERIVED`, most of them capacities, time constants and fractions of the same
+compartments. That is too much for one review, so slice 4 is split by the
+record that holds the amounts:
+
+1. **4a, the compartments' amounts.** A new type, `AgentAmount`, holds an
+   amount of agent vapour in liters. It is built only as a nonnegative finite
+   number, which is all that an amount is alone. Its upper limit is the
+   capacity of the compartment that holds it, which is a relation between two
+   fields, so it stays with each compartment's `__setattr__`
+   (`.claude/rules/core-domain.md` § "Where it stops"). A signed
+   `AgentChange` holds a finite change in an amount, such as what a
+   compartment's `advance` returns. 4a gives the types to each compartment's
+   `agent_amount_l`, each compartment's state record, the patient's and the
+   system's totals, the capacity guards' amount parameters, and the two
+   transfers that `UptakeStepResult` reports. The transfers came forward from
+   4b because the change type needs a record that stores it: the edges test
+   (`tests/unit/test_supported_range_edges.py`) fails a checked type that no
+   function takes.
+2. **4b, the accounting.** The validator's three totals and two compensation
+   terms, its state and result records, `FreshGasExchange`, the anchor that
+   `reset` and `resume_at` take, `liquid_volume_ml`, and the relative limit
+   and error.
+3. **4c, the compartments' derived values.** Capacities, time constants,
+   partial-pressure fractions, rates and the closed form.
+
+Slice 5, the state vectors and matrices, follows as planned.
+
+**No published-data test changes, which reverses the plan's line above.**
+`tests/reference/` calls three amount interfaces with a plain number:
+`BreathingCircuit.set_agent_amount` (`test_multi_agent.py`),
+`AgentSimulationValidator.record_external_agent_transfer`
+(`test_late_washout_against_published_fits.py` and
+`test_published_wash_in_and_elimination.py`) and `liquid_volume_ml`
+(`test_published_vapour_to_liquid.py`). Each of these keeps a plain `float`
+parameter and builds the type itself, as `BreathingCircuit.advance` already
+does, so those tests stay as they are. The constructor still refuses a value
+built as another quantity, such as a `Fraction`. The list's
+`PRESERVED_INTERFACE` reason is widened from the circuit's v0.0.2 method to
+an interface that any published-data test calls with a plain number.
+
+**The cost to weigh.** One `AgentUptakeSystem.advance()` took 28.8 µs on
+2026-12-08 13:02 UTC, and one checked float takes about 0.3 µs to build,
+each the best of five timed repeats on this container. 4a builds about ten
+amounts a step: five compartment writes, the patient's total twice, the
+system's total, and two changes. The estimate was about 3 µs, or 10% of the
+step. `docs/INTERFACE.md` § "The code and tests behind the interface
+boundary" sets the bound that matters: at most 1 000 steps in a 100 ms tick,
+derived when a step took about 53 µs. Each pull request measures the step
+before and after.
+
+**4a measured 2026-12-08 14:55 UTC.** The best of five repeats of 20 000
+steps of the default sevoflurane system at a 2% dial, run three times on
+each tree in turn: 28.4, 28.9 and 36.9 µs on `main` at `871a7c63`, and
+36.2, 37.3 and 47.6 µs with 4a, the third pair under load. So 4a adds about
+8 µs, 28% of the step, which is more than the estimate. A profile of 1 000
+steps counts ten `AgentAmount` builds and ten stored-amount checks a step,
+and each build runs the shared number check, the float-range check and the
+sign check. 1 000 steps now take about 37 ms of the 100 ms tick, against
+about 29 ms before, so the bound still holds with room. 4b and 4c add
+builds of their own, so each measures again.
+
+**Failed first.** A replay that uses only interfaces the old code had, run
+against `871a7c63`'s source in a worktree (`.venv/bin/python -m pytest -q -p
+no:randomly -p no:cacheprovider test_replay_state_amount.py`), failed with
+`Failed: DID NOT RAISE TypeError`: `TissueGroupState(agent_amount_l=math.nan)`
+was stored. With 4a the same case passes. The tests that keep this behaviour
+are `test_a_compartment_state_refuses_an_amount_not_built_as_one` and
+`test_a_step_result_refuses_a_transfer_not_built_as_a_change` in
+`tests/unit/test_agent_amount.py`.
+
+**Docs checked for slice 4a:** `docs/VERIFICATION.md` (the input table's row
+for an amount of agent, which now names `AgentAmount` and each compartment's
+capacity check); `docs/ARCHITECTURE.md` (the tree line for
+`core/agent_amount.py`, the count of sign-and-finiteness guards, and the
+paragraph on `SimulationConfigurationError`); `docs/INTERFACE.md` (the note
+for developers on supported inputs, the snapshot's
+`compartment_agent_amounts` and the schematic's `agent_amount_l`, all still
+true); `docs/MODEL.md` and `docs/PARAMETERS.md`, which do not name the type or
+the guards; `.claude/rules/core-domain.md` § "Where it stops", which now names
+the evidence and the two types; and the docstrings of `core/checked_number.py`,
+`core/validation.py`, each compartment's state record and `advance`, and
+`UptakeStepResult`. The `SimulationConfigurationError` paragraph listed the
+modules that hold checked types and had missed slice 3's two, and its list of
+the types built from an `int` alone had missed `SquaringCount`. Both now
+point at what decides them, `core/checked_number.py`'s list and a subclass of
+`int`, rather than naming the modules again.
+
+**The generalist blind review of slice 4a, 2026-12-08.** `tools/blind_review.py`
+gave two passes the branch as committed in `b79efe24`. Neither found a fault.
+
+**Audit of slice 4a, 2026-12-08.** The mutation verdict ran in a one-off hosted
+job (run 48086465442, the same command as slice 1's, 2 hours 21 minutes). It
+counted 164 mutants caught and 31 not caught. It did not compare ten changed
+test files with their base versions, because those base versions fail on this
+branch's source: the branch changed what they check.
+
+1. Twenty-four changed the name given to an amount or a change built in seven
+   places where the build cannot refuse: each compartment's
+   `set_partial_pressure_fraction` and `advance`, and the two transfers in
+   `AgentUptakeSystem._advance_step`. A capacity times a fraction from 0 to 1
+   is a nonnegative finite amount. `exponential_approach` returns a value
+   between its two nonnegative amounts, as `core/exponential_approach.py`
+   says. A difference of two amounts that are each no larger than a
+   compartment's capacity is finite. So no input reaches those names. The
+   seven builds now take the type's default name, as each `advance` already
+   did for the change it returns, and those mutants no longer exist.
+2. Four changed the name in `BreathingCircuit.set_agent_amount`'s refusal of a
+   negative or non-finite amount, which no test made.
+   `test_rejects_an_agent_amount_that_is_negative_or_not_finite` in
+   `tests/unit/test_circuit.py` now compares the whole message. Each of the
+   four, written into the source by hand, fails it.
+3. Three were real gaps in what a step reports. Each flipped a sign in the
+   patient's uptake or in the ventilatory transfer. No unit test read the two
+   transfers' values. The published-data tests read them only at equilibrium,
+   where the patient's uptake is zero, so a flipped sign on it changes nothing
+   there. `test_a_step_reports_the_transfers_that_the_circuit_and_patient_balances_give`
+   in `tests/unit/test_agent_amount.py` now checks the ventilatory transfer
+   against the circuit's balance, and the uptake against the change in each
+   patient compartment, a minute into a 2% wash-in. Each of the three,
+   written into the source by hand, fails it.

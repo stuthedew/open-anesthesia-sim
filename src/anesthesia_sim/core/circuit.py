@@ -42,6 +42,11 @@ from dataclasses import dataclass, field
 from math import expm1, inf
 from typing import TYPE_CHECKING
 
+from anesthesia_sim.core.agent_amount import (
+    AgentAmount,
+    require_room_for_the_agent_held,
+    require_within_the_capacity,
+)
 from anesthesia_sim.core.checked_number import shown
 from anesthesia_sim.core.checked_record import restored_through_checks
 from anesthesia_sim.core.concentration import (
@@ -70,8 +75,6 @@ from anesthesia_sim.core.units import SECONDS_PER_MINUTE
 from anesthesia_sim.core.validation import (
     require_nonnegative_finite,
     require_positive_finite,
-    require_room_for_the_agent_held,
-    require_within_the_capacity,
     require_within_vaporizer_maximum,
 )
 
@@ -285,10 +288,14 @@ class FreshGasExchange:
     exhausted_agent_l: float
 
 
-def _agent_held_l(circuit_volume_l: float, inspired_partial_pressure_fraction: float) -> float:
+def _agent_held_l(
+    circuit_volume_l: CompartmentVolume, inspired_partial_pressure_fraction: Fraction
+) -> AgentAmount:
     """Return the agent a circuit of this volume holds at this fraction, in liters."""
 
-    return circuit_volume_l * inspired_partial_pressure_fraction
+    return AgentAmount(
+        circuit_volume_l * inspired_partial_pressure_fraction, name="circuit agent_amount_l"
+    )
 
 
 @restored_through_checks
@@ -334,7 +341,7 @@ class BreathingCircuitState:
         require_compartment_volume("circuit_volume_l", self.circuit_volume_l)
 
     @property
-    def agent_amount_l(self) -> float:
+    def agent_amount_l(self) -> AgentAmount:
         """Return the agent the circuit held when this record was captured, in liters."""
 
         return _agent_held_l(self.circuit_volume_l, self.inspired_partial_pressure_fraction)
@@ -582,7 +589,7 @@ class BreathingCircuit:
         return fraction_from_percent(self.delivered_concentration_percent)
 
     @property
-    def agent_amount_l(self) -> float:
+    def agent_amount_l(self) -> AgentAmount:
         """Return the agent stored in the circuit, in liters of equivalent agent gas."""
 
         return _agent_held_l(self.circuit_volume_l, self.inspired_partial_pressure_fraction)
@@ -717,20 +724,27 @@ class BreathingCircuit:
     def set_agent_amount(self, agent_amount_l: float) -> None:
         """Set the circuit's state from an amount of agent, in liters of equivalent gas.
 
+        The amount is a plain number, and this method builds it as an
+        `AgentAmount`. A published-data test calls the method with a plain
+        number (`tests/reference/test_multi_agent.py`), and a change to that
+        test's code waits on the project owner's read.
+
         Raises:
-            TypeError: the amount is not an `int` or a `float`.
+            TypeError: the amount was built as another checked quantity, such
+                as a `Fraction`, or is not an `int` or a `float`
+                (`core/agent_amount.py`).
             SimulationConfigurationError: the amount is negative or not
                 finite, or it is more than the circuit volume. The circuit
                 volume is the amount the circuit holds at a partial pressure of
                 one atmosphere.
         """
 
-        require_nonnegative_finite("circuit agent_amount_l", agent_amount_l)
+        amount_l = AgentAmount(agent_amount_l, name="circuit agent_amount_l")
         require_within_the_capacity(
-            "circuit agent_amount_l", agent_amount_l, self.circuit_volume_l, "breathing circuit"
+            "circuit agent_amount_l", amount_l, self.circuit_volume_l, "breathing circuit"
         )
 
-        self.inspired_partial_pressure_fraction = Fraction(agent_amount_l / self.circuit_volume_l)
+        self.inspired_partial_pressure_fraction = Fraction(amount_l / self.circuit_volume_l)
 
     def advance_fresh_gas(self, simulation_step_s: TimeStep) -> FreshGasExchange:
         """Advance the circuit's exact wash-in by one step and return the external exchange.

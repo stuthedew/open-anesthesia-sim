@@ -1,18 +1,13 @@
 """Shared numeric-range guards for the field writes and setters of every core compartment.
 
 The guards reject invalid state at the same boundary everywhere, rather than
-trusting it or coercing it silently. Three of the guards check a relation
-between two values rather than a property of one value. They live here for the
-same reason, so that every record that holds such a pair refuses it with the
-same message. `require_within_vaporizer_maximum` keeps a dial at or below its
-vaporizer's maximum (`PL-BBMG`). `require_room_for_the_agent_held` and
-`require_within_the_capacity` keep an agent amount within its compartment's
-capacity. The first checks a change to the capacity, and the second checks a
-change to the amount (`PL-19Y0`, `PL-XVCV`). Until `PL-QX2G`, `require_a_capacity`
-also checked that a volume and a partition coefficient multiplied to a capacity
-that was positive and finite (`PL-8LQZ`, `PL-FNH3`). Both factors are now built
-only inside the numerical envelope (`core/numerical_envelope.py`), so their
-product is always positive and finite, and that guard could no longer fire.
+trusting it or coercing it silently. One guard checks a relation between two
+values rather than a property of one value. It lives here for the same reason,
+so that every record that holds the pair refuses it with the same message:
+`require_within_vaporizer_maximum` keeps a dial at or below its vaporizer's
+maximum (`PL-BBMG`). The guards that keep an agent amount within its
+compartment's capacity are in `core/agent_amount.py`, beside the type of the
+amount, which is built on the sign-and-finiteness guards here (`PL-LHCL`).
 
 A concentration's own range is not checked here. Until `PL-4R3W`, guards in this
 module checked that a fraction lay from 0 to 1 and a percent from 0 to 100, at
@@ -148,6 +143,29 @@ def require_nonnegative_finite(name: str, value: float) -> None:
         )
 
 
+def require_finite(name: str, value: float) -> None:
+    """Require a finite numeric value of either sign.
+
+    This guard makes the first two checks of `require_nonnegative_finite`, for
+    the same reasons, and then refuses only a NaN or an infinity. It is for a
+    value that may be negative, such as a change in an amount of agent
+    (`AgentChange` in `core/agent_amount.py`).
+
+    Raises:
+        TypeError: `value` is not an `int` or a `float`, or is a `bool`, as
+            `require_a_number` says.
+        SimulationConfigurationError: `value` is an `int` outside the range a
+            `float` holds, or is a NaN or an infinity. The message names the
+            value.
+    """
+
+    require_a_number(name, value)
+    _require_within_the_float_range(name, value)
+
+    if not isfinite(value):
+        raise SimulationConfigurationError(f"{name} must be finite, and {shown(value)} is not")
+
+
 def _require_within_the_float_range(name: str, value: float) -> None:
     """Refuse an `int` outside the closed range that a `float` can hold, and name it.
 
@@ -244,110 +262,3 @@ def require_within_vaporizer_maximum(
         highest=max_delivered_concentration_percent,
         limit=SettingLimit.VAPORIZER_MAXIMUM,
     )
-
-
-CAPACITY_SECTION = "How much agent each compartment holds"
-"""The section of `docs/MODEL.md` that defines each compartment's capacity.
-
-Every refusal below of an agent amount that does not fit its compartment's
-capacity cites this section, whichever compartment refused it.
-"""
-
-
-def require_room_for_the_agent_held(
-    name: str, value: float, capacity_l: float, agent_amount_l: float, compartment: str
-) -> None:
-    """Refuse a volume or partition coefficient too small for the agent its compartment holds.
-
-    A compartment's partial pressure is the amount of agent it holds divided by
-    its capacity. Its capacity is the amount of agent it would hold at a
-    partial pressure of one atmosphere. The capacity is the compartment's
-    volume, multiplied by its partition coefficient when the compartment is
-    blood or tissue (`docs/MODEL.md` § "How much agent each compartment holds" gives the
-    tissue's). With the amount fixed, shrinking either factor raises the
-    partial pressure. Once the capacity is less than the amount held, the
-    partial pressure is above one atmosphere. Each compartment rejects an
-    amount written above its capacity. Until `PL-19Y0`, nothing rejected the
-    converse. An alveolar volume of 1e-6 L, written while the compartment held
-    0.098 L of sevoflurane, was accepted. The next step began from an alveolar
-    partial pressure near 98,000 atmospheres. It ended with every fraction
-    plausible and wrong, and with the accounting passing: inspired read 6.71%
-    where an ordinary step reads 5.81% (`PL-544D`, found at review; measured
-    2026-10-17). So the alveolar compartment, the venous pool and each tissue
-    group call this function whenever either factor is written. They pass the
-    capacity that writing `value` would leave, which only the caller knows how
-    to compute. The breathing circuit calls it when
-    `BreathingCircuit.set_circuit_volume` changes the volume (`PL-84G1`).
-
-    Raises:
-        SimulationConfigurationError: `agent_amount_l` is above `capacity_l`.
-            The message names the value written, the agent held, and the room
-            the value would leave for it.
-    """
-
-    if agent_amount_l > capacity_l:
-        raise SimulationConfigurationError(
-            f"{name} of {shown(value)} is too small for the {agent_amount_l!r} L of agent "
-            f"the {compartment} holds: it would leave room for {capacity_l!r} L at a "
-            f'partial pressure of one atmosphere (docs/MODEL.md, "{CAPACITY_SECTION}")'
-        )
-
-
-def require_within_the_capacity(
-    name: str, agent_amount_l: float, capacity_l: float, compartment: str
-) -> None:
-    """Refuse an agent amount larger than the capacity of the compartment it is written to.
-
-    This guard is the converse of `require_room_for_the_agent_held`, seen from the
-    amount's side. That guard refuses a volume or a partition coefficient that is
-    written too small for the amount already held. This guard refuses an amount that
-    is written too large for the capacity. Either way the partial pressure would be
-    above one atmosphere. Both guards name the value, the capacity and the
-    same `docs/MODEL.md` section, so the single relation is refused in the same terms from
-    either side (`PL-XVCV`).
-    The caller checks first that the amount is a nonnegative finite number.
-
-    Raises:
-        SimulationConfigurationError: `agent_amount_l` is above `capacity_l`.
-    """
-
-    if agent_amount_l > capacity_l:
-        raise SimulationConfigurationError(
-            f"{name} of {shown(agent_amount_l)} L is more than the {capacity_l!r} L the "
-            f"{compartment} holds at a partial pressure of one atmosphere "
-            f'(docs/MODEL.md, "{CAPACITY_SECTION}")'
-        )
-
-
-def require_a_capacity_with_room_for_the_agent(
-    name: str,
-    value: float,
-    volume_l: float,
-    capacity_per_litre: float,
-    agent_amount_l: float | None,
-    compartment: str,
-) -> None:
-    """Refuse a volume or partition coefficient that leaves a blood or tissue capacity too small.
-
-    A blood or tissue compartment's capacity is its volume times its partition
-    coefficient. The venous pool and each tissue group call this function
-    whenever either factor is written, so the product and the check are coded
-    in one place (`PL-VWXL`). `value` is the factor being written, and `name`
-    is its name. Until `PL-QX2G` this function also refused a capacity that was
-    zero or not finite. Both factors are now built only inside the numerical
-    envelope (`core/numerical_envelope.py`), so the product is always positive
-    and finite.
-
-    `agent_amount_l` is `None` while the compartment holds no amount yet. The
-    constructor, a copy and a pickle all write the amount last. So the first
-    writes of the volume and the coefficient have no agent to make room for.
-
-    Raises:
-        SimulationConfigurationError: the capacity is less than
-            `agent_amount_l` (`require_room_for_the_agent_held`).
-    """
-
-    if agent_amount_l is not None:
-        require_room_for_the_agent_held(
-            name, value, volume_l * capacity_per_litre, agent_amount_l, compartment
-        )

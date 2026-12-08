@@ -21,6 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from anesthesia_sim.core.agent_amount import AgentAmount, AgentChange, require_agent_change
 from anesthesia_sim.core.agent_simulation_validation import (
     UNCOMPENSATED,
     AgentSimulationValidationResult,
@@ -107,14 +108,22 @@ class UptakeStepResult:
             exhausted totals, and the squaring allowance, at the end of the
             step (`AgentUptakeSystem.accounting_compensation`). A run stores
             them beside `state`.
+
+    Raises:
+        TypeError: either transfer was not built as an `AgentChange`, which
+            checks that it is finite (`core/agent_amount.py`).
     """
 
     fresh_gas_exchange: FreshGasExchange
-    circuit_to_alveolar_agent_l: float
-    patient_agent_change_l: float
+    circuit_to_alveolar_agent_l: AgentChange
+    patient_agent_change_l: AgentChange
     agent_accounting: AgentSimulationValidationResult
     state: tuple[float, ...]
     compensation: TotalsCompensation
+
+    def __post_init__(self) -> None:
+        require_agent_change("circuit_to_alveolar_agent_l", self.circuit_to_alveolar_agent_l)
+        require_agent_change("patient_agent_change_l", self.patient_agent_change_l)
 
 
 @restored_through_checks
@@ -471,13 +480,14 @@ class AgentUptakeSystem:
         )
 
     @property
-    def total_stored_agent_l(self) -> float:
+    def total_stored_agent_l(self) -> AgentAmount:
         """Return the total agent currently stored across all compartments."""
 
-        return (
+        return AgentAmount(
             self.circuit.agent_amount_l
             + self.alveoli.agent_amount_l
-            + self.patient.total_agent_amount_l
+            + self.patient.total_agent_amount_l,
+            name="total_stored_agent_l",
         )
 
     @property
@@ -715,8 +725,10 @@ class AgentUptakeSystem:
             exhausted_agent_l=advanced[EXHAUSTED_AGENT_L],
         )
 
-        patient_agent_change_l = self.patient.total_agent_amount_l - patient_agent_before_l
-        circuit_to_alveolar_agent_l = (
+        patient_agent_change_l = AgentChange(
+            self.patient.total_agent_amount_l - patient_agent_before_l
+        )
+        circuit_to_alveolar_agent_l = AgentChange(
             self.alveoli.agent_amount_l - alveolar_agent_before_l + patient_agent_change_l
         )
 

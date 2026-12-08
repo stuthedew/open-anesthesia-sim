@@ -58,6 +58,30 @@ def test_rejects_agent_amount_above_circuit_capacity() -> None:
         circuit.set_agent_amount(6.1)
 
 
+@pytest.mark.parametrize(
+    ("amount_l", "failure"), [(-0.5, "-0.5 is negative"), (nan, "nan is not finite")]
+)
+def test_rejects_an_agent_amount_that_is_negative_or_not_finite(
+    amount_l: float, failure: str
+) -> None:
+    """The refusal names the circuit's amount and the value, and nothing is written.
+
+    The whole message is compared, so a refusal that named another amount, or
+    none, fails here.
+    """
+
+    circuit = BreathingCircuit(
+        circuit_volume_l=CompartmentVolume(6.0), max_delivered_concentration_percent=Percent(100.0)
+    )
+    circuit.set_agent_amount(3.0)
+    message = f"circuit agent_amount_l must be nonnegative and finite, and {failure}"
+
+    with pytest.raises(SimulationConfigurationError, match=f"^{re.escape(message)}$"):
+        circuit.set_agent_amount(amount_l)
+
+    assert circuit.agent_amount_l == 3.0
+
+
 def test_one_time_constant_reaches_expected_fraction() -> None:
     circuit = BreathingCircuit(
         max_delivered_concentration_percent=Percent(100.0),
@@ -336,15 +360,17 @@ def test_a_circuit_volume_too_small_for_its_agent_is_refused_unchanged() -> None
 
 
 def test_a_volume_whose_fraction_is_refused_leaves_the_circuit_unchanged() -> None:
-    """The fraction a new volume gives is built before either field is written.
+    """The amount the circuit holds is built before either field is written.
 
-    Since `PL-4R3W`, building the fraction is a check, so it can refuse. It
-    refuses only when the circuit already stores a fraction that no write would
-    have accepted. The test plants one by bypassing `__setattr__`, because
-    since `PL-19Y0` the field's own write refuses a bare `nan`. When the
-    fraction was built after the volume was written, a refusal left the volume
-    changed and the fraction not. The setter's docstring rules out that partial
-    state.
+    Since `PL-4R3W`, building the fraction that a new volume gives is a check,
+    and since `PL-LHCL` step (e) building the amount the circuit holds is one
+    too, so either can refuse. Each refuses only when the circuit already
+    stores a fraction that no write would have accepted. The test plants one by
+    bypassing `__setattr__`, because since `PL-19Y0` the field's own write
+    refuses a bare `nan`. The amount is built first, so its refusal is the one
+    raised. When the fraction was built after the volume was written, a refusal
+    left the volume changed and the fraction not. The setter's docstring rules
+    out that partial state.
     """
 
     circuit = BreathingCircuit(
@@ -354,7 +380,7 @@ def test_a_volume_whose_fraction_is_refused_leaves_the_circuit_unchanged() -> No
 
     with pytest.raises(
         SimulationConfigurationError,
-        match="^inspired_partial_pressure_fraction of nan is outside 0 to 1",
+        match="^circuit agent_amount_l must be nonnegative and finite, and nan is not finite$",
     ):
         circuit.set_circuit_volume(CompartmentVolume(3.0))
 

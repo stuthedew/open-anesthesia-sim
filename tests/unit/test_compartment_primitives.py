@@ -34,6 +34,7 @@ from typing import Any
 
 import pytest
 
+from anesthesia_sim.core.agent_amount import AgentAmount
 from anesthesia_sim.core.blood import VenousBloodCompartment
 from anesthesia_sim.core.blood_flow import BloodFlow, PerfusionFraction
 from anesthesia_sim.core.circuit import BreathingCircuit, FreshGasExchange
@@ -699,7 +700,7 @@ def test_a_compartment_holding_a_written_amount_never_reports_uptake_as_a_return
 
     for flow_l_min in (0.0, *GRADIENT_FLOWS_L_MIN):
         compartment = primitive.build(flow_l_min, LOADED_FRACTION)
-        compartment.compartment.agent_amount_l = held_amount_l
+        compartment.compartment.agent_amount_l = AgentAmount(held_amount_l)
         capacity_l = primitive.capacity_l(compartment)
         equilibrium_agent_l = capacity_l * driving_fraction
 

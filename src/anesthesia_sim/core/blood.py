@@ -13,6 +13,13 @@ from dataclasses import dataclass
 from math import inf
 from typing import TYPE_CHECKING
 
+from anesthesia_sim.core.agent_amount import (
+    AgentAmount,
+    AgentChange,
+    require_a_capacity_with_room_for_the_agent,
+    require_agent_amount,
+    require_within_the_capacity,
+)
 from anesthesia_sim.core.checked_record import restored_through_checks
 from anesthesia_sim.core.concentration import Fraction, require_fraction
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
@@ -30,11 +37,6 @@ from anesthesia_sim.core.supported_ranges import (
     require_time_step,
 )
 from anesthesia_sim.core.units import SECONDS_PER_MINUTE
-from anesthesia_sim.core.validation import (
-    require_a_capacity_with_room_for_the_agent,
-    require_nonnegative_finite,
-    require_within_the_capacity,
-)
 
 
 @restored_through_checks
@@ -45,9 +47,16 @@ class VenousBloodCompartmentState:
     Volume and partition coefficient are absent for the reason given on
     `TissueGroupState`. The pool stores no blood flow at all: its flow is the
     patient's cardiac output, which only the patient stores (`PL-HQF5`).
+
+    Raises:
+        TypeError: the amount was not built as an `AgentAmount`, which checks
+            that it is nonnegative and finite (`core/agent_amount.py`).
     """
 
-    agent_amount_l: float
+    agent_amount_l: AgentAmount
+
+    def __post_init__(self) -> None:
+        require_agent_amount("venous agent_amount_l", self.agent_amount_l)
 
 
 @restored_through_checks
@@ -66,7 +75,7 @@ class VenousBloodCompartment:
 
     volume_l: CompartmentVolume
     blood_gas_partition_coefficient: PartitionCoefficient
-    agent_amount_l: float = 0.0
+    agent_amount_l: AgentAmount = AgentAmount(0.0)
 
     if not TYPE_CHECKING:  # pragma: no branch - TYPE_CHECKING is False at run time
         # Hidden from `mypy` on purpose, as `AlveolarCompartment.__setattr__`
@@ -117,13 +126,14 @@ class VenousBloodCompartment:
 
             Raises:
                 TypeError: the volume was not built as a `CompartmentVolume`, or the
-                    coefficient as a `PartitionCoefficient`, or the agent amount is
-                    not an `int` or a `float` (`require_a_number`).
-                SimulationConfigurationError: the agent amount is negative or not
-                    finite, or would be more than the pool holds at a partial
-                    pressure of one atmosphere. That last check runs when either the
-                    amount or the volume is written. Also raised when the blood:gas
-                    coefficient is written to a pool that already has one.
+                    coefficient as a `PartitionCoefficient`, or the agent amount as
+                    an `AgentAmount`, which checks that it is nonnegative and finite
+                    (`core/agent_amount.py`).
+                SimulationConfigurationError: the agent amount would be more than
+                    the pool holds at a partial pressure of one atmosphere. That
+                    check runs when either the amount or the volume is written. Also
+                    raised when the blood:gas coefficient is written to a pool that
+                    already has one.
             """
 
             # Every compartment holds an agent amount, and the tissue groups also hold a
@@ -160,7 +170,7 @@ class VenousBloodCompartment:
                 # and a pickle all write the agent amount after it. So the amount's own write
                 # checks it against the capacity that this coefficient gives.
             elif name == "agent_amount_l":
-                require_nonnegative_finite(field, value)
+                require_agent_amount(field, value)
                 require_within_the_capacity(field, value, self.capacity_l, "venous blood")
 
             super().__setattr__(name, value)
@@ -245,14 +255,14 @@ class VenousBloodCompartment:
         """
 
         require_fraction("venous partial_pressure_fraction", partial_pressure_fraction)
-        self.agent_amount_l = self.capacity_l * partial_pressure_fraction
+        self.agent_amount_l = AgentAmount(self.capacity_l * partial_pressure_fraction)
 
     def advance(
         self,
         tissue_return_partial_pressure_fraction: Fraction,
         simulation_step_s: TimeStep,
         cardiac_output_l_min: CardiacOutput,
-    ) -> float:
+    ) -> AgentChange:
         """Mix tissue return into venous blood exactly, for a constant return and flow.
 
         This method is the venous pool's own closed-form solution. It is not how a
@@ -290,14 +300,16 @@ class VenousBloodCompartment:
         time_constant_s = self.time_constant_s(cardiac_output_l_min)
 
         initial_amount_l = self.agent_amount_l
-        self.agent_amount_l = exponential_approach(
-            initial_amount_l,
-            self.capacity_l * tissue_return_partial_pressure_fraction,
-            simulation_step_s,
-            time_constant_s,
+        self.agent_amount_l = AgentAmount(
+            exponential_approach(
+                initial_amount_l,
+                self.capacity_l * tissue_return_partial_pressure_fraction,
+                simulation_step_s,
+                time_constant_s,
+            )
         )
 
-        return self.agent_amount_l - initial_amount_l
+        return AgentChange(self.agent_amount_l - initial_amount_l)
 
     def capture_state(self) -> VenousBloodCompartmentState:
         """Record run state so a failed step can be rolled back."""
@@ -320,4 +332,4 @@ class VenousBloodCompartment:
     def reset(self) -> None:
         """Clear venous agent while preserving parameters."""
 
-        self.agent_amount_l = 0.0
+        self.agent_amount_l = AgentAmount(0.0)
