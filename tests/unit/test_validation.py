@@ -22,6 +22,7 @@ from anesthesia_sim.core.validation import (
     require_finite,
     require_nonnegative_finite,
     require_positive_finite,
+    require_positive_or_infinite,
     require_within_vaporizer_maximum,
 )
 
@@ -30,6 +31,27 @@ from anesthesia_sim.core.validation import (
 def test_require_positive_finite_rejects_within_the_hierarchy(value: float) -> None:
     with pytest.raises(SimulationConfigurationError, match="volume_l must be positive and finite"):
         require_positive_finite("volume_l", value)
+
+
+@pytest.mark.parametrize(
+    ("value", "message"),
+    [
+        (0.0, "time_constant_s must be greater than zero, and 0.0 is not"),
+        (-0.0, "time_constant_s must be greater than zero, and -0.0 is not"),
+        (-1.0, "time_constant_s must be greater than zero, and -1.0 is not"),
+        (-inf, "time_constant_s must be greater than zero, and -inf is not"),
+        (nan, "time_constant_s must be greater than zero, and nan is not a number"),
+    ],
+)
+def test_require_positive_or_infinite_rejects_within_the_hierarchy(
+    value: float, message: str
+) -> None:
+    """The whole message is compared, because a reader acts on each part of it."""
+
+    with pytest.raises(SimulationConfigurationError) as refused:
+        require_positive_or_infinite("time_constant_s", value)
+
+    assert str(refused.value) == message
 
 
 @pytest.mark.parametrize("value", [-0.1, inf, -inf, nan])
@@ -50,12 +72,17 @@ def test_require_finite_rejects_within_the_hierarchy(value: float) -> None:
     ("guard", "value"),
     [
         (require_positive_finite, 0.5),
+        (require_positive_or_infinite, 5e-324),
+        (require_positive_or_infinite, inf),
         (require_nonnegative_finite, 0.0),
         (require_finite, -sys.float_info.max),
     ],
 )
 def test_guards_accept_their_boundary_values(guard, value: float) -> None:
     """Each guard accepts its own boundary value, and the one for a change accepts a negative one.
+
+    The guard for a time constant accepts `inf`, which is the time constant
+    where nothing flows.
 
     Since `PL-4R3W`, a fraction's own edges are checked by its constructor, and
     `test_concentration.py` tests them.
@@ -93,6 +120,7 @@ the number it was before rounding (`core/checked_number.py`).
     ("guard", "name"),
     [
         (require_positive_finite, "volume_l"),
+        (require_positive_or_infinite, "time_constant_s"),
         (require_nonnegative_finite, "agent_amount_l"),
         (require_finite, "agent_change_l"),
     ],

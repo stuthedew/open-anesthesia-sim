@@ -6,8 +6,9 @@ values rather than a property of one value. It lives here for the same reason,
 so that every record that holds the pair refuses it with the same message:
 `require_within_vaporizer_maximum` keeps a dial at or below its vaporizer's
 maximum (`PL-BBMG`). The guards that keep an agent amount within its
-compartment's capacity are in `core/agent_amount.py`, beside the type of the
-amount, which is built on the sign-and-finiteness guards here (`PL-LHCL`).
+compartment's capacity are in `core/agent_capacity.py`, beside the type of the
+capacity. The type of the amount is built on the sign-and-finiteness guards
+here (`core/agent_amount.py`, `PL-LHCL`).
 
 A concentration's own range is not checked here. Until `PL-4R3W`, guards in this
 module checked that a fraction lay from 0 to 1 and a percent from 0 to 100, at
@@ -61,7 +62,7 @@ convention where a fraction is built (`core/concentration.py`).
 """
 
 import sys
-from math import isfinite
+from math import isfinite, isnan
 
 from anesthesia_sim.core.checked_number import require_a_number, shown
 from anesthesia_sim.core.concentration import Percent
@@ -108,6 +109,37 @@ def require_positive_finite(name: str, value: float) -> None:
     if value <= 0.0:
         raise SimulationConfigurationError(
             f"{name} must be positive and finite, and {shown(value)} is not greater than zero"
+        )
+
+
+def require_positive_or_infinite(name: str, value: float) -> None:
+    """Require a numeric value greater than zero, admitting positive infinity.
+
+    This guard makes the same three checks as `require_positive_finite`, for
+    the same reasons, except that it admits `inf`. It is for a time constant,
+    which is `inf` where nothing flows (`TimeConstant` in
+    `core/exponential_approach.py`).
+
+    Raises:
+        TypeError: `value` is not an `int` or a `float`, or is a `bool`, as
+            `require_a_number` says.
+        SimulationConfigurationError: `value` is an `int` outside the range a
+            `float` holds, or is zero, negative, minus infinity or a NaN. The
+            message names the value. It also says whether the value is not a
+            number or not greater than zero.
+    """
+
+    require_a_number(name, value)
+    _require_within_the_float_range(name, value)
+
+    if isnan(value):
+        raise SimulationConfigurationError(
+            f"{name} must be greater than zero, and {shown(value)} is not a number"
+        )
+
+    if value <= 0.0:
+        raise SimulationConfigurationError(
+            f"{name} must be greater than zero, and {shown(value)} is not"
         )
 
 

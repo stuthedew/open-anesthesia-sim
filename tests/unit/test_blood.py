@@ -318,7 +318,7 @@ def test_one_time_constant_reaches_expected_fraction() -> None:
 
     venous.advance(
         tissue_return_partial_pressure_fraction=Fraction(1.0),
-        simulation_step_s=TimeStep(venous.time_constant_s(CARDIAC_OUTPUT_L_MIN)),
+        simulation_step_s=TimeStep(float(venous.time_constant_s(CARDIAC_OUTPUT_L_MIN))),
         cardiac_output_l_min=CARDIAC_OUTPUT_L_MIN,
     )
 

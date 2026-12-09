@@ -14,18 +14,29 @@ in each time constant:
 with no patient connected, against the dial's fraction held constant over the
 step (`PL-CQ1M`).
 
-`exponential_approach` computes that line, written once for all three
-compartments. `exponential_approach_in_time_constants` is the same line taken
-with the step already expressed in time constants, `dt/tau`. The circuit calls
-that form, because it never forms its time constant. Its time constant is the
-circuit volume divided by the fresh gas flow, which overflows to `inf` when
-the flow is below about 2e-306 L/min in a 6 L circuit (`PL-B26Y`). The
-circuit forms `dt/tau` directly instead, as the gas the step admits divided by
-the circuit volume. It uses the one arrangement of the line that was found to keep
-four properties that the arithmetic owes the physics. Each property was
-measured failing in an arrangement that this one replaced (`PL-XWFP`).
-`tests/unit/test_exponential_approach.py` tests each property on the case that
-showed the failure.
+`exponential_approach` computes that line for an amount of agent, over a
+step and a time constant, as the tissue groups and the venous pool need.
+`exponential_approach_in_time_constants` computes the same line for a
+fraction, over a step already expressed in time constants, `dt/tau`. The
+circuit calls that form, because it stores a fraction and never forms its time
+constant. The circuit's time constant is its volume divided by the fresh gas
+flow, which overflows to `inf` when the flow is below about 2e-306 L/min in a
+6 L circuit (`PL-B26Y`). The circuit forms `dt/tau` directly instead, as the
+gas the step admits divided by the circuit volume. Both forms compute the line
+in one place, `_approach`. It uses the one arrangement of the line that was
+found to keep four properties that the arithmetic owes the physics. Each
+property was measured failing in an arrangement that this one replaced
+(`PL-XWFP`). `tests/unit/test_exponential_approach.py` tests each property on
+the case that showed the failure.
+
+The types say which form is which: the first takes and returns an
+`AgentAmount`, and the second a `Fraction`. So `mypy` refuses a patient
+compartment's fraction passed to the amount form. The types cannot stop a
+compartment from advancing its fraction through the second form and then
+re-forming its amount from the result. The section on anchoring below shows
+that this round trip can reverse the sign of a change.
+`test_a_compartment_never_reports_uptake_as_a_return_at_an_admitted_flow`, in
+`tests/unit/test_compartment_primitives.py`, catches it.
 
 **Two forms of one line, each anchored at the nearer end.** A step that closes
 up to half the gap is formed from the amount held, as `M(t) + (M_eq - M(t)) g`,
@@ -121,12 +132,30 @@ is then exactly zero, so the `dM_i/dt = 0` of `docs/VERIFICATION.md`
 `core/__init__.py` § "Zero flow is tested with `== 0.0`, never against a tolerance"
 describes the two guards that this arrangement retired, and why the guard in
 `time_constant_s` stays.
+
+**The time constant and the count of time constants are checked types.** A
+`TimeConstant` is checked to be greater than zero when it is built, and it
+admits `inf` for the reason above. Zero is refused, because the step would
+divide by it. A `TimeConstantsElapsed` is checked to be nonnegative and
+finite. The circuit builds it from the gas that a step admits, and the longest
+supported step spans about 1.4e6 time constants of the smallest circuit at the
+largest flow (`TimeStep` in `core/supported_ranges.py`).
 """
+
+from __future__ import annotations
 
 from math import exp, expm1
 from typing import Final
 
+from anesthesia_sim.core.agent_amount import AgentAmount
+from anesthesia_sim.core.checked_number import (
+    CheckedQuantity,
+    negative_zero_as_zero,
+    require_not_another_quantity,
+)
+from anesthesia_sim.core.concentration import Fraction
 from anesthesia_sim.core.supported_ranges import TimeStep
+from anesthesia_sim.core.validation import require_nonnegative_finite, require_positive_or_infinite
 
 # The share of the gap at which the step switches its anchor from the amount
 # held to the equilibrium. A step closes half the gap at ln 2 time constants,
@@ -134,10 +163,68 @@ from anesthesia_sim.core.supported_ranges import TimeStep
 HALF_THE_GAP: Final = 0.5
 
 
+class TimeConstant(float, CheckedQuantity):
+    """A compartment's own time constant, in seconds, checked to be greater than zero when built.
+
+    It is the time constant that a compartment would have if its input stayed
+    fixed: a tissue group's volume times its tissue:blood coefficient over its
+    blood flow, the venous pool's volume over the cardiac output, and the
+    circuit's volume over the fresh gas flow (`docs/MODEL.md` § "Tissue
+    groups", § "Venous blood" and § "Breathing circuit"). The closed form holds
+    the input fixed over a step, so the compartment closes the same share of
+    the gap to equilibrium in each time constant. It is not one of the six time
+    constants of the whole model in § "Time constants". The type admits
+    `inf`, which is the time constant where nothing flows. It compares and
+    computes as the `float` it was built from, and `name` is what an error
+    message calls the value, as it is for `AgentAmount`.
+
+    Raises:
+        TypeError: the time constant was built as another checked quantity,
+            such as a `TimeStep`, which is a swapped argument. Also raised when
+            it is not an `int` or a `float`, or is a `bool`
+            (`core/checked_number.py`).
+        SimulationConfigurationError: the time constant is zero, negative or
+            a NaN, or is an `int` outside the range a `float` holds.
+    """
+
+    __slots__ = ()
+
+    def __new__(cls, time_constant_s: float, *, name: str = "time_constant_s") -> TimeConstant:
+        require_not_another_quantity(name, time_constant_s, cls)
+        require_positive_or_infinite(name, time_constant_s)
+
+        return super().__new__(cls, time_constant_s)
+
+
+class TimeConstantsElapsed(float, CheckedQuantity):
+    """The length of a step in time constants, `dt/tau`, checked to be nonnegative and finite.
+
+    The circuit builds it as the gas that a step admits divided by the
+    circuit's volume, for the reason that the module docstring gives. It
+    compares and computes as the `float` it was built from, and `name` works as
+    it does for `TimeConstant`.
+
+    Raises:
+        TypeError: the count was built as another checked quantity, or is not
+            an `int` or a `float`, or is a `bool`.
+        SimulationConfigurationError: the count is negative or not finite.
+    """
+
+    __slots__ = ()
+
+    def __new__(
+        cls, time_constants_elapsed: float, *, name: str = "time_constants_elapsed"
+    ) -> TimeConstantsElapsed:
+        require_not_another_quantity(name, time_constants_elapsed, cls)
+        require_nonnegative_finite(name, time_constants_elapsed)
+
+        return super().__new__(cls, negative_zero_as_zero(time_constants_elapsed))
+
+
 def exponential_approach(
-    initial: float, equilibrium: float, step_s: TimeStep, time_constant_s: float
-) -> float:
-    """Advance `initial` toward `equilibrium` by one step of the first-order approach.
+    initial: AgentAmount, equilibrium: AgentAmount, step_s: TimeStep, time_constant_s: TimeConstant
+) -> AgentAmount:
+    """Advance the amount `initial` toward `equilibrium` by one step of the first-order approach.
 
     Returns `initial + (equilibrium - initial) * (1 - exp(-step_s /
     time_constant_s))`. The result is formed from `initial` while the step
@@ -147,32 +234,40 @@ def exponential_approach(
     `exp(-step_s / time_constant_s)` underflows. The module docstring says why
     it is arranged this way.
 
-    This function checks nothing itself. The step is a `TimeStep`, which was
-    checked when it was built (`core/supported_ranges.py`). Each caller in
-    `core/` refuses a step that was not built as one before it calls this
-    function. Before forming the
-    time constant, each caller has rejected a flow that is negative or not
-    finite. So the time constant is positive, and it is `inf` at zero flow.
+    This function checks nothing itself. Each argument is a checked type,
+    built where it was computed, and each caller in `core/` refuses a step
+    that was not built as a `TimeStep` before it calls this function. The
+    result lies between two amounts, so it is built as an `AgentAmount`
+    without a refusal.
     """
 
-    return exponential_approach_in_time_constants(initial, equilibrium, step_s / time_constant_s)
+    return AgentAmount(_approach(initial, equilibrium, step_s / time_constant_s))
 
 
 def exponential_approach_in_time_constants(
-    initial: float, equilibrium: float, time_constants_elapsed: float
-) -> float:
-    """Advance `initial` toward `equilibrium` by a step of `time_constants_elapsed`, or dt/tau.
+    initial: Fraction, equilibrium: Fraction, time_constants_elapsed: TimeConstantsElapsed
+) -> Fraction:
+    """Advance the fraction `initial` toward `equilibrium` by a step of `dt/tau` time constants.
 
-    This is `exponential_approach` for a caller that has the step in time
-    constants but not the time constant itself. The result is the same line,
-    with the same two anchors and the same four properties. It is `initial`
-    exactly where `time_constants_elapsed` is zero, and `equilibrium` exactly
-    where `exp(-time_constants_elapsed)` underflows.
+    This is `exponential_approach` for a compartment that stores a fraction
+    and has the step in time constants but not the time constant itself. The
+    result is the same line, with the same two anchors and the same four
+    properties. It is `initial` exactly where `time_constants_elapsed` is zero,
+    and `equilibrium` exactly where `exp(-time_constants_elapsed)` underflows.
     `BreathingCircuit.advance_fresh_gas()` calls it, for the reason that the
-    module docstring gives.
+    module docstring gives. It checks nothing itself, and the result lies
+    between two fractions, so it is built as a `Fraction` without a refusal.
+    """
 
-    This function checks nothing itself. Each caller has already made
-    `time_constants_elapsed` zero or positive, and not `nan`.
+    return Fraction(_approach(initial, equilibrium, time_constants_elapsed))
+
+
+def _approach(initial: float, equilibrium: float, time_constants_elapsed: float) -> float:
+    """Return the line that both forms compute, from the step in time constants.
+
+    The step closes `-expm1(-time_constants_elapsed)` of the gap. The result
+    is anchored at `initial` up to half the gap and at `equilibrium` beyond
+    it, as the module docstring explains.
     """
 
     gap_closed = -expm1(-time_constants_elapsed)

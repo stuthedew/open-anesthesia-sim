@@ -88,10 +88,10 @@ MATRIX = (
     "checks its entries, so multiply returns NaN for a NaN operand. It is to get a checked "
     "type with the state vectors (PL-LHCL)."
 )
-CLOSED_FORM = (
-    "An argument or result of the exponential closed form, which states its own valid "
-    "inputs. It is to get a checked type with the amounts and time constants it is called "
-    "with (PL-LHCL)."
+MATRIX_RATE = (
+    "A rate that entries of the system matrix are formed from, in liters per second or per "
+    "second. It is to get a checked type with the matrix, so that the two types are "
+    "designed together (PL-LHCL)."
 )
 AGENT_AMOUNT = (
     "The volume of vapor that liquid_volume_ml converts, and the milliliters of liquid it "
@@ -117,6 +117,10 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "Fraction.__new__(fraction)",
             "MacPercent.__new__(percent)",
             "Percent.__new__(percent)",
+        ),
+        "exponential_approach": (
+            "TimeConstant.__new__(time_constant_s)",
+            "TimeConstantsElapsed.__new__(time_constants_elapsed)",
         ),
         "liquid_agent": ("vapour_volume_per_liquid_volume(molar_mass_g_mol)",),
         "matrix_exponential": ("SquaringCount.__new__(squarings)",),
@@ -145,6 +149,7 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "require_finite(value)",
             "require_nonnegative_finite(value)",
             "require_positive_finite(value)",
+            "require_positive_or_infinite(value)",
         ),
     },
     COMPARED_BY_A_GUARD: {
@@ -238,16 +243,13 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "squarings_for(matrix)",
         ),
     },
-    CLOSED_FORM: {
-        "exponential_approach": (
-            "exponential_approach -> return",
-            "exponential_approach(equilibrium)",
-            "exponential_approach(initial)",
-            "exponential_approach(time_constant_s)",
-            "exponential_approach_in_time_constants -> return",
-            "exponential_approach_in_time_constants(equilibrium)",
-            "exponential_approach_in_time_constants(initial)",
-            "exponential_approach_in_time_constants(time_constants_elapsed)",
+    MATRIX_RATE: {
+        "governing_equations": (
+            "TissueGroupEquationSettings.blood_flow_l_s -> return",
+            "TissueGroupEquationSettings.washin_rate_s -> return",
+            "UptakeEquationSettings.alveolar_ventilation_l_s -> return",
+            "UptakeEquationSettings.cardiac_output_l_s -> return",
+            "UptakeEquationSettings.fresh_gas_flow_l_s -> return",
         )
     },
     AGENT_AMOUNT: {
@@ -260,18 +262,7 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "AgentSimulationValidationResult.relative_limit",
             "AgentSimulationValidator.relative_limit -> return",
         ),
-        "blood": ("VenousBloodCompartment.time_constant_s -> return",),
-        "circuit": (
-            "BreathingCircuit.accepted_fresh_gas_flow_range_l_min -> return",
-            "BreathingCircuit.time_constant_s -> return",
-        ),
-        "governing_equations": (
-            "TissueGroupEquationSettings.blood_flow_l_s -> return",
-            "TissueGroupEquationSettings.washin_rate_s -> return",
-            "UptakeEquationSettings.alveolar_ventilation_l_s -> return",
-            "UptakeEquationSettings.cardiac_output_l_s -> return",
-            "UptakeEquationSettings.fresh_gas_flow_l_s -> return",
-        ),
+        "circuit": ("BreathingCircuit.accepted_fresh_gas_flow_range_l_min -> return",),
         "liquid_agent": (
             "liquid_volume_ml(vapour_per_liquid)",
             "vapour_volume_per_liquid_volume -> return",
@@ -286,7 +277,6 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "PatientCompartments.total_perfusion_fraction -> return",
         ),
         "rounding": ("propagator_rounding -> return", "run_rounding -> return"),
-        "tissue": ("TissueGroup.time_constant_s -> return",),
         "uptake_system": ("AgentUptakeSystem.settings_key -> return",),
     },
 }
@@ -332,8 +322,11 @@ BARE_NUMBERS: dict[str, str] = {
 # at took out twenty-four (`PL-LHCL` step (e)). A compartment's capacity, built
 # only from its volume and coefficient, and its partial-pressure fraction, built
 # as a `Fraction`, took out fifteen with the guards that compare them (`PL-LHCL`
+# step (e)). A compartment's time constant and the closed form's arguments and
+# results, built as checked types, took out eleven and added the two
+# constructors and the guard that admits an infinite time constant (`PL-LHCL`
 # step (e)).
-MOST_BARE_NUMBERS = 112
+MOST_BARE_NUMBERS = 104
 
 
 def _names_a_bare_number(

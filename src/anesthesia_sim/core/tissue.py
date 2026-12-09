@@ -24,7 +24,7 @@ from anesthesia_sim.core.checked_number import shown
 from anesthesia_sim.core.checked_record import restored_through_checks
 from anesthesia_sim.core.concentration import Fraction, require_fraction
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
-from anesthesia_sim.core.exponential_approach import exponential_approach
+from anesthesia_sim.core.exponential_approach import TimeConstant, exponential_approach
 from anesthesia_sim.core.numerical_envelope import (
     CompartmentVolume,
     PartitionCoefficient,
@@ -350,7 +350,7 @@ class TissueGroup:
 
     def time_constant_s(
         self, blood_flow_l_min: BloodFlow, blood_gas_partition_coefficient: PartitionCoefficient
-    ) -> float:
+    ) -> TimeConstant:
         """Return the perfusion-limited tissue time constant $`\\tau_i = V_i\\lambda_{i:b}/Q_i`$.
 
         `docs/MODEL.md` § "Tissue groups" defines it. `docs/MODEL.md` § "The four controls"
@@ -389,9 +389,9 @@ class TissueGroup:
         tissue_blood = self.tissue_blood_partition_coefficient_for(blood_gas_partition_coefficient)
 
         if blood_flow_l_min == 0.0:
-            return inf
+            return TimeConstant(inf)
 
-        return SECONDS_PER_MINUTE * self.volume_l * tissue_blood / blood_flow_l_min
+        return TimeConstant(SECONDS_PER_MINUTE * self.volume_l * tissue_blood / blood_flow_l_min)
 
     def set_partial_pressure_fraction(self, partial_pressure_fraction: Fraction) -> None:
         """Set the tissue state from a partial-pressure-equivalent fraction.
@@ -456,13 +456,11 @@ class TissueGroup:
         time_constant_s = self.time_constant_s(blood_flow_l_min, blood_gas_partition_coefficient)
 
         initial_amount_l = self.agent_amount_l
-        self.agent_amount_l = AgentAmount(
-            exponential_approach(
-                initial_amount_l,
-                self.capacity_l * arterial_partial_pressure_fraction,
-                simulation_step_s,
-                time_constant_s,
-            )
+        self.agent_amount_l = exponential_approach(
+            initial_amount_l,
+            AgentAmount(self.capacity_l * arterial_partial_pressure_fraction),
+            simulation_step_s,
+            time_constant_s,
         )
 
         return AgentChange(self.agent_amount_l - initial_amount_l)

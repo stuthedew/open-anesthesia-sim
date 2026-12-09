@@ -149,6 +149,7 @@ from anesthesia_sim.core.checked_number import CheckedQuantity
 from anesthesia_sim.core.circuit import BreathingCircuit, BreathingCircuitState, FreshGasExchange
 from anesthesia_sim.core.concentration import Fraction, MacPercent, Percent
 from anesthesia_sim.core.exceptions import AnesthesiaSimulationError
+from anesthesia_sim.core.exponential_approach import TimeConstant, TimeConstantsElapsed
 from anesthesia_sim.core.governing_equations import (
     TissueGroupEquationSettings,
     UptakeEquationSettings,
@@ -417,9 +418,10 @@ TIED_PLACES: frozenset[tuple[type, type]] = frozenset(
 # for one run that has not started, with every compartment shown, and a
 # window is stepped from one that starts at zero. A compartment stepped on its
 # own takes a one-second step, and the venous pool steps towards a tissue
-# return of zero. The first-order approach is taken from a fraction of 0.01
-# towards 0.02 with a time constant of a minute, and a propagator is formed
-# from the default system's matrix.
+# return of zero. The first-order approach is taken from 0.01 towards 0.02,
+# which is an amount in liters or a fraction. An amount approaches over a
+# one-second step with a time constant of a minute, and a fraction over one
+# time constant. A propagator is formed from the default system's matrix.
 # The other values give a bookmark set's view of a run that has reached no
 # mark, has crossed no height and is neither at its cap nor failed. The squarings
 # are those of a shipped agent's step, which needs none, and a bound on a run's
@@ -478,10 +480,12 @@ TYPICAL: Mapping[str, object] = {
     "simulation_step_s": TimeStep(1.0),
     "snapshot": None,
     "step_count": StepCount(0),
+    "step_s": TimeStep(1.0),
     "steps": StepCount(MAXIMUM_STEP_COUNT),
     "stopped_at_cap": False,
     "time_base": SELECTABLE_TIME_BASES[0],
-    "time_constant_s": 60.0,
+    "time_constant_s": TimeConstant(60.0),
+    "time_constants_elapsed": TimeConstantsElapsed(1.0),
     "tissue_return_partial_pressure_fraction": Fraction(0.0),
     "value": FAT.volume_l,
     "volume_l": FAT.volume_l,

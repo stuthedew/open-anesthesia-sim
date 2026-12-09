@@ -17,11 +17,17 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from anesthesia_sim.core.agent_amount import AgentAmount
+from anesthesia_sim.core.concentration import Fraction
+from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.exponential_approach import (
     HALF_THE_GAP,
+    TimeConstant,
+    TimeConstantsElapsed,
     exponential_approach,
     exponential_approach_in_time_constants,
 )
+from anesthesia_sim.core.supported_ranges import TimeStep
 
 # A step that is long enough, against this time constant, for
 # `1 - exp(-dt/tau)` to round to exactly 1.0. Such a step is a full approach.
@@ -102,13 +108,27 @@ OVERSHOOTING_STATES = (
 WASHOUT_LENGTHS_IN_TIME_CONSTANTS = (20.0, 30.0, 40.0, 60.0)
 
 # Drawn states for the property-based test. The amounts, in liters, can lie on
-# either side of one another. The steps and time constants span the range the
+# either side of one another. The steps span the supported steps, from 1 ms to
+# 24 hours (`TimeStep`), and the time constants span the range the
 # compartments produce, including the infinite time constant of zero flow.
 AMOUNTS_L = st.floats(min_value=0.0, max_value=1e3, allow_nan=False, allow_infinity=False)
-STEPS_S = st.floats(min_value=1e-3, max_value=1e6, allow_nan=False, allow_infinity=False)
+STEPS_S = st.floats(min_value=1e-3, max_value=86_400.0, allow_nan=False, allow_infinity=False)
 TIME_CONSTANTS_S = st.one_of(
     st.floats(min_value=1e-6, max_value=1e30, allow_nan=False, allow_infinity=False), st.just(inf)
 )
+
+
+def _approached(
+    initial_l: float, equilibrium_l: float, step_s: float, time_constant_s: float
+) -> AgentAmount:
+    """Return `exponential_approach` for these numbers, each built as the type it takes."""
+
+    return exponential_approach(
+        AgentAmount(initial_l),
+        AgentAmount(equilibrium_l),
+        TimeStep(step_s),
+        TimeConstant(time_constant_s),
+    )
 
 
 @pytest.mark.parametrize(
@@ -133,7 +153,7 @@ def test_either_form_closes_the_textbook_share_of_the_gap(
 
     textbook = equilibrium + (initial - equilibrium) * exp(-step_s / TIME_CONSTANT_S)
 
-    assert exponential_approach(initial, equilibrium, step_s, TIME_CONSTANT_S) == pytest.approx(
+    assert _approached(initial, equilibrium, step_s, TIME_CONSTANT_S) == pytest.approx(
         textbook, rel=1e-15
     )
 
@@ -161,7 +181,7 @@ def test_the_two_forms_agree_where_the_anchor_switches(initial: float, equilibri
 
     from_the_amount = initial + (equilibrium - initial) * gap_closed
     from_the_equilibrium = equilibrium + (initial - equilibrium) * remaining
-    approached = exponential_approach(initial, equilibrium, SWITCH_STEP_S, TIME_CONSTANT_S)
+    approached = _approached(initial, equilibrium, SWITCH_STEP_S, TIME_CONSTANT_S)
 
     assert approached in (from_the_amount, from_the_equilibrium)
     assert abs(from_the_amount - from_the_equilibrium) <= ulp(max(initial, equilibrium))
@@ -190,7 +210,7 @@ def test_the_result_is_within_three_ulps_of_the_balance_solution(
         Decimal(equilibrium) + (Decimal(initial) - Decimal(equilibrium)) * (-Decimal(step_s)).exp()
     )
 
-    approached = exponential_approach(initial, equilibrium, step_s, time_constant_s)
+    approached = _approached(initial, equilibrium, step_s, time_constant_s)
 
     assert abs(Decimal(approached) - reference) <= ACCURACY_BOUND_ULPS * Decimal(
         ulp(float(reference))
@@ -219,7 +239,7 @@ def test_a_full_approach_lands_on_the_equilibrium_exactly(
     assert gap_closed == 1.0
     assert from_the_amount_l == capacity_l + ulp(capacity_l)
 
-    approached_l = exponential_approach(
+    approached_l = _approached(
         loaded_amount_l, capacity_l, FULL_APPROACH_STEP_S, FULL_APPROACH_TIME_CONSTANT_S
     )
 
@@ -247,7 +267,7 @@ def test_a_long_washout_keeps_its_residual(length_in_time_constants: float) -> N
         1e-9
     )
 
-    approached_l = exponential_approach(held_amount_l, 0.0, step_s, time_constant_s)
+    approached_l = _approached(held_amount_l, 0.0, step_s, time_constant_s)
 
     assert abs(Decimal(approached_l) - residual_reference_l) < residual_reference_l * Decimal(1e-15)
 
@@ -255,13 +275,13 @@ def test_a_long_washout_keeps_its_residual(length_in_time_constants: float) -> N
 def test_a_short_step_closes_its_share_of_the_gap_exactly() -> None:
     """Computed with `expm1`, `1 - exp(-dt/tau)` is exact where computing it as written gives zero.
 
-    A step of 1e-20 time constants from empty toward 1 L closes 1e-20 L, bit
-    for bit. `1.0 - exp(-1e-20)` is 0.0, so a form that computed its factor
-    that way would not move at all.
+    A step of 1e-20 time constants, 1 s against 1e20 s, from empty toward 1 L
+    closes 1e-20 L, bit for bit. `1.0 - exp(-1e-20)` is 0.0, so a form that
+    computed its factor that way would not move at all.
     """
 
     assert 1.0 - exp(-1e-20) == 0.0
-    assert exponential_approach(0.0, 1.0, 1e-20, 1.0) == 1e-20
+    assert _approached(0.0, 1.0, 1.0, 1e20) == 1e-20
 
 
 def test_the_change_is_anchored_at_the_amount_rather_than_at_the_fraction() -> None:
@@ -285,7 +305,7 @@ def test_the_change_is_anchored_at_the_amount_rather_than_at_the_fraction() -> N
 
     assert re_formed_amount_l - held_amount_l < 0.0
 
-    approached_l = exponential_approach(held_amount_l, capacity_l, step_s, time_constant_s)
+    approached_l = _approached(held_amount_l, capacity_l, step_s, time_constant_s)
 
     assert approached_l - held_amount_l >= 0.0
 
@@ -304,7 +324,7 @@ def test_at_zero_flow_the_result_is_the_start_exactly(initial: float, equilibriu
     anchored at the driving fraction needed a branch.
     """
 
-    assert exponential_approach(initial, equilibrium, 60.0, inf) == initial
+    assert _approached(initial, equilibrium, 60.0, inf) == initial
 
 
 @settings(max_examples=500)
@@ -318,7 +338,7 @@ def test_the_result_lies_between_the_start_and_the_equilibrium(
     step is a full approach and lands exactly on the equilibrium.
     """
 
-    approached = exponential_approach(initial, equilibrium, step_s, time_constant_s)
+    approached = _approached(initial, equilibrium, step_s, time_constant_s)
 
     assert min(initial, equilibrium) <= approached <= max(initial, equilibrium)
 
@@ -338,14 +358,112 @@ def test_the_form_in_time_constants_is_the_same_line(
 
     The circuit calls `exponential_approach_in_time_constants`, because it
     never forms its time constant. So the circuit's closed form keeps every
-    property tested above only if the two entry points agree exactly. They
-    are compared at the accuracy cases' states and lengths, against a time
-    constant of 100 s, and at zero, where the result must be `initial`.
+    property tested above only if the two entry points agree exactly. The
+    second takes fractions, so each accuracy case's two amounts are divided by
+    the larger of them, which gives two fractions that are also amounts. The
+    two entry points are compared at those states and the accuracy cases'
+    lengths, against a time constant of 100 s, and at zero, where the result
+    must be `initial`.
     """
 
+    larger = max(initial, equilibrium)
+    initial_fraction = initial / larger
+    equilibrium_fraction = equilibrium / larger
     step_s = length_in_time_constants * TIME_CONSTANT_S
 
     assert exponential_approach_in_time_constants(
-        initial, equilibrium, step_s / TIME_CONSTANT_S
-    ) == exponential_approach(initial, equilibrium, step_s, TIME_CONSTANT_S)
-    assert exponential_approach_in_time_constants(initial, equilibrium, 0.0) == initial
+        Fraction(initial_fraction),
+        Fraction(equilibrium_fraction),
+        TimeConstantsElapsed(step_s / TIME_CONSTANT_S),
+    ) == _approached(initial_fraction, equilibrium_fraction, step_s, TIME_CONSTANT_S)
+    assert (
+        exponential_approach_in_time_constants(
+            Fraction(initial_fraction), Fraction(equilibrium_fraction), TimeConstantsElapsed(0.0)
+        )
+        == initial_fraction
+    )
+
+
+def test_each_form_returns_the_type_of_what_it_advances() -> None:
+    """The amount form returns an amount and the fraction form a fraction, each checked.
+
+    A patient compartment writes the result straight into its amount, and the
+    circuit into its fraction, so each result must already be the type that
+    the compartment stores.
+    """
+
+    amount = _approached(0.0, 6.0, 60.0, 100.0)
+    fraction = exponential_approach_in_time_constants(
+        Fraction(0.0), Fraction(0.02), TimeConstantsElapsed(0.6)
+    )
+
+    assert type(amount) is AgentAmount
+    assert type(fraction) is Fraction
+
+
+@pytest.mark.parametrize("time_constant_s", (5e-324, 1.0, 1e300, inf))
+def test_a_time_constant_is_built_from_any_value_above_zero_and_from_infinity(
+    time_constant_s: float,
+) -> None:
+    """A compartment's time constant is infinite where nothing flows, so `inf` is admitted."""
+
+    assert TimeConstant(time_constant_s) == time_constant_s
+
+
+@pytest.mark.parametrize(
+    ("time_constant_s", "message"),
+    (
+        (0.0, "time_constant_s must be greater than zero, and 0.0 is not"),
+        (-0.0, "time_constant_s must be greater than zero, and -0.0 is not"),
+        (-5e-324, "time_constant_s must be greater than zero, and -5e-324 is not"),
+        (-inf, "time_constant_s must be greater than zero, and -inf is not"),
+        (float("nan"), "time_constant_s must be greater than zero, and nan is not a number"),
+    ),
+)
+def test_a_time_constant_of_zero_or_less_or_not_a_number_is_refused(
+    time_constant_s: float, message: str
+) -> None:
+    """The step divides by the time constant, so zero is refused as well as a negative or a NaN."""
+
+    with pytest.raises(SimulationConfigurationError) as refused:
+        TimeConstant(time_constant_s)
+
+    assert str(refused.value) == message
+
+
+@pytest.mark.parametrize("time_constants_elapsed", (0.0, 5e-324, 1.4e6, 1.7976931348623157e308))
+def test_a_count_of_time_constants_is_built_from_any_nonnegative_finite_value(
+    time_constants_elapsed: float,
+) -> None:
+    assert TimeConstantsElapsed(time_constants_elapsed) == time_constants_elapsed
+
+
+def test_a_count_of_minus_zero_time_constants_is_stored_as_zero() -> None:
+    assert str(TimeConstantsElapsed(-0.0)) == "0.0"
+
+
+@pytest.mark.parametrize(
+    ("time_constants_elapsed", "message"),
+    (
+        (-5e-324, "time_constants_elapsed must be nonnegative and finite, and -5e-324 is negative"),
+        (inf, "time_constants_elapsed must be nonnegative and finite, and inf is not finite"),
+        (
+            float("nan"),
+            "time_constants_elapsed must be nonnegative and finite, and nan is not finite",
+        ),
+    ),
+)
+def test_a_negative_or_infinite_count_of_time_constants_is_refused(
+    time_constants_elapsed: float, message: str
+) -> None:
+    with pytest.raises(SimulationConfigurationError) as refused:
+        TimeConstantsElapsed(time_constants_elapsed)
+
+    assert str(refused.value) == message
+
+
+def test_a_step_passed_as_a_time_constant_is_refused_as_a_swapped_argument() -> None:
+    """A step and a time constant are both seconds, so one passed for the other is refused."""
+
+    with pytest.raises(TypeError, match=r"^time_constant_s of 1\.0 was built as TimeStep"):
+        TimeConstant(TimeStep(1.0))

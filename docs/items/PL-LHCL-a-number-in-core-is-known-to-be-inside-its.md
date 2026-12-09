@@ -1105,3 +1105,127 @@ tests matched only its opening clause.
 compares the whole message in each of the four tests that call it. For the
 compartment over its capacity, the message includes what the read found. Each
 of the eight, applied by hand, fails it.
+
+
+**Step (e) slice 4d built 2026-12-08: the time constants and the closed form.**
+A compartment's time constant is now a `TimeConstant`, in
+`core/exponential_approach.py`. It is checked to be greater than zero when it
+is built, and it admits `inf`, the time constant where nothing flows. Zero is
+refused because the closed form divides by it, and a NaN is refused too. The
+guard is `require_positive_or_infinite`, a new guard in `core/validation.py`
+beside `require_positive_finite`. The tissue groups', the venous pool's and the
+circuit's `time_constant_s` return it, each still with its branch for zero
+flow. The step's length in time constants, `dt/tau`, is a
+`TimeConstantsElapsed`, checked to be nonnegative and finite. Only the circuit
+builds one, from the gas that a step admits.
+
+The closed form now takes and returns the type of what it advances.
+`exponential_approach` takes two `AgentAmount`s, a `TimeStep` and a
+`TimeConstant`, and returns an `AgentAmount`.
+`exponential_approach_in_time_constants` takes two `Fraction`s and a
+`TimeConstantsElapsed`, and returns a `Fraction`. Both compute one private
+line, `_approach`. So `mypy` now refuses a patient compartment's fraction
+passed to the amount form. Each result lies
+between its two ends, so it is built as its type without a refusal. The
+callers no longer wrap the result, and they build the equilibrium as an
+`AgentAmount`. The list of bare numbers falls from 112 to 104: the three time
+constants and the closed form's eight arguments and results leave it, and the
+two constructors and the new guard join `THE_CHECK`. The `CLOSED_FORM` reason
+is gone.
+
+No run's step calls a compartment's closed form or its time constant:
+`AgentUptakeSystem.advance` steps the whole model through the propagator. So
+4d builds no type on a run's step, and no step cost was measured.
+
+**The rates wait for slice 5.** The plan put the five rates of
+`core/governing_equations.py` here: the three flows and a tissue's blood flow
+in liters per second, and a tissue's wash-in rate. Each is read only to build
+the system matrix, and two of them are stored in it as they are. How a rate is
+typed depends on how slice 5 types the matrix's entries, so a type chosen now
+could be built twice. The five move from `DERIVED` to a new reason,
+`MATRIX_RATE`, and get their type with the matrix. Slice 5 has one more thing
+to keep: `UptakeEquationSettings` sums the tissues' `blood_flow_l_s` to check
+it against the cardiac output, and CPython's `sum` compensates for rounding
+only where every term is exactly a `float` (`TissueGroupEquationSettings`'s
+docstring, `PL-5BD7`). A first draft of this paragraph said that a typed rate
+in the matrix would change a propagator. It would not: `_shifted` in
+`core/matrix_exponential.py` adds the shift to every entry, so the shifted
+matrix that the squarings and the series read holds plain `float`s.
+
+**One interface takes a time constant as a step.** `BreathingCircuit.advance`
+keeps the v0.0.2 plain-number step for the preserved tests, and builds the
+`TimeStep` itself. The preserved washout test,
+`test_zero_delivered_concentration_washes_out_circuit` in
+`tests/unit/test_circuit.py`, steps the circuit by its own time constant.
+`TimeStep` refuses a value built as another checked quantity, so `advance` now
+takes a `TimeConstant` as that many seconds, and refuses every other checked
+quantity as before. `docs/VERIFICATION.md` § "Preserved circuit reference
+tests" requires that test to stay unchanged. The tissue and venous tests that
+step by one time constant now build the step from the time constant's
+number.
+
+**Two stale pointers from slice 4c fixed.** The module docstring of
+`core/validation.py` and the sweep table's docstring in
+`tests/unit/test_numerical_envelope_sweep.py` placed the capacity guards in
+`core/agent_amount.py`. Slice 4c moved them to `core/agent_capacity.py`.
+
+**The sweep table's infinite edge.** `TimeConstant`'s row in
+`tests/unit/test_numerical_envelope_sweep.py` runs from the smallest positive
+`float` to `inf`. No value lies above `inf`, so the test now passes only the
+lower edge's outer neighbour for a row whose upper edge is `inf`.
+
+**Docs checked for slice 4d:** `docs/ARCHITECTURE.md` (the module tree's line
+for `exponential_approach.py`, which now names the two types);
+`core/__init__.py` § "Zero flow is tested with `== 0.0`, never against a
+tolerance", which still holds, since each `time_constant_s` keeps its branch;
+`docs/VERIFICATION.md` § "Every input's range", which lists inputs, and
+neither new type is one; `docs/VERIFICATION.md` § "Preserved circuit reference
+tests"; `docs/MODEL.md` § "Tissue groups", § "Venous blood" and § "Breathing
+circuit", which define the time constant the new type holds, and § "Time
+constants", which it is not;
+`.claude/rules/core-domain.md`, whose list of types stops at the capacity and
+whose rule the new types follow without a new case; and the docstrings of
+`core/exponential_approach.py`, `core/validation.py`, each `time_constant_s`
+and `BreathingCircuit.advance`.
+
+**Blind review of slice 4d, 2026-12-08.** Both passes found the same
+optional fault. The module docstring of `core/exponential_approach.py` said
+that the types stop a patient compartment from anchoring its fraction. They
+stop only a fraction passed to the amount form. A compartment can still
+advance its fraction through `exponential_approach_in_time_constants` and
+re-form its amount from the result, which is the round trip that reversed the
+sign of a change. The docstring now says what the types stop, and names
+`test_a_compartment_never_reports_uptake_as_a_return_at_an_admitted_flow` in
+`tests/unit/test_compartment_primitives.py` as what catches the round trip.
+Pass 1 also proposed run-time checks of the four arguments in
+`exponential_approach`. They were not added. `require_time_step`'s docstring
+in `core/supported_ranges.py` records that the approach takes the types and
+checks nothing, because each compartment checks its step before it calls the
+approach. Each argument here is built inside `core/` (each `time_constant_s`,
+and the amounts that each compartment's `__setattr__` checks), and `mypy
+--strict` in `make check` refuses a swapped or untyped argument. Pass 2 also
+found that `TimeConstant`'s docstring cited `docs/MODEL.md` § "Time
+constants", which gives the whole model's six time constants. The type holds
+each compartment's own time constant, which § "Tissue groups", § "Venous
+blood" and § "Breathing circuit" define, and the docstring now cites those.
+
+**Audit of slice 4d, 2026-12-08.** `tools/diff_mutation.py --verdict` ran
+once in a hosted job that the closing commit removes (run 48187015673 on
+`b9323970`, 19 minutes). It caught 73 mutants and did not catch 4. Each of
+the four is in a function this slice did not change, and the base version of
+`tests/unit/test_numerical_envelope_sweep.py` and
+`tests/unit/test_validation.py` caught it: three in
+`SupportedSchemaVersions.__post_init__` in `core/parameters.py`, and one in
+`_largest_allowance` in `core/rounding.py`, which passes `None` as the count
+of squarings. Each of those functions runs when its module is imported.
+Written into the source by hand on this branch, each of the four stops
+`tests/unit/test_numerical_envelope_sweep.py` from being collected: the three
+with the schema window's refusal, and the fourth with a `TypeError`. So the
+branch's tests catch all four. The verdict counted them because of how it
+selects the tests it runs against a mutant, as it did for
+`format_compartment_amount` in #2196. Five changed test
+files were not compared, because their changed tests check what this slice
+changed: `test_bare_numbers.py`, `test_blood.py`, `test_checked_number.py`,
+`test_exponential_approach.py` and `test_tissue.py`. Three changed functions
+have no mutants, because mutmut does not mutate `__new__` or a property: the
+two new types' constructors and the circuit's `time_constant_s`.

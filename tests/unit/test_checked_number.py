@@ -4,8 +4,9 @@
 `Percent`, `MacPercent`, the three flows, `CaseInstant`, `StepCount`,
 `TimeStep`, `CompartmentVolume`, `PartitionCoefficient`, `PerfusionFraction`,
 `BloodFlow`, `SquaringCount`, `SquaringAllowance`, `AgentAmount`,
-`AgentChange` and `AgentCapacity`. The rule says what a checked type may be
-built from, that none is built from another, and how a zero is stored.
+`AgentChange`, `AgentCapacity`, `TimeConstant` and `TimeConstantsElapsed`. The
+rule says what a checked type may be built from, that none is built from
+another, and how a zero is stored.
 `BloodFlow` is built from a cardiac output and a perfusion fraction, and
 `AgentCapacity` from a volume and a partition coefficient, where every other
 type is built from one number. So `tests/unit/test_blood_flow.py` and
@@ -43,6 +44,7 @@ from anesthesia_sim.core.checked_number import (
 )
 from anesthesia_sim.core.concentration import Fraction, MacPercent, Percent
 from anesthesia_sim.core.exceptions import AnesthesiaSimulationError
+from anesthesia_sim.core.exponential_approach import TimeConstant, TimeConstantsElapsed
 from anesthesia_sim.core.matrix_exponential import SquaringCount
 from anesthesia_sim.core.numerical_envelope import CompartmentVolume, PartitionCoefficient
 from anesthesia_sim.core.rounding import SquaringAllowance
@@ -83,15 +85,19 @@ INSIDE_EVERY_RANGE: dict[type[Any], float] = {
     SquaringAllowance: 0.0005,
     AgentAmount: 0.05,
     AgentChange: 0.05,
+    TimeConstant: 0.05,
+    TimeConstantsElapsed: 0.05,
 }
 """For each checked type, a number that every other type's range accepts, with two exceptions.
 
 0.05 is a flow of 0.05 L/min, a fraction of 0.05, a dial at 0.05%, a volume of
 0.05 L, a partition coefficient of 0.05, a perfusion fraction of 0.05, a step
-of 0.05 s, and an amount of agent, or a change in one, of 0.05 L. A count of
-one step and an instant of 1 s are each other's number, and that number is also
-a flow of 1 L/min, a fraction of 1.0, a dial at 1%, a volume of 1 L, a
-coefficient of 1, a perfusion fraction of 1 and a step of 1 s. So when one of
+of 0.05 s, an amount of agent, or a change in one, of 0.05 L, a time constant
+of 0.05 s and a step of 0.05 time constants. A count of one step and an
+instant of 1 s are each other's number, and that number is also a flow of
+1 L/min, a fraction of 1.0, a dial at 1%, a volume of 1 L, a coefficient of 1,
+a perfusion fraction of 1, a step of 1 s, a time constant of 1 s and a step of
+one time constant. So when one of
 these values, built as one type, is refused by another type, the refusal comes
 from the type and not from the number. The one exception is a count or an instant
 built from 0.05. Each of those two types is built from an `int` alone, so it
@@ -124,12 +130,15 @@ NAMED_AS: dict[type[Any], str] = {
     SquaringAllowance: "squaring_allowance",
     AgentAmount: "agent_amount_l",
     AgentChange: "agent_change_l",
+    TimeConstant: "time_constant_s",
+    TimeConstantsElapsed: "time_constants_elapsed",
 }
 """The name that each constructor gives its value in a refusal.
 
 The name is the constructor's parameter, with two exceptions. A concentration,
-a volume, a partition coefficient, a perfusion fraction, a step and an amount
-of agent or a change in one use their default `name`. A squaring allowance is
+a volume, a partition coefficient, a perfusion fraction, a step, an amount of
+agent or a change in one, a time constant and a count of time constants use
+their default `name`. A squaring allowance is
 named for the field that holds it."""
 
 BUILT_FROM_TWO_QUANTITIES: tuple[type[Any], ...] = (BloodFlow, AgentCapacity)
@@ -484,6 +493,8 @@ OUTSIDE_ITS_RANGE: dict[type[Any], float] = {
     SquaringAllowance: 1.0,
     AgentAmount: -1.0,
     AgentChange: inf,
+    TimeConstant: 0.0,
+    TimeConstantsElapsed: -1.0,
 }
 """For each checked type, a number that its own range refuses, written into a pickle by hand."""
 

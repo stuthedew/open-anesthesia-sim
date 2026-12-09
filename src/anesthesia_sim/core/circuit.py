@@ -63,7 +63,11 @@ from anesthesia_sim.core.exceptions import (
     SettingOutsideRange,
     SimulationConfigurationError,
 )
-from anesthesia_sim.core.exponential_approach import exponential_approach_in_time_constants
+from anesthesia_sim.core.exponential_approach import (
+    TimeConstant,
+    TimeConstantsElapsed,
+    exponential_approach_in_time_constants,
+)
 from anesthesia_sim.core.numerical_envelope import CompartmentVolume, require_compartment_volume
 from anesthesia_sim.core.supported_ranges import (
     MAXIMUM_FRESH_GAS_FLOW_L_MIN,
@@ -611,7 +615,7 @@ class BreathingCircuit:
         return _agent_held_l(self.circuit_volume_l, self.inspired_partial_pressure_fraction)
 
     @property
-    def time_constant_s(self) -> float:
+    def time_constant_s(self) -> TimeConstant:
         """Return the fresh gas wash-in time constant, in seconds.
 
         The time constant is `circuit_volume_l / fresh_gas_flow_l_min`, which
@@ -624,9 +628,9 @@ class BreathingCircuit:
         """
 
         if self.fresh_gas_flow_l_min == 0.0:
-            return inf
+            return TimeConstant(inf)
 
-        return SECONDS_PER_MINUTE * self.circuit_volume_l / self.fresh_gas_flow_l_min
+        return TimeConstant(SECONDS_PER_MINUTE * self.circuit_volume_l / self.fresh_gas_flow_l_min)
 
     def set_circuit_volume(self, circuit_volume_l: CompartmentVolume) -> None:
         """Change the circuit's volume while conserving the agent in it.
@@ -797,15 +801,13 @@ class BreathingCircuit:
         # overflows to `inf` when the fresh gas flow is below about 2e-306 L/min
         # in a 6 L circuit (`PL-B26Y`).
         admitted_gas_l = fresh_gas_flow_l_s * simulation_step_s
-        time_constants_elapsed = admitted_gas_l / self.circuit_volume_l
+        time_constants_elapsed = TimeConstantsElapsed(admitted_gas_l / self.circuit_volume_l)
 
         # `core/exponential_approach.py` holds the formula that advances the
         # fraction, the same first-order approach that the patient
         # compartments take toward their input (`PL-CQ1M`).
-        next_fraction = Fraction(
-            exponential_approach_in_time_constants(
-                initial_fraction, delivered_fraction, time_constants_elapsed
-            )
+        next_fraction = exponential_approach_in_time_constants(
+            initial_fraction, delivered_fraction, time_constants_elapsed
         )
 
         # This is 1 - exp(-dt/tau), the share of the gas in the circuit at the
@@ -863,18 +865,23 @@ class BreathingCircuit:
 
         So this method keeps the v0.0.2 plain-number step too, and builds it
         as a `TimeStep` itself. A step outside the supported range is refused
-        there, under the circuit's name.
+        there, under the circuit's name. The preserved washout test steps the
+        circuit by its own time constant, so a `TimeConstant` is taken as a
+        step of that many seconds.
 
         Raises:
             TypeError: `simulation_step_s` is not an `int` or a `float`, is a
-                `bool`, or was built as another checked quantity, such as a
-                case instant (`core/checked_number.py`).
+                `bool`, or was built as a checked quantity other than a time
+                constant, such as a case instant (`core/checked_number.py`).
             SimulationConfigurationError: `simulation_step_s` is outside the
                 range that `TimeStep` accepts: not positive and finite, shorter
                 than `MINIMUM_TIME_STEP_S`, or longer than the supported run
                 length, `MAXIMUM_ELAPSED_SIMULATION_TIME_S` (`PL-WP52`,
                 `PL-YT3T`). Nothing changes when the step is refused.
         """
+
+        if isinstance(simulation_step_s, TimeConstant):
+            simulation_step_s = float(simulation_step_s)
 
         self.advance_fresh_gas(TimeStep(simulation_step_s, name="circuit simulation_step_s"))
 

@@ -426,7 +426,7 @@ def test_one_time_constant_reaches_expected_fraction() -> None:
 
     tissue.advance(
         arterial_partial_pressure_fraction=Fraction(1.0),
-        simulation_step_s=TimeStep(tissue.time_constant_s(BLOOD_FLOW_L_MIN, BLOOD_GAS)),
+        simulation_step_s=TimeStep(float(tissue.time_constant_s(BLOOD_FLOW_L_MIN, BLOOD_GAS))),
         blood_flow_l_min=BLOOD_FLOW_L_MIN,
         blood_gas_partition_coefficient=BLOOD_GAS,
     )
