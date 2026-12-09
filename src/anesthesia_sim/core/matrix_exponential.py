@@ -161,22 +161,25 @@ when a setting changes.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from math import ceil, exp, isfinite, log2
 from operator import mul
 
-from anesthesia_sim.core.checked_number import CheckedQuantity, require_not_another_quantity, shown
+from anesthesia_sim.core.checked_number import (
+    CheckedQuantity,
+    CheckedTuple,
+    require_not_another_quantity,
+    shown,
+)
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.supported_ranges import TimeStep, require_time_step
 
-Matrix = tuple[tuple[float, ...], ...]
-"""A square matrix, stored immutably because a propagator outlives its step.
+_Matrix = tuple[tuple[float, ...], ...]
+"""A square matrix of numbers, for the arithmetic inside this module.
 
-`AgentUptakeSystem` keeps the propagator for the settings it was built at and
-reuses it until a setting changes. A caller that could write into that cached
-object would silently change what every later step computes, and no guard
-anywhere in its path would notice. `CLAUDE.md`'s safety-critical standard ranks
-preventing exactly that class of failure above convenience.
+The series' terms and the products that the squarings form are neither a
+system matrix nor a propagator, so they are held as this. A matrix enters the
+module as a `SystemMatrix` and leaves it as a `Propagator`.
 """
 
 MAXIMUM_SERIES_ARGUMENT_NORM = 0.0625
@@ -300,29 +303,125 @@ def require_squaring_count(squarings: object) -> None:
     )
 
 
-def multiply(left: Matrix, right: Matrix) -> Matrix:
-    """Return the matrix product, requiring conformable square operands.
+class SystemMatrix(tuple[tuple[float, ...], ...], CheckedTuple):
+    """The matrix $`A`$ of $`dy/dt = Ay`$, checked square, finite and Metzler when built.
+
+    `governing_equations.build_system_matrix` builds the model's matrix.
+    `matrix_exponential` and `squarings_for` take only this type. The three
+    checks are the conditions under which the shift in the module docstring
+    gives a nonnegative propagator. Until `PL-LHCL` step (e), the two
+    functions ran them on whatever tuple they were given. Holding a
+    `SystemMatrix` is now the proof that they ran.
+
+    The matrix is stored as a tuple of row tuples, so nothing can change an
+    entry after the checks. Each entry is stored as it was given. A pickle or a
+    copy rebuilds it through this constructor (`CheckedTuple`), so the checks
+    run again on what it loads.
 
     Raises:
-        SimulationConfigurationError: the operands are not square matrices of
-            the same size.
+        SimulationConfigurationError: `rows` holds no row, is not square,
+            holds an entry that is not finite, or holds a negative entry off
+            the diagonal. The message names the entry.
+        TypeError: an entry is not a number.
     """
 
-    size = _require_square(left, "left")
+    __slots__ = ()
 
-    if _require_square(right, "right") != size:
-        raise SimulationConfigurationError(
-            f"cannot multiply a {size}x{size} matrix by a "
-            f"{len(right)}x{len(right)} one; the sizes must match"
-        )
+    def __new__(cls, rows: Iterable[Iterable[float]]) -> SystemMatrix:
+        matrix = tuple(tuple(row) for row in rows)
+        _require_square(matrix, "matrix")
+        _require_finite(matrix, "matrix")
+        _require_metzler(matrix)
 
-    return tuple(
-        tuple(sum(left_row[k] * right[k][column] for k in range(size)) for column in range(size))
-        for left_row in left
+        return super().__new__(cls, matrix)
+
+
+def require_system_matrix(matrix: object) -> None:
+    """Require a matrix that was built as a `SystemMatrix`, and so checked.
+
+    This is the runtime half of the type, for the callers that `mypy` does
+    not check, as `require_step_count` explains (`core/supported_ranges.py`).
+    `matrix_exponential` and `squarings_for` run it on the matrix they take.
+
+    Raises:
+        TypeError: `matrix` is not a `SystemMatrix`, a tuple of tuples
+            included, whatever its entries.
+    """
+
+    if isinstance(matrix, SystemMatrix):
+        return
+
+    raise TypeError(
+        f"matrix is a {type(matrix).__name__}, not a SystemMatrix: build it as "
+        "SystemMatrix(...), which checks once that it is square, finite and Metzler; "
+        "build_system_matrix in core/governing_equations.py builds the model's"
     )
 
 
-def matrix_exponential(matrix: Matrix, interval_s: TimeStep) -> Matrix:
+class Propagator(tuple[tuple[float, ...], ...], CheckedTuple):
+    """$`\\exp(A\\,\\Delta t)`$, checked square, finite, nonnegative and not zero when built.
+
+    `matrix_exponential` builds one from every result, and `propagate` takes
+    only this type. So no step is taken with a matrix that nothing checked,
+    and `propagate` does not check the entries again at every step.
+
+    Each check states a property of the exact exponential of a `SystemMatrix`
+    over a `TimeStep`. Every entry is finite. Every entry is zero or above,
+    because $`A`$ is Metzler, and the shift keeps that true in floating point
+    (the module docstring). The matrix is not zero, because its determinant is
+    positive (`_require_a_nonzero_propagator`). So a matrix that fails a check
+    is the exponential of no matrix that `SystemMatrix` accepts.
+
+    It is stored as a tuple of row tuples because a propagator outlives its
+    step. `AgentUptakeSystem` keeps the propagator for the settings it was
+    built at, and reuses it until a setting changes. A caller that could write
+    into that cached object would silently change what every later step
+    computes, and no guard anywhere in its path would notice. `CLAUDE.md`'s
+    safety-critical standard ranks preventing that class of failure above
+    convenience. A pickle or a copy rebuilds it through this constructor
+    (`CheckedTuple`), so the checks run again on what it loads.
+
+    Raises:
+        SimulationConfigurationError: `rows` holds no row, is not square,
+            holds an entry that is not finite or is negative, or is the zero
+            matrix. The message names the entry.
+        TypeError: an entry is not a number.
+    """
+
+    __slots__ = ()
+
+    def __new__(cls, rows: Iterable[Iterable[float]]) -> Propagator:
+        propagator = tuple(tuple(row) for row in rows)
+        _require_square(propagator, "the propagator")
+        _require_finite(propagator, "the propagator")
+        _require_nonnegative(propagator)
+        _require_a_nonzero_propagator(propagator)
+
+        return super().__new__(cls, propagator)
+
+
+def require_propagator(propagator: object) -> None:
+    """Require a matrix that was built as a `Propagator`, and so checked.
+
+    This is the runtime half of the type, for the callers that `mypy` does
+    not check, as `require_step_count` explains (`core/supported_ranges.py`).
+    `propagate` runs it at every step.
+
+    Raises:
+        TypeError: `propagator` is not a `Propagator`, a tuple of tuples
+            included, whatever its entries.
+    """
+
+    if isinstance(propagator, Propagator):
+        return
+
+    raise TypeError(
+        f"propagator is a {type(propagator).__name__}, not a Propagator: take it from "
+        "matrix_exponential, which checks it once (core/matrix_exponential.py)"
+    )
+
+
+def matrix_exponential(matrix: SystemMatrix, interval_s: TimeStep) -> Propagator:
     """Return `exp(matrix * interval_s)`, entrywise nonnegative by construction.
 
     The interval is an argument rather than a fixed simulation step, because
@@ -331,22 +430,22 @@ def matrix_exponential(matrix: Matrix, interval_s: TimeStep) -> Matrix:
     differ only in the interval they pass.
 
     Args:
-        matrix: the system matrix. It must be square and Metzler: every
-            off-diagonal entry is nonnegative, as a transfer rate is.
+        matrix: the system matrix, checked square, finite and Metzler when it
+            was built: every off-diagonal entry is a transfer rate, which is
+            nonnegative.
         interval_s: the interval to propagate over, in seconds. A
             `TimeStep` has been checked against the steps the model supports,
             1 ms to the supported run length (`core/supported_ranges.py`).
 
     Raises:
-        TypeError: `interval_s` was not built as a `TimeStep`.
-        SimulationConfigurationError: `matrix` is not square, contains a
-            non-finite entry, or has a negative off-diagonal entry. It is also
-            raised when the
-            interval needs more than `MAXIMUM_SQUARINGS` squarings, or when
-            the number of squarings it needs overflows. All of these are
-            checked before any arithmetic, so a refused call computes nothing.
-            Two more conditions are checked on the result of the squarings,
-            and raise it too: an entry that is not finite, and the zero matrix.
+        TypeError: `matrix` was not built as a `SystemMatrix`, or
+            `interval_s` as a `TimeStep`.
+        SimulationConfigurationError: the interval needs more than
+            `MAXIMUM_SQUARINGS` squarings, or the number of squarings it needs
+            overflows. Both are checked before any arithmetic, so a refused
+            call computes nothing. The result is then built as a
+            `Propagator`, which raises it too: for an entry that is not
+            finite or is negative, and for the zero matrix.
     """
 
     shift, shifted = _shifted(matrix, interval_s)
@@ -359,15 +458,12 @@ def matrix_exponential(matrix: Matrix, interval_s: TimeStep) -> Matrix:
     propagator = _with_constant_rows_restored(matrix, propagator)
 
     for _ in range(squarings):
-        propagator = multiply(propagator, propagator)
+        propagator = _multiply(propagator, propagator)
 
-    _require_finite(propagator, "the propagator")
-    _require_a_nonzero_propagator(propagator)
-
-    return propagator
+    return Propagator(propagator)
 
 
-def squarings_for(matrix: Matrix, interval_s: TimeStep) -> SquaringCount:
+def squarings_for(matrix: SystemMatrix, interval_s: TimeStep) -> SquaringCount:
     """Return how many squarings `matrix_exponential(matrix, interval_s)` performs.
 
     Each squaring doubles the rounding error that the propagator carries, so
@@ -377,12 +473,12 @@ def squarings_for(matrix: Matrix, interval_s: TimeStep) -> SquaringCount:
     `PL-TLKY`).
 
     Raises:
-        TypeError: `interval_s` was not built as a `TimeStep`.
+        TypeError: `matrix` was not built as a `SystemMatrix`, or
+            `interval_s` as a `TimeStep`.
         SimulationConfigurationError: every refusal that `matrix_exponential`
-            makes before its arithmetic, for the same reasons: `matrix` is not
-            square, holds a non-finite entry or a negative off-diagonal entry,
-            or the interval needs more than `MAXIMUM_SQUARINGS` squarings or a
-            number that overflows.
+            makes before its arithmetic, for the same reasons: the interval
+            needs more than `MAXIMUM_SQUARINGS` squarings, or a number that
+            overflows.
     """
 
     _shift, shifted = _shifted(matrix, interval_s)
@@ -390,18 +486,22 @@ def squarings_for(matrix: Matrix, interval_s: TimeStep) -> SquaringCount:
     return _squarings_for(shifted, interval_s)
 
 
-def propagate(propagator: Matrix, state: Sequence[float]) -> tuple[float, ...]:
+def propagate(propagator: Propagator, state: Sequence[float]) -> tuple[float, ...]:
     """Advance a state vector by one application of `propagator`.
 
     This is the one function in this module that runs on every simulation
     step rather than once per settings change, so its checks are chosen for
-    that cost. It checks the shapes, because a shape mismatch would silently
-    return a plausible vector for a different system. It checks the state,
-    because the state is the argument that varies. It does not check the
-    propagator's own entries again. Those are checked where they are produced,
-    since `matrix_exponential` validates both its input and its result, and
-    the object is immutable. Checking them here would cost time on every step
-    and change no decision.
+    that cost. The propagator's shape and entries were checked once, when it
+    was built as a `Propagator`, and it cannot change after that. So this
+    function checks only its type. It checks that the state is as long as
+    the propagator, because a shape mismatch would silently return a
+    plausible vector for a different system. It checks the state's entries,
+    because the state is the argument that varies.
+
+    The state is a sequence of numbers here, because this module holds no
+    physiology and cannot say what a state holds. Each caller passes a
+    `StateVector`, and builds the result as one or writes it to the
+    compartments, which checks it (`core/governing_equations.py`).
 
     The product is written with `map(mul, ...)` rather than as a generator
     over `range(size)`. The same floats reach `sum` in the same order, and the
@@ -418,11 +518,13 @@ def propagate(propagator: Matrix, state: Sequence[float]) -> tuple[float, ...]:
     whole step measured 23.8 us against 32.7 us (`PL-R460`).
 
     Raises:
-        SimulationConfigurationError: `propagator` is not square, `state` is
-            not the same length as it, or `state` holds a non-finite value.
+        TypeError: `propagator` was not built as a `Propagator`.
+        SimulationConfigurationError: `state` is not the same length as
+            `propagator`, or holds a value that is not finite.
     """
 
-    size = _require_square(propagator, "propagator")
+    require_propagator(propagator)
+    size = len(propagator)
 
     if len(state) != size:
         raise SimulationConfigurationError(
@@ -433,15 +535,31 @@ def propagate(propagator: Matrix, state: Sequence[float]) -> tuple[float, ...]:
         if not isfinite(value):
             raise SimulationConfigurationError(f"state[{index}] is {value}, which is not finite")
 
-    # `strict=False`: `_require_square` has established that every row is `size`
-    # long, and the check above has established that `state` is too, so the
-    # lengths cannot differ here. `strict=True` would check that again on every
-    # step of every run and could never fail. It measures 2.0 us of the 8.3 us
-    # that this function costs.
+    # `strict=False`: a `Propagator` is square, so every row is `size` long,
+    # and the check above has established that `state` is too, so the lengths
+    # cannot differ here. `strict=True` would check that again on every step
+    # of every run and could never fail. It measures 2.0 us of the 8.3 us that
+    # this function costs.
     return tuple(sum(map(mul, row, state, strict=False)) for row in propagator)
 
 
-def _require_square(matrix: Matrix, name: str) -> int:
+def _multiply(left: _Matrix, right: _Matrix) -> _Matrix:
+    """Return the product of two square matrices of the same size.
+
+    It checks no shape. Its only callers are the series and the squarings in
+    this module, and each forms both operands from one `SystemMatrix`, which
+    is square.
+    """
+
+    size = len(left)
+
+    return tuple(
+        tuple(sum(left_row[k] * right[k][column] for k in range(size)) for column in range(size))
+        for left_row in left
+    )
+
+
+def _require_square(matrix: _Matrix, name: str) -> int:
     """Return the size of a square matrix, or refuse a ragged or empty one."""
 
     size = len(matrix)
@@ -459,16 +577,14 @@ def _require_square(matrix: Matrix, name: str) -> int:
     return size
 
 
-def _require_finite(matrix: Matrix, name: str) -> None:
+def _require_finite(matrix: _Matrix, name: str) -> None:
     """Require every entry to be a finite number.
 
-    This is separate from the shape check because the two are needed in
-    different places. The shape is checked wherever a matrix is used, and the
-    entries only where a matrix is produced or supplied. `matrix_exponential`
-    calls this function on its input and again on its result. The second call
-    is the stronger check: a non-finite entry that arose during the series or
-    the squarings is caught when it is built, rather than at the compartment
-    it would later reach.
+    Both matrix types run it when they are built: `SystemMatrix` on the
+    matrix that enters this module, and `Propagator` on the result of the
+    squarings. The second is the stronger check. A non-finite entry that
+    arose during the series or the squarings is caught when the propagator is
+    built, rather than at the compartment it would later reach.
     """
 
     for index, row in enumerate(matrix):
@@ -479,7 +595,31 @@ def _require_finite(matrix: Matrix, name: str) -> None:
                 )
 
 
-def _require_a_nonzero_propagator(propagator: Matrix) -> None:
+def _require_nonnegative(propagator: _Matrix) -> None:
+    """Require every entry of a propagator to be zero or above.
+
+    The exponential of a Metzler matrix is entrywise nonnegative, and the
+    shift makes the computed one nonnegative in floating point as well (the
+    module docstring). A negative entry would let a step take more agent out
+    of a compartment than it holds, so a matrix with one is not a propagator
+    that a step can use.
+
+    Raises:
+        SimulationConfigurationError: an entry is below zero. The message
+            names it.
+    """
+
+    for index, row in enumerate(propagator):
+        for column, value in enumerate(row):
+            if value < 0.0:
+                raise SimulationConfigurationError(
+                    f"the propagator[{index}][{column}] is {value}, but the exponential of a "
+                    "Metzler matrix has no negative entry, and a step through this one could "
+                    "leave a compartment holding less than no agent"
+                )
+
+
+def _require_a_nonzero_propagator(propagator: _Matrix) -> None:
     """Refuse the all-zero matrix, which the squarings can produce and `_require_finite` accepts.
 
     $`\\exp(A\\,\\Delta t)`$ is nonsingular for every finite $`A`$ and every
@@ -537,7 +677,7 @@ def _require_a_nonzero_propagator(propagator: Matrix) -> None:
     )
 
 
-def _require_metzler(matrix: Matrix) -> None:
+def _require_metzler(matrix: _Matrix) -> None:
     """Require every off-diagonal entry to be nonnegative, as a transfer rate is.
 
     The shift described in the module docstring guarantees an entrywise
@@ -557,8 +697,8 @@ def _require_metzler(matrix: Matrix) -> None:
                 )
 
 
-def _shifted(matrix: Matrix, interval_s: TimeStep) -> tuple[float, Matrix]:
-    """Check `matrix` and `interval_s`, then return the shift and the shifted matrix.
+def _shifted(matrix: SystemMatrix, interval_s: TimeStep) -> tuple[float, _Matrix]:
+    """Check the types of `matrix` and `interval_s`, then return the shift and the shifted matrix.
 
     The shift is the fastest rate on the diagonal, and adding it to every
     diagonal entry leaves every entry nonnegative (the module docstring says
@@ -566,17 +706,14 @@ def _shifted(matrix: Matrix, interval_s: TimeStep) -> tuple[float, Matrix]:
     count the same squarings for the same matrix.
 
     Raises:
-        TypeError: `interval_s` was not built as a `TimeStep`.
-        SimulationConfigurationError: `matrix` is not square, or holds a
-            non-finite entry or a negative off-diagonal entry.
+        TypeError: `interval_s` was not built as a `TimeStep`, or `matrix`
+            as a `SystemMatrix`.
     """
 
     require_time_step("interval_s", interval_s)
-    size = _require_square(matrix, "matrix")
-    _require_finite(matrix, "matrix")
-    _require_metzler(matrix)
+    require_system_matrix(matrix)
 
-    shift = max(0.0, max(-matrix[index][index] for index in range(size)))
+    shift = max(0.0, max(-matrix[index][index] for index in range(len(matrix))))
     shifted = tuple(
         tuple(value + shift * (row == column) for column, value in enumerate(matrix_row))
         for row, matrix_row in enumerate(matrix)
@@ -585,7 +722,7 @@ def _shifted(matrix: Matrix, interval_s: TimeStep) -> tuple[float, Matrix]:
     return shift, shifted
 
 
-def _squarings_for(shifted: Matrix, interval_s: float) -> SquaringCount:
+def _squarings_for(shifted: _Matrix, interval_s: float) -> SquaringCount:
     """Return how many squarings scale the series argument's norm down to the bound or below.
 
     Raises:
@@ -635,7 +772,7 @@ def _squarings_for(shifted: Matrix, interval_s: float) -> SquaringCount:
     return SquaringCount(squarings)
 
 
-def _shifted_series(shifted: Matrix, interval_s: float) -> Matrix:
+def _shifted_series(shifted: _Matrix, interval_s: float) -> _Matrix:
     """Sum the Taylor series of `exp(shifted * interval_s)`.
 
     Every entry of `shifted` is nonnegative, so every term is nonnegative and
@@ -646,13 +783,13 @@ def _shifted_series(shifted: Matrix, interval_s: float) -> Matrix:
     size = len(shifted)
     argument = tuple(tuple(value * interval_s for value in row) for row in shifted)
 
-    term: Matrix = tuple(
+    term: _Matrix = tuple(
         tuple(float(row == column) for column in range(size)) for row in range(size)
     )
     total = term
 
     for order in range(1, SERIES_TERMS + 1):
-        term = multiply(term, argument)
+        term = _multiply(term, argument)
         term = tuple(tuple(value / order for value in row) for row in term)
         total = tuple(
             tuple(left + right for left, right in zip(total_row, term_row, strict=True))
@@ -662,7 +799,7 @@ def _shifted_series(shifted: Matrix, interval_s: float) -> Matrix:
     return total
 
 
-def _with_constant_rows_restored(matrix: Matrix, propagator: Matrix) -> Matrix:
+def _with_constant_rows_restored(matrix: SystemMatrix, propagator: _Matrix) -> _Matrix:
     """Return `propagator` with each constant state's row written as the identity's.
 
     A row of `matrix` with no nonzero entry belongs to a state that nothing

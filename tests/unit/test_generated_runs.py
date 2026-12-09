@@ -78,10 +78,11 @@ from anesthesia_sim.core.governing_equations import (
     STATE_SIZE,
     UNIT_STATE,
     VENOUS_FRACTION,
+    StateVector,
     UptakeEquationSettings,
     build_system_matrix,
 )
-from anesthesia_sim.core.matrix_exponential import Matrix, SquaringCount
+from anesthesia_sim.core.matrix_exponential import SquaringCount, SystemMatrix
 from anesthesia_sim.core.numerical_envelope import MAXIMUM_VOLUME_L, MINIMUM_VOLUME_L
 from anesthesia_sim.core.parameters import AGENT_DATA_FILENAMES
 from anesthesia_sim.core.prediction import predicted_states, predicted_states_at
@@ -382,7 +383,7 @@ def _held_agent_l(settings_now: UptakeEquationSettings, state: tuple[float, ...]
     )
 
 
-def _exact_state(matrix: Matrix, state: tuple[float, ...], steps: int) -> list[Decimal]:
+def _exact_state(matrix: SystemMatrix, state: tuple[float, ...], steps: int) -> list[Decimal]:
     """Return the state after `steps` steps of one second, from `state`, at 50 digits.
 
     Between two setting changes the model is a linear system with constant
@@ -444,7 +445,7 @@ class _Run:
         self.steps = 0
         self.delivered_l: list[float] = []
         self.exhausted_l: list[float] = []
-        self.matrix: Matrix = build_system_matrix(self.settings)
+        self.matrix: SystemMatrix = build_system_matrix(self.settings)
         """The system matrix of the settings the run is under now."""
         self.stepped_rounding = 0.0
         self.squarings_widening = 0.0
@@ -456,7 +457,7 @@ class _Run:
 
         return self.steps * SIMULATION_STEP_S
 
-    def state(self) -> tuple[float, ...]:
+    def state(self) -> StateVector:
         """Return the stepped state with the running totals in its two accumulated-amount entries.
 
         The system's state vector (`AgentUptakeSystem.state_vector`) leaves those
@@ -470,7 +471,7 @@ class _Run:
         state[DELIVERED_AGENT_L] = accounting.delivered_agent_l
         state[EXHAUSTED_AGENT_L] = accounting.exhausted_agent_l
 
-        return tuple(state)
+        return StateVector(state)
 
     def change(self, action: Action) -> None:
         """Apply one action's setting, and note the settings the run is now under."""
@@ -526,7 +527,7 @@ class _Run:
 
         return tuple(scales)
 
-    def check(self, before: tuple[float, ...], action: Action, residuals: Residuals) -> None:
+    def check(self, before: StateVector, action: Action, residuals: Residuals) -> None:
         """Check everything that must hold once `action` has run from the state `before`."""
 
         state = self.state()

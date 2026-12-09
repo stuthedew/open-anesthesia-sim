@@ -6,7 +6,7 @@ effort: L
 status: ready
 classes: safety
 feature: floating-point-domain
-touches: src/anesthesia_sim/core, src/anesthesia_sim/app/formatting.py, src/anesthesia_sim/app/agent_cost.py, src/anesthesia_sim/app/controller.py, tests/unit, tests/integration, docs/MODEL.md, docs/VERIFICATION.md, docs/ARCHITECTURE.md, docs/mutation-testing.md, pyproject.toml, .claude/rules/core-domain.md
+touches: src/anesthesia_sim/core, src/anesthesia_sim/app/formatting.py, src/anesthesia_sim/app/agent_cost.py, src/anesthesia_sim/app/controller.py, tests/unit, tests/integration, docs/MODEL.md, docs/VERIFICATION.md, docs/ARCHITECTURE.md, docs/mutation-testing.md, pyproject.toml, .claude/rules/core-domain.md, tools/restated_constants.py
 deferred-from: v0.7.0 - filed 2026-11-11, after the gate froze; a large structural change whose design waits on the owner's answer. Hazard not live, checked 2026-11-16 at 68fc719a: both wrong values it cites are fixed (PL-GKG4's 5e-324 L/min blood flow and PL-8W1Q's restored Keyframe at -50 s are done), and no open item reports a wrong value from a bare number reaching a user; PL-VZ57's unconfirmed lead names core/ functions that take bare numbers, with no wrong value shown. The item prevents the next instance
 added: 2026-11-11
 filed-pr: 2095
@@ -1328,3 +1328,92 @@ no other code calls `liquid_volume_ml`, still true; `docs/VERIFICATION.md` §
 "Mass-balance identity" and § "The mass-balance check at the hardest corners",
 which name `relative_limit`, whose value is unchanged; `docs/MODEL.md` § "Units and
 symbols", which the conversion cites and which this slice does not change.
+
+**Step (e) slice 5 built 2026-12-09: the state vectors and the matrices.**
+Three checked tuples replace the plain tuples, and the five rates and four
+other values left get permanent reasons. This is the last slice of step (e).
+
+1. `StateVector`, in `core/governing_equations.py`, is a state of the
+   equations. It runs the checks that `require_canonical_state` ran on a plain
+   tuple, once, when it is built: nine entries, each finite, each fraction from
+   0 to 1, each amount from 0 to `MAXIMUM_CUMULATIVE_AGENT_L`, and the constant
+   exactly one. A fraction is refused as a `Fraction` refuses it, so the
+   messages are the ones the guard gave. It stores plain floats, because
+   CPython's `sum` compensates for rounding only on terms of exact type
+   `float`. `require_canonical_state` is gone. A run's stored states, its
+   keyframes, `resume_at`, `stands_at` and `predicted_states` take only this
+   type, and `require_state_vector` refuses anything else with a `TypeError`.
+   `state_vector()`, `case_state()`, `state_at` and each predicted state
+   return one.
+2. `SystemMatrix`, in `core/matrix_exponential.py`, is the matrix the
+   equations make, checked square, finite and Metzler when it is built.
+   `build_system_matrix` returns one, and `matrix_exponential` and
+   `squarings_for` take only this type. Before, they ran the three checks on
+   whatever tuple they were given.
+3. `Propagator`, in the same module, is the matrix's exponential, checked
+   square, finite, with no negative entry and not the zero matrix. The check
+   for a negative entry is new. `propagate` takes only this type, so it no
+   longer checks the matrix's shape at every step. `multiply` is private now,
+   because only the squarings use it, on square matrices.
+4. `CheckedTuple`, in `core/checked_number.py`, is the base of the three. Its
+   `__reduce__` makes a pickle at every protocol and both copies rebuild the
+   tuple through its constructor. Before it, an edited protocol-0 pickle
+   loaded a `StateVector` whose inspired fraction was 1.7 and whose constant
+   was 5.0, because protocols 0 and 1 rebuild a tuple subclass through
+   `tuple.__new__`. That was found while this slice was built. A test that
+   edits a pickle of each type at every protocol failed first.
+
+**Failed first.** On the code before this slice, `propagate` took any square
+tuple. Given a matrix holding NaN it returned `(nan, 1.0)`, and given one
+holding -0.5 it returned a fraction of -0.25, with no error (run 2026-12-09).
+It now takes only a `Propagator`, which refuses both.
+`test_propagate_refuses_a_matrix_not_built_as_a_propagator` and
+`test_a_propagator_refuses_a_matrix_that_is_no_exponential` check the two
+refusals. The protocol-0 pickle that loaded a state holding 1.7 and 5.0 was
+run on this slice's code before `CheckedTuple` existed, and the pickle tests of
+the three checked tuples replay it.
+
+**Measured cost, 2026-12-09, the best of nine repeats in the container.** A
+step took 52.0 µs, against 50.2 µs on the code before this slice. The state's
+checks cost about 1.4 µs, because a fraction or an amount inside its range is
+compared rather than built, against 4.6 µs for the full checks. A run's
+step builds two states: the one it reads to check that nothing changed the
+system since the last step, and the one it stores. The propagation between
+them runs on plain numbers, and each compartment builds the checked type of
+the entry it takes. An hour's prediction took 21.0 ms, against 15.8 ms, because each of its 3,600
+states is built as a `StateVector`. 1,000 steps still take about half of the
+100 ms tick (`docs/INTERFACE.md`).
+
+**The values that stay bare, decided 2026-12-09.** Each gets a permanent
+reason in `tests/unit/test_bare_numbers.py`.
+
+1. `MATRIX_ENTRY`: the five rates the matrix's entries are formed from. Each
+   is computed from checked flows, volumes and coefficients, and each is
+   written, scaled by a checked positive factor, to at least one entry off
+   the diagonal. So `SystemMatrix` refuses a rate that is negative or not
+   finite. `.claude/rules/core-domain.md` says a derived value is checked
+   where it becomes a guarded parameter, and the matrix is that parameter.
+2. `ARITHMETIC`: the state that `propagate` multiplies and the product it
+   returns. `core/matrix_exponential.py` holds no physiology, so it cannot
+   tell an amount from a fraction. Each caller builds a `StateVector` from the
+   product, or a checked type from each entry it keeps.
+3. `STORED_SERIES`: the fractions `StoredStates.fraction_series` returns for
+   the chart, each checked as part of a state when the record stored it.
+4. `COPY_PROTOCOL`: the memo that `copy.deepcopy` passes to `__deepcopy__`.
+5. `predicted_states_at(opening)` joins `PRESERVED_INTERFACE`, because two
+   published-data tests pass it a hand-built tuple. The function builds the
+   `StateVector` itself.
+
+`STATE_VECTOR`, `MATRIX` and `MATRIX_RATE` are gone. The list of bare numbers
+falls from 99 to 81: twenty-one entries became typed and three constructors
+joined `THE_CHECK`. The one temporary reason left is the patient's age, which
+waits on `PL-8F9D`.
+
+**Docs checked for slice 5:** `docs/VERIFICATION.md` § "Every input's range"
+(the table's row for the state a run starts from, and the paragraph on that
+state, which named `require_canonical_state` and said a run's definition takes
+a state, which it has not since `PL-Z6C8`), and the Metzler paragraph before §
+"Supported simulation step", which now says where each property is checked;
+`docs/ARCHITECTURE.md` § "Data flow" and the line for `checked_number.py`; `tools/restated_constants.py`, which
+named the renamed test of the largest total of agent; `docs/MODEL.md`, which
+names none of the changed functions.

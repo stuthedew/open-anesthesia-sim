@@ -18,6 +18,7 @@ lungs, and would be wrong by a large factor on an accounting quantity (PL-006).
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
@@ -55,14 +56,15 @@ from anesthesia_sim.core.governing_equations import (
     STATE_SIZE,
     UNIT_STATE,
     VENOUS_FRACTION,
+    StateVector,
     TissueGroupEquationSettings,
     UptakeEquationSettings,
     build_system_matrix,
-    require_canonical_state,
+    require_state_vector,
 )
 from anesthesia_sim.core.mac import mac_for_patient
 from anesthesia_sim.core.matrix_exponential import (
-    Matrix,
+    Propagator,
     SquaringCount,
     matrix_exponential,
     propagate,
@@ -122,12 +124,13 @@ class UptakeStepResult:
     circuit_to_alveolar_agent_l: AgentChange
     patient_agent_change_l: AgentChange
     agent_accounting: AgentSimulationValidationResult
-    state: tuple[float, ...]
+    state: StateVector
     compensation: TotalsCompensation
 
     def __post_init__(self) -> None:
         require_agent_change("circuit_to_alveolar_agent_l", self.circuit_to_alveolar_agent_l)
         require_agent_change("patient_agent_change_l", self.patient_agent_change_l)
+        require_state_vector("state", self.state)
 
 
 @restored_through_checks
@@ -176,7 +179,7 @@ class AgentUptakeSystem:
     agent_simulation_validator: AgentSimulationValidator = field(
         default_factory=AgentSimulationValidator
     )
-    _propagator: Matrix | None = field(default=None, init=False, repr=False, compare=False)
+    _propagator: Propagator | None = field(default=None, init=False, repr=False, compare=False)
     _propagator_key: tuple[float, ...] | None = field(
         default=None, init=False, repr=False, compare=False
     )
@@ -720,7 +723,7 @@ class AgentUptakeSystem:
         alveolar_agent_before_l = self.alveoli.agent_amount_l
         patient_agent_before_l = self.patient.total_agent_amount_l
 
-        advanced = propagate(self._step_propagator(), self.state_vector())
+        advanced = propagate(self._step_propagator(), self._trajectory())
 
         self._write_state_vector(advanced)
 
@@ -804,7 +807,7 @@ class AgentUptakeSystem:
             ),
         )
 
-    def _step_propagator(self) -> Matrix:
+    def _step_propagator(self) -> Propagator:
         """Return `exp(A * SIMULATION_STEP_S)`, rebuilding it if a setting changed.
 
         The propagator is the exact solution of the governing equations over
@@ -924,7 +927,7 @@ class AgentUptakeSystem:
             ),
         )
 
-    def state_vector(self) -> tuple[float, ...]:
+    def state_vector(self) -> StateVector:
         """Read the trajectory out of the compartments, in equation order.
 
         The method is public, like `equation_settings`, and for the same
@@ -940,6 +943,18 @@ class AgentUptakeSystem:
         and can be reset independently of the trajectory.
         """
 
+        return StateVector(self._trajectory())
+
+    def _trajectory(self) -> list[float]:
+        """Read the fractions out of the compartments, beside zero totals and the constant one.
+
+        Nothing checks the list here. A step propagates it as it is, and
+        writes each fraction that comes back through its compartment's own
+        check (`_write_state_vector`). So a step builds no `StateVector` from
+        it, which saves about 1.5 us a step (measured 2026-12-09).
+        `state_vector()` and `case_state()` build their states from it.
+        """
+
         state = [0.0] * STATE_SIZE
 
         state[INSPIRED_FRACTION] = self.circuit.inspired_partial_pressure_fraction
@@ -951,9 +966,9 @@ class AgentUptakeSystem:
 
         state[UNIT_STATE] = 1.0
 
-        return tuple(state)
+        return state
 
-    def case_state(self) -> tuple[float, ...]:
+    def case_state(self) -> StateVector:
         """Return the state that a run stores for the second this system stands at.
 
         The fractions are read out of the compartments, as `state_vector()`
@@ -963,7 +978,7 @@ class AgentUptakeSystem:
         stores is the one its step wrote (`UptakeStepResult.state`).
         """
 
-        return self._with_case_totals(self.state_vector())
+        return self._with_case_totals(self._trajectory())
 
     def accounting_compensation(self) -> TotalsCompensation:
         """Return the totals' compensation terms and the squaring allowance.
@@ -975,7 +990,7 @@ class AgentUptakeSystem:
 
         return self.agent_simulation_validator.compensation
 
-    def stands_at(self, state: tuple[float, ...], compensation: TotalsCompensation) -> bool:
+    def stands_at(self, state: StateVector, compensation: TotalsCompensation) -> bool:
         """Return whether placing this system at `state` would leave it exactly as it is.
 
         It is true where every compartment already holds the amount that
@@ -992,12 +1007,12 @@ class AgentUptakeSystem:
         it held is put back.
 
         Raises:
-            TypeError: `compensation` is not a `TotalsCompensation`.
-            SimulationConfigurationError: `state` is not a state that the
-                equations can be applied to (`require_canonical_state`).
+            TypeError: `state` was not built as a `StateVector`
+                (`core/governing_equations.py`), or `compensation` is not a
+                `TotalsCompensation`.
         """
 
-        require_canonical_state(state)
+        require_state_vector("state", state)
         require_totals_compensation(compensation)
 
         held = self.capture_state()
@@ -1015,7 +1030,7 @@ class AgentUptakeSystem:
             and compensation == self.accounting_compensation()
         )
 
-    def _with_case_totals(self, state: tuple[float, ...]) -> tuple[float, ...]:
+    def _with_case_totals(self, state: Sequence[float]) -> StateVector:
         """Return `state` with the case's delivered and exhausted agent in place of a step's.
 
         A propagated state holds the agent delivered and exhausted during its
@@ -1028,11 +1043,11 @@ class AgentUptakeSystem:
         with_totals[DELIVERED_AGENT_L] = self.agent_simulation_validator.delivered_agent_l
         with_totals[EXHAUSTED_AGENT_L] = self.agent_simulation_validator.exhausted_agent_l
 
-        return tuple(with_totals)
+        return StateVector(with_totals)
 
     def resume_at(
         self,
-        state: tuple[float, ...],
+        state: StateVector,
         initial_agent_l: AgentAmount,
         compensation: TotalsCompensation = UNCOMPENSATED,
     ) -> None:
@@ -1088,9 +1103,9 @@ class AgentUptakeSystem:
         anchor, where nothing would report it.
 
         If any guard fires, the system is left untouched, through the same
-        rollback that `advance()` uses. `require_canonical_state` checks every
-        fraction before anything is written, so a fraction out of range is
-        refused first. A later refusal, such as the validator rejecting the
+        rollback that `advance()` uses. Every fraction was checked when the
+        state was built as a `StateVector`, so no fraction out of range reaches
+        this method. A later refusal, such as the validator rejecting the
         carried-over accounting, comes after the compartments have been
         written, and the rollback undoes those writes.
 
@@ -1099,19 +1114,15 @@ class AgentUptakeSystem:
         is built from, and this method writes none of them.
 
         Raises:
-            SimulationConfigurationError: `state` is not a tuple, is not
-                `STATE_SIZE` long, holds a non-finite value, holds a fraction
-                outside 0 to 1 or a cumulative total outside 0 to
-                `MAXIMUM_CUMULATIVE_AGENT_L`, or does not carry exactly one at
-                the `UNIT_STATE` position. All of these are
-                `require_canonical_state`'s checks, which a `RunDefinition`
-                and a run's record of stored states apply too.
-            TypeError: `initial_agent_l` was not built as an `AgentAmount`
+            TypeError: `state` was not built as a `StateVector`, which
+                checks its length, its ranges and its constant one
+                (`core/governing_equations.py`). Also raised when
+                `initial_agent_l` was not built as an `AgentAmount`
                 (`core/agent_amount.py`), or `compensation` is not a
                 `TotalsCompensation`.
         """
 
-        require_canonical_state(state)
+        require_state_vector("state", state)
         require_agent_amount("initial_agent_l", initial_agent_l)
         require_totals_compensation(compensation)
 
@@ -1135,7 +1146,7 @@ class AgentUptakeSystem:
             if not resumed:
                 self.restore_state(state_before)
 
-    def _write_state_vector(self, state: tuple[float, ...]) -> None:
+    def _write_state_vector(self, state: Sequence[float]) -> None:
         """Write an advanced trajectory back into the compartments.
 
         Each fraction is built as a `Fraction`, under the name of the
@@ -1157,9 +1168,9 @@ class AgentUptakeSystem:
         **The method does not check the vector's shape at all.** That is safe
         for its three callers, and it would not be safe for a fourth.
         `_advance_step` passes it what `propagate` returned from this system's
-        own state. `resume_at` and `stands_at` each pass it a state that
-        `require_canonical_state` has already checked for length, finiteness,
-        range and the constant entry. A caller that reached this method with
+        own state. `resume_at` and `stands_at` each pass it a `StateVector`,
+        checked for length, finiteness, range and the constant entry when it
+        was built. A caller that reached this method with
         anything else would get an `IndexError` from a short vector, a silent
         truncation from a long one, and no error at all for a wrong
         `UNIT_STATE`. None of these is how

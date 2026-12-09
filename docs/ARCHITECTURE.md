@@ -92,7 +92,7 @@ src/anesthesia_sim/
 ├── app_metadata.py      # app name, bundle id, and the version the header shows: the installed distribution's version, plus the commit where the running code is not a clean checkout of the released tag, because between two releases every build otherwise displays the same string and a fix confirmed by eye cannot be told from the code it replaced
 ├── core/                # scientific simulation — no toolkit dependency
 │   ├── validation.py              # shared input-validation guards (raise SimulationConfigurationError; a value that is not a number at all is a TypeError, as for every checked type)
-│   ├── checked_number.py          # what a checked type, and the three sign-and-finiteness guards in validation.py, are built from: an int or a float and nothing else, never a value built as another checked quantity, with minus zero held as zero; the base every checked type shares; and how a refusal names a value
+│   ├── checked_number.py          # what a checked type, and the three sign-and-finiteness guards in validation.py, are built from: an int or a float and nothing else, never a value built as another checked quantity, with minus zero held as zero; the bases every checked number and checked tuple share; and how a refusal names a value
 │   ├── checked_record.py          # how a record in core/ is saved by a pickle or a copy, as its field values by name, and rebuilt through its checks: restored_through_checks for a dataclass, require_state_by_name for a record that rebuilds itself
 │   ├── concentration.py           # fraction vs percent: the two forms, and the only crossing
 │   ├── units.py                   # seconds, minutes, hours, milliseconds, and liters to milliliters and cubic meters: the factors between them, each written once
@@ -298,9 +298,13 @@ a sequence of separate exchanges between compartments or a generic numerical
 integrator:
 
 1. `core/governing_equations.py` assembles the system matrix `A`. Each entry
-   is one term of one balance equation in `docs/MODEL.md` § "Equations".
+   is one term of one balance equation in `docs/MODEL.md` § "Equations". It
+   is built as a `SystemMatrix`, which checks once that it is square, finite
+   and has no negative entry off its diagonal.
 2. `core/matrix_exponential.py` computes `exp(A dt)`. This is the system's
    exact propagator, because every setting is held constant across a step.
+   It is built as a `Propagator`, which checks once that it is finite, has no
+   negative entry and is not the zero matrix.
    The result is cached against the settings it was built for, and it is
    rebuilt when one of those settings changes.
 3. One matrix-vector product, `matrix_exponential.propagate()`, advances the

@@ -26,9 +26,11 @@ from typing import NamedTuple
 
 import numpy
 import pytest
+from test_checked_number import _tampered
 
+from anesthesia_sim.core.agent_amount import AgentAmount
 from anesthesia_sim.core.blood_flow import BloodFlow, PerfusionFraction
-from anesthesia_sim.core.concentration import Percent, fraction_from_percent
+from anesthesia_sim.core.concentration import Fraction, Percent, fraction_from_percent
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.governing_equations import (
     ALVEOLAR_FRACTION,
@@ -41,10 +43,11 @@ from anesthesia_sim.core.governing_equations import (
     TISSUE_GROUP_COUNT,
     UNIT_STATE,
     VENOUS_FRACTION,
+    StateVector,
     TissueGroupEquationSettings,
     UptakeEquationSettings,
     build_system_matrix,
-    require_canonical_state,
+    require_state_vector,
 )
 from anesthesia_sim.core.matrix_exponential import matrix_exponential
 from anesthesia_sim.core.numerical_envelope import CompartmentVolume, PartitionCoefficient
@@ -1096,9 +1099,7 @@ def _empty_state_with(position: int, value: float) -> tuple[float, ...]:
     ],
 )
 @pytest.mark.parametrize("value", [-0.3, nextafter(0.0, -1.0), nextafter(1.0, 2.0), 1.7])
-def test_require_canonical_state_refuses_a_fraction_outside_zero_to_one(
-    position: int, value: float
-) -> None:
+def test_a_state_vector_refuses_a_fraction_outside_zero_to_one(position: int, value: float) -> None:
     """A value outside 0 to 1 is refused at each of the six fraction positions (`PL-0WFJ`).
 
     The live system's compartments refuse these values, so a `RunDefinition` that opened from
@@ -1107,7 +1108,7 @@ def test_require_canonical_state_refuses_a_fraction_outside_zero_to_one(
     """
 
     with pytest.raises(SimulationConfigurationError) as raised:
-        require_canonical_state(_empty_state_with(position, value))
+        StateVector(_empty_state_with(position, value))
 
     assert str(raised.value).startswith(f"state[{position}] (")
     assert "is outside 0 to 1" in str(raised.value)
@@ -1115,9 +1116,7 @@ def test_require_canonical_state_refuses_a_fraction_outside_zero_to_one(
 
 @pytest.mark.parametrize("position", [DELIVERED_AGENT_L, EXHAUSTED_AGENT_L])
 @pytest.mark.parametrize("value", [-1e-12, nextafter(0.0, -1.0)])
-def test_require_canonical_state_refuses_a_negative_amount_of_agent(
-    position: int, value: float
-) -> None:
+def test_a_state_vector_refuses_a_negative_amount_of_agent(position: int, value: float) -> None:
     """A cumulative amount of agent below zero describes a run that never happened.
 
     The values include the nearest float below zero, as `docs/VERIFICATION.md` § "The numerical
@@ -1126,22 +1125,22 @@ def test_require_canonical_state_refuses_a_negative_amount_of_agent(
     """
 
     with pytest.raises(SimulationConfigurationError) as raised:
-        require_canonical_state(_empty_state_with(position, value))
+        StateVector(_empty_state_with(position, value))
 
     assert str(raised.value).startswith(f"state[{position}] (")
     assert "must be nonnegative" in str(raised.value)
 
 
-def test_require_canonical_state_accepts_each_fraction_at_both_bounds() -> None:
+def test_a_state_vector_accepts_each_fraction_at_both_bounds() -> None:
     """Zero and one are physical fractions, so the range check must not refuse them."""
 
     for position in range(FIRST_TISSUE_FRACTION + TISSUE_GROUP_COUNT):
-        require_canonical_state(_empty_state_with(position, 0.0))
-        require_canonical_state(_empty_state_with(position, 1.0))
+        assert StateVector(_empty_state_with(position, 0.0))[position] == 0.0
+        assert StateVector(_empty_state_with(position, 1.0))[position] == 1.0
 
 
 @pytest.mark.parametrize("position", [DELIVERED_AGENT_L, EXHAUSTED_AGENT_L])
-def test_require_canonical_state_refuses_more_agent_than_a_case_can_move(position: int) -> None:
+def test_a_state_vector_refuses_more_agent_than_a_case_can_move(position: int) -> None:
     """A total above what a whole case can move at the fastest fresh gas flow is refused.
 
     This was found at review. Set to the largest float, each total once passed the check, and
@@ -1151,12 +1150,12 @@ def test_require_canonical_state_refuses_more_agent_than_a_case_can_move(positio
 
     assert MAXIMUM_CUMULATIVE_AGENT_L == 14_400.0
 
-    require_canonical_state(_empty_state_with(position, MAXIMUM_CUMULATIVE_AGENT_L))
+    assert StateVector(_empty_state_with(position, MAXIMUM_CUMULATIVE_AGENT_L))[position] == (
+        MAXIMUM_CUMULATIVE_AGENT_L
+    )
 
     with pytest.raises(SimulationConfigurationError) as raised:
-        require_canonical_state(
-            _empty_state_with(position, nextafter(MAXIMUM_CUMULATIVE_AGENT_L, inf))
-        )
+        StateVector(_empty_state_with(position, nextafter(MAXIMUM_CUMULATIVE_AGENT_L, inf)))
 
     role = {DELIVERED_AGENT_L: "delivered", EXHAUSTED_AGENT_L: "exhausted"}[position]
     assert str(raised.value) == (
@@ -1164,6 +1163,114 @@ def test_require_canonical_state_refuses_more_agent_than_a_case_can_move(positio
         "14400.0 L that a case can deliver or exhaust at the fastest supported fresh gas "
         "flow over the supported run length"
     )
+
+
+@pytest.mark.parametrize(
+    ("state", "message"),
+    [
+        ((0.0,) * 8, "a state has 8 entries but the equations carry 9"),
+        ((*(0.0,) * 8, 1.0, 1.0), "a state has 10 entries but the equations carry 9"),
+        ((0.0, nan, *(0.0,) * 6, 1.0), "state[1] is nan, which is not finite"),
+        ((*(0.0,) * 7, inf, 1.0), "state[7] is inf, which is not finite"),
+        (
+            (0.0, 0.0, 1.5, *(0.0,) * 5, 1.0),
+            "state[2] (mixed venous fraction F_v) of 1.5 is outside 0 to 1, the range a "
+            'fraction of one atmosphere takes (docs/VERIFICATION.md, "Concentrations")',
+        ),
+        (
+            (*(0.0,) * 6, -2.0, 0.0, 1.0),
+            "state[6] (delivered agent in L) must be nonnegative and finite, and -2.0 is negative",
+        ),
+        (
+            (*(0.0,) * 8, 0.5),
+            "state[8] is the constant one the forcing terms are read against, not 0.5",
+        ),
+    ],
+)
+def test_a_state_vector_refusal_names_the_entry_and_its_value(
+    state: tuple[float, ...], message: str
+) -> None:
+    """Each refusal gives the whole message: the entry, the value and the range it left."""
+
+    with pytest.raises(SimulationConfigurationError) as raised:
+        StateVector(state)
+
+    assert str(raised.value) == message
+
+
+def test_a_state_vector_refuses_a_fraction_built_as_another_quantity() -> None:
+    """A percent or an amount at a fraction's position is a swapped value, refused by type.
+
+    The comparison that a plain `float` or a `Fraction` gets would pass 0.5 of either, so
+    these entries are built as a `Fraction`, which refuses them.
+    """
+
+    with pytest.raises(TypeError, match=r"^state\[0\] \(inspired fraction F_I\)"):
+        StateVector(_empty_state_with(INSPIRED_FRACTION, Percent(0.5)))
+
+    with pytest.raises(TypeError, match=r"^state\[1\] \(alveolar fraction F_A\)"):
+        StateVector(_empty_state_with(ALVEOLAR_FRACTION, AgentAmount(0.5)))
+
+    with pytest.raises(TypeError, match=r"^state\[3\]"):
+        StateVector(_empty_state_with(FIRST_TISSUE_FRACTION, True))
+
+
+def test_a_state_vector_refuses_an_amount_that_is_not_a_number() -> None:
+    """A `bool` is not an amount of agent, though it compares as a number."""
+
+    with pytest.raises(TypeError, match=r"^state\[7\] \(exhausted agent in L\)"):
+        StateVector(_empty_state_with(EXHAUSTED_AGENT_L, True))
+
+
+def test_a_state_vector_stores_each_entry_as_a_plain_float() -> None:
+    """Checked types and whole numbers come out as the plain `float`s they compare equal to.
+
+    A state's entries reach `sum` in `propagate`, which compensates for rounding only where
+    every term is exactly a `float` (`PL-5BD7`).
+    """
+
+    given = (Fraction(0.25), 0.5, 0, 1, Fraction(0.0), 0.75, AgentAmount(2.0), 3, 1)
+    state = StateVector(given)
+
+    assert state == (0.25, 0.5, 0.0, 1.0, 0.0, 0.75, 2.0, 3.0, 1.0)
+    assert {type(entry) for entry in state} == {float}
+
+
+def test_only_a_state_vector_passes_the_type_check() -> None:
+    """A tuple of the same numbers is refused, because nothing checked it."""
+
+    state = StateVector(_empty_state_with(ALVEOLAR_FRACTION, 0.5))
+    require_state_vector("opening", state)
+
+    with pytest.raises(TypeError) as raised:
+        require_state_vector("opening", tuple(state))
+
+    assert str(raised.value) == (
+        "opening is a tuple, not a StateVector: a run returns its states from its stored "
+        "states (StoredStates.state_at), and StateVector(...) builds one, which checks it "
+        "once (core/governing_equations.py)"
+    )
+
+
+@pytest.mark.parametrize("protocol", PICKLE_PROTOCOLS)
+def test_a_state_vector_restored_from_a_pickle_or_a_copy_is_checked_again(protocol: int) -> None:
+    """A copy and a pickle rebuild the state through its constructor, so a bad one is refused.
+
+    The edited pickle below holds an alveolar fraction of 1.5 where the saved
+    state held 0.5, at every protocol. Before `CheckedTuple.__reduce__`,
+    protocols 0 and 1 loaded such a state without its checks (`PL-LHCL` step
+    (e)).
+    """
+
+    state = StateVector(_empty_state_with(ALVEOLAR_FRACTION, 0.5))
+    saved = pickle.dumps(state, protocol=protocol)
+
+    for restored in (copy.copy(state), copy.deepcopy(state), pickle.loads(saved)):
+        assert type(restored) is StateVector
+        assert restored == state
+
+    with pytest.raises(SimulationConfigurationError, match=r"^state\[1\] \(alveolar"):
+        pickle.loads(_tampered(saved, 0.5, 1.5, protocol))
 
 
 def _fastest_time_constant_s(

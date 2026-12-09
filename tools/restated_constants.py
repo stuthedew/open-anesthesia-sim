@@ -185,7 +185,7 @@ TRIPWIRES: Mapping[tuple[str, str], str] = {
         (
             name,
             "tests/unit/test_governing_equations.py"
-            "::test_require_canonical_state_refuses_more_agent_than_a_case_can_move",
+            "::test_a_state_vector_refuses_more_agent_than_a_case_can_move",
         ): (
             "it pins MAXIMUM_CUMULATIVE_AGENT_L at 14 400 L, worked by hand as 10 L/min over "
             "24 h, and pins the refusal message whole, so a moved flow or run length means "

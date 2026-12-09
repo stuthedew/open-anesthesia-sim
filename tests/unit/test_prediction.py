@@ -128,13 +128,19 @@ def test_a_prediction_ending_before_it_opens_is_refused() -> None:
 def test_an_opening_that_is_not_a_state_is_refused() -> None:
     _, settings = _stepped_run(0)
 
-    with pytest.raises(SimulationConfigurationError, match="a list is not a state vector"):
+    with pytest.raises(TypeError) as refused:
         predicted_states(
             settings,
             [0.0] * 8 + [1.0],  # type: ignore[arg-type]
             CaseInstant(0),
             CaseInstant(10),
         )
+
+    assert str(refused.value) == (
+        "opening is a list, not a StateVector: a run returns its states from its stored "
+        "states (StoredStates.state_at), and StateVector(...) builds one, which checks it "
+        "once (core/governing_equations.py)"
+    )
 
 
 @pytest.mark.parametrize("argument", ["opened_at_s", "last_s"])

@@ -34,7 +34,7 @@ from anesthesia_sim import core
 from anesthesia_sim.core import parameters
 from anesthesia_sim.core.agent_amount import AgentAmount
 from anesthesia_sim.core.agent_simulation_validation import AgentSimulationValidator
-from anesthesia_sim.core.checked_number import CheckedQuantity
+from anesthesia_sim.core.checked_number import CheckedQuantity, CheckedTuple
 from anesthesia_sim.core.checked_record import (
     require_state_by_name,
     restored_through_checks,
@@ -43,8 +43,9 @@ from anesthesia_sim.core.checked_record import (
 from anesthesia_sim.core.circuit import BreathingCircuit
 from anesthesia_sim.core.concentration import Percent
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
-from anesthesia_sim.core.governing_equations import STATE_SIZE
+from anesthesia_sim.core.governing_equations import STATE_SIZE, StateVector, build_system_matrix
 from anesthesia_sim.core.liquid_agent import LiquidDensity
+from anesthesia_sim.core.matrix_exponential import SystemMatrix, matrix_exponential
 from anesthesia_sim.core.parameters import load_agent_parameters
 from anesthesia_sim.core.run_definition import RunDefinition
 from anesthesia_sim.core.simulation import SimulationState
@@ -54,6 +55,7 @@ from anesthesia_sim.core.supported_ranges import (
     CaseInstant,
     FreshGasFlow,
     StepCount,
+    TimeStep,
 )
 from anesthesia_sim.core.uptake_system import AgentUptakeSystem
 
@@ -89,10 +91,13 @@ _PROTOCOLS = range(pickle.HIGHEST_PROTOCOL + 1)
 def _core_classes() -> list[tuple[str, type]]:
     """Return every class defined in `core/` that a pickle or a copy rebuilds from a state.
 
-    An exception is left out, because it is rebuilt from its arguments, and
-    so is a checked quantity, which `CheckedQuantity.__reduce__` rebuilds
-    through its constructor. An `Enum` is left out too, because a pickle or a
-    copy returns the same member, looked up by its value.
+    An exception is left out, because it is rebuilt from its arguments. So
+    is a checked quantity, which `CheckedQuantity.__reduce__` rebuilds through
+    its constructor, and a checked tuple, which `CheckedTuple.__reduce__`
+    rebuilds through its constructor.
+    `test_every_checked_tuple_in_core_is_rebuilt_through_its_constructor`
+    checks the second. An `Enum` is left out too, because a pickle or a copy
+    returns the same member, looked up by its value.
     `test_every_enum_in_core_rebuilds_as_the_same_member_and_refuses_an_unknown_value`
     checks that.
     """
@@ -106,7 +111,7 @@ def _core_classes() -> list[tuple[str, type]]:
             for name, value in vars(module).items()
             if inspect.isclass(value)
             and value.__module__ == module.__name__
-            and not issubclass(value, (BaseException, CheckedQuantity, Enum))
+            and not issubclass(value, (BaseException, CheckedQuantity, CheckedTuple, Enum))
         )
 
     return found
@@ -147,6 +152,62 @@ def test_every_enum_in_core_rebuilds_as_the_same_member_and_refuses_an_unknown_v
 
         with pytest.raises(ValueError, match="is not a valid"):
             enum(object())
+
+
+def _core_checked_tuples() -> list[type[CheckedTuple]]:
+    """Return every `CheckedTuple` defined in `core/`."""
+
+    found: list[type[CheckedTuple]] = []
+
+    for path in sorted(CORE.glob("*.py")):
+        module = importlib.import_module(f"anesthesia_sim.core.{path.stem}")
+        found.extend(
+            value
+            for value in vars(module).values()
+            if inspect.isclass(value)
+            and value.__module__ == module.__name__
+            and issubclass(value, CheckedTuple)
+            and value is not CheckedTuple
+        )
+
+    return found
+
+
+@pytest.mark.parametrize("protocol", _PROTOCOLS)
+def test_every_checked_tuple_in_core_is_rebuilt_through_its_constructor(protocol: int) -> None:
+    """A pickle at every protocol, and both copies, call the tuple's own type with its values.
+
+    Before `CheckedTuple.__reduce__`, protocols 0 and 1 rebuilt a checked
+    tuple through `tuple.__new__`, and an edited save loaded a state with a
+    fraction of 1.7 (`PL-LHCL` step (e)). `copy.copy` and `copy.deepcopy` use
+    the same method at protocol 4.
+    """
+
+    found = _core_checked_tuples()
+
+    assert {cls.__name__ for cls in found} == {"Propagator", "StateVector", "SystemMatrix"}
+
+    for cls in found:
+        assert cls.__reduce__ is CheckedTuple.__reduce__, cls
+        built = _a_checked_tuple(cls)
+
+        assert built.__reduce_ex__(protocol) == (cls, (tuple(built),))
+
+
+def _a_checked_tuple(cls: type[CheckedTuple]) -> CheckedTuple:
+    """Return a value of one of the three checked tuples, built as a run builds it."""
+
+    system = AgentUptakeSystem.default()
+
+    if cls is StateVector:
+        return system.state_vector()
+
+    matrix = build_system_matrix(system.equation_settings())
+
+    if cls is SystemMatrix:
+        return matrix
+
+    return matrix_exponential(matrix, TimeStep(1.0))
 
 
 def test_every_class_in_core_restores_by_name_through_its_checks() -> None:
@@ -371,9 +432,9 @@ def test_a_state_saved_in_field_order_without_names_is_refused() -> None:
 
 
 def _keyframe() -> Keyframe:
-    """A keyframe at 60 s, whose state is not checked by the keyframe itself."""
+    """A keyframe at 60 s, holding the default system's state."""
 
-    return Keyframe(CaseInstant(60), tuple(float(index) for index in range(STATE_SIZE)))
+    return Keyframe(CaseInstant(60), AgentUptakeSystem.default().state_vector())
 
 
 @pytest.mark.parametrize("protocol", _PROTOCOLS)
