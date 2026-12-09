@@ -313,7 +313,12 @@ def liquid_volume_ml(vapour_volume_l: float, vapour_per_liquid: VapourPerLiquid)
     vapour_l = AgentAmount(vapour_volume_l, name="vapour_volume_l")
     require_vapour_per_liquid("vapour_per_liquid", vapour_per_liquid)
 
-    liquid_ml = vapour_l * MILLILITRES_PER_LITRE / vapour_per_liquid
+    # Dividing by the ratio first keeps the intermediate value below the
+    # result, so the conversion overflows only where the liquid volume itself
+    # does. Multiplying first overflowed from about 1.8e305 L of vapor, a
+    # thousandth of the largest float, where the liquid volume is still finite
+    # (found at review).
+    liquid_ml = vapour_l / vapour_per_liquid * MILLILITRES_PER_LITRE
 
     if not isfinite(liquid_ml):
         raise SimulationConfigurationError(

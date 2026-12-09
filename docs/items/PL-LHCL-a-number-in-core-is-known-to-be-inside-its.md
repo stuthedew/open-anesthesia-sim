@@ -1259,7 +1259,7 @@ derived values given a permanent reason.
 
 One test changed what it provokes. The cost test of an amount that cannot be
 converted set the ratio to infinity, which the type now refuses. It now sets
-1e306 L of vapor, whose liquid volume overflows, and checks that the vapor
+1e308 L of vapor, whose liquid volume overflows, and checks that the vapor
 figure is still shown.
 
 **The derived values that stay bare, decided 2026-12-08.** Slice 4e was to
@@ -1272,7 +1272,7 @@ becomes a guarded parameter, by building the type there", which these follow.
 1. `PERFUSION_SUM`: the two `total_perfusion_fraction` returns and the guard
    that compares the sum with one. Each term is a checked `PerfusionFraction`,
    so the sum is finite and positive. The old reason said the guard accepts
-   NaN. It does, but no sum of checked terms is NaN.
+   NaN. It did, and the review below made it refuse NaN.
 2. `CHECKED_WHERE_FORMED`: the two edges `mac_awake_band_fractions` returns.
    That function is the band's one check (`PL-WRVX`).
 3. `WEIGHTED_SUM`: the tissue return fraction, which can exceed one by about
@@ -1286,6 +1286,22 @@ becomes a guarded parameter, by building the type there", which these follow.
 bare numbers falls from 104 to 99: eight entries became typed, three
 constructors joined `THE_CHECK`, and the rest moved between reasons. What is
 left for `PL-LHCL` is slice 5: `STATE_VECTOR`, `MATRIX` and `MATRIX_RATE`.
+
+**Slice 4e's review, 2026-12-09.** The first pass found nothing. The second
+found two faults, both optional, and both are fixed with a test that failed
+on the code before the fix.
+
+1. `liquid_volume_ml` multiplied the vapor by 1000 before it divided by the
+   ratio. So from about 1.8e305 L of vapor the product overflowed, and the
+   function said the liquid volume was not finite when it was. It now divides
+   first, so it overflows only where the liquid volume does. The cost test
+   above and the overflow test in `test_liquid_agent.py` relied on the false
+   refusal at 1e306 L, and now use 1e308 L, whose liquid volume does
+   overflow. For an ordinary amount, the liquid volume can differ in its last
+   binary digit, far below what any display shows.
+2. `require_perfusion_fractions_sum_to_one` tested whether the difference
+   from one exceeded the tolerance, which passed NaN. It now tests whether
+   the difference is within the tolerance, which refuses NaN.
 
 **Docs checked for slice 4e:** `docs/ARCHITECTURE.md` (the lines for
 `liquid_agent.py` and `agent_simulation_validation.py` name the new types);

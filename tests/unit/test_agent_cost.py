@@ -195,7 +195,7 @@ def test_an_agent_change_converts_with_the_new_agent_s_factor() -> None:
 
 
 def test_a_delivered_amount_that_cannot_be_converted_is_named_rather_than_shown() -> None:
-    """1e306 L of vapor is finite, and its liquid volume overflows.
+    """1e308 L of vapor is finite, and its liquid volume, about 5e308 mL, overflows.
 
     The ratio is a checked type that refuses infinity, so the overflow is the
     one way left for the conversion to fail. The vapor figure is still shown.
@@ -204,7 +204,7 @@ def test_a_delivered_amount_that_cannot_be_converted_is_named_rather_than_shown(
     snapshot = SimulationController().snapshot()
     broken = snapshot.__class__(
         **{field: getattr(snapshot, field) for field in snapshot.__dataclass_fields__}
-        | {"delivered_agent_l": 1e306}
+        | {"delivered_agent_l": 1e308}
     )
 
     shown = delivered_shown(broken)

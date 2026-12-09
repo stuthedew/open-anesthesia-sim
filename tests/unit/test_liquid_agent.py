@@ -271,7 +271,7 @@ def test_the_ratio_accepts_a_ratio_below_one() -> None:
 
 @pytest.mark.parametrize(
     ("vapour_volume_l", "vapour_per_liquid", "shown_inputs"),
-    [(1e306, 182.8, "1e+306 L of vapor at 182.8"), (1.0, 1e-306, "1.0 L of vapor at 1e-306")],
+    [(1e308, 182.8, "1e+308 L of vapor at 182.8"), (1.0, 1e-306, "1.0 L of vapor at 1e-306")],
 )
 def test_liquid_volume_refuses_a_result_that_overflows(
     vapour_volume_l: float, vapour_per_liquid: float, shown_inputs: str
@@ -288,3 +288,17 @@ def test_liquid_volume_refuses_a_result_that_overflows(
 
     with pytest.raises(SimulationConfigurationError, match=f"^{re.escape(expected)}$"):
         liquid_volume_ml(vapour_volume_l, VapourPerLiquid(vapour_per_liquid))
+
+
+def test_liquid_volume_converts_an_amount_whose_result_is_finite() -> None:
+    """1e306 L of vapor at 182.8 is about 5.5e306 mL of liquid, which is a finite float.
+
+    The conversion once multiplied by 1000 before it divided by the ratio, so
+    the product overflowed and the function refused this amount as a liquid
+    volume that is not finite (found at review).
+    """
+
+    liquid_ml = liquid_volume_ml(1e306, VapourPerLiquid(182.8))
+
+    assert type(liquid_ml) is LiquidVolume
+    assert liquid_ml == pytest.approx(1e306 / 182.8 * 1000.0, rel=1e-15)

@@ -74,7 +74,8 @@ VERSION_NUMBER = (
 PERFUSION_SUM = (
     "The sum of the tissue groups' perfusion fractions, which a guard compares with one. "
     "Each term is a checked perfusion fraction above zero and at most one, so the sum is "
-    "finite and positive, and the comparison with one is its whole check."
+    "finite and positive, and the comparison with one, which refuses NaN, is its whole "
+    "check."
 )
 CHECKED_WHERE_FORMED = (
     "The two edges of the MAC-awake band. The function that forms them refuses the band "
