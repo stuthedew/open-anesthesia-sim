@@ -431,7 +431,7 @@ def test_nine_numbers_not_built_as_a_state_vector_cannot_resume_a_system(
         system.resume_at(wrap(opening.state), initial_agent_l=AgentAmount(0.0))  # type: ignore[arg-type]
 
     assert str(refused.value) == (
-        f"state is a {wrap.__name__}, not a StateVector: a run returns its states from its "  # type: ignore[attr-defined]
+        f"state is a {wrap.__name__}, not a StateVector: a run returns its states from its "
         "stored states (StoredStates.state_at), and StateVector(...) builds one, which checks "
         "it once (core/governing_equations.py)"
     )

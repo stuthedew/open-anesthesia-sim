@@ -1409,6 +1409,18 @@ falls from 99 to 81: twenty-one entries became typed and three constructors
 joined `THE_CHECK`. The one temporary reason left is the patient's age, which
 waits on `PL-8F9D`.
 
+**Slice 5's review, 2026-12-10.** The second pass found nothing. The first
+found one fault, optional, fixed with a test that failed on the code before
+the fix. `StateVector` built each fraction as a `Fraction`, which refuses a
+value built as another quantity, but checked each amount of agent only for
+its sign and finiteness, so it stored a `Percent(0.5)`, a `Fraction(0.5)` or
+an `AgentChange(5.0)` as that many liters. It now builds each amount as an
+`AgentAmount`, which refuses all three, and its messages for a negative or
+non-finite amount are the ones it gave before.
+`test_a_state_vector_refuses_an_amount_built_as_another_quantity` compares
+each whole message. On the code before the fix each of its three cases failed
+with "DID NOT RAISE TypeError".
+
 **Docs checked for slice 5:** `docs/VERIFICATION.md` § "Every input's range"
 (the table's row for the state a run starts from, and the paragraph on that
 state, which named `require_canonical_state` and said a run's definition takes

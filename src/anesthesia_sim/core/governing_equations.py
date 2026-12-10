@@ -124,11 +124,7 @@ from anesthesia_sim.core.supported_ranges import (
     require_within_input_ceiling,
 )
 from anesthesia_sim.core.units import SECONDS_PER_MINUTE
-from anesthesia_sim.core.validation import (
-    require_nonnegative_finite,
-    require_positive_finite,
-    require_within_vaporizer_maximum,
-)
+from anesthesia_sim.core.validation import require_positive_finite, require_within_vaporizer_maximum
 
 INSPIRED_FRACTION = 0
 """$`F_I`$, the breathing circuit's fraction, which is what the patient inspires."""
@@ -231,7 +227,9 @@ _AMOUNT_TYPES = frozenset({float, AgentAmount})
 
 For a plain `float` or an `AgentAmount` from 0 to `MAXIMUM_CUMULATIVE_AGENT_L`,
 the full check would pass, so the constructor compares the value with its
-bounds instead. Any other entry gets the full check, with its messages.
+bounds instead. Any other entry is built as an `AgentAmount`, which refuses it
+with that type's own message, and is then compared with the most a case can
+move.
 """
 
 
@@ -257,9 +255,10 @@ class StateVector(tuple[float, ...], CheckedTuple):
     fraction of 1.7 once returned fractions above one and below zero from
     `state_at`, with no error (`PL-0WFJ`). A fraction is refused as a
     `Fraction` refuses it, so the range and its message come from that one
-    type. A plain `float` or a `Fraction` inside the range is compared
-    instead of built, because building it would change nothing, and an
-    amount inside its range is compared in the same way. That keeps the
+    type, and an amount is refused as an `AgentAmount` refuses it. A plain
+    `float` or a `Fraction` inside the range is compared instead of built,
+    because building it would change nothing, and a plain `float` or an
+    `AgentAmount` inside an amount's range is compared in the same way. That keeps the
     checks to about 1 us, against 4.6 us for the full checks, on a step of
     about 60 us that builds two states (measured 2026-12-09).
 
@@ -274,8 +273,8 @@ class StateVector(tuple[float, ...], CheckedTuple):
             any setting that a user can see. A refusal of a fraction or an
             amount names its position and what it holds, such as "state[1]
             (alveolar fraction F_A)".
-        TypeError: a value is not a number, or a fraction was built as
-            another checked quantity, such as a `Percent`
+        TypeError: a value is not a number, or a fraction or an amount was
+            built as another checked quantity, such as a `Percent`
             (`core/concentration.py`).
     """
 
@@ -307,7 +306,7 @@ class StateVector(tuple[float, ...], CheckedTuple):
             if type(value) in _AMOUNT_TYPES and 0.0 <= value <= MAXIMUM_CUMULATIVE_AGENT_L:
                 continue
 
-            require_nonnegative_finite(f"state[{index}] ({role})", value)
+            AgentAmount(value, name=f"state[{index}] ({role})")
 
             if value > MAXIMUM_CUMULATIVE_AGENT_L:
                 raise SimulationConfigurationError(

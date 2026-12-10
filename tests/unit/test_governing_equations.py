@@ -28,7 +28,7 @@ import numpy
 import pytest
 from test_checked_number import _tampered
 
-from anesthesia_sim.core.agent_amount import AgentAmount
+from anesthesia_sim.core.agent_amount import AgentAmount, AgentChange
 from anesthesia_sim.core.blood_flow import BloodFlow, PerfusionFraction
 from anesthesia_sim.core.concentration import Fraction, Percent, fraction_from_percent
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
@@ -1213,6 +1213,37 @@ def test_a_state_vector_refuses_a_fraction_built_as_another_quantity() -> None:
 
     with pytest.raises(TypeError, match=r"^state\[3\]"):
         StateVector(_empty_state_with(FIRST_TISSUE_FRACTION, True))
+
+
+@pytest.mark.parametrize(
+    ("position", "role", "swapped"),
+    [
+        (DELIVERED_AGENT_L, "delivered agent in L", Percent(0.5)),
+        (DELIVERED_AGENT_L, "delivered agent in L", Fraction(0.5)),
+        (EXHAUSTED_AGENT_L, "exhausted agent in L", AgentChange(5.0)),
+    ],
+    ids=["percent", "fraction", "change"],
+)
+def test_a_state_vector_refuses_an_amount_built_as_another_quantity(
+    position: int, role: str, swapped: float
+) -> None:
+    """A percent, a fraction or a change at an amount's position is a swapped value.
+
+    Each lies inside the amount's range, so only its type shows that it is not an amount
+    of agent. These entries are built as an `AgentAmount`, which refuses it, as a
+    fraction's entries are built as a `Fraction`.
+    """
+
+    name = f"state[{position}] ({role})"
+
+    with pytest.raises(TypeError) as refused:
+        StateVector(_empty_state_with(position, swapped))
+
+    assert str(refused.value) == (
+        f"{name} of {float(swapped)!r} was built as {type(swapped).__name__}, which is not "
+        f"AgentAmount: it is another quantity, so build AgentAmount from the value that "
+        f"{name} should hold, not from this one (core/checked_number.py)"
+    )
 
 
 def test_a_state_vector_refuses_an_amount_that_is_not_a_number() -> None:
