@@ -1074,6 +1074,15 @@ REQUIREMENTS: tuple[AnyRequirement, ...] = (
         "MAC-awake, so the band is the trace-critical mark of the two (PL-F52R)",
     ),
     Requirement(
+        "ONE_MAC_LINE_COLOR",
+        "PANEL",
+        AA_TEXT,
+        "1.4.3",
+        "the 1 MAC line's name, drawn on the chart just above the line's left end "
+        "(`ConcentrationChart`, PL-02Z0). It is text, so it is held to the "
+        "normal-text minimum, not to the 3:1 that the line itself needs",
+    ),
+    Requirement(
         "FAT_COLOR",
         "ONE_MAC_LINE_COLOR",
         1.5,

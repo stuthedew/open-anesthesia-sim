@@ -467,6 +467,7 @@ def _assert_withheld(chart_view: views_module.ConcentrationView) -> None:
     assert chart.axis_ticks("left") == ()
     assert chart.axis_ticks("right") == ()
     assert not chart._one_mac_line.isVisible()
+    assert chart.one_mac_label() is None, "the 1 MAC line's name outlived the line"
     assert not chart._band.isVisible()
 
 
