@@ -1,5 +1,6 @@
 import copy
 import pickle
+import re
 from dataclasses import astuple, replace
 from fractions import Fraction
 from math import inf, nan
@@ -11,6 +12,7 @@ from anesthesia_sim.core.agent_simulation_validation import (
     MINIMUM_RELATIVE_SCALE_L,
     AgentSimulationValidationResult,
     AgentSimulationValidator,
+    ShareOfAgentHandled,
     rejected_check,
     require_totals_compensation,
 )
@@ -121,6 +123,52 @@ def _period_short_by(
     assert check.absolute_error_l == pytest.approx(residual_l, rel=1e-6)
 
     return validator, check
+
+
+def test_the_check_reports_its_error_and_limit_as_shares_of_the_agent_handled() -> None:
+    validator = AgentSimulationValidator()
+    validator.record_external_agent_transfer(delivered_agent_l=1.0, exhausted_agent_l=0.0)
+
+    check = validator.check_agent_accounting(AgentAmount(0.5))
+
+    assert type(check.relative_error) is ShareOfAgentHandled
+    assert type(check.relative_limit) is ShareOfAgentHandled
+    assert type(validator.relative_limit) is ShareOfAgentHandled
+    assert check.relative_error == 0.5
+    assert check.relative_limit == AGENT_ACCOUNTING_RELATIVE_TOLERANCE
+
+
+@pytest.mark.parametrize("field", ["relative_error", "relative_limit"])
+def test_the_result_refuses_a_share_that_was_not_checked(field: str) -> None:
+    """A bare number in either field is refused with the whole message."""
+
+    check = AgentSimulationValidator().check_agent_accounting(AgentAmount(0.0))
+    expected = (
+        f"{field} of 0.1 was not built as ShareOfAgentHandled, it is float: build it as "
+        "ShareOfAgentHandled(...) where it is computed, which checks it once "
+        "(core/agent_simulation_validation.py)"
+    )
+
+    with pytest.raises(TypeError, match=f"^{re.escape(expected)}$"):
+        replace(check, **{field: 0.1})
+
+
+def test_the_result_refuses_another_quantity_as_a_share() -> None:
+    check = AgentSimulationValidator().check_agent_accounting(AgentAmount(0.0))
+
+    with pytest.raises(TypeError, match="^relative_error of 0.1 was built as AgentAmount"):
+        replace(check, relative_error=AgentAmount(0.1))
+
+
+@pytest.mark.parametrize("share", [0.0, 5e-324, 0.5, 1.7976931348623157e308])
+def test_a_share_admits_every_nonnegative_finite_value(share: float) -> None:
+    assert ShareOfAgentHandled(share) == share
+
+
+@pytest.mark.parametrize("share", [-5e-324, -1.0, nan, inf])
+def test_a_share_refuses_a_value_that_is_negative_or_not_finite(share: float) -> None:
+    with pytest.raises(SimulationConfigurationError, match="^share_of_agent_handled must be"):
+        ShareOfAgentHandled(share)
 
 
 def test_exact_accounting_passes_validation() -> None:

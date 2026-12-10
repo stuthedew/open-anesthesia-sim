@@ -4,9 +4,10 @@
 `Percent`, `MacPercent`, the three flows, `CaseInstant`, `StepCount`,
 `TimeStep`, `CompartmentVolume`, `PartitionCoefficient`, `PerfusionFraction`,
 `BloodFlow`, `SquaringCount`, `SquaringAllowance`, `AgentAmount`,
-`AgentChange`, `AgentCapacity`, `TimeConstant` and `TimeConstantsElapsed`. The
-rule says what a checked type may be built from, that none is built from
-another, and how a zero is stored.
+`AgentChange`, `AgentCapacity`, `TimeConstant`, `TimeConstantsElapsed`,
+`VapourPerLiquid`, `LiquidVolume` and `ShareOfAgentHandled`. The rule says what
+a checked type may be built from, that none is built from another, and how a
+zero is stored.
 `BloodFlow` is built from a cardiac output and a perfusion fraction, and
 `AgentCapacity` from a volume and a partition coefficient, where every other
 type is built from one number. So `tests/unit/test_blood_flow.py` and
@@ -34,6 +35,7 @@ import pytest
 import anesthesia_sim.core
 from anesthesia_sim.core.agent_amount import AgentAmount, AgentChange
 from anesthesia_sim.core.agent_capacity import GAS_PHASE_COEFFICIENT, AgentCapacity
+from anesthesia_sim.core.agent_simulation_validation import ShareOfAgentHandled
 from anesthesia_sim.core.blood_flow import BloodFlow, PerfusionFraction
 from anesthesia_sim.core.checked_number import (
     CheckedQuantity,
@@ -45,6 +47,7 @@ from anesthesia_sim.core.checked_number import (
 from anesthesia_sim.core.concentration import Fraction, MacPercent, Percent
 from anesthesia_sim.core.exceptions import AnesthesiaSimulationError
 from anesthesia_sim.core.exponential_approach import TimeConstant, TimeConstantsElapsed
+from anesthesia_sim.core.liquid_agent import LiquidVolume, VapourPerLiquid
 from anesthesia_sim.core.matrix_exponential import SquaringCount
 from anesthesia_sim.core.numerical_envelope import CompartmentVolume, PartitionCoefficient
 from anesthesia_sim.core.rounding import SquaringAllowance
@@ -87,17 +90,22 @@ INSIDE_EVERY_RANGE: dict[type[Any], float] = {
     AgentChange: 0.05,
     TimeConstant: 0.05,
     TimeConstantsElapsed: 0.05,
+    VapourPerLiquid: 0.05,
+    LiquidVolume: 0.05,
+    ShareOfAgentHandled: 0.05,
 }
 """For each checked type, a number that every other type's range accepts, with two exceptions.
 
 0.05 is a flow of 0.05 L/min, a fraction of 0.05, a dial at 0.05%, a volume of
 0.05 L, a partition coefficient of 0.05, a perfusion fraction of 0.05, a step
 of 0.05 s, an amount of agent, or a change in one, of 0.05 L, a time constant
-of 0.05 s and a step of 0.05 time constants. A count of one step and an
-instant of 1 s are each other's number, and that number is also a flow of
-1 L/min, a fraction of 1.0, a dial at 1%, a volume of 1 L, a coefficient of 1,
-a perfusion fraction of 1, a step of 1 s, a time constant of 1 s and a step of
-one time constant. So when one of
+of 0.05 s, a step of 0.05 time constants, 0.05 mL of vapor per mL of liquid,
+0.05 mL of liquid and a share of 0.05 of the agent handled. A count of one
+step and an instant of 1 s are each other's number, and that number is also a
+flow of 1 L/min, a fraction of 1.0, a dial at 1%, a volume of 1 L, a
+coefficient of 1, a perfusion fraction of 1, a step of 1 s, a time constant of
+1 s, a step of one time constant, a ratio of 1, 1 mL of liquid and a share of
+1. So when one of
 these values, built as one type, is refused by another type, the refusal comes
 from the type and not from the number. The one exception is a count or an instant
 built from 0.05. Each of those two types is built from an `int` alone, so it
@@ -132,12 +140,16 @@ NAMED_AS: dict[type[Any], str] = {
     AgentChange: "agent_change_l",
     TimeConstant: "time_constant_s",
     TimeConstantsElapsed: "time_constants_elapsed",
+    VapourPerLiquid: "vapour_per_liquid",
+    LiquidVolume: "liquid_ml",
+    ShareOfAgentHandled: "share_of_agent_handled",
 }
 """The name that each constructor gives its value in a refusal.
 
 The name is the constructor's parameter, with two exceptions. A concentration,
 a volume, a partition coefficient, a perfusion fraction, a step, an amount of
-agent or a change in one, a time constant and a count of time constants use
+agent or a change in one, a time constant, a count of time constants, a
+vapor-to-liquid ratio, a liquid volume and a share of the agent handled use
 their default `name`. A squaring allowance is
 named for the field that holds it."""
 
@@ -495,6 +507,9 @@ OUTSIDE_ITS_RANGE: dict[type[Any], float] = {
     AgentChange: inf,
     TimeConstant: 0.0,
     TimeConstantsElapsed: -1.0,
+    VapourPerLiquid: 0.0,
+    LiquidVolume: -1.0,
+    ShareOfAgentHandled: inf,
 }
 """For each checked type, a number that its own range refuses, written into a pickle by hand."""
 
