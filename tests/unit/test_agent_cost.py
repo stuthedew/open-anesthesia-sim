@@ -17,6 +17,7 @@ the result in its own format.
 """
 
 import ast
+import re
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -52,6 +53,7 @@ from anesthesia_sim.app.preferences import (
 )
 from anesthesia_sim.core.concentration import Percent
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
+from anesthesia_sim.core.liquid_agent import LiquidVolume
 from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
 from anesthesia_sim.core.supported_ranges import FreshGasFlow
 
@@ -162,7 +164,7 @@ def test_each_caption_says_what_its_unit_measures() -> None:
     liquid = shown.caption_in(AgentAmountUnit.MILLILITRES_OF_LIQUID)
     vapour = shown.caption_in(AgentAmountUnit.LITRES_OF_VAPOUR)
 
-    assert liquid == "Liquid used by the vaporizer, at 20 °C."
+    assert liquid == "Liquid used by the vaporizer, at 20 °C and 1 atm."
     assert vapour == "Vapor put out by the vaporizer, at 20 °C and 1 atm."
 
 
@@ -193,16 +195,38 @@ def test_an_agent_change_converts_with_the_new_agent_s_factor() -> None:
 
 
 def test_a_delivered_amount_that_cannot_be_converted_is_named_rather_than_shown() -> None:
+    """1e308 L of vapor is finite, and its liquid volume, about 5e308 mL, overflows.
+
+    The ratio is a checked type that refuses infinity, so the overflow is the
+    one way left for the conversion to fail. The vapor figure is still shown.
+    """
+
     snapshot = SimulationController().snapshot()
     broken = snapshot.__class__(
         **{field: getattr(snapshot, field) for field in snapshot.__dataclass_fields__}
-        | {"agent_vapour_per_liquid": float("inf")}
+        | {"delivered_agent_l": 1e308}
     )
 
     shown = delivered_shown(broken)
 
     assert shown.amount_in(AgentAmountUnit.MILLILITRES_OF_LIQUID) == NOT_CONVERTED_TEXT
-    assert shown.amount_in(AgentAmountUnit.LITRES_OF_VAPOUR) == "0.0 L vapor"
+    assert shown.amount_in(AgentAmountUnit.LITRES_OF_VAPOUR).endswith(" L vapor")
+
+
+def test_the_panel_refuses_a_liquid_volume_that_was_not_checked() -> None:
+    """The cost is computed from the panel's liquid figure, so a bare number is refused."""
+
+    expected = (
+        "delivered liquid_ml of 26.0 was not built as LiquidVolume, it is float: convert the "
+        "vapor with liquid_volume_ml(...), which checks the result once (core/liquid_agent.py)"
+    )
+
+    with pytest.raises(TypeError, match=f"^{re.escape(expected)}$"):
+        replace(WITHHELD_DELIVERED, liquid_ml=26.0)
+
+
+def test_the_delivered_liquid_volume_is_built_as_its_checked_type() -> None:
+    assert type(delivered_liquid_ml(SimulationController().snapshot())) is LiquidVolume
 
 
 def test_the_withheld_panel_names_no_agent_and_no_amount_but_keeps_each_unit() -> None:
@@ -334,7 +358,9 @@ def _priced(*prices: AgentPrice) -> Preferences:
 def _shown_with_liquid(liquid_ml: float | None) -> DeliveredShown:
     """An isoflurane panel's values, with the unrounded liquid figure set directly."""
 
-    return replace(delivered_shown(_run("isoflurane", 0.0, 1.0, 0.0)), liquid_ml=liquid_ml)
+    built = None if liquid_ml is None else LiquidVolume(liquid_ml)
+
+    return replace(delivered_shown(_run("isoflurane", 0.0, 1.0, 0.0)), liquid_ml=built)
 
 
 def test_the_cost_is_the_delivered_liquid_times_the_bottle_price_over_the_bottle_volume() -> None:

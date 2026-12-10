@@ -72,6 +72,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import (
     QBrush,
     QColor,
+    QFont,
     QFontMetrics,
     QImage,
     QMouseEvent,
@@ -692,6 +693,25 @@ def _plot(background: str) -> tuple[Any, _ScreenPens]:
     item.layout.setContentsMargins(1, max(1, top_px), 1, 1)
 
     return plot, pens
+
+
+def _set_reference_name_font(label: Any, font: QFont) -> None:
+    """Draw a reference line's name in `font`, one line of that font in from the left edge.
+
+    The name stands at the plot's left edge, and the percent axis's labels
+    stand just outside that edge at round percentages. A name level with one
+    of them, such as "1 MAC" beside a "2", could be read as one label. So the
+    words start one line of the font in from the edge, which leaves white
+    space between the two texts (Office for National Statistics, Service
+    manual, "Annotations").
+    """
+
+    label.setFont(font)
+    document = label.textItem.document()
+    frame_format = document.rootFrame().frameFormat()
+    frame_format.setLeftMargin(QFontMetrics(font).height())
+    document.rootFrame().setFrameFormat(frame_format)
+    label.updateTextPos()
 
 
 def _text_box_pen() -> QPen:
@@ -1330,6 +1350,23 @@ class ConcentrationChart(DescribedGraphic):
         )
         self._one_mac_line.setZValue(_Z_REFERENCE_LINE)
         item.addItem(self._one_mac_line, ignoreBounds=True)
+        # The line's name is drawn on the plot beside it, so a user can tell
+        # the reference from a trace without looking away to the legend
+        # (Wilke, *Fundamentals of Data Visualization*, O'Reilly 2019,
+        # § 20.2 "Designing figures without legends"). The name sits just
+        # above the line at its left end. While the window follows the run,
+        # every trace ends a short way in from the right edge
+        # (`CHART_LIVE_HEADROOM_FRACTION`), so a name at the right end would
+        # sit where a user reads each trace's newest value. The name is drawn
+        # under the traces, as the line is, so a trace that crosses it is
+        # never hidden (`PL-02Z0`).
+        self._one_mac_label = pg.TextItem(
+            ONE_MAC_LINE_LEGEND_NAME, color=ONE_MAC_LINE_COLOR, anchor=(0, 1)
+        )
+        self._one_mac_label.setZValue(_Z_REFERENCE_LINE)
+        self._one_mac_label.hide()
+        item.addItem(self._one_mac_label, ignoreBounds=True)
+        _set_reference_name_font(self._one_mac_label, self._plot.font())
         self._grid = _GridLines(item, self._pens)
 
         self._runs: list[_RunItems] = []
@@ -1367,8 +1404,12 @@ class ConcentrationChart(DescribedGraphic):
         item.getAxis("right").setTicks([list(frame.mac_ticks)])
         self._grid.place(frame.tick_times_s, [position for position, _ in frame.mac_ticks])
         self._one_mac_line.setPos(frame.one_mac_percent)
+        self._one_mac_label.setPos(frame.start_s, frame.one_mac_percent)
         self._band.setRegion(frame.mac_awake_band_percent)
         self._one_mac_line.show()
+        # `setVisible` rather than `show`, for the reason `_HoverReadout.show`
+        # gives: it orients the text for the view at once (`PL-J0F7`).
+        self._one_mac_label.setVisible(True)
         self._band.show()
 
         while len(self._runs) < len(frame.runs):
@@ -1444,6 +1485,7 @@ class ConcentrationChart(DescribedGraphic):
             items.hide()
 
         self._one_mac_line.hide()
+        self._one_mac_label.hide()
         self._band.hide()
         _clear_axes(self._plot.getPlotItem(), self._grid, self._time_title, ("left", "right"), ())
         self._frame = None
@@ -1504,6 +1546,10 @@ class ConcentrationChart(DescribedGraphic):
             # A box on show has the new font, and so a new size, but stays
             # where the old size put it until it is placed again.
             self._refresh_hover()
+            # A text item keeps the font it was built with, as
+            # `_HoverReadout.hold_the_tallest_box` says, so the line's name
+            # is given the new one here.
+            _set_reference_name_font(self._one_mac_label, self._plot.font())
 
     def sizeHint(self) -> QSize:  # Qt spells this in camelCase.
         """As wide as the plot asks and `theme.CHART_HEIGHT` tall.
@@ -1602,6 +1648,24 @@ class ConcentrationChart(DescribedGraphic):
         """Where the 1 MAC line is drawn, in percent."""
 
         return float(self._one_mac_line.value())
+
+    def one_mac_label(self) -> str | None:
+        """The name drawn beside the 1 MAC line, or `None` while it is hidden."""
+
+        if not self._one_mac_label.isVisible():
+            return None
+
+        return str(self._one_mac_label.textItem.toPlainText())
+
+    def one_mac_label_box(self) -> QRectF | None:
+        """Where the 1 MAC line's name is, in the pixels of `painted`, or `None` while hidden."""
+
+        if not self._one_mac_label.isVisible():
+            return None
+
+        return QRectF(
+            self._plot.viewportTransform().mapRect(self._one_mac_label.sceneBoundingRect())
+        )
 
     def axis_ticks(self, name: str) -> tuple[tuple[float, str], ...]:
         """The ticks one axis is labeled at, as (position, label)."""

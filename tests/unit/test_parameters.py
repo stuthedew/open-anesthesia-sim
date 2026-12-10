@@ -23,12 +23,14 @@ from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.parameters import (
     AGENT_DATA_FILENAMES,
     MAC_STORED_AT_AGE_YEARS,
+    MACHINE_DATA_FILENAMES,
     MACHINE_SCHEMA_VERSIONS,
     SOURCE_TIERS,
     AgentParameters,
     MacAwakeReference,
     SupportedSchemaVersions,
     load_agent_parameters,
+    load_machine_parameters,
     load_reference_adult_parameters,
     load_reference_circle_system_parameters,
     load_sevoflurane_parameters,
@@ -37,6 +39,7 @@ from anesthesia_sim.core.parameters import (
     parse_reference_adult_parameters,
 )
 from anesthesia_sim.core.supported_ranges import AlveolarVentilation, CardiacOutput, FreshGasFlow
+from anesthesia_sim.core.uptake_system import AgentUptakeSystem
 
 # The end of a shared guard's error message, which names the rejected value and
 # the reason (`PL-T137`). The guard's own tests pin each reason. These tests pin
@@ -360,6 +363,37 @@ def test_rejects_agent_file_with_mismatched_id(monkeypatch: Any) -> None:
 
     with pytest.raises(SimulationConfigurationError, match="expected 'sevoflurane'"):
         load_agent_parameters("sevoflurane")
+
+
+def test_rejects_unknown_machine_id() -> None:
+    """A machine id that is not listed is refused, and the refusal lists the ids that are."""
+
+    refusal = "unknown machine_id: 'reference_circle'; expected one of ['reference_circle_system']"
+
+    with pytest.raises(SimulationConfigurationError, match=f"^{re.escape(refusal)}$"):
+        load_machine_parameters("reference_circle")
+
+
+def test_rejects_machine_file_with_mismatched_id(monkeypatch: Any) -> None:
+    """A file that declares another machine's id is refused, not run under the id asked for.
+
+    Only one profile ships, so the test lists the shipped file under a second
+    id. The loader then reads a file that names a different machine from the
+    one it was asked for (`PL-2FZ9`).
+    """
+
+    monkeypatch.setitem(
+        parameters_module.MACHINE_DATA_FILENAMES,
+        "second_circle_system",
+        "reference_circle_system.json",
+    )
+    refusal = (
+        "reference_circle_system.json declares id 'reference_circle_system', "
+        "expected 'second_circle_system'"
+    )
+
+    with pytest.raises(SimulationConfigurationError, match=f"^{re.escape(refusal)}$"):
+        load_machine_parameters("second_circle_system")
 
 
 def test_loads_reference_adult_parameters() -> None:
@@ -2077,6 +2111,15 @@ def test_a_perfusion_sum_exactly_at_the_tolerance_is_accepted(
             parameters_module.require_perfusion_fractions_sum_to_one(outside)
 
 
+def test_a_perfusion_sum_of_nan_is_refused() -> None:
+    """A sum of NaN is refused, which the old comparison with the tolerance let through."""
+
+    with pytest.raises(
+        SimulationConfigurationError, match="^tissue perfusion fractions must sum to 1$"
+    ):
+        parameters_module.require_perfusion_fractions_sum_to_one(math.nan)
+
+
 def test_the_shipped_run_takes_its_circuit_volume_and_flow_from_the_data_file() -> None:
     """The shipped run takes its circuit volume and flow from the data file (`PL-4YY1`).
 
@@ -2281,6 +2324,114 @@ def test_the_breathing_circuit_loader_shares_the_boundary_type_too(
 
     assert "reference_circle_system.json" in str(raised.value)
     assert isinstance(raised.value.__cause__, OSError)
+
+
+def test_every_packaged_machine_file_is_listed() -> None:
+    """A machine file that the list does not name is read by nothing, so the two must agree.
+
+    Before `PL-2FZ9`, a second file in `data/machines/` was ignored, and only
+    the provenance check noticed it. Now a profile reaches a run only through
+    `MACHINE_DATA_FILENAMES`. This test fails when a file is added without its
+    entry, or when an entry names a file that is not packaged.
+    """
+
+    packaged = {
+        resource.name
+        for resource in importlib.resources.files("anesthesia_sim.data.machines").iterdir()
+        if resource.name.endswith(".json")
+    }
+
+    assert packaged == set(MACHINE_DATA_FILENAMES.values())
+
+
+@pytest.mark.parametrize("machine_id", sorted(MACHINE_DATA_FILENAMES))
+@pytest.mark.parametrize("agent_id", sorted(AGENT_DATA_FILENAMES))
+def test_a_run_can_be_built_for_every_agent_on_every_listed_machine(
+    agent_id: str, machine_id: str
+) -> None:
+    """Each listed profile loads under its id, and a run for each agent can open on it.
+
+    A listed profile is otherwise first loaded when a run names it. Such a
+    profile could declare the wrong id, or state no opening flow while its
+    deliverable range leaves out the fallback flow. Every run built on it
+    would then be refused, and `make check` would still pass, because no
+    caller in `src/` names a machine yet.
+    """
+
+    machine = load_machine_parameters(machine_id)
+    circuit = AgentUptakeSystem.for_agent(agent_id, machine_id).circuit
+
+    assert machine.id == machine_id
+    assert circuit.circuit_volume_l == machine.circuit_volume_l
+
+
+def test_every_reader_of_the_machine_files_goes_through_the_list_of_machines(
+    monkeypatch: Any,
+) -> None:
+    """One code path reads `data/machines/`, so the list of machines governs every reader.
+
+    With the reference circle system taken off the list, the reference loader
+    and a run that names no machine are both refused. A reader that opened
+    the file by its own name would still load it (`PL-2FZ9`).
+    """
+
+    monkeypatch.delitem(parameters_module.MACHINE_DATA_FILENAMES, "reference_circle_system")
+    refusal = "unknown machine_id: 'reference_circle_system'; expected one of []"
+
+    with pytest.raises(SimulationConfigurationError, match=f"^{re.escape(refusal)}$"):
+        load_reference_circle_system_parameters()
+    with pytest.raises(SimulationConfigurationError, match=f"^{re.escape(refusal)}$"):
+        AgentUptakeSystem.for_agent("sevoflurane")
+
+
+def test_a_second_machine_profile_loads_by_its_id_and_a_run_built_for_it_uses_it(
+    monkeypatch: Any, tmp_path: Path
+) -> None:
+    """A second listed profile is loaded, and a run that names it is built from its values.
+
+    Before `PL-2FZ9`, nothing read a second file in `data/machines/`, and every
+    run used the shipped 6.0 L at 4.0 L/min. The test copies the packaged data
+    files into a scratch directory, writes a second profile beside them and
+    points the loader there. The second profile is the shipped file with its
+    id, volume and flow changed. Its circuit time constant, volume over fresh
+    gas flow, is 2.1 L / 1.0 L/min = 2.1 min, or 126 s. A run that names no
+    machine is still built from the shipped profile, at 6.0 L / 4.0 L/min =
+    90 s.
+    """
+
+    for package in (
+        "anesthesia_sim.data.agents",
+        "anesthesia_sim.data.patients",
+        "anesthesia_sim.data.machines",
+    ):
+        for resource in importlib.resources.files(package).iterdir():
+            if resource.name.endswith(".json"):
+                (tmp_path / resource.name).write_text(
+                    resource.read_text(encoding="utf-8"), encoding="utf-8"
+                )
+    second = json.loads((tmp_path / "reference_circle_system.json").read_text(encoding="utf-8"))
+    second["id"] = "second_circle_system"
+    second["circuit_volume_l"] = 2.1
+    second["default_fresh_gas_flow_l_min"] = 1.0
+    (tmp_path / "second_circle_system.json").write_text(json.dumps(second), encoding="utf-8")
+    monkeypatch.setitem(
+        parameters_module.MACHINE_DATA_FILENAMES,
+        "second_circle_system",
+        "second_circle_system.json",
+    )
+    _loader_pointed_at(monkeypatch, tmp_path)
+
+    machine = load_machine_parameters("second_circle_system")
+    second_circuit = AgentUptakeSystem.for_agent("sevoflurane", "second_circle_system").circuit
+    shipped_circuit = AgentUptakeSystem.for_agent("sevoflurane").circuit
+
+    assert machine.id == "second_circle_system"
+    assert second_circuit.circuit_volume_l == 2.1
+    assert second_circuit.fresh_gas_flow_l_min == 1.0
+    assert second_circuit.time_constant_s == pytest.approx(126.0)
+    assert shipped_circuit.circuit_volume_l == 6.0
+    assert shipped_circuit.fresh_gas_flow_l_min == 4.0
+    assert shipped_circuit.time_constant_s == pytest.approx(90.0)
 
 
 def _machine_window_widened_to_4(monkeypatch: Any) -> None:

@@ -47,8 +47,10 @@ for a Perseus A500 with its patient circuit (`docs/machine-survey.md` § "(a1)")
 **Why it matters.** Once a silent profile can reach a run, a machine-parameter
 display could show the teaching default as the selected machine's own flow or as
 a recommendation for it: the correct number with the wrong provenance, which the
-safety-critical standard counts as a safety failure. Blocked on `PL-2FZ9`, which
-makes that reachable, and classed `anticipated` so it waits at that item's band.
+safety-critical standard counts as a safety failure. `PL-2FZ9` made a second
+profile reachable by a run on 2026-12-10, and no caller in `src/` names one
+yet. The item is still blocked on `PL-TBMK`, which writes the second profile,
+and is classed `anticipated` so it waits at that item's band.
 
 **Checked 2026-10-25 (`PL-F2NX`, Gate 3's staleness sweep): still true, and `PL-TBMK` is added to `blocked-by`.** The one shipped profile still states 4.0 L/min, and `AgentUptakeSystem.for_agent` still records nothing about where a flow came from. Loading a profile by id (`PL-2FZ9`) does not make the hazard live by itself. A run also needs a profile that states no flow, and `PL-TBMK` writes the second profile, which is the one likely to state none, since no manufacturer publishes a startup flow (`PL-QW19`). With `PL-2FZ9` alone in `blocked-by`, closing it would have shown this `safety` item as ready while nothing could reach the hazard, the false ready `PL-0H5D` recorded for `PL-WZVZ`. Its band moves from `P2` to `P3` with the new blocker, because an `anticipated` safety item waits at its blocker's band, and `PL-TBMK` is `P3`, as `PL-WZVZ` already is for the same blocker. The deferral to Gate 4 still holds.
 

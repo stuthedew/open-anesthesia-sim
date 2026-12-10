@@ -105,7 +105,7 @@ src/anesthesia_sim/
 │   ├── rounding.py                # how far a computed value can be from the exact one: the bound for one propagator, for one step and for a run of n steps, and each fixed allowance that a comparison in core/ or app/ reads (PL-GJ1W)
 │   ├── exceptions.py              # exception hierarchy; every core failure is inside it
 │   ├── parameters.py              # load + validate agent/patient/machine JSON data
-│   ├── liquid_agent.py            # the 20 °C reference condition's molar volume, LiquidDensity, and the conversion of an amount of vapor into the milliliters of liquid agent it came from (PL-KZ99)
+│   ├── liquid_agent.py            # the 20 °C reference condition's molar volume, LiquidDensity, and the conversion of an amount of vapor into the milliliters of liquid agent it came from (PL-KZ99); the vapor-to-liquid ratio is a VapourPerLiquid and the result a LiquidVolume, each a checked type
 │   ├── circuit.py                 # breathing circuit compartment
 │   ├── alveolar.py                # alveolar gas compartment
 │   ├── blood.py                   # venous blood compartment
@@ -118,7 +118,7 @@ src/anesthesia_sim/
 │   ├── uptake_system.py      # couples circuit + alveoli + patient; AgentUptakeSystem.advance is a run's step, one exact propagation of the whole system
 │   ├── run_definition.py               # a run's settings over time, as stretches; it computes no state
 │   ├── prediction.py              # predicted_states and predicted_states_at: the preview's states past the reach
-│   ├── agent_simulation_validation.py  # mass-balance / agent-accounting tracker
+│   ├── agent_simulation_validation.py  # mass-balance / agent-accounting tracker; the relative error and its limit are each a ShareOfAgentHandled, a checked type
 │   ├── stored_states.py           # StoredStates: the state each step wrote, one per whole second of a run
 │   └── simulation.py              # SimulationState: explicit elapsed time (bounded) + AgentUptakeSystem + its StoredStates
 ├── app/                  # user interface - PySide6 and pyqtgraph since PL-25KS (ROADMAP.md § "Completed: v0.4.26 - the interface moves to Qt")
@@ -244,6 +244,8 @@ The code that reads the files (`core/parameters.py`) rejects a file that:
 - carries a key that the schema does not declare, such as a field whose name
   gives another unit. This includes a key inside a nested object, such as
   `tissue_gas_partition_coefficients` or a `sources` entry.
+- declares an `id` other than the agent or machine id it was loaded for
+  (`load_agent_parameters`, `load_machine_parameters`).
 
 Every payload model inherits `_StrictPayload`, which forbids an undeclared key
 rather than silently discarding it, so the schemas are strict at every nesting
@@ -690,8 +692,9 @@ is a property of the display, not of the model:
   A function decides what the control shows
   (`dashboard_frame.fork_offer`), and a widget draws it
   (`qt_widgets.ForkPanel`). A user pauses at the decision point, or marks it
-  and is stopped there, and then forks at that point, so the shipped
-  Workspaces place the bookmarks before the branch control. Returning to a mark
+  and is stopped there, and then forks at that point, so the Default and
+  Induction Workspaces, the two shipped Workspaces that show both, place the
+  bookmarks before the branch control. Returning to a mark
   forks the run rather than truncating it. The trunk is kept, and the change is
   made on a branch drawn beside it. A user who wants to try something else
   from the same point uses the branch's own Reset (project owner, 2026-10-12,
@@ -1379,7 +1382,9 @@ before any `PySide6` import. On Linux that plugin needs the OS libraries that
   `docs/VERIFICATION.md` § "Required tests" first, as `CLAUDE.md` requires.
 - A new agent, patient or machine profile → a new validated, cited file under
   the matching subdirectory of `data/`, and any parsing support the file needs
-  in `core/parameters.py`. Do not hardcode its values in `core/`.
+  in `core/parameters.py`. A new agent or machine is also listed by its id in
+  `AGENT_DATA_FILENAMES` or `MACHINE_DATA_FILENAMES` there, because nothing
+  loads a file those lists do not name. Do not hardcode its values in `core/`.
   A compartment takes such a value as a required argument, with no default
   that restates it. `BreathingCircuit` takes its volume this way (`PL-M85T`).
 - A number the code needs → one home, and every use reads the number through

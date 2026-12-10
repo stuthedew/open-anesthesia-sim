@@ -53,11 +53,7 @@ from typing import Final
 
 from anesthesia_sim.app.controller import SimulationSnapshot
 from anesthesia_sim.app.dashboard_frame import WITHHELD_ELAPSED_TIME_TEXT
-from anesthesia_sim.app.display_units import (
-    REFERENCE_CONDITION_LABEL,
-    REFERENCE_TEMPERATURE_LABEL,
-    DisplayUnit,
-)
+from anesthesia_sim.app.display_units import REFERENCE_CONDITION_LABEL, DisplayUnit
 from anesthesia_sim.app.formatting import (
     AGENT_AMOUNT_UNIT_DISPLAY,
     AgentAmountUnit,
@@ -71,7 +67,7 @@ from anesthesia_sim.app.formatting import (
 )
 from anesthesia_sim.app.preferences import AGENT_COST_VIEW_UNITS, AgentPrice, Preferences
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
-from anesthesia_sim.core.liquid_agent import liquid_volume_ml
+from anesthesia_sim.core.liquid_agent import LiquidVolume, liquid_volume_ml, require_liquid_volume
 
 __all__ = [
     "AGENT_COST_HEADING",
@@ -111,10 +107,12 @@ WITHHELD_AGENT_NAME: Final = "Agent"
 DELIVERED_LABEL_TEMPLATE: Final = "{agent} delivered"
 
 #: The caption that says what the liquid figure measures. The figure comes from the liquid
-#: agent that the vaporizer used, and the caption says so. It names the temperature the
-#: conversion uses, read from the constant itself (`PL-RJN9`). The wording is a placeholder,
+#: agent that the vaporizer used, and the caption says so. It names the temperature and the
+#: pressure at which the conversion turns the vapor amount into moles, read from the constants
+#: themselves (`PL-RJN9`, `PL-PRHZ`). A liquid's own volume barely changes with pressure, but
+#: the figure is computed from vapor stated at that pressure. The wording is a placeholder,
 #: but what the caption must say is not (`PL-B396`).
-LIQUID_CAPTION: Final = f"Liquid used by the vaporizer, at {REFERENCE_TEMPERATURE_LABEL}."
+LIQUID_CAPTION: Final = f"Liquid used by the vaporizer, at {REFERENCE_CONDITION_LABEL}."
 
 #: What the vapor figure is, and the temperature and pressure it is stated at
 #: (`PL-HQPF`). The wording is a placeholder.
@@ -165,6 +163,11 @@ class DeliveredShown:
         liquid_ml: The delivered agent in milliliters of liquid, unrounded,
             or None when it could not be converted or is withheld. The cost
             is computed from it, never from the rounded text.
+
+    Raises:
+        TypeError: `liquid_ml` is neither None nor built as a `LiquidVolume`
+            (`core/liquid_agent.py`), so it was not checked to be nonnegative
+            and finite.
     """
 
     instant: str
@@ -173,7 +176,11 @@ class DeliveredShown:
     captions: tuple[str, ...]
     agent_id: str | None
     agent_name: str
-    liquid_ml: float | None
+    liquid_ml: LiquidVolume | None
+
+    def __post_init__(self) -> None:
+        if self.liquid_ml is not None:
+            require_liquid_volume("delivered liquid_ml", self.liquid_ml)
 
     def amount_in(self, unit: AgentAmountUnit) -> str:
         """Return the delivered amount in `unit`, with the unit named on it.
@@ -194,7 +201,7 @@ class DeliveredShown:
         return self.captions[AGENT_COST_VIEW_UNITS.index(unit)]
 
 
-def delivered_liquid_ml(snapshot: SimulationSnapshot) -> float:
+def delivered_liquid_ml(snapshot: SimulationSnapshot) -> LiquidVolume:
     """Return the milliliters of liquid agent that the run's delivered vapor came from.
 
     The amount and the ratio are read from the one snapshot, so they belong to
@@ -210,7 +217,7 @@ def delivered_liquid_ml(snapshot: SimulationSnapshot) -> float:
     return liquid_volume_ml(snapshot.delivered_agent_l, snapshot.agent_vapour_per_liquid)
 
 
-def _converted_liquid_ml(snapshot: SimulationSnapshot) -> float | None:
+def _converted_liquid_ml(snapshot: SimulationSnapshot) -> LiquidVolume | None:
     """Return the delivered liquid equivalent, or None when it cannot be converted."""
 
     try:

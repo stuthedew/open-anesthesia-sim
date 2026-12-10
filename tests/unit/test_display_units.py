@@ -272,8 +272,8 @@ def test_every_agent_amount_unit_names_the_reference_condition() -> None:
 
     An amount of vapor means nothing without its temperature and pressure, and
     the amounts held in the body are stated at 20 °C though they are at body
-    temperature (`PL-HQPF`). The liquid figure names only its temperature, since
-    a liquid's volume barely changes with pressure. The accounting panel and
+    temperature (`PL-HQPF`). The liquid figure names both values too, because it
+    is converted from vapor stated at them (`PL-PRHZ`). The accounting panel and
     the schematic also say that the amounts held in the body read high under
     that label, because they are body-temperature gas (blind review of
     `PL-HQPF`).
@@ -286,4 +286,4 @@ def test_every_agent_amount_unit_names_the_reference_condition() -> None:
     )
     assert AMOUNT_UNIT_TEXT == "Amounts are milliliters of vapor at 20 °C and 1 atm."
     assert VAPOUR_CAPTION.endswith(" at 20 °C and 1 atm.")
-    assert LIQUID_CAPTION.endswith(" at 20 °C.")
+    assert LIQUID_CAPTION.endswith(" at 20 °C and 1 atm.")

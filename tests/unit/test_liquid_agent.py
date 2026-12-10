@@ -7,11 +7,15 @@ import re
 
 import pytest
 
+from anesthesia_sim.core.agent_amount import AgentAmount
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.liquid_agent import (
     REFERENCE_MOLAR_VOLUME_L_MOL,
     LiquidDensity,
+    LiquidVolume,
+    VapourPerLiquid,
     liquid_volume_ml,
+    require_liquid_volume,
     vapour_volume_per_liquid_volume,
 )
 
@@ -73,9 +77,10 @@ def test_one_millilitre_of_liquid_gives_its_moles_times_the_molar_volume() -> No
 def test_liquid_volume_divides_the_vapour_by_the_ratio(
     vapour_volume_l: float, vapour_per_liquid: float, expected_ml: float
 ) -> None:
-    assert liquid_volume_ml(vapour_volume_l, vapour_per_liquid) == pytest.approx(
-        expected_ml, rel=1e-12, abs=0
-    )
+    liquid_ml = liquid_volume_ml(vapour_volume_l, VapourPerLiquid(vapour_per_liquid))
+
+    assert type(liquid_ml) is LiquidVolume
+    assert liquid_ml == pytest.approx(expected_ml, rel=1e-12, abs=0)
 
 
 @pytest.mark.parametrize("vapour_volume_l", [-0.1, math.nan, math.inf])
@@ -83,20 +88,75 @@ def test_liquid_volume_refuses_a_vapour_volume_that_is_negative_or_not_finite(
     vapour_volume_l: float,
 ) -> None:
     with pytest.raises(SimulationConfigurationError, match="^vapour_volume_l must be"):
-        liquid_volume_ml(vapour_volume_l, 182.8)
+        liquid_volume_ml(vapour_volume_l, VapourPerLiquid(182.8))
 
 
-@pytest.mark.parametrize("vapour_per_liquid", [0.0, -182.8, math.nan, math.inf])
-def test_liquid_volume_refuses_a_ratio_that_is_not_positive_and_finite(
+@pytest.mark.parametrize("vapour_per_liquid", [0.0, -0.0, -182.8, math.nan, math.inf])
+def test_the_ratio_refuses_a_value_that_is_not_positive_and_finite(
     vapour_per_liquid: float,
 ) -> None:
     with pytest.raises(SimulationConfigurationError, match="^vapour_per_liquid must be"):
-        liquid_volume_ml(1.0, vapour_per_liquid)
+        VapourPerLiquid(vapour_per_liquid)
+
+
+@pytest.mark.parametrize("vapour_per_liquid", [5e-324, 182.8, 1.7976931348623157e308])
+def test_the_ratio_admits_every_positive_finite_value(vapour_per_liquid: float) -> None:
+    assert VapourPerLiquid(vapour_per_liquid) == vapour_per_liquid
+
+
+def test_liquid_volume_refuses_a_ratio_that_was_not_built_as_its_type() -> None:
+    """A bare number carries no proof that it is an agent's derived ratio."""
+
+    expected = (
+        "vapour_per_liquid of 182.8 was not built as VapourPerLiquid, it is float: take it "
+        "from the agent's vapour_volume_per_liquid_volume, which derives it from the stored "
+        "density and molar mass (core/liquid_agent.py)"
+    )
+
+    with pytest.raises(TypeError, match=f"^{re.escape(expected)}$"):
+        liquid_volume_ml(1.0, 182.8)  # type: ignore[arg-type]
+
+
+def test_liquid_volume_refuses_another_quantity_as_its_ratio() -> None:
+    with pytest.raises(TypeError, match="^vapour_per_liquid of 0.5 was built as LiquidVolume"):
+        liquid_volume_ml(1.0, LiquidVolume(0.5))  # type: ignore[arg-type]
 
 
 def test_liquid_volume_refuses_a_bool_as_a_programming_error() -> None:
     with pytest.raises(TypeError, match="vapour_volume_l"):
-        liquid_volume_ml(True, 182.8)
+        liquid_volume_ml(True, VapourPerLiquid(182.8))
+
+
+@pytest.mark.parametrize("liquid_ml", [0.0, 5e-324, 13.1, 1.7976931348623157e308])
+def test_a_liquid_volume_admits_every_nonnegative_finite_value(liquid_ml: float) -> None:
+    assert LiquidVolume(liquid_ml) == liquid_ml
+
+
+def test_a_liquid_volume_stores_negative_zero_as_zero() -> None:
+    assert math.copysign(1.0, LiquidVolume(-0.0)) == 1.0
+
+
+@pytest.mark.parametrize("liquid_ml", [-5e-324, -1.0, math.nan, math.inf])
+def test_a_liquid_volume_refuses_a_value_that_is_negative_or_not_finite(liquid_ml: float) -> None:
+    with pytest.raises(SimulationConfigurationError, match="^liquid_ml must be"):
+        LiquidVolume(liquid_ml)
+
+
+def test_a_liquid_volume_check_refuses_another_quantity_by_name() -> None:
+    """An amount of vapor in liters is not milliliters of liquid, whatever its value.
+
+    The whole message is compared, because the refusal is the check's only output and
+    mutation testing found that a test of the bare-number refusal alone left it unchecked.
+    """
+
+    expected = (
+        "delivered liquid_ml of 26.0 was built as AgentAmount, which is not LiquidVolume: it "
+        "is another quantity, so build LiquidVolume from the value that delivered liquid_ml "
+        "should hold, not from this one (core/checked_number.py)"
+    )
+
+    with pytest.raises(TypeError, match=f"^{re.escape(expected)}$"):
+        require_liquid_volume("delivered liquid_ml", AgentAmount(26.0))
 
 
 @pytest.mark.parametrize("molar_mass_g_mol", [0.0, -200.0, math.nan, math.inf])
@@ -222,6 +282,7 @@ def test_the_ratio_accepts_a_ratio_below_one() -> None:
 
     density = LiquidDensity(g_ml=0.001, standard_deviation_g_ml=0.0, measured_at_celsius=20.0)
 
+    assert type(vapour_volume_per_liquid_volume(density, 200.0)) is VapourPerLiquid
     assert vapour_volume_per_liquid_volume(density, 200.0) == pytest.approx(
         0.001 / 200.0 * _molar_volume_at_20_celsius_l_mol() * 1000.0, rel=1e-9
     )
@@ -229,7 +290,7 @@ def test_the_ratio_accepts_a_ratio_below_one() -> None:
 
 @pytest.mark.parametrize(
     ("vapour_volume_l", "vapour_per_liquid", "shown_inputs"),
-    [(1e306, 182.8, "1e+306 L of vapor at 182.8"), (1.0, 1e-306, "1.0 L of vapor at 1e-306")],
+    [(1e308, 182.8, "1e+308 L of vapor at 182.8"), (1.0, 1e-306, "1.0 L of vapor at 1e-306")],
 )
 def test_liquid_volume_refuses_a_result_that_overflows(
     vapour_volume_l: float, vapour_per_liquid: float, shown_inputs: str
@@ -245,4 +306,18 @@ def test_liquid_volume_refuses_a_result_that_overflows(
     )
 
     with pytest.raises(SimulationConfigurationError, match=f"^{re.escape(expected)}$"):
-        liquid_volume_ml(vapour_volume_l, vapour_per_liquid)
+        liquid_volume_ml(vapour_volume_l, VapourPerLiquid(vapour_per_liquid))
+
+
+def test_liquid_volume_converts_an_amount_whose_result_is_finite() -> None:
+    """1e306 L of vapor at 182.8 is about 5.5e306 mL of liquid, which is a finite float.
+
+    The conversion once multiplied by 1000 before it divided by the ratio, so
+    the product overflowed and the function refused this amount as a liquid
+    volume that is not finite (found at review).
+    """
+
+    liquid_ml = liquid_volume_ml(1e306, VapourPerLiquid(182.8))
+
+    assert type(liquid_ml) is LiquidVolume
+    assert liquid_ml == pytest.approx(1e306 / 182.8 * 1000.0, rel=1e-15)

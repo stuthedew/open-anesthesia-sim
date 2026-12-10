@@ -179,8 +179,10 @@ def test_every_run_simulates_the_shipped_reference_adult() -> None:
 
     The first five assertions check each way a patient could get into a run
     today. They check that the package ships one patient file, that the uptake
-    system is built from an agent alone, and that the controller and its four
-    controls take no patient argument. Patient factors (`ROADMAP.md`
+    system is built from an agent and a machine alone, and that the controller
+    and its four controls take no patient argument. The machine is an id from
+    `MACHINE_DATA_FILENAMES`, which names a packaged apparatus profile and
+    carries nothing about a patient (`PL-2FZ9`). Patient factors (`ROADMAP.md`
     planned-milestone item 30) must change at least one of these facts, so this
     test fails when they are added. The failure is intended, because the same
     work must rewrite the hazard row.
@@ -196,7 +198,8 @@ def test_every_run_simulates_the_shipped_reference_adult() -> None:
     }
     assert shipped_patients == {"reference_adult.json"}
     assert set(inspect.signature(uptake_system.AgentUptakeSystem.for_agent).parameters) == {
-        "agent_id"
+        "agent_id",
+        "machine_id",
     }
     user_controls = {
         ControlInput.FRESH_GAS_FLOW,

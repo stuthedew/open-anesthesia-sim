@@ -49,7 +49,11 @@ from anesthesia_sim.core.concentration import (
     require_percent,
 )
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
-from anesthesia_sim.core.liquid_agent import LiquidDensity, vapour_volume_per_liquid_volume
+from anesthesia_sim.core.liquid_agent import (
+    LiquidDensity,
+    VapourPerLiquid,
+    vapour_volume_per_liquid_volume,
+)
 from anesthesia_sim.core.numerical_envelope import (
     CompartmentVolume,
     PartitionCoefficient,
@@ -159,12 +163,16 @@ MACHINE_SCHEMA_VERSIONS = SupportedSchemaVersions(
 def require_perfusion_fractions_sum_to_one(total_perfusion_fraction: float) -> None:
     """Refuse tissue perfusion fractions whose sum is not 1.
 
+    The comparison is written so that a sum of NaN fails it. Written as a
+    test of whether the difference exceeds the tolerance, it passed NaN,
+    because every comparison with NaN is false (found at review).
+
     Raises:
         SimulationConfigurationError: the sum differs from 1 by more than
-            `FLOW_FRACTION_TOLERANCE`.
+            `FLOW_FRACTION_TOLERANCE`, or is NaN.
     """
 
-    if abs(total_perfusion_fraction - 1.0) > FLOW_FRACTION_TOLERANCE:
+    if not abs(total_perfusion_fraction - 1.0) <= FLOW_FRACTION_TOLERANCE:
         raise SimulationConfigurationError("tissue perfusion fractions must sum to 1")
 
 
@@ -563,7 +571,7 @@ class AgentParameters:
         _ = self.vapour_volume_per_liquid_volume
 
     @property
-    def vapour_volume_per_liquid_volume(self) -> float:
+    def vapour_volume_per_liquid_volume(self) -> VapourPerLiquid:
         """Derive the milliliters of vapor that one milliliter of this liquid agent gives."""
 
         return vapour_volume_per_liquid_volume(self.liquid_density, self.molar_mass_g_mol)
@@ -1781,14 +1789,56 @@ def load_reference_adult_parameters() -> ReferenceAdultParameters:
     return parse_reference_adult_parameters(payload)
 
 
+MACHINE_DATA_FILENAMES: dict[str, str] = {"reference_circle_system": "reference_circle_system.json"}
+
+
+def load_machine_parameters(machine_id: str) -> BreathingCircuitParameters:
+    """Load and validate one built-in machine profile by id.
+
+    This is the breathing-system part of what `AgentUptakeSystem.for_agent()`
+    builds, alongside the agent and the reference adult. A profile's file must
+    declare the id it is listed under. Otherwise a run asked for one machine
+    could be built from another machine's volume and flow under the name it
+    asked for (`PL-2FZ9`).
+
+    Args:
+        machine_id: The machine's id, a key of `MACHINE_DATA_FILENAMES`.
+
+    Returns:
+        The machine's parameters, parsed by `parse_breathing_circuit_parameters`.
+
+    Raises:
+        SimulationConfigurationError: If `machine_id` names no built-in
+            machine. It is also raised if the packaged file is missing,
+            unreadable or not valid JSON, if the file fails
+            `parse_breathing_circuit_parameters`, or if the file declares an
+            id other than `machine_id`.
+    """
+
+    filename = MACHINE_DATA_FILENAMES.get(machine_id)
+
+    if filename is None:
+        raise SimulationConfigurationError(
+            f"unknown machine_id: {machine_id!r}; expected one of {sorted(MACHINE_DATA_FILENAMES)}"
+        )
+
+    payload = _load_packaged_json("anesthesia_sim.data.machines", filename)
+    parameters = parse_breathing_circuit_parameters(payload)
+
+    if parameters.id != machine_id:
+        raise SimulationConfigurationError(
+            f"{filename} declares id {parameters.id!r}, expected {machine_id!r}"
+        )
+
+    return parameters
+
+
 def load_reference_circle_system_parameters() -> BreathingCircuitParameters:
     """Load and validate the built-in reference circle breathing system.
 
-    This is the breathing-system part of what `AgentUptakeSystem.for_agent()`
-    builds, alongside the agent and the reference adult. Its two values were
-    `BreathingCircuit` field defaults until `PL-4YY1`. Until then a run took
-    them from `core/`, and no provenance row could name them.
+    Its two values were `BreathingCircuit` field defaults until `PL-4YY1`.
+    Until then a run took them from `core/`, and no provenance row could name
+    them.
     """
 
-    payload = _load_packaged_json("anesthesia_sim.data.machines", "reference_circle_system.json")
-    return parse_breathing_circuit_parameters(payload)
+    return load_machine_parameters("reference_circle_system")
