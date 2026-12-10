@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect
 feature: schematic
+milestone: v0.7.0
 touches: README.md, docs/ARCHITECTURE.md, docs/MODEL.md
 added: 2026-12-10
 closed: 2026-12-10

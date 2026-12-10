@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect, docs
 feature: anesthesia-machine
+milestone: v0.7.0
 touches: docs/machine-survey.md
 deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-11-11

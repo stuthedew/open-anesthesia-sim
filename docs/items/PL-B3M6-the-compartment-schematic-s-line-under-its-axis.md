@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect
 feature: schematic
+milestone: v0.7.0
 touches: src/anesthesia_sim/app/views.py, src/anesthesia_sim/app/area_layout.py, tests/integration/test_compartment_schematic_view.py, docs/INTERFACE.md
 deferred-from: v0.7.0 - new: PL-GWSY's review found it on 2026-11-28; not safety or science, and no user sees a wrong value from it, since the control shows the top in force (triage 2026-11-28)
 added: 2026-11-28

@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect, safety
 feature: presentation-safety
+milestone: v0.7.0
 touches: ROADMAP.md, docs/ARCHITECTURE.md, docs/INTERFACE.md, docs/VERIFICATION.md, docs/items/PL-C14T-with-two-runs-in-the-maintenance-workspace-at.md, docs/items/PL-DKQ5-when-the-dashboard-s-page-scrolls-an-area-s.md, src/anesthesia_sim/app/pinned_heading.py, tests/integration/test_compartment_schematic_view.py
 added: 2026-11-27
 closed: 2026-11-27

@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect
 feature: one-source-of-truth
+milestone: v0.7.0
 touches: src/anesthesia_sim/app/run_series.py, src/anesthesia_sim/app/chart_frame.py, src/anesthesia_sim/app/dashboard_frame.py, src/anesthesia_sim/app/bookmarks.py, docs/INTERFACE.md, docs/ARCHITECTURE.md, README.md, assets/screenshots/dashboard.png, tests/integration/approved_interface_strings.json, tests/integration/simulation_view/test_simulation_view_bookmarks.py, tests/integration/simulation_view/test_simulation_view_charts.py, tests/integration/simulation_view/test_simulation_view_whole_interface.py, tests/integration/test_qt_chart.py, tests/unit/test_bookmarks.py, tests/unit/test_chart_frame.py, tests/unit/test_dashboard_frame.py
 deferred-from: v0.7.0 - filed after the freeze, not safety or science, and no user sees a wrong value from it: the two names are one compartment's; the gate is otherwise clear and the release waits on the owner test drive, so it is deferred rather than holding the release (triage 2026-11-28)
 added: 2026-11-27

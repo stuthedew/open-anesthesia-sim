@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect
 feature: tests-detect-wrong-values
+milestone: v0.7.0
 touches: src/anesthesia_sim/app/controller.py, tests/integration/controller/test_controller_preview.py, tests/unit/test_controller_drawn_seconds.py
 deferred-from: v0.7.0 - its problem is new since the freeze and no release schedules it, so it is deferred on the terms of § "Deferring to the next gate"; not safety or science (triage 2026-11-27)
 added: 2026-11-23

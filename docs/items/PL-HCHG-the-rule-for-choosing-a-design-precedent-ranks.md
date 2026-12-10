@@ -5,6 +5,7 @@ priority: P2
 effort: S
 status: done
 classes: docs, ux
+milestone: v0.7.0
 touches: .claude/rules/expert-review.md, .claude/skills/docket/modes/design.md, docs/resident-instructions.md
 added: 2026-11-28
 closed: 2026-11-28

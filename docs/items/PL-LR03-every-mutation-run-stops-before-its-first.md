@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect
 feature: verify-false-reject
+milestone: v0.7.0
 touches: pyproject.toml, uv.lock, docs/mutation-testing.md, tools/diff_mutation.py
 added: 2026-11-28
 closed: 2026-11-28

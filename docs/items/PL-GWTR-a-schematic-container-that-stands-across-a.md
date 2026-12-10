@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: defect, safety
 feature: presentation-safety
+milestone: v0.7.0
 touches: ROADMAP.md, docs/ARCHITECTURE.md, docs/INTERFACE.md, docs/VERIFICATION.md, docs/items/PL-C14T-with-two-runs-in-the-maintenance-workspace-at.md, docs/items/PL-H100-on-a-mac-the-maintenance-workspace-at-1366-by.md, src/anesthesia_sim/app/area_layout.py, src/anesthesia_sim/app/compartment_schematic.py, src/anesthesia_sim/app/pinned_heading.py, src/anesthesia_sim/app/qt_schematic.py, src/anesthesia_sim/app/view_registry.py, src/anesthesia_sim/app/views.py, src/anesthesia_sim/layout/sizing.py, tests/integration/simulation_view/test_simulation_view_page.py, tests/integration/test_compartment_schematic_view.py, tests/integration/test_layout_adapter.py, tests/integration/test_pinned_heading.py, tests/unit/test_layout_sizing.py, tests/unit/test_view_registry.py, tools/contrast_check.py
 added: 2026-11-27
 closed: 2026-11-28
