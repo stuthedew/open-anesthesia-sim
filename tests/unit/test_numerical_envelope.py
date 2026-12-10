@@ -37,8 +37,8 @@ from anesthesia_sim.core.governing_equations import (
 )
 from anesthesia_sim.core.matrix_exponential import (
     MAXIMUM_SERIES_ARGUMENT_NORM,
-    Matrix,
     SquaringCount,
+    SystemMatrix,
     matrix_exponential,
 )
 from anesthesia_sim.core.numerical_envelope import (
@@ -410,7 +410,7 @@ def _settings(
     )
 
 
-def _squarings(matrix: Matrix, interval_s: float) -> SquaringCount:
+def _squarings(matrix: SystemMatrix, interval_s: float) -> SquaringCount:
     """Return how many squarings scale the shifted matrix to the series bound, computed here.
 
     `core/matrix_exponential.py` documents the rule. Shift the diagonal by the
@@ -496,7 +496,7 @@ def test_the_step_needs_at_most_22_squarings_at_any_envelope_corner() -> None:
     assert (most, shipped_day) == (MOST_STEP_SQUARINGS, SHIPPED_DAY_SQUARINGS)
 
 
-def _decimal_exponential(matrix: Matrix, interval_s: str) -> list[list[Decimal]]:
+def _decimal_exponential(matrix: SystemMatrix, interval_s: str) -> list[list[Decimal]]:
     """`exp(matrix * interval_s)` at 50 significant digits, by an unshifted Taylor series.
 
     The argument is halved until its largest row sum is at most 1/16, the

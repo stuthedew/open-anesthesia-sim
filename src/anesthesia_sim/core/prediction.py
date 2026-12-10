@@ -29,27 +29,34 @@ The delivered and the exhausted agent in a predicted state are plain sums.
 A run keeps a compensation term beside each of those totals
 (`core/agent_simulation_validation.py`), and a prediction keeps none, because
 nothing shows a predicted total.
+
+**Each predicted state is built as a `StateVector`** (`PL-LHCL` step (e)).
+So a predicted fraction outside 0 to 1, or a total outside its range, is
+refused where it is computed, as a run's step refuses it, rather than drawn.
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.governing_equations import (
+    StateVector,
     UptakeEquationSettings,
     build_system_matrix,
-    require_canonical_state,
+    require_state_vector,
 )
-from anesthesia_sim.core.matrix_exponential import Matrix, matrix_exponential, propagate
+from anesthesia_sim.core.matrix_exponential import Propagator, matrix_exponential, propagate
 from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
 from anesthesia_sim.core.supported_ranges import CaseInstant, TimeStep, require_case_instant
 
 
 def predicted_states(
     settings: UptakeEquationSettings,
-    opening: tuple[float, ...],
+    opening: StateVector,
     opened_at_s: CaseInstant,
     last_s: CaseInstant,
-) -> tuple[tuple[float, ...], ...]:
+) -> tuple[StateVector, ...]:
     """Return the state at each second from `opened_at_s` to `last_s`, under `settings`.
 
     Args:
@@ -68,13 +75,14 @@ def predicted_states(
         before it after one step.
 
     Raises:
-        TypeError: `opened_at_s` or `last_s` is not a `CaseInstant`.
-        SimulationConfigurationError: `opening` is not a state that the
-            equations can be applied to (`require_canonical_state`), or
-            `last_s` is before `opened_at_s`.
+        TypeError: `opening` is not a `StateVector`, or `opened_at_s` or
+            `last_s` is not a `CaseInstant`.
+        SimulationConfigurationError: `last_s` is before `opened_at_s`, or
+            a predicted state is refused as a `StateVector`
+            (`core/governing_equations.py`).
     """
 
-    require_canonical_state(opening)
+    require_state_vector("opening", opening)
     require_case_instant("opened_at_s", opened_at_s)
     require_case_instant("last_s", last_s)
 
@@ -87,17 +95,17 @@ def predicted_states(
     states = [opening]
 
     for _ in range(opened_at_s, last_s, SIMULATION_STEP_S):
-        states.append(propagate(step, states[-1]))
+        states.append(StateVector(propagate(step, states[-1])))
 
     return tuple(states)
 
 
 def predicted_states_at(
     settings: UptakeEquationSettings,
-    opening: tuple[float, ...],
+    opening: Sequence[float],
     opened_at_s: CaseInstant,
     seconds: tuple[CaseInstant, ...],
-) -> tuple[tuple[float, ...], ...]:
+) -> tuple[StateVector, ...]:
     """Return the state at each of `seconds` under `settings`, each reached from the one before.
 
     Each state is the state before it, or `opening` for the first, advanced
@@ -112,7 +120,12 @@ def predicted_states_at(
     Args:
         settings: The settings the case continues under.
         opening: The state at `opened_at_s`, in `governing_equations`' state
-            order.
+            order. It may be a plain sequence of numbers, which this
+            function builds as a `StateVector` itself. Two published-data
+            tests pass a tuple written out by hand, and a change to such a
+            test's code waits on the project owner's read
+            (`tests/reference/test_known_limitations_figures.py`,
+            `tests/reference/test_supported_input_range_figures.py`).
         opened_at_s: The second of the case that `opening` belongs to.
         seconds: The seconds to predict, each a `CaseInstant`, in ascending
             order and each after `opened_at_s`.
@@ -122,18 +135,18 @@ def predicted_states_at(
 
     Raises:
         TypeError: `opened_at_s` or one of `seconds` is not a `CaseInstant`.
-        SimulationConfigurationError: `opening` is not a state that the
-            equations can be applied to (`require_canonical_state`), a second
-            is not after the one before it, or `opened_at_s`, or the
+        SimulationConfigurationError: `opening` or a predicted state is
+            refused as a `StateVector` (`core/governing_equations.py`), a
+            second is not after the one before it, or `opened_at_s`, or the
             propagator over a gap cannot be formed (`matrix_exponential`).
     """
 
-    require_canonical_state(opening)
+    opening = StateVector(opening)
     require_case_instant("opened_at_s", opened_at_s)
 
     matrix = build_system_matrix(settings)
-    propagators: dict[int, Matrix] = {}
-    states: list[tuple[float, ...]] = []
+    propagators: dict[int, Propagator] = {}
+    states: list[StateVector] = []
     state, previous_s = opening, int(opened_at_s)
 
     for second in seconds:
@@ -150,7 +163,7 @@ def predicted_states_at(
         if gap_s not in propagators:
             propagators[gap_s] = matrix_exponential(matrix, TimeStep(gap_s * SIMULATION_STEP_S))
 
-        state = propagate(propagators[gap_s], state)
+        state = StateVector(propagate(propagators[gap_s], state))
         states.append(state)
         previous_s = second
 
