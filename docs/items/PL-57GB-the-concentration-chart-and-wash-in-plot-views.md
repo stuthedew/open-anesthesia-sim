@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect, ux
 feature: interface-matches-its-spec
+milestone: v0.7.2
 touches: src/anesthesia_sim/app/views.py, tests/integration/simulation_view/test_simulation_view_page.py, docs/INTERFACE.md
 deferred-from: v0.8.0 - captured after the freeze, and not safety or science
 added: 2026-12-10
