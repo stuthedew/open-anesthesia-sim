@@ -164,7 +164,7 @@ def test_each_caption_says_what_its_unit_measures() -> None:
     liquid = shown.caption_in(AgentAmountUnit.MILLILITRES_OF_LIQUID)
     vapour = shown.caption_in(AgentAmountUnit.LITRES_OF_VAPOUR)
 
-    assert liquid == "Liquid used by the vaporizer, at 20 °C."
+    assert liquid == "Liquid used by the vaporizer, at 20 °C and 1 atm."
     assert vapour == "Vapor put out by the vaporizer, at 20 °C and 1 atm."
 
 
