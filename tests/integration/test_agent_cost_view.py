@@ -58,6 +58,10 @@ from anesthesia_sim.layout.store import USER_DIRECTORY_VARIABLE, WORKSPACES_FILE
 from anesthesia_sim.layout.tree import Area, AreaId, Node, Orientation, Split, Window
 from anesthesia_sim.layout.workspace import Origin, Workspace, WorkspaceName, WorkspaceSet
 
+#: The macOS job also runs this module's tests under Qt's `cocoa` platform, in
+#: macOS's own style and font (`tests/conftest.py`, `PL-2Y1L`).
+pytestmark = pytest.mark.macos_layout
+
 #: Each agent's liquid density at 20 °C in g/mL and molar mass in g/mol,
 #: transcribed from `docs/PARAMETERS.md` § "Agent amount", the table under "Three
 #: reasons favor a 20 °C reference condition". The densities are Laster, Fang and

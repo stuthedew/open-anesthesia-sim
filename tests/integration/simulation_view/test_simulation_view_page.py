@@ -57,6 +57,10 @@ from tests.integration.simulation_view.simulation_view_support import (
     _wash_in,
 )
 
+#: The macOS job also runs this module's tests under Qt's `cocoa` platform, in
+#: macOS's own style and font (`tests/conftest.py`, `PL-2Y1L`).
+pytestmark = pytest.mark.macos_layout
+
 #: U+00A0, the no-break space that keeps a record line's parts whole.
 _NBSP = "\u00a0"
 

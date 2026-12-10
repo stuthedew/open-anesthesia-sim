@@ -94,6 +94,10 @@ from anesthesia_sim.layout.sizing import PixelSize
 from anesthesia_sim.layout.tree import Area, AreaId, Orientation, Split, Window
 from anesthesia_sim.layout.workspace import Origin, Workspace, WorkspaceName, WorkspaceSet
 
+#: The macOS job also runs this module's tests under Qt's `cocoa` platform, in
+#: macOS's own style and font (`tests/conftest.py`, `PL-2Y1L`).
+pytestmark = pytest.mark.macos_layout
+
 #: One Workspace that shows only the schematic, so every run it draws is the
 #: schematic's.
 _SCHEMATIC_ONLY = WorkspaceSet(

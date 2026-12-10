@@ -115,6 +115,19 @@ of a segmentation fault while the exit destroyed its windows. So, while the
 application is still running, `pytest_sessionfinish` deletes the windows that
 Python built. It leaves Qt's own widgets to their owners, which delete them.
 
+**The test windows under macOS's own platform** (`PL-2Y1L`). `quality.yml`'s
+macOS job runs the tests marked `macos_layout` with `QT_QPA_PLATFORM` set to
+`cocoa`, so the app draws with the `macos` style and macOS's system font, as it
+does for a user on a Mac. macOS shrinks a window it shows to fit the screen,
+and the runner's screen is 1024 by 768, so a test that asked for a 1366 by 768
+window measured a smaller one. So under `cocoa`, `pytest_configure` makes each
+window carry `WA_DontShowOnScreen` when it is shown. Qt then lays the window
+out at the size the test asked for, in the platform's style and font, and
+never puts it on the screen. A Mac whose screen is smaller than a test's
+window needs the same. A window that is never on screen never becomes the
+active window, so a test that needs keyboard focus cannot run there
+(`PL-DKQ5`).
+
 **A supported-range constant set to a wrong value, on request** (`PL-0Z0F`).
 `tools/restated_constants.py` runs the suite with one constant of
 `anesthesia_sim.core.supported_ranges` moved, to find the tests that copy the
@@ -402,10 +415,54 @@ def refuse_tolerances_below_spacing() -> None:
     math.isclose = _checked_isclose  # type: ignore[assignment]
 
 
+#: The value of `QT_QPA_PLATFORM` that names macOS's own platform plugin.
+MACOS_PLATFORM = "cocoa"
+
+#: The marker on each test that `quality.yml`'s macOS job runs under `cocoa`.
+MACOS_LAYOUT = "macos_layout"
+
+
+def keep_windows_off_screen(widget_class: type[Any]) -> None:
+    """Make `widget_class.show` mark a window never to be put on screen before showing it.
+
+    A widget that is not a window is shown as before. A second call on the
+    same class does nothing. The module docstring says why the macOS job
+    needs this (`PL-2Y1L`).
+    """
+
+    if getattr(widget_class.show, "keeps_windows_off_screen", False):
+        return
+    from PySide6.QtCore import Qt
+
+    shown = widget_class.show
+
+    def show_off_screen(widget: Any) -> None:
+        if widget.isWindow():
+            widget.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
+        shown(widget)
+
+    show_off_screen.keeps_windows_off_screen = True  # type: ignore[attr-defined]
+    widget_class.show = show_off_screen
+
+
 def pytest_configure(config: pytest.Config) -> None:
-    """Fail any test whose tolerance is below the floating-point spacing (`PL-NYFZ`)."""
+    """Fail any test whose tolerance is below the floating-point spacing (`PL-NYFZ`).
+
+    Register the marker that selects the macOS job's tests. Under macOS's own
+    platform, also keep each window off the screen at the size its test asked
+    for (`PL-2Y1L`). Qt is imported only then.
+    """
 
     refuse_tolerances_below_spacing()
+    config.addinivalue_line(
+        "markers",
+        f"{MACOS_LAYOUT}: the test checks a layout, so CI also runs it on macOS under Qt's "
+        "`cocoa` platform, in macOS's own style and font (`PL-2Y1L`)",
+    )
+    if os.environ["QT_QPA_PLATFORM"] == MACOS_PLATFORM:
+        from PySide6.QtWidgets import QWidget
+
+        keep_windows_off_screen(QWidget)
 
 
 def pytest_report_header(config: pytest.Config) -> list[str]:
