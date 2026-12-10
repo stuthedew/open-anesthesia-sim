@@ -8,7 +8,7 @@ These tests cover the readouts, including one readout block at a laptop's width.
 from collections.abc import Callable, Sequence
 
 import pytest
-from PySide6.QtCore import QPoint
+from PySide6.QtCore import QPoint, QRect
 from PySide6.QtGui import QAccessible, QAccessibleInterface
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
 
@@ -942,6 +942,59 @@ def test_one_run_s_vaporizer_setting_sits_with_its_controls_and_not_under_model_
     assert run.build_readout_section().isAncestorOf(run._interpretation_text)
     assert run._delivered_text.isVisible()
     assert run._delivered_text.text() == "Vaporizer 1.80% (1.00 ×MAC)"
+
+
+def test_the_line_naming_the_agent_color_moves_the_values_below_it_rather_than_covering_them(
+    application: QApplication,
+) -> None:
+    """`PL-029`: the line that a run's "i" button shows opens in the layout, under that run's line.
+
+    `docs/INTERFACE.md` § "No required value may be covered" forbids a
+    floating note over the run's values. The line was first drawn as a
+    floating note under the button. With two runs compared it covered the
+    second run's line, and with one run the readout heading and panels, while
+    the runs went on stepping. So no visible widget of the unconditional
+    region may overlap the line, other than the widgets that hold it.
+    """
+
+    view = _case_view(application, _branched_case(), width_px=_LAPTOP_WIDTH_PX)
+    _take_fork(view, 60.0)
+    _settle(application)
+    trunk, branch = view.runs
+    branch_line = branch.build_transport_row()
+    branch_top = branch_line.mapTo(view, QPoint(0, 0)).y()
+    button = trunk._agent_color_note
+    button_at = button.mapTo(view, QPoint(0, 0))
+
+    button.click()
+    _settle(application)
+
+    note = button.note
+    note_box = QRect(note.mapTo(view, QPoint(0, 0)), note.size())
+    covered = [
+        widget
+        for widget in view.unconditional_region.findChildren(QWidget)
+        if widget.isVisible()
+        and widget is not note
+        and not widget.isAncestorOf(note)
+        and QRect(widget.mapTo(view, QPoint(0, 0)), widget.size()).intersects(note_box)
+    ]
+
+    assert note.isVisible()
+    assert trunk.build_transport_row().isAncestorOf(note)
+    assert button.mapTo(view, QPoint(0, 0)) == button_at, "the row's controls stay where they were"
+    assert note_box.top() > button_at.y() + button.height() - 1, "the line opens under the row"
+    assert covered == []
+    assert branch_line.mapTo(view, QPoint(0, 0)).y() > branch_top
+
+    button.click()
+    # Each layout between the line and the region asks its parent to relay
+    # itself out on a posted request of its own, so the rows return to their
+    # place over several passes of the event loop.
+    for _ in range(10):
+        application.processEvents()
+
+    assert branch_line.mapTo(view, QPoint(0, 0)).y() == branch_top
 
 
 def test_two_compared_runs_take_one_line_each_above_one_shared_heading(

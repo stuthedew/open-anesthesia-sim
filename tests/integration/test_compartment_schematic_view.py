@@ -1567,6 +1567,40 @@ def _beside_the_branch_with_the_line(
 _ADVICE_END = ", or choose a smaller View from the menu above."
 
 
+def _too_short_for_the_schematic(
+    application: QApplication, shown: list[SimulationView], tmp_path: Path
+) -> int:
+    """Return the tallest window height that leaves the schematic's Area too small.
+
+    At that height the Area is too small for the schematic, and still holds
+    the axis top row and the whole notice. A window 1060 px wide is narrower
+    than the page's least width, so the page is as wide as the run's
+    transport row makes it, and a wider Area needs less height. That row's
+    width differs by font, and it grew by the "i" button beside the agent
+    selector (`PL-029`). So the height is found in 5 px steps down from
+    600 px rather than fixed.
+    """
+
+    for height in range(600, 475, -5):
+        view, schematic = _beside_the_branch_with_the_line(application, shown, tmp_path, height)
+        notice = _frame_of(schematic.pinned_row).too_small_notice
+        holds_both = (
+            notice is not None
+            and notice.isVisible()
+            and schematic.pinned_row.isVisible()
+            and notice.body_label.text().endswith(_ADVICE_END)
+        )
+        view.close()
+
+        if holds_both:
+            return height
+
+    raise AssertionError(
+        "No window height from 600 to 480 px leaves the schematic's Area too small "
+        "while it holds the axis top row and the whole notice."
+    )
+
+
 def test_an_area_with_room_for_the_whole_notice_but_not_the_pinned_row_too_keeps_the_advice(
     application: QApplication, shown: list[SimulationView], tmp_path: Path
 ) -> None:
@@ -1581,7 +1615,8 @@ def test_an_area_with_room_for_the_whole_notice_but_not_the_pinned_row_too_keeps
     its sentence on how to make room.
     """
 
-    _, schematic = _beside_the_branch_with_the_line(application, shown, tmp_path, 600)
+    too_short = _too_short_for_the_schematic(application, shown, tmp_path)
+    _, schematic = _beside_the_branch_with_the_line(application, shown, tmp_path, too_short)
     frame = _frame_of(schematic.pinned_row)
     notice = frame.too_small_notice
     assert notice is not None
@@ -1594,7 +1629,7 @@ def test_an_area_with_room_for_the_whole_notice_but_not_the_pinned_row_too_keeps
     assert schematic.pinned_row.isVisible()
     assert notice.body_label.text().endswith(_ADVICE_END)
 
-    height = 600 - room + row_height + whole_height - 1
+    height = too_short - room + row_height + whole_height - 1
     view, schematic = _beside_the_branch_with_the_line(application, shown, tmp_path, height)
     frame = _frame_of(schematic.pinned_row)
     notice = frame.too_small_notice
@@ -1634,7 +1669,8 @@ def test_a_settle_leaves_the_keyboard_focus_on_the_axis_top_control_over_the_too
     wide, so a narrower window would not settle them again.
     """
 
-    view, schematic = _beside_the_branch_with_the_line(application, shown, tmp_path, 600)
+    too_short = _too_short_for_the_schematic(application, shown, tmp_path)
+    view, schematic = _beside_the_branch_with_the_line(application, shown, tmp_path, too_short)
     selector = schematic.ceiling_selector
     notice = _frame_of(schematic.pinned_row).too_small_notice
     assert notice is not None
@@ -1648,7 +1684,7 @@ def test_a_settle_leaves_the_keyboard_focus_on_the_axis_top_control_over_the_too
     assert selector.isVisible()
     assert selector.hasFocus()
 
-    view.resize(1060, 590)
+    view.resize(1060, too_short - 10)
     application.processEvents()
 
     # The premise: the Area is still too small, with the row over the notice.

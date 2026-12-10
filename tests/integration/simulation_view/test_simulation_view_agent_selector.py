@@ -15,7 +15,11 @@ from PySide6.QtWidgets import QApplication, QWidget
 from anesthesia_sim.app import run_view as run_view_module
 from anesthesia_sim.app import theme
 from anesthesia_sim.app.controller import SimulationController
-from anesthesia_sim.app.dashboard_frame import RUNNING_AGENT_LOCK_TEXT
+from anesthesia_sim.app.dashboard_frame import (
+    AGENT_COLOR_NOTE_NAME,
+    RUNNING_AGENT_LOCK_TEXT,
+    agent_color_note,
+)
 from anesthesia_sim.app.formatting import ChartCeiling
 from anesthesia_sim.app.run_view import RunView
 from anesthesia_sim.app.theme import AGENT_COLOR_SCHEMES, AGENT_SELECTOR_WIDTH
@@ -217,6 +221,66 @@ def test_the_running_agent_display_is_already_correct_before_it_is_shown(
     assert scheme.fill in run._running_agent_display.styleSheet()
     assert run._running_agent_text.text() == "Isoflurane"
     assert scheme.foreground in run._running_agent_text.styleSheet()
+
+
+@pytest.mark.parametrize("running", [False, True])
+def test_the_note_button_follows_the_selector_or_the_chip_on_the_transport_row(
+    application: QApplication, running: bool
+) -> None:
+    """`PL-029`: one "i" button sits after whichever of the selector and the chip is shown.
+
+    It is shown in both states, takes no agent color, and is not among the
+    controls that carry the identity, so no rule about agent color reaches it.
+    """
+
+    controller = SimulationController()
+    view = _shown_view(application, controller)
+    run = view.runs[0]
+
+    if running:
+        controller.start()
+        view.present(False)
+
+    identity = run._running_agent_display if running else run._agent_dropdown
+    button = run._agent_color_note
+    layout = run._transport_layout
+
+    assert button.isVisible()
+    assert layout.indexOf(button) == layout.indexOf(run._running_agent_display) + 1
+    assert button.geometry().left() > identity.geometry().right()
+    assert button not in _identity_controls(run)
+    assert all(scheme.fill not in button.styleSheet() for scheme in AGENT_COLOR_SCHEMES.values())
+
+
+def test_the_note_button_names_the_running_agents_color_and_follows_an_agent_change(
+    application: QApplication,
+) -> None:
+    """`PL-029`: the note and the button's description name the agent the selector shows.
+
+    A screen reader on Windows or Linux reads the note as the button's
+    description, so it is written with the agent's color, from the same frame.
+    """
+
+    controller = SimulationController()
+    run = _shown_view(application, controller).runs[0]
+    button = run._agent_color_note
+
+    assert button.accessibleName() == AGENT_COLOR_NOTE_NAME
+    assert button.accessibleDescription() == agent_color_note(controller.snapshot())
+    assert "Yellow" in button.accessibleDescription()
+
+    _select_agent(run, "desflurane")
+    button.click()
+    _settle(application)
+
+    assert button.note.isVisible()
+    assert button.note.text().replace("\N{NO-BREAK SPACE}", " ") == (
+        "Blue is the color that ISO 5360:2016 assigns to desflurane, "
+        "as on its vaporizers and bottles."
+    )
+    assert button.accessibleDescription() == agent_color_note(controller.snapshot())
+
+    button.click()
 
 
 def test_building_a_run_view_opens_no_window_of_its_own(application: QApplication) -> None:

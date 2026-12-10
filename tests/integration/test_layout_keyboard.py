@@ -59,6 +59,7 @@ from anesthesia_sim.app.area_layout import (
     _AreaHandle,
 )
 from anesthesia_sim.app.controller import BranchedCase, SimulationController
+from anesthesia_sim.app.dashboard_frame import NOTE_BUTTON_TEXT
 from anesthesia_sim.app.main import open_dashboard
 from anesthesia_sim.app.simulation_view import SimulationView
 from anesthesia_sim.app.theme import AREA_HANDLE_WIDTH, AREA_KEYBOARD_STEP
@@ -1064,6 +1065,7 @@ def test_tab_reaches_the_transport_then_the_tabs_then_each_area_in_reading_order
     run = view.runs[0]
     expected_run_region = [
         run._agent_dropdown,
+        run._agent_color_note,
         run._start_button,
         run._reset_button,
         run._playback_rate_dropdown,
@@ -1071,7 +1073,7 @@ def test_tab_reaches_the_transport_then_the_tabs_then_each_area_in_reading_order
     ]
     first_chooser = stops.index(choosers[0])
 
-    assert before_tabs == ["Start", "Reset"]
+    assert before_tabs == [NOTE_BUTTON_TEXT, "Start", "Reset"]
     assert len(stops[:first_tab]) == len(expected_run_region)
     assert all(stop is expected for stop, expected in zip(stops, expected_run_region, strict=False))
     assert [stop.text() for stop in stops[first_tab:first_chooser]] == [

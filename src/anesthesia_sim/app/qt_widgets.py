@@ -138,6 +138,7 @@ from anesthesia_sim.app.dashboard_frame import (
     INSTANT_FIELD_LABEL,
     MARK_NAME_FIELD_LABEL,
     MARK_NAME_PLACEHOLDER,
+    NOTE_BUTTON_TEXT,
     OPEN_SETTING_ENTRY_HINT,
     REMOVE_MARK_LABEL,
     REMOVED_MARK_TEMPLATE,
@@ -188,6 +189,7 @@ from anesthesia_sim.app.stylesheets import (
     entry_note_stylesheet,
     filled_button_stylesheet,
     foreground_stylesheet,
+    note_button_stylesheet,
     outlined_button_stylesheet,
     panel_stylesheet,
     selector_stylesheet,
@@ -213,6 +215,7 @@ from anesthesia_sim.app.theme import (
     MUTED,
     NEW_CASE_DIALOG_SPACING,
     NEW_CASE_DIALOG_WIDTH,
+    NOTE_BUTTON_SIDE,
     PANEL,
     PANEL_PADDING,
     PANEL_RADIUS,
@@ -2569,6 +2572,81 @@ class EntryNote(QFrame):
             self.hide_note()
 
         return False
+
+
+class NoteButton(QPushButton):
+    """A round "i" button that shows a short line of text under its row, and hides it again.
+
+    The line is supplementary text that a user opens when they want it, such
+    as the name of the agent's ISO 5360 color (`RunView`, `PL-029`). A tooltip
+    cannot carry it alone, because a tooltip opens only on hover and so never
+    opens on a touch screen. Nielsen Norman Group's "Tooltip Guidelines"
+    (Kendrick, 2019) name the touch alternative: text that a touch or a click
+    on an "i" icon opens.
+
+    The button is a disclosure button, as the W3C ARIA Authoring Practices
+    Guide describes one. A click, a tap, Space or Enter shows the line, and
+    the same again hides it. Qt's push button answers Enter only in a dialog,
+    so this class answers Enter itself. It ignores the repeats that a held
+    Enter sends, as Qt ignores them for Space, so a held key cannot open and
+    close the line over and over. The button is checkable, so a screen reader
+    is told whether the line is showing. A screen reader also reads the line
+    when the line opens (`announce`).
+
+    The owner lays the line out under the button's row, so the line moves what
+    lies below it rather than covering it. `docs/INTERFACE.md` § "No required
+    value may be covered" forbids a floating note over a run's values, and
+    those lie under the transport row.
+
+    The button is `NOTE_BUTTON_SIDE` px square, the 24 px target that WCAG 2.2
+    SC 2.5.8 asks for. It draws a `FocusRing` while it has the keyboard focus.
+
+    Attributes:
+        note: The line that the button shows and hides, hidden at first. The
+            button's owner places it in a layout.
+        focus_ring: The ring drawn while the button has the keyboard focus.
+    """
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(NOTE_BUTTON_TEXT, parent)
+        self.setCheckable(True)
+        self.setFixedSize(NOTE_BUTTON_SIDE, NOTE_BUTTON_SIDE)
+        self.setStyleSheet(note_button_stylesheet())
+        self.focus_ring = FocusRing(self, radius=NOTE_BUTTON_SIDE // 2, inset=CONTROL_BORDER_WIDTH)
+        # The line does not wrap. A label that wraps makes every layout that
+        # holds it trade height for width, even while it is hidden, and that
+        # moved where the dashboard's Areas settle at a given window size
+        # (measured 2026-12-10). The line is shorter than the row of controls
+        # above it, so it has room on one line.
+        self.note = styled_label("", color=INK)
+        self.note.setHidden(True)
+        self.toggled.connect(self._show_note)
+
+    def set_note(self, text: str) -> None:
+        """Set the line's text. A line that is showing shows the new text at once.
+
+        Args:
+            text: The line, in plain text.
+        """
+
+        self.note.setText(text)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # Qt spells this in camelCase.
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            if not event.isAutoRepeat():
+                self.click()
+
+            event.accept()
+        else:
+            super().keyPressEvent(event)
+
+    def _show_note(self, shown: bool) -> None:
+        """Show the line when the button is checked, and hide it when it is not."""
+
+        self.note.setHidden(not shown)
+
+        if shown:
+            announce(self, self.note.text(), interrupt=False)
 
 
 class ParameterSlider(QWidget):

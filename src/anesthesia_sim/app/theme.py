@@ -181,6 +181,11 @@ AGENT_COLOR_SCHEMES: Final[dict[str, AgentColorScheme]] = {
     ),
 }
 
+# The standard and edition that `AGENT_COLOR_SCHEMES` reproduces. The note that
+# names the running agent's color on screen cites it, so the interface states
+# the color's source from the same record as the color (`PL-029`).
+AGENT_COLOR_STANDARD: Final = "ISO 5360:2016"
+
 # --- Display tokens ---------------------------------------------------------
 #
 # Everything below was module-level in `app/simulation_view.py` until PL-2CS8.
@@ -755,6 +760,18 @@ CHART_CEILING_SELECTOR_WIDTH = 110
 # chip carries two lines rather than one, and it sits among controls rather
 # than under the title.
 RUNNING_AGENT_DISPLAY_PADDING = 8
+
+# The side, in px, of the round "i" button beside the agent selector that shows
+# the line naming the agent's ISO 5360 color (`PL-029`). It is the 24 px target
+# size that WCAG 2.2 SC 2.5.8 (Target Size, Minimum) asks for, so the button
+# meets that criterion on its own size rather than on its spacing.
+NOTE_BUTTON_SIDE = 24
+
+# The gap, in px, between a run's transport row and the line that its "i"
+# button shows under it (`qt_widgets.NoteButton`, `PL-029`). It is the gap
+# between a readout heading and its panels, so the line reads as part of the
+# row above it rather than as a row of its own.
+NOTE_LINE_SPACING = READOUT_SECTION_SPACING
 
 # The wash-in trace takes the alveolar compartment's own color, because it
 # shows that compartment relative to the gas that fills it. The numerator is

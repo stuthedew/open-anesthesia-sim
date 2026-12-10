@@ -4685,8 +4685,8 @@ and are not yet commitments.
 SC 2.4.7 (Focus Visible) requires. The platform style draws no mark on a
 slider, a selector, a scroll area or a list. Each of those draws a 2 px ring
 inside its edge, in INK, or in the agent's foreground on the agent selector.
-Start, Pause and Reset carry the same ring, and they also look different while
-held down. The ring shows only when the keyboard moved the focus, as the
+Start, Pause, Reset and the "i" button after the agent selector carry the same
+ring, and they also look different while held down. The ring shows only when the keyboard moved the focus, as the
 platform's own focus marks do. Under Qt's Fusion style, the style used on
 Linux, an entry, a spin box, a date field and a check box carry the ring too,
 because Fusion's own mark changes them by less than 3:1 (`PL-NVT4`). An
@@ -5260,6 +5260,22 @@ The running-agent label stands in the selector's place while a run holds the
 agent fixed, which is most of the time a user is looking at the screen. It
 names the agent on the same fill and in the same text color as the selector.
 
+**The interface names the color and its source on request.** A round "i"
+button stands after the agent selector, and after the running-agent label in
+its place. A click, a tap, Space or Enter shows a line under the run's row,
+such as "Yellow is the color that ISO 5360:2016 assigns to sevoflurane, as on
+its vaporizers and bottles." The same again hides it. The line is laid out
+under the row, so while it shows it moves the values below it down rather than
+covering them (§ "No required value may be covered"). A screen reader reads the
+line when it opens and is told whether the line is showing. On Windows and
+Linux it also reads the line as the button's description. The line takes no
+room while it is hidden. A tooltip cannot carry it, because a tooltip opens
+only on hover and so never opens on a touch screen ("Tooltip Guidelines",
+Nielsen Norman Group, 2019). The button is 24 px square, the target size that
+WCAG 2.2 SC 2.5.8 asks for
+(`test_the_note_button_is_the_24_px_target_wcag_asks_for` in
+`tests/integration/test_qt_widgets.py`).
+
 The displayed fills are two approximations away from the standard's own color.
 Table 2 footnote c states that "Munsell colour is the original" and that the
 other color systems it lists "show the nearest available colour sample". The
@@ -5352,6 +5368,16 @@ disabled only where the same condition also hides it. The running-agent label
 is `_running_agent_display` in `app/run_view.py`, and
 `_apply_agent_color_scheme` there is the one method that writes the agent's
 colors.
+
+The note that names the agent's color is built by `agent_color_note` in
+`app/dashboard_frame.py`, which reads the color's name from the same
+`AgentColorScheme` that colors the selector. `NoteButton` in
+`app/qt_widgets.py` shows it. `tests/unit/test_dashboard_frame.py` checks the
+note's words for each agent, and `tests/integration/test_qt_widgets.py`
+checks how the button shows and hides it.
+`test_the_line_naming_the_agent_color_moves_the_values_below_it_rather_than_covering_them`
+in `tests/integration/simulation_view/test_simulation_view_readouts.py` checks
+that the line covers no value.
 
 Each entry in the contrast check's requirement table names the colors, the
 criterion and the reason for the minimum. The table records which colors
