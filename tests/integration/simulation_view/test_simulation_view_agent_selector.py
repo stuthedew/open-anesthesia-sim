@@ -244,10 +244,8 @@ def test_the_note_button_follows_the_selector_or_the_chip_on_the_transport_row(
     identity = run._running_agent_display if running else run._agent_dropdown
     button = run._agent_color_note
     layout = run._transport_layout
-    shown_after = layout.itemAt(layout.indexOf(button) - 1).widget()
 
     assert button.isVisible()
-    assert shown_after in (run._agent_dropdown, run._running_agent_display)
     assert layout.indexOf(button) == layout.indexOf(run._running_agent_display) + 1
     assert button.geometry().left() > identity.geometry().right()
     assert button not in _identity_controls(run)

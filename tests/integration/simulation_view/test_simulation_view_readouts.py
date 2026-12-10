@@ -953,11 +953,13 @@ def test_the_line_naming_the_agent_color_moves_the_values_below_it_rather_than_c
     trunk, branch = view.runs
     branch_line = branch.build_transport_row()
     branch_top = branch_line.mapTo(view, QPoint(0, 0)).y()
+    button = trunk._agent_color_note
+    button_at = button.mapTo(view, QPoint(0, 0))
 
-    trunk._agent_color_note.click()
+    button.click()
     _settle(application)
 
-    note = trunk._agent_color_note.note
+    note = button.note
     note_box = QRect(note.mapTo(view, QPoint(0, 0)), note.size())
     covered = [
         widget
@@ -970,10 +972,12 @@ def test_the_line_naming_the_agent_color_moves_the_values_below_it_rather_than_c
 
     assert note.isVisible()
     assert trunk.build_transport_row().isAncestorOf(note)
+    assert button.mapTo(view, QPoint(0, 0)) == button_at, "the row's controls stay where they were"
+    assert note_box.top() > button_at.y() + button.height() - 1, "the line opens under the row"
     assert covered == []
     assert branch_line.mapTo(view, QPoint(0, 0)).y() > branch_top
 
-    trunk._agent_color_note.click()
+    button.click()
     # Each layout between the line and the region asks its parent to relay
     # itself out on a posted request of its own, so the rows return to their
     # place over several passes of the event loop.

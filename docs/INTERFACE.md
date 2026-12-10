@@ -4663,8 +4663,8 @@ and are not yet commitments.
 SC 2.4.7 (Focus Visible) requires. The platform style draws no mark on a
 slider, a selector, a scroll area or a list. Each of those draws a 2 px ring
 inside its edge, in INK, or in the agent's foreground on the agent selector.
-Start, Pause and Reset carry the same ring, and they also look different while
-held down. The ring shows only when the keyboard moved the focus, as the
+Start, Pause, Reset and the "i" button after the agent selector carry the same
+ring, and they also look different while held down. The ring shows only when the keyboard moved the focus, as the
 platform's own focus marks do. Under Qt's Fusion style, the style used on
 Linux, an entry, a spin box, a date field and a check box carry the ring too,
 because Fusion's own mark changes them by less than 3:1 (`PL-NVT4`). An

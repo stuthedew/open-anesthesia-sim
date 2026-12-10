@@ -2590,8 +2590,8 @@ class NoteButton(QPushButton):
     so this class answers Enter itself. It ignores the repeats that a held
     Enter sends, as Qt ignores them for Space, so a held key cannot open and
     close the line over and over. The button is checkable, so a screen reader
-    is told whether the line is showing, and it reads the line when the line
-    opens (`announce`).
+    is told whether the line is showing. A screen reader also reads the line
+    when the line opens (`announce`).
 
     The owner lays the line out under the button's row, so the line moves what
     lies below it rather than covering it. `docs/INTERFACE.md` § "No required
