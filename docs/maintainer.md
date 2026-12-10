@@ -1316,10 +1316,7 @@ repository's gate-status guard refuses that command. If the thread prints a test
 count instead, the hooks are still off, and the thread should record that in
 `PL-CR81`.
 
-A plugin may replace this setup script. Plugins added in **Project settings >
-Plugins** load into each new thread, and a plugin can carry hooks and skills.
-This repository is a plugin marketplace with one test plugin, `thread-probe`,
-in `.claude/thread-probe-plugin/`. An item records whether the plugin's hook
-and skill reach a thread (`PL-XFDQ`). Until that item has the answer, do not
-add both the plugin and this script to one project, because a refusal in a
-thread could then come from either.
+A plugin enabled for the owner's account at claude.ai/customize/plugins could
+carry the hooks instead, because the Claude Code documentation says threads
+load such plugins. The owner chose not to test that route while this script
+works (project owner, 2026-12-10, `PL-XFDQ`).

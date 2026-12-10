@@ -1092,6 +1092,10 @@ def test_the_accepted_range_is_exactly_the_flows_the_circuit_accepts(
     )
 
     assert circuit.accepted_fresh_gas_flow_range_l_min == accepted
+    assert [type(end) for end in circuit.accepted_fresh_gas_flow_range_l_min] == [
+        FreshGasFlow,
+        FreshGasFlow,
+    ]
 
     for end in accepted:
         circuit.set_fresh_gas_flow(FreshGasFlow(end))

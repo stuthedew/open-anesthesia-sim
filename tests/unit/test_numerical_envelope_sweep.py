@@ -36,7 +36,10 @@ import pytest
 from test_numerical_envelope import _squarings
 
 from anesthesia_sim.core.agent_amount import AgentAmount, AgentChange
-from anesthesia_sim.core.agent_simulation_validation import AgentSimulationValidator
+from anesthesia_sim.core.agent_simulation_validation import (
+    AgentSimulationValidator,
+    ShareOfAgentHandled,
+)
 from anesthesia_sim.core.alveolar import AlveolarCompartment
 from anesthesia_sim.core.blood import VenousBloodCompartment
 from anesthesia_sim.core.blood_flow import BloodFlow, PerfusionFraction
@@ -55,6 +58,7 @@ from anesthesia_sim.core.governing_equations import (
     UptakeEquationSettings,
     build_system_matrix,
 )
+from anesthesia_sim.core.liquid_agent import LiquidVolume, VapourPerLiquid
 from anesthesia_sim.core.matrix_exponential import SquaringCount
 from anesthesia_sim.core.numerical_envelope import (
     MAXIMUM_PARTITION_COEFFICIENT,
@@ -708,6 +712,9 @@ EDGES = (
     Edge("AgentChange", AgentChange, -sys.float_info.max, sys.float_info.max),
     Edge("TimeConstant", TimeConstant, SMALLEST_SUBNORMAL, inf),
     Edge("TimeConstantsElapsed", TimeConstantsElapsed, 0.0, sys.float_info.max),
+    Edge("VapourPerLiquid", VapourPerLiquid, SMALLEST_SUBNORMAL, sys.float_info.max),
+    Edge("LiquidVolume", LiquidVolume, 0.0, sys.float_info.max),
+    Edge("ShareOfAgentHandled", ShareOfAgentHandled, 0.0, sys.float_info.max),
 )
 """Every input with an interval of its own, and the interval `docs/VERIFICATION.md` records for it.
 
@@ -725,7 +732,11 @@ not inputs but limits on the rounding. A squaring allowance is at most
 corners"). Two more are not inputs but values derived in a compartment's
 closed form. A time constant is any number above zero, and `inf` where nothing
 flows, so its row has no value above its highest. A step in time constants is
-any nonnegative finite number (`core/exponential_approach.py`).
+any nonnegative finite number (`core/exponential_approach.py`). Three more
+are derived too. A vapor-to-liquid ratio is any number above zero, and a
+liquid volume any nonnegative one, each finite (`core/liquid_agent.py`). A
+share of the agent handled is any nonnegative finite number
+(`core/agent_simulation_validation.py`).
 """
 
 WHOLE_EDGES = (

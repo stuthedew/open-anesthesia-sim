@@ -49,7 +49,11 @@ from anesthesia_sim.core.concentration import (
     require_percent,
 )
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
-from anesthesia_sim.core.liquid_agent import LiquidDensity, vapour_volume_per_liquid_volume
+from anesthesia_sim.core.liquid_agent import (
+    LiquidDensity,
+    VapourPerLiquid,
+    vapour_volume_per_liquid_volume,
+)
 from anesthesia_sim.core.numerical_envelope import (
     CompartmentVolume,
     PartitionCoefficient,
@@ -159,12 +163,16 @@ MACHINE_SCHEMA_VERSIONS = SupportedSchemaVersions(
 def require_perfusion_fractions_sum_to_one(total_perfusion_fraction: float) -> None:
     """Refuse tissue perfusion fractions whose sum is not 1.
 
+    The comparison is written so that a sum of NaN fails it. Written as a
+    test of whether the difference exceeds the tolerance, it passed NaN,
+    because every comparison with NaN is false (found at review).
+
     Raises:
         SimulationConfigurationError: the sum differs from 1 by more than
-            `FLOW_FRACTION_TOLERANCE`.
+            `FLOW_FRACTION_TOLERANCE`, or is NaN.
     """
 
-    if abs(total_perfusion_fraction - 1.0) > FLOW_FRACTION_TOLERANCE:
+    if not abs(total_perfusion_fraction - 1.0) <= FLOW_FRACTION_TOLERANCE:
         raise SimulationConfigurationError("tissue perfusion fractions must sum to 1")
 
 
@@ -563,7 +571,7 @@ class AgentParameters:
         _ = self.vapour_volume_per_liquid_volume
 
     @property
-    def vapour_volume_per_liquid_volume(self) -> float:
+    def vapour_volume_per_liquid_volume(self) -> VapourPerLiquid:
         """Derive the milliliters of vapor that one milliliter of this liquid agent gives."""
 
         return vapour_volume_per_liquid_volume(self.liquid_density, self.molar_mass_g_mol)
