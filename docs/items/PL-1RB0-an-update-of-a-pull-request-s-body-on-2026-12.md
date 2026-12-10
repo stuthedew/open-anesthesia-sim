@@ -70,3 +70,6 @@ shape and the same command, and the same result in the read-back.
 
 **Seen a tenth time 2026-12-09, 00:07 UTC**, on #2420, with the same body
 shape and the same command, and the same result in the read-back.
+
+**Seen an eleventh time 2026-12-10, 07:49 UTC**, on #2421, with the same body
+shape and the same command, and the same result in the read-back.
