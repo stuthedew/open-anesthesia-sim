@@ -1303,6 +1303,24 @@ on the code before the fix.
    from one exceeded the tolerance, which passed NaN. It now tests whether
    the difference is within the tolerance, which refuses NaN.
 
+**Audit of slice 4e, 2026-12-10.** `tools/diff_mutation.py --verdict` ran
+once in a hosted job that the closing commit removes (run 48200420018 on
+`6470457f`, 18 minutes). It caught 81 mutants and did not catch 7.
+
+1. Three were in `require_liquid_volume`, which passes `None` as the name,
+   the value or the type to the check for another quantity. No test passed
+   that check another quantity.
+   `test_a_liquid_volume_check_refuses_another_quantity_by_name` now passes an
+   `AgentAmount` and compares the whole message. With each mutant written into
+   the source by hand, the test fails.
+2. Four changed the name with which `check_agent_accounting` builds the
+   relative error as a `ShareOfAgentHandled`. That construction cannot refuse
+   the share: the error is a checked amount, the scale is at least
+   `MINIMUM_RELATIVE_SCALE_L`, and a share that is not finite is refused just
+   before. So no message could show the name, and the four mutants change
+   nothing a user or a test can see. The name is removed, with a comment that
+   says why the construction cannot refuse.
+
 **Docs checked for slice 4e:** `docs/ARCHITECTURE.md` (the lines for
 `liquid_agent.py` and `agent_simulation_validation.py` name the new types);
 `docs/INTERFACE.md` § "Agent amounts in milliliters, and the cost", which says

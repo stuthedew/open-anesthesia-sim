@@ -559,7 +559,10 @@ class AgentSimulationValidator:
                 "compartment can hold"
             )
 
-        relative_error = ShareOfAgentHandled(error_share, name="relative_error")
+        # Building the share cannot refuse it. The error is a checked amount, the
+        # scale is at least MINIMUM_RELATIVE_SCALE_L, and a share that is not
+        # finite was refused above. So no name is given, which no message could show.
+        relative_error = ShareOfAgentHandled(error_share)
         relative_limit = self.relative_limit
 
         passes_validation = (

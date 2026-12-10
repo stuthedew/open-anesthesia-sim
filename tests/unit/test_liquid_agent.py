@@ -7,6 +7,7 @@ import re
 
 import pytest
 
+from anesthesia_sim.core.agent_amount import AgentAmount
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.liquid_agent import (
     REFERENCE_MOLAR_VOLUME_L_MOL,
@@ -14,6 +15,7 @@ from anesthesia_sim.core.liquid_agent import (
     LiquidVolume,
     VapourPerLiquid,
     liquid_volume_ml,
+    require_liquid_volume,
     vapour_volume_per_liquid_volume,
 )
 
@@ -138,6 +140,23 @@ def test_a_liquid_volume_stores_negative_zero_as_zero() -> None:
 def test_a_liquid_volume_refuses_a_value_that_is_negative_or_not_finite(liquid_ml: float) -> None:
     with pytest.raises(SimulationConfigurationError, match="^liquid_ml must be"):
         LiquidVolume(liquid_ml)
+
+
+def test_a_liquid_volume_check_refuses_another_quantity_by_name() -> None:
+    """An amount of vapor in liters is not milliliters of liquid, whatever its value.
+
+    The whole message is compared, because the refusal is the check's only output and
+    mutation testing found that a test of the bare-number refusal alone left it unchecked.
+    """
+
+    expected = (
+        "delivered liquid_ml of 26.0 was built as AgentAmount, which is not LiquidVolume: it "
+        "is another quantity, so build LiquidVolume from the value that delivered liquid_ml "
+        "should hold, not from this one (core/checked_number.py)"
+    )
+
+    with pytest.raises(TypeError, match=f"^{re.escape(expected)}$"):
+        require_liquid_volume("delivered liquid_ml", AgentAmount(26.0))
 
 
 @pytest.mark.parametrize("molar_mass_g_mol", [0.0, -200.0, math.nan, math.inf])
