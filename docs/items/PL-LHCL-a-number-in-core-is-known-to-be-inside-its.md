@@ -6,7 +6,7 @@ effort: L
 status: ready
 classes: safety
 feature: floating-point-domain
-touches: src/anesthesia_sim/core, src/anesthesia_sim/app/formatting.py, tests/unit, tests/integration, docs/MODEL.md, docs/VERIFICATION.md, docs/ARCHITECTURE.md, docs/mutation-testing.md, pyproject.toml, .claude/rules/core-domain.md
+touches: src/anesthesia_sim/core, src/anesthesia_sim/app/formatting.py, src/anesthesia_sim/app/agent_cost.py, src/anesthesia_sim/app/controller.py, tests/unit, tests/integration, docs/MODEL.md, docs/VERIFICATION.md, docs/ARCHITECTURE.md, docs/mutation-testing.md, pyproject.toml, .claude/rules/core-domain.md
 deferred-from: v0.7.0 - filed 2026-11-11, after the gate froze; a large structural change whose design waits on the owner's answer. Hazard not live, checked 2026-11-16 at 68fc719a: both wrong values it cites are fixed (PL-GKG4's 5e-324 L/min blood flow and PL-8W1Q's restored Keyframe at -50 s are done), and no open item reports a wrong value from a bare number reaching a user; PL-VZ57's unconfirmed lead names core/ functions that take bare numbers, with no wrong value shown. The item prevents the next instance
 added: 2026-11-11
 filed-pr: 2095
@@ -1229,3 +1229,102 @@ changed: `test_bare_numbers.py`, `test_blood.py`, `test_checked_number.py`,
 `test_exponential_approach.py` and `test_tissue.py`. Three changed functions
 have no mutants, because mutmut does not mutate `__new__` or a property: the
 two new types' constructors and the circuit's `time_constant_s`.
+
+**Step (e) slice 4e built 2026-12-08: the liquid volume, the accounting's
+shares, and the derived values left.** Three new checked types, and the last
+derived values given a permanent reason.
+
+1. `VapourPerLiquid`, in `core/liquid_agent.py`, is the milliliters of vapor
+   that one milliliter of liquid gives. It is positive and finite, and
+   `vapour_volume_per_liquid_volume` builds it, so
+   `AgentParameters.vapour_volume_per_liquid_volume` and the snapshot's
+   `agent_vapour_per_liquid` carry it. `liquid_volume_ml` refuses a ratio not
+   built as one, with `require_vapour_per_liquid`.
+2. `LiquidVolume`, in the same module, is the milliliters of liquid that
+   `liquid_volume_ml` returns, nonnegative and finite. The cost panel's record,
+   `DeliveredShown` in `app/agent_cost.py`, now checks that its `liquid_ml` is
+   one (`require_liquid_volume`), because the cost is computed from it. The
+   amount of vapor that `liquid_volume_ml` takes stays a plain number, because
+   `tests/reference/test_published_vapour_to_liquid.py` passes one, and the
+   function builds the `AgentAmount` itself (`PRESERVED_INTERFACE`). Its
+   refusal message is the one it gave before.
+3. `ShareOfAgentHandled`, in `core/agent_simulation_validation.py`, is the
+   accounting's relative error and its relative limit, nonnegative and finite.
+   The result record checks both fields.
+4. `BreathingCircuit.accepted_fresh_gas_flow_range_l_min` returns its two
+   ends as `FreshGasFlow`s. Both lie inside the envelope, because the stored
+   machine range overlaps it. The private helper that computes the ends stays
+   plain, because it also runs on a range about to be written, whose ends the
+   overlap guard has not yet checked.
+
+One test changed what it provokes. The cost test of an amount that cannot be
+converted set the ratio to infinity, which the type now refuses. It now sets
+1e308 L of vapor, whose liquid volume overflows, and checks that the vapor
+figure is still shown.
+
+**The derived values that stay bare, decided 2026-12-08.** Slice 4e was to
+type "the derived values left after that". Each one left is a value for which
+a type of its own would add no check that is not already made where it is
+formed or read, so each gets a permanent reason instead.
+`.claude/rules/core-domain.md` says a derived value "is checked where it
+becomes a guarded parameter, by building the type there", which these follow.
+
+1. `PERFUSION_SUM`: the two `total_perfusion_fraction` returns and the guard
+   that compares the sum with one. Each term is a checked `PerfusionFraction`,
+   so the sum is finite and positive. The old reason said the guard accepts
+   NaN. It did, and the review below made it refuse NaN.
+2. `CHECKED_WHERE_FORMED`: the two edges `mac_awake_band_fractions` returns.
+   That function is the band's one check (`PL-WRVX`).
+3. `WEIGHTED_SUM`: the tissue return fraction, which can exceed one by about
+   1e-12 (slice 4c recorded why).
+4. `ROUNDING_BOUND`: `propagator_rounding` and `run_rounding`. No model
+   equation reads them, and `squaring_allowance` builds its own checked type.
+5. `COMPARISON_KEY`: `AgentUptakeSystem.settings_key`, compared for equality
+   only.
+
+`DERIVED`, `AGENT_AMOUNT` and `COMPARED_BY_A_GUARD` are gone. The list of
+bare numbers falls from 104 to 99: eight entries became typed, three
+constructors joined `THE_CHECK`, and the rest moved between reasons. What is
+left for `PL-LHCL` is slice 5: `STATE_VECTOR`, `MATRIX` and `MATRIX_RATE`.
+
+**Slice 4e's review, 2026-12-09.** The first pass found nothing. The second
+found two faults, both optional, and both are fixed with a test that failed
+on the code before the fix.
+
+1. `liquid_volume_ml` multiplied the vapor by 1000 before it divided by the
+   ratio. So from about 1.8e305 L of vapor the product overflowed, and the
+   function said the liquid volume was not finite when it was. It now divides
+   first, so it overflows only where the liquid volume does. The cost test
+   above and the overflow test in `test_liquid_agent.py` relied on the false
+   refusal at 1e306 L, and now use 1e308 L, whose liquid volume does
+   overflow. For an ordinary amount, the liquid volume can differ in its last
+   binary digit, far below what any display shows.
+2. `require_perfusion_fractions_sum_to_one` tested whether the difference
+   from one exceeded the tolerance, which passed NaN. It now tests whether
+   the difference is within the tolerance, which refuses NaN.
+
+**Audit of slice 4e, 2026-12-10.** `tools/diff_mutation.py --verdict` ran
+once in a hosted job that the closing commit removes (run 48200420018 on
+`6470457f`, 18 minutes). It caught 81 mutants and did not catch 7.
+
+1. Three were in `require_liquid_volume`, which passes `None` as the name,
+   the value or the type to the check for another quantity. No test passed
+   that check another quantity.
+   `test_a_liquid_volume_check_refuses_another_quantity_by_name` now passes an
+   `AgentAmount` and compares the whole message. With each mutant written into
+   the source by hand, the test fails.
+2. Four changed the name with which `check_agent_accounting` builds the
+   relative error as a `ShareOfAgentHandled`. That construction cannot refuse
+   the share: the error is a checked amount, the scale is at least
+   `MINIMUM_RELATIVE_SCALE_L`, and a share that is not finite is refused just
+   before. So no message could show the name, and the four mutants change
+   nothing a user or a test can see. The name is removed, with a comment that
+   says why the construction cannot refuse.
+
+**Docs checked for slice 4e:** `docs/ARCHITECTURE.md` (the lines for
+`liquid_agent.py` and `agent_simulation_validation.py` name the new types);
+`docs/INTERFACE.md` § "Agent amounts in milliliters, and the cost", which says
+no other code calls `liquid_volume_ml`, still true; `docs/VERIFICATION.md` §
+"Mass-balance identity" and § "The mass-balance check at the hardest corners",
+which name `relative_limit`, whose value is unchanged; `docs/MODEL.md` § "Units and
+symbols", which the conversion cites and which this slice does not change.

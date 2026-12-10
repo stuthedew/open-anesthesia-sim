@@ -105,7 +105,7 @@ src/anesthesia_sim/
 │   ├── rounding.py                # how far a computed value can be from the exact one: the bound for one propagator, for one step and for a run of n steps, and each fixed allowance that a comparison in core/ or app/ reads (PL-GJ1W)
 │   ├── exceptions.py              # exception hierarchy; every core failure is inside it
 │   ├── parameters.py              # load + validate agent/patient/machine JSON data
-│   ├── liquid_agent.py            # the 20 °C reference condition's molar volume, LiquidDensity, and the conversion of an amount of vapor into the milliliters of liquid agent it came from (PL-KZ99)
+│   ├── liquid_agent.py            # the 20 °C reference condition's molar volume, LiquidDensity, and the conversion of an amount of vapor into the milliliters of liquid agent it came from (PL-KZ99); the vapor-to-liquid ratio is a VapourPerLiquid and the result a LiquidVolume, each a checked type
 │   ├── circuit.py                 # breathing circuit compartment
 │   ├── alveolar.py                # alveolar gas compartment
 │   ├── blood.py                   # venous blood compartment
@@ -118,7 +118,7 @@ src/anesthesia_sim/
 │   ├── uptake_system.py      # couples circuit + alveoli + patient; AgentUptakeSystem.advance is a run's step, one exact propagation of the whole system
 │   ├── run_definition.py               # a run's settings over time, as stretches; it computes no state
 │   ├── prediction.py              # predicted_states and predicted_states_at: the preview's states past the reach
-│   ├── agent_simulation_validation.py  # mass-balance / agent-accounting tracker
+│   ├── agent_simulation_validation.py  # mass-balance / agent-accounting tracker; the relative error and its limit are each a ShareOfAgentHandled, a checked type
 │   ├── stored_states.py           # StoredStates: the state each step wrote, one per whole second of a run
 │   └── simulation.py              # SimulationState: explicit elapsed time (bounded) + AgentUptakeSystem + its StoredStates
 ├── app/                  # user interface - PySide6 and pyqtgraph since PL-25KS (ROADMAP.md § "Completed: v0.4.26 - the interface moves to Qt")
