@@ -199,9 +199,11 @@ A machine could instead contain or configure the circuit, and both fail:
   be avoided (`PL-FG9D`).
 - **A machine that *configures* the circuit** sets the circuit's volume and
   fresh gas flow (`circuit_volume_l`, `fresh_gas_flow_l_min`) at construction
-  and then plays no further part. Today's code does this implicitly: the uptake
-  model reads `data/machines/reference_circle_system.json` when it is built for
-  an agent (`AgentUptakeSystem.for_agent()`). This arrangement cannot express
+  and then plays no further part. Today's code does this implicitly: when the
+  uptake model is built for an agent (`AgentUptakeSystem.for_agent()`), it
+  reads the profile of the machine its caller names, and
+  `data/machines/reference_circle_system.json` when the caller names none
+  (`PL-2FZ9`). This arrangement cannot express
   direct injection (b3) or a closed surplus gas valve (b11), because those
   change the *form* of the exchange rather than its coefficients.
 
