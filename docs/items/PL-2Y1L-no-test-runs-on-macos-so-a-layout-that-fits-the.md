@@ -3,13 +3,16 @@ id: PL-2Y1L
 title: No test runs on macOS, so a layout that fits the Linux test fonts but not macOS's system font passes every check: five layout tests fail on a GitHub macOS runner that pass on Linux
 priority: P1
 effort: M
-status: ready
+status: done
 classes: defect, safety
 feature: interface-matches-its-spec
 touches: .github/workflows/quality.yml, tests/conftest.py, tests/integration/simulation_view/test_simulation_view_page.py, tests/integration/test_compartment_schematic_view.py, tests/integration/test_agent_cost_view.py, tests/integration/test_qt_rendering.py, tests/unit/test_windows_off_screen.py, tests/unit/test_required_checks_check.py, tests/unit/test_main_ci_status.py, docket.toml, docs/INTERFACE.md, docs/ARCHITECTURE.md, docs/items/PL-R4W9-four-refused-setting-banner-tests-failed.md, docs/items/PL-C5TS-a-workspace-s-lesson-loses-room-whenever-other.md
 deferred-from: v0.7.0 - safety, deferred on the terms of ROADMAP.md § 'Deferring to the next gate' because its hazard is not live: the one macOS failure that hid a value, PL-H100, closed in #2350, and run 46099466060 of the throwaway macOS workflow after #2346 left only the four failures this brief lists, which move a control 7 px or size an Area 1 px off and hide no value; the release waits only on the owner's test drive (triage 2026-11-28)
 added: 2026-11-28
+closed: 2026-12-10
+pr: 2433
 payoff: a layout change that cuts a value on a Mac fails its pull request, as it already does on Linux
+tests: tests/unit/test_windows_off_screen.py::test_a_window_is_marked_off_screen_and_keeps_the_size_it_asked_for, tests/unit/test_windows_off_screen.py::test_a_widget_inside_a_window_is_shown_as_before, tests/unit/test_windows_off_screen.py::test_a_second_call_wraps_show_once, tests/integration/simulation_view/test_simulation_view_page.py::test_the_parameter_controls_stand_where_they_did_after_a_tab_switch, tests/integration/simulation_view/test_simulation_view_page.py::test_a_halted_run_s_open_details_move_each_lesson_no_further_than_the_banner_s_height, tests/integration/test_compartment_schematic_view.py::test_an_area_too_short_for_the_line_under_the_axis_top_control_shows_the_too_small_notice, tests/integration/test_compartment_schematic_view.py::test_a_narrower_window_counts_the_rows_the_line_under_the_axis_top_control_takes_there
 ---
 
 **Problem.** No test runs on macOS, so a layout that fits the Linux test fonts but not macOS's system font passes every check: five layout tests fail on a GitHub macOS runner that pass on Linux
@@ -52,6 +55,8 @@ Without `WA_DontShowOnScreen` 32 tests fail, because macOS shrinks every window 
 2. `test_the_concentration_plot_takes_half_its_area_on_a_laptop` failed at 231 of 480 px. The cause was two empty columns of run lines that each cost the plot a 6 px gap, filed and fixed as `PL-57GB`. The plot is 243 px on the second run.
 3. Two schematic tests built a window 1366 by 420 and counted from 420 the height that would fit. Under `cocoa` that window came out 431 px tall, though its least height is 319 px, so the second window was 11 px short. They now count from the window's own height.
 4. `test_a_halted_run_s_open_details_move_each_lesson_no_further_than_the_banner_s_height[Induction-1440-900]` failed: with the details open, the banner is 172 px on macOS, and the wash-in plot's Area has a view 92 px tall for a 120 px plot. This is the loss `PL-C5TS` records, which waits on the owner's decision, and the same state as two runs compared, whose view is 81 px. `docs/INTERFACE.md` now says so, and the test accepts that one case under `cocoa` only. `PL-C5TS` records the measurements.
+
+**Docs swept 2026-12-10.** Checked against the change: `docs/INTERFACE.md` (the banner paragraph, the halted-details sentences and the schematic's macOS paragraph, all changed), `docs/ARCHITECTURE.md` (the test-platform paragraph, changed; the Qt libraries paragraph, still true), `docs/apparatus.md`, `docs/maintainer.md`, `README.md`, `.claude/skills/pull-request/SKILL.md` and `.claude/skills/docket/modes/start.md` (each names `quality.yml` and stays true), and the docstrings of `tests/conftest.py` and the changed tests.
 
 **Ordered 2026-11-28.** This is the first work after the v0.7.0 cut (project owner, 2026-11-28, ratified, over leaving it to the queue's ordinary order).
 
