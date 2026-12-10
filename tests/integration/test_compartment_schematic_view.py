@@ -434,9 +434,11 @@ def test_patient_inputs_reach_every_drawn_amount_through_the_model(
     $`V_C`$, $`V_A`$, $`V_v \\lambda_{b:g}`$, and $`V_i \\lambda_{i:b} \\lambda_{b:g}`$
     for each tissue group, which is its volume times its tissue:gas coefficient.
     The amount is written to two significant figures by this
-    test's own `_two_figures`. So the path from the inputs through the model,
-    the snapshot, the View's formatter and the painted label is checked against
-    values that no part of `core/` computed (`PL-QYFQ`).
+    test's own `_two_figures`. It is compared with the strings the canvas
+    reports it paints, three to a container in the containers' order
+    (`SchematicCanvas.painted_strings`). So the path from the inputs through
+    the model, the snapshot and the View's formatter to the painted label is
+    checked against values that no part of `core/` computed (`PL-QYFQ`).
     """
 
     agent = load_agent_parameters("sevoflurane")
@@ -461,17 +463,19 @@ def test_patient_inputs_reach_every_drawn_amount_through_the_model(
     _advance(controller, elapsed_s)
     controller.pause()
     view = _dashboard(application, shown, controller)
-    readings = _schematic(view).schematics[0].canvas.readings
+    canvas = _schematic(view).schematics[0].canvas
+    painted = canvas.painted_strings()
 
-    assert tuple(reading.name for reading in readings) == _NAMES
+    assert tuple(reading.name for reading in canvas.readings) == _NAMES
+    assert len(painted) == 3 * len(_NAMES)
 
-    for reading, fraction, capacity_l in zip(
-        readings, _ORACLE_SEVOFLURANE_FRACTIONS[elapsed_s], capacities_l, strict=True
+    for index, (name, fraction, capacity_l) in enumerate(
+        zip(_NAMES, _ORACLE_SEVOFLURANE_FRACTIONS[elapsed_s], capacities_l, strict=True)
     ):
-        expected = _two_figures(fraction * capacity_l * 1000.0)
-
-        assert reading.amount == expected, f"{reading.name} at {elapsed_s} s"
-        assert reading.label_lines[1] == expected, f"{reading.name} at {elapsed_s} s"
+        # Each container paints its tension, its amount and its share, in that order.
+        assert painted[3 * index + 1] == _two_figures(fraction * capacity_l * 1000.0), (
+            f"{name} at {elapsed_s} s"
+        )
 
 
 def test_the_schematic_follows_its_run_through_a_reset_an_agent_change_and_a_comparison(
