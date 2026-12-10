@@ -8070,11 +8070,12 @@ platform on a GitHub macOS runner, on 2026-11-28 (`PL-H100`). There the foot of
 the schematic's canvas stands 34 px lower in its box than in DejaVu Sans, the
 font the Linux CI runners draw the tests in, because macOS draws taller lines
 of text and taller controls. So the containers are 72 px tall, which leaves
-the label lines and share bars whole there with 4 px to spare. No test runs on
-macOS (`PL-2Y1L`).
+the label lines and share bars whole there with 4 px to spare. A macOS job in
+CI runs the layout tests in that font and style on every pull request
+(`PL-2Y1L`).
 `test_the_maintenance_schematic_leaves_room_for_macos_text_at_1366_by_768` in
-the same file draws in DejaVu Sans and keeps at least 34 px of room under the
-canvas instead.
+the same file also keeps at least 34 px of room under the canvas in DejaVu
+Sans, so a change that takes that room fails on Linux as well.
 
 Each run's heading is a `PinnedHeadingSection` (`app/pinned_heading.py`).
 `ViewScroll` in `app/area_layout.py` moves every such heading after each

@@ -1391,11 +1391,11 @@ def test_the_maintenance_schematic_leaves_room_for_macos_text_at_1366_by_768(
     macOS's system font draws taller lines than the Linux fonts the tests run
     in, and its controls are taller. So the canvas's foot stands lower in its
     box on a Mac. Before the fix every Linux test passed while the share line
-    under each container was cut through at the box's lower edge on a Mac. No
-    test runs on macOS (`PL-2Y1L`), so this one draws in DejaVu Sans and keeps
-    the canvas's foot at least as far above the box's foot as it stands
-    higher there than on a Mac. Under macOS's own platform the test draws in
-    the system font instead, where that room is already taken, and asks only
+    under each container was cut through at the box's lower edge on a Mac. On
+    Linux this test draws in DejaVu Sans and keeps the canvas's foot at least
+    as far above the box's foot as it stands higher there than on a Mac. The
+    macOS job in CI runs it under macOS's own platform (`PL-2Y1L`), where it
+    draws in the system font, that room is already taken, and it asks only
     that the canvas's foot be inside the box. The room must hold while the
     flow's box is open too, because both plots then draw its preview
     (`PL-LS34`).
@@ -1455,13 +1455,20 @@ def test_the_parameter_controls_stand_where_they_did_after_a_tab_switch(
     A user who switches tabs and then changes a setting should find the
     controls where they were (project owner, 2026-11-26). Every shipped
     Workspace puts them at the top of the column right of the chart, at the
-    same shares of the window. On a 1920 by 1080 screen the Area is then the
-    same in every Workspace. On a 1366 by 768 screen the column is as wide as
-    the widest View in it needs, so the Area keeps its top and right edges and
-    is wider where the wash-in plot or the schematic sits under it.
+    same shares of the window. Where a View in that column needs more width
+    than the column's share, the column is as wide as that View needs, so the
+    Area keeps its top and right edges and is wider there. On a 1366 by 768
+    screen that happens where the wash-in plot or the schematic sits under the
+    controls. On a 1920 by 1080 screen the share is wide enough for every View
+    in the Linux test fonts, so the Area is the same in every Workspace there.
+    In macOS's font the Maintenance schematic needs 1 px more than the share,
+    so the Area is 1 px wider in Maintenance (`PL-2Y1L`).
     """
 
     drawn: dict[str, tuple[int, int, int, int]] = {}
+    # The least width of the widest Area whose left edge is the controls' left
+    # edge, which is the least width of the column that holds the controls.
+    column_least: dict[str, int] = {}
 
     for workspace in _shipped_workspace_names():
         view = _shipped_view_at(application, workspace, width_px, height_px)
@@ -1470,6 +1477,11 @@ def test_the_parameter_controls_stand_where_they_did_after_a_tab_switch(
         frame = areas.frame(parameters.id)
         corner = frame.mapTo(view, QPoint(0, 0))
         drawn[workspace] = (corner.x(), corner.y(), frame.width(), frame.height())
+        column_least[workspace] = max(
+            other.minimumWidth()
+            for other in (areas.frame(area.id) for area in areas.model.areas())
+            if other.mapTo(view, QPoint(0, 0)).x() == corner.x()
+        )
 
     rights = {workspace: x + width for workspace, (x, _, width, _) in drawn.items()}
     tops = {workspace: y for workspace, (_, y, _, _) in drawn.items()}
@@ -1478,7 +1490,12 @@ def test_the_parameter_controls_stand_where_they_did_after_a_tab_switch(
     assert len(set(tops.values())) == 1, tops
 
     if width_px >= 1920:
-        assert len(set(drawn.values())) == 1, drawn
+        share = min(width for _, _, width, _ in drawn.values())
+
+        assert len({height for _, _, _, height in drawn.values()}) == 1, drawn
+
+        for workspace, (_, _, width, _) in drawn.items():
+            assert width == max(share, column_least[workspace]), (workspace, drawn, column_least)
 
 
 @pytest.mark.parametrize(("width_px", "height_px"), _COMMON_SCREENS_PX)

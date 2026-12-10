@@ -1377,7 +1377,11 @@ specialist standard in `CLAUDE.md` that applies to this document (`PL-KRGY`).
 The test suite renders on a runner with no display, because the test
 configuration in `tests/conftest.py` selects Qt's `offscreen` platform plugin
 before any `PySide6` import. On Linux that plugin needs the OS libraries that
-§ "Dependencies" lists.
+§ "Dependencies" lists. A `QT_QPA_PLATFORM` already set in the environment
+wins. CI uses that to run the layout tests again on a macOS runner under Qt's
+`cocoa` platform, in macOS's own style and font. The test configuration there
+keeps each window off the runner's small screen, at the size its test asked
+for (`PL-2Y1L`).
 
 ## Where new code belongs
 

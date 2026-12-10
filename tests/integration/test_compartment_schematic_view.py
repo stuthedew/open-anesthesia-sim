@@ -1444,7 +1444,9 @@ def test_an_area_too_short_for_the_line_under_the_axis_top_control_shows_the_too
         application, shown, _SCHEMATIC_ONLY, (1366, 420), branched=False, preferences_store=store
     )
     (too_short,) = short.layout_container.too_small()
-    window_height = 420 + too_short.needed.height_px - too_short.available.height_px
+    # The window can come out taller than asked, as under macOS's own
+    # platform, so the height is counted from the one it has.
+    window_height = short.height() + too_short.needed.height_px - too_short.available.height_px
     view = _paused_dashboard(
         application,
         shown,
@@ -2023,7 +2025,9 @@ def test_a_narrower_window_counts_the_rows_the_line_under_the_axis_top_control_t
         preferences_store=store,
     )
     (too_short,) = short.layout_container.too_small()
-    window_height = 420 + too_short.needed.height_px - too_short.available.height_px
+    # The window can come out taller than asked, as under macOS's own
+    # platform, so the height is counted from the one it has.
+    window_height = short.height() + too_short.needed.height_px - too_short.available.height_px
     view = _paused_dashboard(
         application,
         shown,
