@@ -822,15 +822,21 @@ def _pytest_step_names() -> list[str]:
     """The names GitHub gives `quality.yml`'s pytest steps: `Run ` plus each `run:` line.
 
     A step with a `name:` of its own carries its `run:` on a line that does not
-    open the step, so the assertion below refuses it. The item-only fast path's
-    step is left out (`PL-DXD4`). It runs only the tests marked
-    `reads_item_store`, and it is named so that `pytest_seconds` leaves it out
-    of the suite's time: it is skipped on `main`, and a skipped pytest step
-    stops that time being read.
+    open the step, so the assertion below refuses it. Two named steps are left
+    out, and each runs only the tests that carry its marker. The item-only fast
+    path's step runs the tests marked `reads_item_store` (`PL-DXD4`). It is
+    named so that `pytest_seconds` leaves it out of the suite's time: it is
+    skipped on `main`, and a skipped pytest step stops that time being read.
+    The macOS job's step runs the tests marked `macos_layout` (`PL-2Y1L`). It
+    is named because its time is a macOS runner's and covers a few files, so
+    adding it would overstate the suite's.
     """
     lines = [line.strip() for line in _workflow().splitlines()]
+    marked = ("-m reads_item_store", "-m macos_layout")
     runs = [
-        line for line in lines if "run: uv run pytest" in line and "-m reads_item_store" not in line
+        line
+        for line in lines
+        if "run: uv run pytest" in line and not any(mark in line for mark in marked)
     ]
     assert runs, "quality.yml should run pytest"
     assert all(line.startswith("- run: ") for line in runs), f"a pytest step is named: {runs}"

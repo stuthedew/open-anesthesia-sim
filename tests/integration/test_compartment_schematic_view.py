@@ -94,6 +94,10 @@ from anesthesia_sim.layout.sizing import PixelSize
 from anesthesia_sim.layout.tree import Area, AreaId, Orientation, Split, Window
 from anesthesia_sim.layout.workspace import Origin, Workspace, WorkspaceName, WorkspaceSet
 
+#: The macOS job also runs this module's tests under Qt's `cocoa` platform, in
+#: macOS's own style and font (`tests/conftest.py`, `PL-2Y1L`).
+pytestmark = pytest.mark.macos_layout
+
 #: One Workspace that shows only the schematic, so every run it draws is the
 #: schematic's.
 _SCHEMATIC_ONLY = WorkspaceSet(
@@ -1440,7 +1444,9 @@ def test_an_area_too_short_for_the_line_under_the_axis_top_control_shows_the_too
         application, shown, _SCHEMATIC_ONLY, (1366, 420), branched=False, preferences_store=store
     )
     (too_short,) = short.layout_container.too_small()
-    window_height = 420 + too_short.needed.height_px - too_short.available.height_px
+    # The window can come out taller than asked, as under macOS's own
+    # platform, so the height is counted from the one it has.
+    window_height = short.height() + too_short.needed.height_px - too_short.available.height_px
     view = _paused_dashboard(
         application,
         shown,
@@ -1613,6 +1619,7 @@ def test_an_area_with_room_for_the_whole_notice_but_not_the_pinned_row_too_keeps
     )
 
 
+@pytest.mark.needs_active_window
 def test_a_settle_leaves_the_keyboard_focus_on_the_axis_top_control_over_the_too_small_notice(
     application: QApplication, shown: list[SimulationView], tmp_path: Path
 ) -> None:
@@ -1890,6 +1897,7 @@ def test_a_sideways_scroll_that_wraps_the_pinned_row_shows_the_too_small_notice(
     assert schematic.isVisible()
 
 
+@pytest.mark.needs_active_window
 def test_a_sideways_scroll_that_shows_the_too_small_notice_keeps_the_focus_in_the_area(
     application: QApplication, shown: list[SimulationView], tmp_path: Path
 ) -> None:
@@ -2017,7 +2025,9 @@ def test_a_narrower_window_counts_the_rows_the_line_under_the_axis_top_control_t
         preferences_store=store,
     )
     (too_short,) = short.layout_container.too_small()
-    window_height = 420 + too_short.needed.height_px - too_short.available.height_px
+    # The window can come out taller than asked, as under macOS's own
+    # platform, so the height is counted from the one it has.
+    window_height = short.height() + too_short.needed.height_px - too_short.available.height_px
     view = _paused_dashboard(
         application,
         shown,
