@@ -4218,12 +4218,25 @@ starts. The line sits at the stored MAC, the MAC at age 40, and is labeled as
 a reference adult value, not as this patient's MAC, because this model has no
 age parameter.
 
+**The 1 MAC line carries its name on the plot.** "1 MAC" is drawn just above
+the line's left end, so a user can tell the reference from a trace without
+looking away to the legend. The name stands at the left end because, while the
+chart follows the run, every trace's newest value is at the right. It is drawn
+under the traces, as the line is, so a trace that crosses it stays whole.
+
 **For developers.** The references stand at the running agent's own values and
 follow it
 (`test_the_references_stand_at_the_running_agent_s_own_values_and_follow_it` in
 `tests/integration/test_qt_chart.py`), and the 1 MAC line is painted where the
 axis says (`test_the_one_mac_line_is_painted_where_the_axis_says` in
-`tests/integration/test_qt_rendering.py`). The band is the stored fraction
+`tests/integration/test_qt_rendering.py`). The line's name stands just above
+its left end (`test_the_one_mac_line_is_named_just_above_its_left_end`), is
+drawn under every trace
+(`test_a_trace_that_crosses_the_one_mac_line_s_name_is_drawn_over_it`), and is
+painted whole inside the plot at the chart's least size, at every top of the
+axis and for every agent
+(`test_the_one_mac_line_s_name_is_drawn_whole_at_the_least_size`), all three in
+`tests/integration/test_qt_chart.py`. The band is the stored fraction
 scaled by the stored MAC
 (`test_the_mac_awake_band_is_the_stored_fraction_scaled_by_the_stored_mac` in
 `tests/unit/test_formatting.py`), and its legend swatch is ruled on both edges

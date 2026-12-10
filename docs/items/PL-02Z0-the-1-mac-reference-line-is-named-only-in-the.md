@@ -3,13 +3,16 @@ id: PL-02Z0
 title: The 1 MAC reference line is named only in the chart's legend and heading, so a reader has to look away from the plot to tell it from a trace; label it directly at its left end
 priority: P2
 effort: S
-status: ready
+status: done
 classes: feature
 feature: presentation-safety
 touches: src/anesthesia_sim/app/qt_chart.py, tests/integration/test_qt_chart.py, tests/integration/simulation_view/test_simulation_view_run_values.py, tools/contrast_check.py, docs/INTERFACE.md
 added: 2026-11-23
+closed: 2026-12-10
+pr: 2423
 filed-pr: 2271
 payoff: a user can tell the 1 MAC reference line from a trace without looking away from the plot
+tests: tests/integration/test_qt_chart.py::test_the_one_mac_line_is_named_just_above_its_left_end, tests/integration/test_qt_chart.py::test_the_one_mac_line_s_name_takes_the_chart_s_new_font, tests/integration/test_qt_chart.py::test_a_trace_that_crosses_the_one_mac_line_s_name_is_drawn_over_it, tests/integration/test_qt_chart.py::test_the_one_mac_line_s_name_is_drawn_whole_at_the_least_size
 ---
 
 **Problem.** The concentration chart draws 1 MAC as a dashed `MUTED` line and names it only in the legend and the heading's reference text. A reader has to look from the line to the legend to tell it from a compartment trace. `PL-6W49` (tell the fat trace from the 1 MAC line) moved the fat trace off grey, so the two no longer look alike, but the line is still identified only at a distance from it.
@@ -40,3 +43,7 @@ What was chosen, and which source each part rests on:
 4. Its words start one line of the plot's font in from the left edge. The percent axis's labels stand just outside that edge. A render showed "1 MAC" level with the "2" label at 1.8% sevoflurane, reading as one label until the inset was added (ONS: white space between annotation text and other text).
 5. The text is held to WCAG 2.2 SC 1.4.3's 4.5:1 against `PANEL`, a new entry in `tools/contrast_check.py`'s `REQUIREMENTS`.
 
+
+**Built 2026-12-10.** `ConcentrationChart` draws "1 MAC" just above the line's left end, under the traces, with its words one line of the plot's font in from the edge, and gives the name the chart's font again when the font changes. `docs/INTERFACE.md` § "MAC-awake and 1 MAC as chart references" states the requirement and names the four tests. `tools/contrast_check.py` holds the text at 4.5:1 on `PANEL`. Each of the four tests fails against a version of the chart that is wrong in the way the test is about: the name drawn over the traces, the name at the right end, no inset, and no new font after a font change. PL-BV95 records the same gap for the MAC-awake band and the wash-in equilibrium line.
+
+**Docs checked 2026-12-10.** `docs/INTERFACE.md` (§ "MAC-awake and 1 MAC as chart references", § "Minimum displayed outputs", § "Values required only with their chart" and each line `tools/doc_check.py candidates` named), `docs/ARCHITECTURE.md` (each paragraph naming `app/qt_chart.py`), `ROADMAP.md`, `docs/VERIFICATION.md`, `.claude/rules/ui-color.md` and `.claude/skills/run-the-app/SKILL.md`. None stated that the line is named only in the legend, and none needed a change beyond the INTERFACE.md section.
