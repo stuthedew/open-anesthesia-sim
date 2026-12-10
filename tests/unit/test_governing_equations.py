@@ -1201,10 +1201,10 @@ def test_the_fastest_time_constant_is_the_one_the_model_document_prints() -> Non
     "The alveolar gas equation in the code": a grid of 11 fresh gas flows, 13 ventilations
     and 21 cardiac outputs across the supported ranges for each agent on each listed machine,
     then a golden-section search along cardiac output within one grid spacing of the grid's
-    fastest point. A machine with a smaller circuit can hold a faster process, so a second
-    machine profile that does fails this test until both documents are updated. The
-    figures are compared at the precision the document prints them, so no tolerance is
-    chosen.
+    fastest point. A machine with a smaller circuit can have a faster process. So a second
+    machine profile that changes the fastest process fails this test until both documents
+    restate it. The figures are compared at the precision the document prints them, so no
+    tolerance is chosen.
 
     `docs/VERIFICATION.md` restates the time constant in two places. Its control-timing
     section derives from it the fraction of the remaining gap that the fastest process
