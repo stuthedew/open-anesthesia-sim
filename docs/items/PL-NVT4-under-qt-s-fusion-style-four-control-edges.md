@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: defect, ux, docs
 feature: chrome-colour-audit
+milestone: v0.7.0
 touches: src/anesthesia_sim/app/qt_style.py, src/anesthesia_sim/app/qt_widgets.py, pyproject.toml, src/anesthesia_sim/app/main.py, tests/integration/test_qt_style.py, tests/unit/test_bootstrap.py, tests/benchmarks/readme_screenshot.py, tests/benchmarks/frame_cost.py, assets/screenshots/dashboard.png, .claude/skills/run-the-app/SKILL.md, tools/contrast_check.py, docs/INTERFACE.md, docs/ARCHITECTURE.md, .claude/rules/ui-color.md, docs/items/PL-8G4V-move-the-trial-s-custom-qt-style-into-the-app.md
 deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-09-22

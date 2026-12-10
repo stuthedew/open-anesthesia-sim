@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect, safety
 feature: interface-design-review
+milestone: v0.7.0
 touches: src/anesthesia_sim/app/simulation_view.py, tests/integration/simulation_view/test_simulation_view_readouts.py, docs/INTERFACE.md, ROADMAP.md
 added: 2026-11-29
 closed: 2026-12-05

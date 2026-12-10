@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: refactor, defect
 feature: tests-detect-wrong-values
+milestone: v0.7.0
 touches: src/anesthesia_sim/app/agent_cost.py, src/anesthesia_sim/app/chart_frame.py, src/anesthesia_sim/app/controller.py, src/anesthesia_sim/app/dashboard_frame.py, src/anesthesia_sim/app/preferences.py, src/anesthesia_sim/layout/model.py, src/anesthesia_sim/layout/serialization.py, docs/items/PL-VW5V-the-area-layout-adapter-walks-a-split-s-path.md, docs/items/PL-WZDM-both-callers-of-the-controller-s-axis-spacing-s.md, docs/items/PL-2890-the-agent-cost-panel-s-two-caption-constants.md, docs/items/PL-0DRD-runframe-agent-id-and-hoverreading-quantity-in.md
 deferred-from: v0.7.0 - present at the freeze, not safety or science, and no learner sees a wrong value from it; the gate is otherwise clear and the release waits on the owner test drive, so it is deferred rather than holding the release (triage 2026-11-23)
 added: 2026-11-23

@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect, safety
 feature: presentation-safety
+milestone: v0.7.0
 touches: tests/integration/test_compartment_schematic_view.py, tests/integration/test_pinned_heading.py, ROADMAP.md
 added: 2026-11-27
 closed: 2026-11-27

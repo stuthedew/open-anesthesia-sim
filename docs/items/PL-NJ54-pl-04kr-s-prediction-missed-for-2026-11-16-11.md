@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: infra
 feature: convergence-visibility
+milestone: v0.7.0
 touches: docs/items/PL-NJ54-pl-04kr-s-prediction-missed-for-2026-11-16-11.md
 added: 2026-11-23
 closed: 2026-11-23

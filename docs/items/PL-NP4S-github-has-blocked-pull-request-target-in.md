@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect, infra
 feature: irreversible-actions-refused-at-github
+milestone: v0.7.0
 touches: .github/workflows/merge-hold.yml
 added: 2026-12-05
 closed: 2026-12-07

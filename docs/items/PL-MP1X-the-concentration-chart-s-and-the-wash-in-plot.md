@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect
 feature: presentation-safety
+milestone: v0.7.0
 touches: src/anesthesia_sim/app/chart_frame.py, src/anesthesia_sim/app/dashboard_frame.py, tests/unit/test_chart_frame.py, docs/INTERFACE.md
 deferred-from: v0.7.0 - found after the freeze, not safety or science, and no user sees a wrong value from it; a preview needs a pointer drag, so the release waits only on the owner test drive (filed 2026-11-28)
 added: 2026-11-28

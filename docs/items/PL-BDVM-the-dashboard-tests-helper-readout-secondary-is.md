@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: test
 feature: unit-test-review
+milestone: v0.7.0
 touches: tests/integration/simulation_view/simulation_view_support.py
 added: 2026-11-14
 closed: 2026-12-07

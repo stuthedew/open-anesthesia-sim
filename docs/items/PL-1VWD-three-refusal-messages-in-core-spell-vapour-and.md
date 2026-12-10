@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect, ux
 feature: prose-quality
+milestone: v0.7.0
 touches: src/anesthesia_sim/core/liquid_agent.py, src/anesthesia_sim/core/agent_simulation_validation.py, tests/unit/test_liquid_agent.py, tests/unit/test_parameters.py, tests/unit/test_agent_simulation_validation.py
 deferred-from: v0.7.0 - filed 2026-11-28 after the freeze; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-11-28

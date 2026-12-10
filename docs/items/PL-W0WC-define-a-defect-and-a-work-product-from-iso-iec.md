@@ -5,6 +5,7 @@ priority: P2
 effort: M
 status: done
 classes: docs
+milestone: v0.7.0
 touches: .claude/skills/docket/modes/triage.md, docs/items, ROADMAP.md
 added: 2026-11-28
 closed: 2026-11-28

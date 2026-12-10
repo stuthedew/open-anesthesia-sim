@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect, infra
 feature: guards-keyed-on-the-action
+milestone: v0.7.0
 touches: tools/email_screen.py, .claude/hooks/gh_write_guard.py, .claude/skills/pull-request/SKILL.md, tests/unit/test_gh_write_guard.py
 deferred-from: v0.7.0 - captured after the freeze, and not safety or science
 added: 2026-12-07

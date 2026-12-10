@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect
 feature: presentation-safety
+milestone: v0.7.0
 touches: tests/integration/test_keyboard_focus.py, docs/INTERFACE.md
 deferred-from: v0.7.0 - present at the freeze, not safety or science, and no user sees a wrong value from it; its members are deferred from the same gate, and the release waits only on the owner's test drive (triage 2026-11-28)
 added: 2026-11-28
