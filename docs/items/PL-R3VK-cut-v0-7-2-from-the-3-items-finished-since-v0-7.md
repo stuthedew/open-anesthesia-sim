@@ -1,9 +1,13 @@
 ---
 id: PL-R3VK
 title: Cut v0.7.2 from the 3 items finished since v0.7.1
-status: untriaged
+status: done
+feature: release-process
 resource: release-train
 added: 2026-12-10
+closed: 2026-12-10
+pr: 2435
+verify: grep -qF '## Current baseline: v0.7.2' ROADMAP.md
 ---
 
 **Problem.** Cut v0.7.2 from the 3 items finished since v0.7.1
