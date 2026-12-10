@@ -62,15 +62,14 @@ owner was told the milestone was ready to drive.
 
 **No equation, step or stored value changed, and no compared run differs.**
 The model's code did change, so the claim rests on comparing runs rather than
-on equal trees:
+on equal trees. The interface code under `src/anesthesia_sim/app/` and
+`src/anesthesia_sim/layout/` changed for the Views and fixes this release
+describes, and the run comparison below includes the readouts it formats:
 
 | Tree | v0.6.24 tag | This cut | What moved |
 | --- | --- | --- | --- |
-| `src/` | `082416d` | `d7cab89` | `core/`, `data/`, `app/` and `layout/` |
 | `src/anesthesia_sim/core/` | `e63728e` | `f467ade` | checked types for the model's numbers, the agent balance's limit, a machine profile loaded by its id, and US spelling |
 | `src/anesthesia_sim/data/` | `056f3e7` | `2c18351` | citations and notes in the agent, machine and patient files, and the Workspace layouts; no stored number |
-| `src/anesthesia_sim/app/` | `7e92f82` | `ca8a409` | the schematic and agent cost Views, the condition on each amount, and screen-reader names |
-| `src/anesthesia_sim/layout/` | `b879c43` | `c717875` | joins and sizes that refuse a wrong input, and faster border drags |
 | `tests/reference/` | `2e5f2d7` | `4fdbf10` | a test of the printed time constants, desflurane's washout compared in the quantity Yasuda 1989 measured, and US spelling |
 
 One check changed what it allows. The agent balance's limit now widens by the
