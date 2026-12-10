@@ -53,13 +53,13 @@ from anesthesia_sim.core.governing_equations import (
     FIRST_TISSUE_FRACTION,
     STATE_SIZE,
     UNIT_STATE,
-    Matrix,
+    StateVector,
     TissueGroupEquationSettings,
     UptakeEquationSettings,
     build_system_matrix,
 )
 from anesthesia_sim.core.liquid_agent import LiquidVolume, VapourPerLiquid
-from anesthesia_sim.core.matrix_exponential import SquaringCount
+from anesthesia_sim.core.matrix_exponential import SquaringCount, SystemMatrix
 from anesthesia_sim.core.numerical_envelope import (
     MAXIMUM_PARTITION_COEFFICIENT,
     MAXIMUM_VOLUME_L,
@@ -99,7 +99,7 @@ from anesthesia_sim.core.tissue import TissueGroup
 from anesthesia_sim.core.uptake_system import AgentUptakeSystem, UptakeStepResult
 
 
-def _propagator_error(matrix: Matrix, interval_s: float) -> float:
+def _propagator_error(matrix: SystemMatrix, interval_s: float) -> float:
     """Return the relative error that one propagator over `interval_s` may carry.
 
     The bound uses the squarings that this matrix and interval actually need,
@@ -260,7 +260,7 @@ def _settings(
     )
 
 
-def _opening_state(fraction: float) -> tuple[float, ...]:
+def _opening_state(fraction: float) -> StateVector:
     """Every compartment at `fraction`, nothing delivered or exhausted yet."""
 
     state = [fraction] * STATE_SIZE
@@ -268,7 +268,7 @@ def _opening_state(fraction: float) -> tuple[float, ...]:
     state[EXHAUSTED_AGENT_L] = 0.0
     state[UNIT_STATE] = 1.0
 
-    return tuple(state)
+    return StateVector(state)
 
 
 def _stored_agent_l(corner: Corner, state: tuple[float, ...]) -> float:

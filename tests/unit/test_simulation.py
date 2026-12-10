@@ -668,7 +668,7 @@ def test_an_opening_record_of_the_wrong_type_is_refused() -> None:
     parent = _stepped_straight_through(duration_s=5)
     state = parent.stored_states.state_at(CaseInstant(5))
 
-    with pytest.raises(TypeError, match="opening_record has type tuple, not StoredStates"):
+    with pytest.raises(TypeError, match="^opening_record has type StateVector, not StoredStates"):
         SimulationState(
             uptake_system=parent.uptake_system,
             step_count=StepCount(5),

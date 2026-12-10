@@ -86,6 +86,7 @@ from anesthesia_sim.core.exceptions import (
 )
 from anesthesia_sim.core.governing_equations import (
     FRACTION_STATE_NAMES,
+    StateVector,
     TissueGroupEquationSettings,
     UptakeEquationSettings,
 )
@@ -115,7 +116,7 @@ from anesthesia_sim.core.units import SECONDS_PER_HOUR
 from anesthesia_sim.core.uptake_system import AgentUptakeSystem
 from anesthesia_sim.core.validation import require_nonnegative_finite
 
-_PredictionKey = tuple[str, UptakeEquationSettings, int, tuple[float, ...], int, int]
+_PredictionKey = tuple[str, UptakeEquationSettings, int, StateVector, int, int]
 """Every input a preview's drawn window is computed from (`SimulationController.preview_window`)."""
 
 PREVIEW_EXACT_S = int(SECONDS_PER_HOUR)
@@ -4251,10 +4252,10 @@ def _with_extremes(
 def _with_later_crossings(
     settings: UptakeEquationSettings,
     exact_s: CaseInstant,
-    exact_state: tuple[float, ...],
+    exact_state: StateVector,
     later_s: tuple[CaseInstant, ...],
-    later_states: tuple[tuple[float, ...], ...],
-) -> tuple[tuple[CaseInstant, ...], tuple[tuple[float, ...], ...]]:
+    later_states: tuple[StateVector, ...],
+) -> tuple[tuple[CaseInstant, ...], tuple[StateVector, ...]]:
     """Return a prediction's later columns with the second at which F_A/F_I crosses equilibrium.
 
     Past its first hour, a preview predicts only the grid seconds
