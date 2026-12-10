@@ -115,6 +115,7 @@ from test_numerical_envelope_sweep import EDGES as SWEPT
 from test_numerical_envelope_sweep import WHOLE_EDGES as SWEPT_WHOLE
 
 import anesthesia_sim
+from anesthesia_sim.app.agent_cost import WITHHELD_DELIVERED, DeliveredShown
 from anesthesia_sim.app.bookmarks import BookmarkCrossing, BookmarkSet, TimeBookmark
 from anesthesia_sim.app.chart_frame import ChartFrame, RunInput, assemble_chart_frame
 from anesthesia_sim.app.chart_time_base import SELECTABLE_TIME_BASES
@@ -306,6 +307,7 @@ RECEIVERS: Mapping[type, Callable[[], object]] = {
     ControlAdjustment: lambda: ControlAdjustment(
         ControlInput.FRESH_GAS_FLOW, CaseInstant(0), CaseInstant(0), 6.0, 2.0, 1
     ),
+    DeliveredShown: lambda: WITHHELD_DELIVERED,
     ControlChange: lambda: ControlChange(
         CaseInstant(0), 1, ControlInput.FRESH_GAS_FLOW, 6.0, 2.0, "L/min"
     ),
@@ -434,7 +436,8 @@ TIED_PLACES: frozenset[tuple[type, type]] = frozenset(
 # MAC-awake band's fraction and spread, it is sevoflurane's at age 40, from its
 # data file. A guard on a compartment's capacity is given the default fat
 # group's volume, its tissue:gas coefficient and the capacity that they make.
-# A system is resumed at the state that the default system opens at.
+# A system is resumed at the state that the default system opens at. A liquid
+# volume is converted from 1 L of vapor.
 FAT = AgentUptakeSystem.default().patient.fat
 
 TYPICAL: Mapping[str, object] = {
@@ -488,6 +491,7 @@ TYPICAL: Mapping[str, object] = {
     "time_constants_elapsed": TimeConstantsElapsed(1.0),
     "tissue_return_partial_pressure_fraction": Fraction(0.0),
     "value": FAT.volume_l,
+    "vapour_volume_l": AgentAmount(1.0),
     "volume_l": FAT.volume_l,
 }
 

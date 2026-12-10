@@ -2077,6 +2077,15 @@ def test_a_perfusion_sum_exactly_at_the_tolerance_is_accepted(
             parameters_module.require_perfusion_fractions_sum_to_one(outside)
 
 
+def test_a_perfusion_sum_of_nan_is_refused() -> None:
+    """A sum of NaN is refused, which the old comparison with the tolerance let through."""
+
+    with pytest.raises(
+        SimulationConfigurationError, match="^tissue perfusion fractions must sum to 1$"
+    ):
+        parameters_module.require_perfusion_fractions_sum_to_one(math.nan)
+
+
 def test_the_shipped_run_takes_its_circuit_volume_and_flow_from_the_data_file() -> None:
     """The shipped run takes its circuit volume and flow from the data file (`PL-4YY1`).
 
