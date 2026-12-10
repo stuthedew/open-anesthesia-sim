@@ -4223,6 +4223,8 @@ the line's left end, so a user can tell the reference from a trace without
 looking away to the legend. The name stands at the left end because, while the
 chart follows the run, every trace's newest value is at the right. It is drawn
 under the traces, as the line is, so a trace that crosses it stays whole.
+During maintenance near 1 MAC a trace can run through the name, and the
+legend still names the line.
 
 **For developers.** The references stand at the running agent's own values and
 follow it
