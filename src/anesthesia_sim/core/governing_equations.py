@@ -242,10 +242,9 @@ class StateVector(tuple[float, ...], CheckedTuple):
     was given as. A run stores one for each second (`core/stored_states.py`),
     a branch resumes from one (`AgentUptakeSystem.resume_at`), and a
     prediction opens from one (`core/prediction.py`). Each of them takes this
-    type, so the checks below run once, where the state is formed. Until
-    `PL-LHCL` step (e), each of them ran the same checks again on a plain
-    tuple. A pickle or a copy rebuilds the state through this constructor
-    (`CheckedTuple`), so the checks run again on what it loads.
+    type, so the checks below run once, where the state is formed. A pickle
+    or a copy rebuilds the state through this constructor (`CheckedTuple`), so
+    the checks run again on what it loads.
 
     **Each value is checked against its physical range.** Each of the six
     fractions must lie from 0 to 1. Each of the two amounts of agent must lie

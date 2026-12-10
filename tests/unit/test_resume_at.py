@@ -33,6 +33,7 @@ controller, and `tests/integration/controller/` tests it. Everything
 here is true whichever clock a branch keeps.
 """
 
+import dataclasses
 import math
 from collections.abc import Callable
 
@@ -436,6 +437,48 @@ def test_nine_numbers_not_built_as_a_state_vector_cannot_resume_a_system(
         "it once (core/governing_equations.py)"
     )
     assert system.capture_state() == before
+
+
+_NOT_A_STATE_VECTOR = (
+    "state is a {kind}, not a StateVector: a run returns its states from its stored states "
+    "(StoredStates.state_at), and StateVector(...) builds one, which checks it once "
+    "(core/governing_equations.py)"
+)
+"""The refusal that each way into the system gives a state not built as a `StateVector`."""
+
+
+@pytest.mark.parametrize("wrap", [list, tuple], ids=["list", "tuple"])
+def test_a_system_cannot_be_compared_with_numbers_not_built_as_a_state_vector(
+    wrap: Callable[[StateVector], object],
+) -> None:
+    """The comparison a run makes before it accepts a stored record refuses a plain state.
+
+    `stands_at` writes the state into the system and puts back what it held, so a state
+    that skipped the checks would be written into the compartments, however briefly.
+    """
+
+    system = _fresh_system()
+    before = system.capture_state()
+
+    with pytest.raises(TypeError) as refused:
+        system.stands_at(wrap(system.state_vector()), system.accounting_compensation())  # type: ignore[arg-type]
+
+    assert str(refused.value) == _NOT_A_STATE_VECTOR.format(kind=wrap.__name__)
+    assert system.capture_state() == before
+
+
+@pytest.mark.parametrize("wrap", [list, tuple], ids=["list", "tuple"])
+def test_a_step_result_cannot_hold_numbers_not_built_as_a_state_vector(
+    wrap: Callable[[StateVector], object],
+) -> None:
+    """A step's result is what a run stores, so its state must be one the checks built."""
+
+    result = _fresh_system().advance()
+
+    with pytest.raises(TypeError) as refused:
+        dataclasses.replace(result, state=wrap(result.state))  # type: ignore[arg-type]
+
+    assert str(refused.value) == _NOT_A_STATE_VECTOR.format(kind=wrap.__name__)
 
 
 def _state_with(position: int, value: float) -> list[float]:

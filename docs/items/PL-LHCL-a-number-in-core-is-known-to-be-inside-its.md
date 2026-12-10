@@ -3,17 +3,20 @@ id: PL-LHCL
 title: A number in core/ is known to be inside its valid range only where a checked type holds it, and 151 parameters and fields are still bare float or int, so each sweep (PL-ZGYX) finds the ones someone listed and the next arrives after it closes: a blood flow of 5e-324 L/min is accepted (PL-GKG4) and a restored Keyframe holds instant_s = -50.0 (PL-8W1Q)
 priority: P1
 effort: L
-status: ready
+status: done
 classes: safety
 feature: floating-point-domain
 touches: src/anesthesia_sim/core, src/anesthesia_sim/app/formatting.py, src/anesthesia_sim/app/agent_cost.py, src/anesthesia_sim/app/controller.py, tests/unit, tests/integration, docs/MODEL.md, docs/VERIFICATION.md, docs/ARCHITECTURE.md, docs/mutation-testing.md, pyproject.toml, .claude/rules/core-domain.md, tools/restated_constants.py
 deferred-from: v0.7.0 - filed 2026-11-11, after the gate froze; a large structural change whose design waits on the owner's answer. Hazard not live, checked 2026-11-16 at 68fc719a: both wrong values it cites are fixed (PL-GKG4's 5e-324 L/min blood flow and PL-8W1Q's restored Keyframe at -50 s are done), and no open item reports a wrong value from a bare number reaching a user; PL-VZ57's unconfirmed lead names core/ functions that take bare numbers, with no wrong value shown. The item prevents the next instance
 added: 2026-11-11
+closed: 2026-12-10
+pr: 2429
 filed-pr: 2095
 payoff: every number that crosses a function boundary in core/ is either a checked type or on one short list that says why it is bare, so a new unchecked way in fails a test the day it is written
+tests: tests/unit/test_governing_equations.py::test_a_state_vector_refuses_a_fraction_outside_zero_to_one, tests/unit/test_governing_equations.py::test_a_state_vector_refuses_an_amount_built_as_another_quantity, tests/unit/test_governing_equations.py::test_a_state_vector_restored_from_a_pickle_or_a_copy_is_checked_again, tests/unit/test_matrix_exponential.py::test_propagate_refuses_a_matrix_not_built_as_a_propagator, tests/unit/test_matrix_exponential.py::test_a_propagator_refuses_a_matrix_that_is_no_exponential, tests/unit/test_matrix_exponential.py::test_a_system_matrix_refuses_a_negative_off_diagonal_entry, tests/unit/test_matrix_exponential.py::test_a_matrix_restored_from_a_pickle_or_a_copy_is_checked_again, tests/unit/test_record_restores.py::test_every_checked_tuple_in_core_is_rebuilt_through_its_constructor, tests/unit/test_resume_at.py::test_nine_numbers_not_built_as_a_state_vector_cannot_resume_a_system, tests/unit/test_resume_at.py::test_a_step_result_cannot_hold_numbers_not_built_as_a_state_vector
 not-delegable: a root cause built in several pull requests that change core/ signatures or comparison allowances, each read by the project owner, and run at extra-high effort
 root-cause-of: PL-GKG4, PL-8W1Q, PL-8JV2, PL-8LQZ
-generator: live - PL-ZGYX closed on a sweep that filed each bare number someone listed, and four items re-entered it afterwards; 86 bare float or int parameters and fields remain at public boundaries in core/ outside the guard modules, and nothing refuses the next one
+generator: spent - check: tests/unit/test_bare_numbers.py walks every parameter, field and return in core/ and fails on a bare float or int that its list does not give a reason for
 misread: Which values a quantity may take, and whether a number in hand was already checked against them
 reenters: PL-ZGYX
 ---
@@ -1420,6 +1423,19 @@ non-finite amount are the ones it gave before.
 `test_a_state_vector_refuses_an_amount_built_as_another_quantity` compares
 each whole message. On the code before the fix each of its three cases failed
 with "DID NOT RAISE TypeError".
+
+**Audit of slice 5, 2026-12-10.** `tools/diff_mutation.py --verdict` ran
+once in a hosted job that the closing commit removes (run 48503627211 on
+`fe18fa62`, 26 minutes). It caught 142 mutants and did not catch 6. Each of
+the six changed the name with which `UptakeStepResult` or
+`AgentUptakeSystem.stands_at` refuses a state not built as a `StateVector`,
+and no test passed either one a plain state.
+`test_a_step_result_cannot_hold_numbers_not_built_as_a_state_vector` and
+`test_a_system_cannot_be_compared_with_numbers_not_built_as_a_state_vector`
+now pass a list and a tuple and compare the whole message. With each mutant
+written into the source by hand, the test for its site fails. mutmut does not
+mutate `__new__`, so the three new types' constructors have no mutants, and
+the audit says nothing about how well their tests detect a change to them.
 
 **Docs checked for slice 5:** `docs/VERIFICATION.md` § "Every input's range"
 (the table's row for the state a run starts from, and the paragraph on that

@@ -117,7 +117,8 @@ class UptakeStepResult:
 
     Raises:
         TypeError: either transfer was not built as an `AgentChange`, which
-            checks that it is finite (`core/agent_amount.py`).
+            checks that it is finite (`core/agent_amount.py`), or `state` was
+            not built as a `StateVector` (`core/governing_equations.py`).
     """
 
     fresh_gas_exchange: FreshGasExchange

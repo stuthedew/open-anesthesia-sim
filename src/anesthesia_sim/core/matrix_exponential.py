@@ -309,9 +309,8 @@ class SystemMatrix(tuple[tuple[float, ...], ...], CheckedTuple):
     `governing_equations.build_system_matrix` builds the model's matrix.
     `matrix_exponential` and `squarings_for` take only this type. The three
     checks are the conditions under which the shift in the module docstring
-    gives a nonnegative propagator. Until `PL-LHCL` step (e), the two
-    functions ran them on whatever tuple they were given. Holding a
-    `SystemMatrix` is now the proof that they ran.
+    gives a nonnegative propagator. Holding a `SystemMatrix` is the proof
+    that they ran, so neither function runs them again.
 
     The matrix is stored as a tuple of row tuples, so nothing can change an
     entry after the checks. Each entry is stored as it was given. A pickle or a
