@@ -43,4 +43,6 @@ def test_circuit_wash_in_matches_a_closed_form_written_from_literals(elapsed_s: 
     circuit.advance(elapsed_s)
 
     expected_fraction = DELIVERED_FRACTION * (1.0 - exp(-elapsed_s / TIME_CONSTANT_S))
-    assert circuit.inspired_partial_pressure_fraction == pytest.approx(expected_fraction, rel=1e-12)
+    assert circuit.inspired_partial_pressure_fraction == pytest.approx(
+        expected_fraction, rel=1e-12, abs=0
+    )

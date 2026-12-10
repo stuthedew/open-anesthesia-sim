@@ -405,7 +405,7 @@ def test_the_closed_form_is_independent_of_step_size(primitive: CompartmentPrimi
 
     assert primitive.stored_agent_l(one_step) > loaded_agent_l
     assert primitive.stored_agent_l(many_steps) == pytest.approx(
-        primitive.stored_agent_l(one_step), rel=1e-12
+        primitive.stored_agent_l(one_step), rel=1e-12, abs=0
     )
 
 

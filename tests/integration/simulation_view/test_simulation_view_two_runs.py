@@ -119,7 +119,9 @@ def test_each_run_draws_only_its_own_recorded_values(application: QApplication) 
 
         assert single_percents, f"{quantity} drew nothing on the first run"
         assert single_times == pytest.approx(double_times)
-        assert double_percents == pytest.approx(tuple(2.0 * p for p in single_percents), rel=1e-9)
+        assert double_percents == pytest.approx(
+            tuple(2.0 * p for p in single_percents), rel=1e-9, abs=0
+        )
 
 
 def test_one_compartment_selection_applies_to_every_run(application: QApplication) -> None:

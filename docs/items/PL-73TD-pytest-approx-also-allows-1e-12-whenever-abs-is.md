@@ -6,7 +6,7 @@ effort: M
 status: ready
 classes: defect, test
 feature: tests-detect-wrong-values
-touches: tests/conftest.py, tests/unit/test_tolerance_spacing.py, tests/unit/test_matrix_exponential.py, .claude/rules/test-oracles.md
+touches: .claude/rules/test-oracles.md, tests/conftest.py, tests/integration/controller/test_controller_setup.py, tests/integration/simulation_view/test_simulation_view_two_runs.py, tests/integration/test_compartment_schematic_view.py, tests/reference/test_circuit_wash_in_closed_form.py, tests/reference/test_compartment_amounts_against_oracles.py, tests/unit/test_agent_simulation_validation.py, tests/unit/test_blood.py, tests/unit/test_chart_frame.py, tests/unit/test_circuit.py, tests/unit/test_compartment_primitives.py, tests/unit/test_compartment_schematic.py, tests/unit/test_exponential_approach.py, tests/unit/test_liquid_agent.py, tests/unit/test_matrix_exponential.py, tests/unit/test_model_rewrite.py, tests/unit/test_state_capture.py, tests/unit/test_tissue.py, tests/unit/test_tolerance_spacing.py
 deferred-from: v0.7.0 - found after the gate froze; it loosens test limits at rounding scale and changes no simulated or displayed value
 added: 2026-12-07
 filed-pr: 2405

@@ -151,7 +151,7 @@ def test_exact_update_is_independent_of_step_size() -> None:
 
     assert one_step.inspired_partial_pressure_fraction > 0.0
     assert many_steps.inspired_partial_pressure_fraction == pytest.approx(
-        one_step.inspired_partial_pressure_fraction, rel=1e-12
+        one_step.inspired_partial_pressure_fraction, rel=1e-12, abs=0
     )
 
 
@@ -1196,7 +1196,7 @@ def test_a_step_past_the_run_length_is_refused_when_the_circuit_is_stepped_alone
 
     circuit.advance(86_400.0)
 
-    assert circuit.inspired_partial_pressure_fraction == pytest.approx(0.02, rel=1e-15)
+    assert circuit.inspired_partial_pressure_fraction == pytest.approx(0.02, rel=1e-15, abs=0)
 
 
 @pytest.mark.parametrize(

@@ -240,7 +240,7 @@ def test_number_value_reads_a_percent_as_a_fraction_and_a_unit_as_doc_check_does
 
     assert read is not None
     assert read[1] == value[1]
-    assert read[0] == pytest.approx(value[0], rel=1e-12)
+    assert read[0] == pytest.approx(value[0], rel=1e-12, abs=0)
 
 
 def test_a_comma_that_is_not_a_thousands_separator_is_never_paired() -> None:

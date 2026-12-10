@@ -116,6 +116,11 @@ def test_two_compartment_exchange_matches_its_closed_form(interval_s: float) -> 
     with the single rate constant `rate_left + rate_right`. The equilibrium is
     the flow-weighted mean of their starting values. The test writes that
     closed form out here, and the module under test never sees it.
+
+    The share of the gap closed, `1 - exp(-k t)`, is computed with `expm1`.
+    Written as a subtraction from 1 it loses digits at short intervals: at
+    0.1 s the second volume's expected value was then off by 1.1 parts in
+    10^14, more than the 4.6e-15 the comparison allows (`PL-73TD`).
     """
 
     rate_left, rate_right = 0.0111, 0.0267
@@ -123,10 +128,10 @@ def test_two_compartment_exchange_matches_its_closed_form(interval_s: float) -> 
     start = (0.05, 0.0)
 
     equilibrium = (rate_right * start[0] + rate_left * start[1]) / total_rate
-    remaining = exp(-total_rate * interval_s)
+    closed = -expm1(-total_rate * interval_s)
     expected = (
-        equilibrium + (start[0] - equilibrium) * remaining,
-        equilibrium + (start[1] - equilibrium) * remaining,
+        start[0] + (equilibrium - start[0]) * closed,
+        start[1] + (equilibrium - start[1]) * closed,
     )
 
     advanced = propagate(
@@ -134,7 +139,7 @@ def test_two_compartment_exchange_matches_its_closed_form(interval_s: float) -> 
         start,
     )
 
-    assert advanced == pytest.approx(expected, rel=_relative_tolerance(interval_s))
+    assert advanced == pytest.approx(expected, rel=_relative_tolerance(interval_s), abs=0)
 
 
 def test_a_constant_forcing_row_integrates_exactly() -> None:
@@ -151,7 +156,7 @@ def test_a_constant_forcing_row_integrates_exactly() -> None:
 
     advanced = propagate(propagator, (0.0, 1.0))
 
-    assert advanced[0] == pytest.approx(rate * interval_s, rel=1e-14)
+    assert advanced[0] == pytest.approx(rate * interval_s, rel=1e-14, abs=0)
 
 
 FORCED_DECAY_LEVEL = 0.04
@@ -222,7 +227,7 @@ def test_the_forcing_integral_does_not_carry_the_constant_rows_drift(
     propagator = matrix_exponential(_forced_decay(rate_per_s), TimeStep(interval_s))
 
     assert propagator[0][1] == pytest.approx(
-        FORCED_DECAY_LEVEL * -expm1(-rate_per_s * interval_s), rel=1.4e-14
+        FORCED_DECAY_LEVEL * -expm1(-rate_per_s * interval_s), rel=1.4e-14, abs=0
     )
 
 
@@ -283,6 +288,7 @@ def test_many_small_steps_match_one_long_one() -> None:
     assert state == pytest.approx(
         propagate(matrix_exponential(matrix, TimeStep(60.0)), (0.05, 0.0)),
         rel=_relative_tolerance(60.0),
+        abs=0,
     )
 
 
@@ -329,8 +335,8 @@ def test_the_scaling_threshold_is_what_decides_a_squaring() -> None:
     above = matrix_exponential(matrix, TimeStep(boundary_s * 1.001))
 
     assert isclose(below[0][0], above[0][0], rel_tol=2e-3)
-    assert below[0][0] == pytest.approx(0.5 * (1.0 + exp(-boundary_s * 0.999)), rel=1e-14)
-    assert above[0][0] == pytest.approx(0.5 * (1.0 + exp(-boundary_s * 1.001)), rel=1e-14)
+    assert below[0][0] == pytest.approx(0.5 * (1.0 + exp(-boundary_s * 0.999)), rel=1e-14, abs=0)
+    assert above[0][0] == pytest.approx(0.5 * (1.0 + exp(-boundary_s * 1.001)), rel=1e-14, abs=0)
 
 
 @pytest.mark.parametrize(

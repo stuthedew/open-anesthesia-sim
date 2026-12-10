@@ -474,7 +474,9 @@ def test_the_schematic_follows_its_run_through_a_reset_an_agent_change_and_a_com
     )
     for reading, fraction in zip(schematic.canvas.readings, fractions, strict=True):
         percent = float(fraction) * 100.0
-        assert reading.fill == pytest.approx(percent / isoflurane_top, rel=1e-9), reading.name
+        assert reading.fill == pytest.approx(percent / isoflurane_top, rel=1e-9, abs=0), (
+            reading.name
+        )
 
 
 def test_a_branch_taken_at_a_mark_behind_the_clock_draws_that_instant(

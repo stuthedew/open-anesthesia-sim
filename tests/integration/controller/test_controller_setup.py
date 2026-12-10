@@ -251,7 +251,7 @@ def test_every_run_simulates_the_shipped_reference_adult() -> None:
         assert held.keys() == expected_tissues.keys()
         for name, (volume_l, fraction) in expected_tissues.items():
             assert held[name][0] == volume_l
-            assert held[name][1] == pytest.approx(fraction, rel=1e-12)
+            assert held[name][1] == pytest.approx(fraction, rel=1e-12, abs=0)
 
 
 def test_set_agent_resets_delivered_concentration_to_the_new_agent_one_mac() -> None:

@@ -74,7 +74,7 @@ def test_liquid_volume_divides_the_vapour_by_the_ratio(
     vapour_volume_l: float, vapour_per_liquid: float, expected_ml: float
 ) -> None:
     assert liquid_volume_ml(vapour_volume_l, vapour_per_liquid) == pytest.approx(
-        expected_ml, rel=1e-12
+        expected_ml, rel=1e-12, abs=0
     )
 
 

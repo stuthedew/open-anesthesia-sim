@@ -488,7 +488,9 @@ def test_restoring_the_system_cannot_raise_on_a_state_a_run_produced() -> None:
     assert restored.alveoli == state.alveoli
     assert restored.patient == state.patient
     assert restored.agent_simulation_validator == state.agent_simulation_validator
-    assert system.circuit.agent_amount_l == pytest.approx(state.circuit.agent_amount_l, rel=1e-15)
+    assert system.circuit.agent_amount_l == pytest.approx(
+        state.circuit.agent_amount_l, rel=1e-15, abs=0
+    )
 
     # The settings the rollback must not have touched.
     assert system.patient.cardiac_output_l_min == 10.0
@@ -518,8 +520,8 @@ def test_a_restore_after_a_circuit_volume_change_conserves_agent() -> None:
     system.restore_state(state)
 
     assert system.circuit.circuit_volume_l == 0.5
-    assert system.circuit.agent_amount_l == pytest.approx(circuit_before_l, rel=1e-15)
-    assert system.total_stored_agent_l == pytest.approx(stored_before_l, rel=1e-15)
+    assert system.circuit.agent_amount_l == pytest.approx(circuit_before_l, rel=1e-15, abs=0)
+    assert system.total_stored_agent_l == pytest.approx(stored_before_l, rel=1e-15, abs=0)
 
     system.advance()
 

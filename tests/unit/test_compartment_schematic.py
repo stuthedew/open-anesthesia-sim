@@ -214,7 +214,9 @@ def test_the_six_shares_add_up_to_the_whole(agent_id: str) -> None:
         # 1e-12 is far above that, and far below the 0.5% a printed share hides.
         assert sum(share for share in shares if share is not None) == pytest.approx(1.0, rel=1e-12)
         for reading in readings:
-            assert reading.share == pytest.approx(amounts.of(reading.quantity) / total, rel=1e-12)
+            assert reading.share == pytest.approx(
+                amounts.of(reading.quantity) / total, rel=1e-12, abs=0
+            )
 
 
 def test_with_no_ventilation_the_circuit_holds_the_whole_share() -> None:
