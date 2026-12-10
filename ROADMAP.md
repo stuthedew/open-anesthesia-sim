@@ -27,72 +27,36 @@ explicit out-of-scope list.
   the cause produced point back to it. A head is live while the cause still
   produces items, and spent once it no longer does.
 
-## Current baseline: v0.7.0
+## Current baseline: v0.7.1
 
-v0.7.0 is the release where the user can see where the agent is. The
-compartment schematic is a View of its own, which any Area can hold. It draws
-the circuit, the alveoli, venous blood and the three tissue groups as
-containers. Each container is filled to its modeled tension on the
-concentration chart's scale and labeled with its tension and its amount of
-vapor. A bar under each label shows that compartment's share of the agent the
-six containers hold, and all six bars share one scale, so fat's share can be
-seen growing while its tension stays near zero. The agent cost View gives the
-agent delivered in milliliters of liquid or in liters of vapor. Once the user
-sets a price per bottle, it also gives what that agent cost. Every agent
-amount on the accounting panel, the schematic and the cost View names the
-20 °C and 1 atm it is stated at. The Maintenance Workspace places the
-schematic, and no shipped Workspace places the cost View.
-<!-- provenance: core/liquid_agent.py REFERENCE_TEMPERATURE_CELSIUS = 20 -->
-
-It has 163 items, and it is the milestone the version table's v0.7.0 row was
-reserved for. All 19 ids in v0.7.0's Required scope are closed, so
-§ "Versioning decision" gives it a minor number. Gate 3's frozen list has
-cleared: 212 of the 227 entries that had to clear before the milestone are
-closed, and the other 15 are deferred, each with its reason in its item.
-Before the cut, two passes checked each bullet of the milestone's Definition
-of done against the tree. Three bullets held only in part. The end-to-end test
-compared only the circuit's drawn amount with an oracle independent of
-`core/`. The cost View's liquid caption named 20 °C but not 1 atm.
-`README.md`, `docs/ARCHITECTURE.md` and `docs/MODEL.md` described five things
-the interface no longer does. `PL-QYFQ`, `PL-PRHZ` and `PL-RXYP` fixed all
-three in `#2428`. The project owner test-drove `main` and gave the word to cut
-on 2026-12-10. Which commit was driven was not recorded, and every item in
-this release merged after v0.6.24 was tagged on 2026-11-23, the day after the
-owner was told the milestone was ready to drive.
+v0.7.1 names the 1 MAC line on the concentration chart itself, just above the
+line's left end, so a user can tell it from a trace without looking at the
+legend (`PL-02Z0`). That change merged after v0.7.0's cut was written, so
+v0.7.0's tag already carries it, and these notes describe it. The model now
+builds its state, the matrix of its equations and that matrix's exponential as
+checked types, so a step can no longer start from a state or use a matrix that
+nothing checked (`PL-LHCL`). Before this, a matrix holding NaN or a negative
+entry off its diagonal gave a result with no error, and now it is refused.
+v0.7.1 also records Gate 4, v0.8.0's frozen debt list, in v0.8.0's section
+(`PL-K5VS`). The release has 3 items. It is a patch, because v0.8.0 is given
+to a milestone section, so no patch may take that number. v0.7.1 finishes one
+feature, `debt-gate`.
 
 **No equation, step or stored value changed, and no compared run differs.**
-The model's code did change, so the claim rests on comparing runs rather than
-on equal trees. The interface code under `src/anesthesia_sim/app/` and
-`src/anesthesia_sim/layout/` changed for the Views and fixes this release
-describes, and the run comparison below includes the readouts it formats:
+The model's code changed, so the claim rests on comparing runs:
 
-| Tree | v0.6.24 tag | This cut | What moved |
+| Tree | v0.7.0 tag | This cut | What moved |
 | --- | --- | --- | --- |
-| `src/anesthesia_sim/core/` | `e63728e` | `f467ade` | checked types for the model's numbers, the agent balance's limit, a machine profile loaded by its id, and US spelling |
-| `src/anesthesia_sim/data/` | `056f3e7` | `2c18351` | citations and notes in the agent, machine and patient files, and the Workspace layouts; no stored number |
-| `tests/reference/` | `2e5f2d7` | `4fdbf10` | a test of the printed time constants, desflurane's washout compared in the quantity Yasuda 1989 measured, and US spelling |
-
-One check changed what it allows. The agent balance's limit now widens by the
-rounding that each step's matrix squarings can add, so a correct run at the
-stiffest corners of the supported inputs no longer halts on its first step
-(`PL-TLKY`, `#2405`). For the shipped agents, the limit after 24 hours is at
-most 2.4 parts in 10^9, so a real loss or gain of agent still halts the run.
+| `src/anesthesia_sim/core/` | `f467ade` | `513b792` | the state, the system matrix and its exponential as checked types |
+| `src/anesthesia_sim/data/` | `2c18351` | `2c18351` | nothing |
+| `tests/reference/` | `4fdbf10` | `4fdbf10` | nothing |
 
 **How far a run moved.** Both trees ran the same 81 cases and three runs of
 24 hours, one for each agent. Every compartment fraction, every agent total
 and all 174,960 formatted readouts are identical, and all 271 stops on a
-marked crossing or a MAC target are at the same instant. That comparison does
-not draw the cost View. Its liquid conversion now divides before it
-multiplies, so that it overflows only where the liquid volume itself does
-(`#2421`). Over 5,000,001 amounts from 0 to 500 L of vapor for each agent, the
-two orders differ in the last binary digit for about a third of the amounts,
-and never in the whole milliliter the View shows. Stepping a run is slower
-than at v0.6.24, which `PL-07T5` measures and records. `PL-P21M` names the
-scripts that measured the rest.
-
-The release finishes 29 features, which `PL-P21M` lists. No squash commit
-lost its pull request body. v0.8.0 is the next milestone. Gate 4, its debt
-gate, froze the day v0.7.0 shipped, and v0.8.0's section holds its list.
+marked crossing or a MAC target are at the same instant. A step takes 52.0 µs
+against 50.2 µs before, as `#2429` measured. `PL-5XQ2` names the scripts that
+measured the rest.
 
 § "What a tag ships that its notes may not name" says how work ships that
 merges on `main` after a release is cut and before its pull request lands.
@@ -277,7 +241,8 @@ so no release's notes name it (`PL-KRS6`).
 | v0.6.22 | Completed | **The release where the reader chooses the top of the concentration chart from 1.5, 3 or 4.5 MAC, with the percent axis labelled at round values; where a run warns before it stops at 24 hours and draws that stop as a boundary rather than a failure; where the screen says when the computer cannot keep up with the set playback rate; where more of the model document's figures, and every figure in the interface specification, are each held to a test or a source; and where the control-change record stays readable at every window width; and where a run stopped by a fault names the kind of failure in plain words, with the error behind Show details.** | 45 items | `PL-6Y11` |
 | v0.6.23 | Completed | **The release where the reader can step a chart's window back through the run and follow the run again in one press; where the vaporizer setting has one name and sits with the run's controls rather than among the modelled concentrations; where a refused branch uses the branch panel's own words; and where a removed mark can be put back with Undo.** | 11 items | `PL-P29J` |
 | v0.6.24 | Completed | **The release where the tests catch a wrong legend word and more wrong values in the layout and display code, and where each source on the missing fourth compartment is cited in full in one place.** | 4 items | `PL-KJ9Q` |
-| v0.7.0 | Completed / current baseline | **The release where the compartment schematic shows where the agent is, each compartment a container filled to its tension and labeled with its amount and its share of the agent, and where the agent cost View gives the agent delivered as liquid and, at a price the user sets, as money, with every amount naming the temperature and pressure it is stated at.** | 163 items | `PL-P21M` |
+| v0.7.0 | Completed | **The release where the compartment schematic shows where the agent is, each compartment a container filled to its tension and labeled with its amount and its share of the agent, and where the agent cost View gives the agent delivered as liquid and, at a price the user sets, as money, with every amount naming the temperature and pressure it is stated at.** | 163 items | `PL-P21M` |
+| v0.7.1 | Completed / current baseline | **The release where the chart names the 1 MAC line beside the line itself, and where the model refuses a state or a step's matrix that its checks have not passed.** | 3 items | `PL-5XQ2` |
 
 There is no active v0.0.3 milestone. Any guide that labels the first patient
 sevoflurane build as v0.0.3 is superseded by this roadmap.
