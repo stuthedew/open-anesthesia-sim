@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect, ux
 feature: presentation-safety
+milestone: v0.7.0
 touches: src/anesthesia_sim/app/qt_widgets.py, tests/integration/test_qt_widgets.py, docs/INTERFACE.md, docs/VERIFICATION.md
 deferred-from: v0.7.0 - captured after the freeze, and not safety or science
 added: 2026-12-07

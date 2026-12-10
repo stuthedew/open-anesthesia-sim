@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: defect, docs
 feature: prose-quality
+milestone: v0.7.0
 touches: docs/INTERFACE.md, docs/VERIFICATION.md, docs/PARAMETERS.md, pyproject.toml, src/anesthesia_sim/app/currency_code.py, src/anesthesia_sim/app/formatting.py, tests/unit/test_formatting.py, tests/reference/test_interface_figures.py, tests/reference/test_mac_awake_washout_figures.py, tests/reference/test_parameter_source_figures.py, tests/reference/test_published_vapour_to_liquid.py
 deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-11-22

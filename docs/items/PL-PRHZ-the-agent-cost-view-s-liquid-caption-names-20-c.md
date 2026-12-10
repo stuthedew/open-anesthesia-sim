@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect, safety
 feature: schematic
+milestone: v0.7.0
 touches: src/anesthesia_sim/app/agent_cost.py, tests/unit/test_agent_cost.py, tests/unit/test_display_units.py, tests/integration/approved_interface_strings.json
 added: 2026-12-10
 closed: 2026-12-10

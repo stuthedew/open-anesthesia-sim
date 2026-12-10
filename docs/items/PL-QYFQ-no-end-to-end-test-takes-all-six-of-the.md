@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect
 feature: schematic
+milestone: v0.7.0
 touches: tests/integration/test_compartment_schematic_view.py
 added: 2026-12-10
 closed: 2026-12-10

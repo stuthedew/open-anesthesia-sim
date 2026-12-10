@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect, safety
 feature: presentation-safety
+milestone: v0.7.0
 touches: src/anesthesia_sim/app/dashboard_frame.py, tests/unit/test_chart_frame.py, tests/integration/approved_interface_strings.json, docs/INTERFACE.md, ROADMAP.md
 added: 2026-11-28
 closed: 2026-11-28

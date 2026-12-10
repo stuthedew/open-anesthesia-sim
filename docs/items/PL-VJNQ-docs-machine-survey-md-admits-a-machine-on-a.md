@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: docs
 feature: machine-docs-structure
+milestone: v0.7.0
 touches: docs/machine-survey.md
 added: 2026-11-11
 closed: 2026-12-07

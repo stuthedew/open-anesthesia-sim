@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: feature
 feature: machine-profile-framework
+milestone: v0.7.0
 touches: src/anesthesia_sim/core/parameters.py, src/anesthesia_sim/core/uptake_system.py, tests/unit/test_parameters.py, src/anesthesia_sim/data/machines/__init__.py, tests/unit/test_circuit.py, tests/unit/test_dashboard_frame.py, tests/unit/test_run_presentation.py, tests/unit/test_governing_equations.py, tests/integration/controller/test_controller_setup.py, docs/ARCHITECTURE.md, docs/machine-abstraction.md, docs/items/PL-4TWW-build-the-surface-that-selects-between-machine.md
 added: 2026-09-20
 closed: 2026-12-10

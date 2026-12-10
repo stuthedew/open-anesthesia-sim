@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: housekeeping
 feature: effort-trial
+milestone: v0.7.0
 touches: docs/items/PL-C38D-bring-projects-threads-into-the-effort-trial.md
 added: 2026-11-24
 closed: 2026-11-24
