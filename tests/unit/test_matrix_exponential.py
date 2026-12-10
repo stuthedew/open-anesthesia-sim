@@ -15,21 +15,26 @@ below zero through a rounding artifact, which would then be reported as a
 numerical failure of the model.
 """
 
+import copy
+import pickle
 import re
 from math import exp, expm1, isclose
 
 import pytest
+from test_checked_number import _tampered
 
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.matrix_exponential import (
     MAXIMUM_SERIES_ARGUMENT_NORM,
     MAXIMUM_SQUARINGS,
-    Matrix,
+    Propagator,
     SquaringCount,
+    SystemMatrix,
     matrix_exponential,
-    multiply,
     propagate,
+    require_propagator,
     require_squaring_count,
+    require_system_matrix,
     squarings_for,
 )
 from anesthesia_sim.core.supported_ranges import TimeStep
@@ -67,11 +72,13 @@ def _relative_tolerance(interval_s: float) -> float:
     return WORST_RELATIVE_ERROR_MEASURED[interval_s] * TOLERANCE_MARGIN
 
 
-def _identity(size: int) -> Matrix:
-    return tuple(tuple(float(row == column) for column in range(size)) for row in range(size))
+def _identity(size: int) -> Propagator:
+    return Propagator(
+        tuple(tuple(float(row == column) for column in range(size)) for row in range(size))
+    )
 
 
-def _two_compartment_exchange(rate_left: float, rate_right: float) -> Matrix:
+def _two_compartment_exchange(rate_left: float, rate_right: float) -> SystemMatrix:
     """Return the matrix of two well-mixed volumes exchanging with each other.
 
     The equations are `d x0/dt = rate_left (x1 - x0)` and
@@ -81,11 +88,13 @@ def _two_compartment_exchange(rate_left: float, rate_right: float) -> Matrix:
     A test below writes out their closed form.
     """
 
-    return ((-rate_left, rate_left), (rate_right, -rate_right))
+    return SystemMatrix(((-rate_left, rate_left), (rate_right, -rate_right)))
 
 
 def test_zero_matrix_propagates_nothing() -> None:
-    assert matrix_exponential(((0.0, 0.0), (0.0, 0.0)), TimeStep(12.5)) == _identity(2)
+    assert matrix_exponential(SystemMatrix(((0.0, 0.0), (0.0, 0.0))), TimeStep(12.5)) == _identity(
+        2
+    )
 
 
 @pytest.mark.parametrize("interval_s", [0.1, 1.0, 60.0, 3600.0])
@@ -93,7 +102,7 @@ def test_diagonal_matrix_matches_scalar_decay(interval_s: float) -> None:
     """A diagonal matrix decouples, so each entry is a scalar exponential."""
 
     rates = (-0.5, -0.0125, 0.0)
-    matrix = tuple(
+    matrix = SystemMatrix(
         tuple(rate if row == column else 0.0 for column in range(3))
         for row, rate in enumerate(rates)
     )
@@ -147,7 +156,7 @@ def test_a_constant_forcing_row_integrates_exactly() -> None:
 
     rate = 0.00333
     interval_s = 90.0
-    propagator = matrix_exponential(((0.0, rate), (0.0, 0.0)), TimeStep(interval_s))
+    propagator = matrix_exponential(SystemMatrix(((0.0, rate), (0.0, 0.0))), TimeStep(interval_s))
 
     advanced = propagate(propagator, (0.0, 1.0))
 
@@ -158,7 +167,7 @@ FORCED_DECAY_LEVEL = 0.04
 """The level at which `_forced_decay` settles: the forcing column's exact long-run entry."""
 
 
-def _forced_decay(rate_per_s: float) -> Matrix:
+def _forced_decay(rate_per_s: float) -> SystemMatrix:
     """Return the matrix of `d x/dt = rate (level - x)`, with the level carried by a constant state.
 
     Every forcing term in the uptake system has this form: a state driven
@@ -168,22 +177,24 @@ def _forced_decay(rate_per_s: float) -> Matrix:
     column's entry, and the constant's row is the identity's row.
     """
 
-    return ((-rate_per_s, rate_per_s * FORCED_DECAY_LEVEL), (0.0, 0.0))
+    return SystemMatrix(((-rate_per_s, rate_per_s * FORCED_DECAY_LEVEL), (0.0, 0.0)))
 
 
 @pytest.mark.parametrize(
     ("matrix", "interval_s"),
     [
-        (((-0.5, 0.5, 0.0), (0.0125, -0.0125, 0.0), (0.0, 0.0, 0.0)), 0.1),
-        (((-0.5, 0.5, 0.0), (0.0125, -0.0125, 0.0), (0.0, 0.0, 0.0)), 60.0),
-        (((-0.5, 0.5, 0.0), (0.0125, -0.0125, 0.0), (0.0, 0.0, 0.0)), 3600.0),
+        (SystemMatrix(((-0.5, 0.5, 0.0), (0.0125, -0.0125, 0.0), (0.0, 0.0, 0.0))), 0.1),
+        (SystemMatrix(((-0.5, 0.5, 0.0), (0.0125, -0.0125, 0.0), (0.0, 0.0, 0.0))), 60.0),
+        (SystemMatrix(((-0.5, 0.5, 0.0), (0.0125, -0.0125, 0.0), (0.0, 0.0, 0.0))), 3600.0),
         (_forced_decay(1e4), 60.0),
         (_forced_decay(1e7), 1.0),
         (_forced_decay(2e8), 0.1),
         (_forced_decay(2.0**28), 1.0),
     ],
 )
-def test_a_zero_row_propagates_to_its_exact_basis_row(matrix: Matrix, interval_s: float) -> None:
+def test_a_zero_row_propagates_to_its_exact_basis_row(
+    matrix: SystemMatrix, interval_s: float
+) -> None:
     """`PL-2MD9`: a state that nothing moves stays exactly unchanged over any interval.
 
     A zero row of `A` is a zero row of every power of `A`, so the same row of
@@ -244,16 +255,20 @@ def test_propagating_twice_matches_propagating_once(
     above the total, because the total sets how many squarings are done.
     """
 
-    matrix = (
-        (-0.0333, 0.0222, 0.0, 0.004),
-        (0.0111, -0.0484, 0.0342, 0.0),
-        (0.0, 0.0238, -0.0238, 0.0),
-        (0.0, 0.0, 0.0, 0.0),
+    matrix = SystemMatrix(
+        (
+            (-0.0333, 0.0222, 0.0, 0.004),
+            (0.0111, -0.0484, 0.0342, 0.0),
+            (0.0, 0.0238, -0.0238, 0.0),
+            (0.0, 0.0, 0.0, 0.0),
+        )
     )
-    composed = multiply(
-        matrix_exponential(matrix, TimeStep(second_s)),
-        matrix_exponential(matrix, TimeStep(first_s)),
-    )
+    later = matrix_exponential(matrix, TimeStep(second_s))
+    earlier = matrix_exponential(matrix, TimeStep(first_s))
+    composed = [
+        [sum(later[row][k] * earlier[k][column] for k in range(4)) for column in range(4)]
+        for row in range(4)
+    ]
     direct = matrix_exponential(matrix, TimeStep(first_s + second_s))
     tolerance = _relative_tolerance(horizon_s)
 
@@ -301,11 +316,13 @@ def test_propagator_of_a_transfer_system_is_entrywise_nonnegative(interval_s: fl
     """
 
     fast, slow = 5.0, 5e-5
-    matrix = (
-        (-fast, fast, 0.0, 0.0),
-        (slow, -(slow + fast), fast, 0.0),
-        (0.0, slow, -(slow + slow), slow),
-        (0.0, 0.0, slow, -slow),
+    matrix = SystemMatrix(
+        (
+            (-fast, fast, 0.0, 0.0),
+            (slow, -(slow + fast), fast, 0.0),
+            (0.0, slow, -(slow + slow), slow),
+            (0.0, 0.0, slow, -slow),
+        )
     )
 
     for row in matrix_exponential(matrix, TimeStep(interval_s)):
@@ -342,22 +359,23 @@ def test_the_scaling_threshold_is_what_decides_a_squaring() -> None:
         (((float("inf"),),), r"^matrix\[0\]\[0\] is inf, which is not finite$"),
     ],
 )
-def test_rejects_a_matrix_it_cannot_exponentiate(matrix: Matrix, message: str) -> None:
-    with pytest.raises(SimulationConfigurationError, match=message):
-        matrix_exponential(matrix, TimeStep(0.1))
+def test_a_system_matrix_refuses_a_matrix_no_system_has(
+    matrix: tuple[tuple[float, ...], ...], message: str
+) -> None:
+    """An empty, ragged or non-finite matrix is refused when it is built, before any arithmetic."""
 
     with pytest.raises(SimulationConfigurationError, match=message):
-        squarings_for(matrix, TimeStep(0.1))
+        SystemMatrix(matrix)
 
 
-def _row_sum_of(rate_per_s: float) -> Matrix:
+def _row_sum_of(rate_per_s: float) -> SystemMatrix:
     """Return a matrix whose shifted form has a largest row sum of `rate_per_s`.
 
     The shift is the rate on the diagonal, and each shifted row sums to the
     rate. So over one second, the series argument's norm is the rate itself.
     """
 
-    return ((-rate_per_s, rate_per_s), (0.0, 0.0))
+    return SystemMatrix(((-rate_per_s, rate_per_s), (0.0, 0.0)))
 
 
 ONE_SECOND = TimeStep(1.0)
@@ -505,7 +523,7 @@ def test_a_count_not_built_as_a_squaring_count_is_refused_whatever_its_value(
         require_squaring_count(squarings)
 
 
-def test_rejects_a_negative_off_diagonal_entry() -> None:
+def test_a_system_matrix_refuses_a_negative_off_diagonal_entry() -> None:
     """A negative transfer rate is refused, not shifted around.
 
     The nonnegativity guarantee applies to Metzler matrices only. Accepting a
@@ -522,7 +540,7 @@ def test_rejects_a_negative_off_diagonal_entry() -> None:
             "and must not be negative$"
         ),
     ):
-        matrix_exponential(((-49.0, 24.0), (-64.0, 31.0)), TimeStep(1.0))
+        SystemMatrix(((-49.0, 24.0), (-64.0, 31.0)))
 
 
 @pytest.mark.parametrize(
@@ -558,17 +576,17 @@ def test_both_entry_points_refuse_an_interval_not_built_as_a_time_step(interval_
     message = f"^interval_s of {re.escape(repr(interval_s))} was not built as TimeStep, it is float"
 
     with pytest.raises(TypeError, match=message):
-        matrix_exponential(((0.0,),), interval_s)  # type: ignore[arg-type]
+        matrix_exponential(SystemMatrix(((0.0,),)), interval_s)  # type: ignore[arg-type]
 
     with pytest.raises(TypeError, match=message):
-        squarings_for(((0.0,),), interval_s)  # type: ignore[arg-type]
+        squarings_for(SystemMatrix(((0.0,),)), interval_s)  # type: ignore[arg-type]
 
 
 def test_the_refusal_of_a_bare_interval_says_what_to_build_and_where_the_limits_are() -> None:
     """The whole refusal is compared, so a change to any of its words fails here."""
 
     with pytest.raises(TypeError) as refused:
-        matrix_exponential(((0.0,),), 1.0)  # type: ignore[arg-type]
+        matrix_exponential(SystemMatrix(((0.0,),)), 1.0)  # type: ignore[arg-type]
 
     assert str(refused.value) == (
         "interval_s of 1.0 was not built as TimeStep, it is float: build it as TimeStep(...) "
@@ -591,20 +609,118 @@ def test_propagate_rejects_a_non_finite_state_entry() -> None:
         propagate(_identity(2), (0.0, float("nan")))
 
 
-def test_multiply_rejects_operands_of_different_sizes() -> None:
-    with pytest.raises(
-        SimulationConfigurationError,
-        match="^cannot multiply a 2x2 matrix by a 3x3 one; the sizes must match$",
-    ):
-        multiply(_identity(2), _identity(3))
+def test_both_entry_points_refuse_a_matrix_not_built_as_a_system_matrix() -> None:
+    """A tuple of tuples is refused whatever its entries, so only a checked matrix is used.
+
+    Before `PL-LHCL` step (e), the two entry points ran the three checks on any tuple they
+    were given. The checks now run once, when a `SystemMatrix` is built.
+    """
+
+    message = (
+        "matrix is a tuple, not a SystemMatrix: build it as SystemMatrix(...), which checks "
+        "once that it is square, finite and Metzler; build_system_matrix in "
+        "core/governing_equations.py builds the model's"
+    )
+
+    for compute in (matrix_exponential, squarings_for):
+        with pytest.raises(TypeError) as refused:
+            compute(((0.0,),), TimeStep(1.0))  # type: ignore[arg-type]
+
+        assert str(refused.value) == message
+
+    require_system_matrix(SystemMatrix(((0.0,),)))
 
 
-def test_multiply_rejects_a_ragged_operand() -> None:
+def test_propagate_refuses_a_matrix_not_built_as_a_propagator() -> None:
+    """`PL-LHCL` step (e): a step through an unchecked matrix is refused, not taken.
+
+    Before, `propagate` checked only the shape of the matrix it was given. A NaN in it
+    became a NaN in every state it reached, and a negative entry could take more agent out
+    of a compartment than it held.
+    """
+
+    with pytest.raises(TypeError) as refused:
+        propagate(((float("nan"), 0.0), (0.0, 1.0)), (0.5, 1.0))  # type: ignore[arg-type]
+
+    assert str(refused.value) == (
+        "propagator is a tuple, not a Propagator: take it from matrix_exponential, which "
+        "checks it once (core/matrix_exponential.py)"
+    )
+
+    require_propagator(_identity(2))
+
+
+@pytest.mark.parametrize(
+    ("rows", "message"),
+    [
+        ((), "the propagator has no rows"),
+        (((1.0, 0.0),), "the propagator has 1 rows but row 0 has 2 entries, so it is not square"),
+        (((1.0, float("inf")), (0.0, 1.0)), "the propagator[0][1] is inf, which is not finite"),
+        (
+            ((1.0, 0.0), (-1e-18, 1.0)),
+            "the propagator[1][0] is -1e-18, but the exponential of a Metzler matrix has no "
+            "negative entry, and a step through this one could leave a compartment holding "
+            "less than no agent",
+        ),
+        (
+            ((0.0, 0.0), (0.0, 0.0)),
+            "the propagator is the 2x2 zero matrix, which is singular and so is the "
+            "exponential of nothing; its entries have underflowed and it no longer solves "
+            "the system",
+        ),
+    ],
+)
+def test_a_propagator_refuses_a_matrix_that_is_no_exponential(
+    rows: tuple[tuple[float, ...], ...], message: str
+) -> None:
+    """Each refusal gives the whole message, with the entry that failed."""
+
+    with pytest.raises(SimulationConfigurationError) as refused:
+        Propagator(rows)
+
+    assert str(refused.value) == message
+
+
+def test_a_propagator_accepts_zero_entries_and_stores_its_rows_as_tuples() -> None:
+    """A mode that has decayed below the smallest subnormal is 0.0, which a propagator holds."""
+
+    propagator = Propagator([[0.0, 0.5], [0.0, 1.0]])
+
+    assert propagator == ((0.0, 0.5), (0.0, 1.0))
+    assert {type(row) for row in propagator} == {tuple}
+
+
+@pytest.mark.parametrize("protocol", range(pickle.HIGHEST_PROTOCOL + 1))
+@pytest.mark.parametrize(
+    "checked", [SystemMatrix, Propagator], ids=lambda checked: checked.__name__
+)
+def test_a_matrix_restored_from_a_pickle_or_a_copy_is_checked_again(
+    checked: type[SystemMatrix | Propagator], protocol: int
+) -> None:
+    """A copy and a pickle rebuild the matrix through its constructor, so a bad one is refused.
+
+    The saved matrix holds 0.125 above the diagonal. The edited pickle holds
+    -0.125 there, which neither type accepts: no Metzler matrix has a negative
+    entry off its diagonal, and no propagator has a negative entry at all. The
+    expected refusal is the one the constructor gives when it is called
+    directly with the edited rows. Before `CheckedTuple.__reduce__`, protocols
+    0 and 1 loaded the edited matrix without its checks (`PL-LHCL` step (e)).
+    """
+
+    built = checked([[0.75, 0.125], [0.25, 0.625]])
+    saved = pickle.dumps(built, protocol=protocol)
+
+    for restored in (copy.copy(built), copy.deepcopy(built), pickle.loads(saved)):
+        assert type(restored) is checked
+        assert restored == built
+
+    with pytest.raises(SimulationConfigurationError) as built_directly:
+        checked([[0.75, -0.125], [0.25, 0.625]])
+
     with pytest.raises(
-        SimulationConfigurationError,
-        match="^right has 2 rows but row 1 has 1 entries, so it is not square$",
+        SimulationConfigurationError, match=f"^{re.escape(str(built_directly.value))}$"
     ):
-        multiply(_identity(2), ((0.0, 0.0), (0.0,)))
+        pickle.loads(_tampered(saved, 0.125, -0.125, protocol))
 
 
 # `PL-3PRZ`: the squarings can produce a result that is finite and entrywise
@@ -635,7 +751,7 @@ def test_refuses_the_zero_matrix_the_squarings_can_produce() -> None:
             r"solves the system$"
         ),
     ):
-        matrix_exponential(((-10.0, 0.0), (0.0, -9.0)), TimeStep(100.0))
+        matrix_exponential(SystemMatrix(((-10.0, 0.0), (0.0, -9.0))), TimeStep(100.0))
 
 
 def test_refuses_an_interval_needing_more_squarings_than_its_error_bound_allows() -> None:
@@ -657,7 +773,7 @@ def test_refuses_an_interval_needing_more_squarings_than_its_error_bound_allows(
             r"be established in double precision$"
         ),
     ):
-        matrix_exponential(((-(2.0**29), 0.0), (0.0, 0.0)), TimeStep(1.0))
+        matrix_exponential(SystemMatrix(((-(2.0**29), 0.0), (0.0, 0.0))), TimeStep(1.0))
 
 
 def test_the_most_squarings_the_module_performs_are_still_performed() -> None:
@@ -672,10 +788,9 @@ def test_the_most_squarings_the_module_performs_are_still_performed() -> None:
 
     assert MAXIMUM_SQUARINGS == 32
     assert shifted_row_sum / MAXIMUM_SERIES_ARGUMENT_NORM == 2.0**MAXIMUM_SQUARINGS
-    assert matrix_exponential(((-shifted_row_sum, 0.0), (0.0, 0.0)), TimeStep(1.0)) == (
-        (0.0, 0.0),
-        (0.0, 1.0),
-    )
+    assert matrix_exponential(
+        SystemMatrix(((-shifted_row_sum, 0.0), (0.0, 0.0))), TimeStep(1.0)
+    ) == ((0.0, 0.0), (0.0, 1.0))
 
 
 def test_a_single_mode_decaying_past_the_subnormal_floor_is_not_refused() -> None:
@@ -687,7 +802,7 @@ def test_a_single_mode_decaying_past_the_subnormal_floor_is_not_refused() -> Non
     propagates.
     """
 
-    propagator = matrix_exponential(((-0.5, 0.0), (0.0, 0.0)), TimeStep(3600.0))
+    propagator = matrix_exponential(SystemMatrix(((-0.5, 0.0), (0.0, 0.0))), TimeStep(3600.0))
 
     assert propagator[0][0] == 0.0
     assert propagator[1][1] == 1.0
@@ -710,7 +825,7 @@ def test_refuses_a_matrix_whose_scaled_norm_overflows_rather_than_raising_overfl
             r"propagate in double precision$"
         ),
     ):
-        matrix_exponential(((-1.3e308, 0.0), (0.0, 0.0)), TimeStep(0.1))
+        matrix_exponential(SystemMatrix(((-1.3e308, 0.0), (0.0, 0.0))), TimeStep(0.1))
 
 
 def test_propagate_sums_each_row_with_the_compensation_sum_provides() -> None:
@@ -730,7 +845,7 @@ def test_propagate_sums_each_row_with_the_compensation_sum_provides() -> None:
     products. This test pins the property.
     """
 
-    ones = ((1.0, 1.0, 1.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0))
+    ones = Propagator(((1.0, 1.0, 1.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)))
 
     advanced = propagate(ones, (1.0, 1e16, -1e16))
 

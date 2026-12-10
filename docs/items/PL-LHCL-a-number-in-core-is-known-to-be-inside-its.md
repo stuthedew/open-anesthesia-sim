@@ -3,17 +3,21 @@ id: PL-LHCL
 title: A number in core/ is known to be inside its valid range only where a checked type holds it, and 151 parameters and fields are still bare float or int, so each sweep (PL-ZGYX) finds the ones someone listed and the next arrives after it closes: a blood flow of 5e-324 L/min is accepted (PL-GKG4) and a restored Keyframe holds instant_s = -50.0 (PL-8W1Q)
 priority: P1
 effort: L
-status: ready
+status: done
 classes: safety
 feature: floating-point-domain
-touches: src/anesthesia_sim/core, src/anesthesia_sim/app/formatting.py, src/anesthesia_sim/app/agent_cost.py, src/anesthesia_sim/app/controller.py, tests/unit, tests/integration, docs/MODEL.md, docs/VERIFICATION.md, docs/ARCHITECTURE.md, docs/mutation-testing.md, pyproject.toml, .claude/rules/core-domain.md
+milestone: v0.7.1
+touches: src/anesthesia_sim/core, src/anesthesia_sim/app/formatting.py, src/anesthesia_sim/app/agent_cost.py, src/anesthesia_sim/app/controller.py, tests/unit, tests/integration, docs/MODEL.md, docs/VERIFICATION.md, docs/ARCHITECTURE.md, docs/mutation-testing.md, pyproject.toml, .claude/rules/core-domain.md, tools/restated_constants.py
 deferred-from: v0.7.0 - filed 2026-11-11, after the gate froze; a large structural change whose design waits on the owner's answer. Hazard not live, checked 2026-11-16 at 68fc719a: both wrong values it cites are fixed (PL-GKG4's 5e-324 L/min blood flow and PL-8W1Q's restored Keyframe at -50 s are done), and no open item reports a wrong value from a bare number reaching a user; PL-VZ57's unconfirmed lead names core/ functions that take bare numbers, with no wrong value shown. The item prevents the next instance
 added: 2026-11-11
+closed: 2026-12-10
+pr: 2429
 filed-pr: 2095
 payoff: every number that crosses a function boundary in core/ is either a checked type or on one short list that says why it is bare, so a new unchecked way in fails a test the day it is written
+tests: tests/unit/test_governing_equations.py::test_a_state_vector_refuses_a_fraction_outside_zero_to_one, tests/unit/test_governing_equations.py::test_a_state_vector_refuses_an_amount_built_as_another_quantity, tests/unit/test_governing_equations.py::test_a_state_vector_restored_from_a_pickle_or_a_copy_is_checked_again, tests/unit/test_matrix_exponential.py::test_propagate_refuses_a_matrix_not_built_as_a_propagator, tests/unit/test_matrix_exponential.py::test_a_propagator_refuses_a_matrix_that_is_no_exponential, tests/unit/test_matrix_exponential.py::test_a_system_matrix_refuses_a_negative_off_diagonal_entry, tests/unit/test_matrix_exponential.py::test_a_matrix_restored_from_a_pickle_or_a_copy_is_checked_again, tests/unit/test_record_restores.py::test_every_checked_tuple_in_core_is_rebuilt_through_its_constructor, tests/unit/test_resume_at.py::test_nine_numbers_not_built_as_a_state_vector_cannot_resume_a_system, tests/unit/test_resume_at.py::test_a_step_result_cannot_hold_numbers_not_built_as_a_state_vector
 not-delegable: a root cause built in several pull requests that change core/ signatures or comparison allowances, each read by the project owner, and run at extra-high effort
 root-cause-of: PL-GKG4, PL-8W1Q, PL-8JV2, PL-8LQZ
-generator: live - PL-ZGYX closed on a sweep that filed each bare number someone listed, and four items re-entered it afterwards; 86 bare float or int parameters and fields remain at public boundaries in core/ outside the guard modules, and nothing refuses the next one
+generator: spent - check: tests/unit/test_bare_numbers.py walks every parameter, field and return in core/ and fails on a bare float or int that its list does not give a reason for
 misread: Which values a quantity may take, and whether a number in hand was already checked against them
 reenters: PL-ZGYX
 ---
@@ -1328,3 +1332,117 @@ no other code calls `liquid_volume_ml`, still true; `docs/VERIFICATION.md` §
 "Mass-balance identity" and § "The mass-balance check at the hardest corners",
 which name `relative_limit`, whose value is unchanged; `docs/MODEL.md` § "Units and
 symbols", which the conversion cites and which this slice does not change.
+
+**Step (e) slice 5 built 2026-12-09: the state vectors and the matrices.**
+Three checked tuples replace the plain tuples, and the five rates and four
+other values left get permanent reasons. This is the last slice of step (e).
+
+1. `StateVector`, in `core/governing_equations.py`, is a state of the
+   equations. It runs the checks that `require_canonical_state` ran on a plain
+   tuple, once, when it is built: nine entries, each finite, each fraction from
+   0 to 1, each amount from 0 to `MAXIMUM_CUMULATIVE_AGENT_L`, and the constant
+   exactly one. A fraction is refused as a `Fraction` refuses it, so the
+   messages are the ones the guard gave. It stores plain floats, because
+   CPython's `sum` compensates for rounding only on terms of exact type
+   `float`. `require_canonical_state` is gone. A run's stored states, its
+   keyframes, `resume_at`, `stands_at` and `predicted_states` take only this
+   type, and `require_state_vector` refuses anything else with a `TypeError`.
+   `state_vector()`, `case_state()`, `state_at` and each predicted state
+   return one.
+2. `SystemMatrix`, in `core/matrix_exponential.py`, is the matrix the
+   equations make, checked square, finite and Metzler when it is built.
+   `build_system_matrix` returns one, and `matrix_exponential` and
+   `squarings_for` take only this type. Before, they ran the three checks on
+   whatever tuple they were given.
+3. `Propagator`, in the same module, is the matrix's exponential, checked
+   square, finite, with no negative entry and not the zero matrix. The check
+   for a negative entry is new. `propagate` takes only this type, so it no
+   longer checks the matrix's shape at every step. `multiply` is private now,
+   because only the squarings use it, on square matrices.
+4. `CheckedTuple`, in `core/checked_number.py`, is the base of the three. Its
+   `__reduce__` makes a pickle at every protocol and both copies rebuild the
+   tuple through its constructor. Before it, an edited protocol-0 pickle
+   loaded a `StateVector` whose inspired fraction was 1.7 and whose constant
+   was 5.0, because protocols 0 and 1 rebuild a tuple subclass through
+   `tuple.__new__`. That was found while this slice was built. A test that
+   edits a pickle of each type at every protocol failed first.
+
+**Failed first.** On the code before this slice, `propagate` took any square
+tuple. Given a matrix holding NaN it returned `(nan, 1.0)`, and given one
+holding -0.5 it returned a fraction of -0.25, with no error (run 2026-12-09).
+It now takes only a `Propagator`, which refuses both.
+`test_propagate_refuses_a_matrix_not_built_as_a_propagator` and
+`test_a_propagator_refuses_a_matrix_that_is_no_exponential` check the two
+refusals. The protocol-0 pickle that loaded a state holding 1.7 and 5.0 was
+run on this slice's code before `CheckedTuple` existed, and the pickle tests of
+the three checked tuples replay it.
+
+**Measured cost, 2026-12-09, the best of nine repeats in the container.** A
+step took 52.0 µs, against 50.2 µs on the code before this slice. The state's
+checks cost about 1.4 µs, because a fraction or an amount inside its range is
+compared rather than built, against 4.6 µs for the full checks. A run's
+step builds two states: the one it reads to check that nothing changed the
+system since the last step, and the one it stores. The propagation between
+them runs on plain numbers, and each compartment builds the checked type of
+the entry it takes. An hour's prediction took 21.0 ms, against 15.8 ms, because each of its 3,600
+states is built as a `StateVector`. 1,000 steps still take about half of the
+100 ms tick (`docs/INTERFACE.md`).
+
+**The values that stay bare, decided 2026-12-09.** Each gets a permanent
+reason in `tests/unit/test_bare_numbers.py`.
+
+1. `MATRIX_ENTRY`: the five rates the matrix's entries are formed from. Each
+   is computed from checked flows, volumes and coefficients, and each is
+   written, scaled by a checked positive factor, to at least one entry off
+   the diagonal. So `SystemMatrix` refuses a rate that is negative or not
+   finite. `.claude/rules/core-domain.md` says a derived value is checked
+   where it becomes a guarded parameter, and the matrix is that parameter.
+2. `ARITHMETIC`: the state that `propagate` multiplies and the product it
+   returns. `core/matrix_exponential.py` holds no physiology, so it cannot
+   tell an amount from a fraction. Each caller builds a `StateVector` from the
+   product, or a checked type from each entry it keeps.
+3. `STORED_SERIES`: the fractions `StoredStates.fraction_series` returns for
+   the chart, each checked as part of a state when the record stored it.
+4. `COPY_PROTOCOL`: the memo that `copy.deepcopy` passes to `__deepcopy__`.
+5. `predicted_states_at(opening)` joins `PRESERVED_INTERFACE`, because two
+   published-data tests pass it a hand-built tuple. The function builds the
+   `StateVector` itself.
+
+`STATE_VECTOR`, `MATRIX` and `MATRIX_RATE` are gone. The list of bare numbers
+falls from 99 to 81: twenty-one entries became typed and three constructors
+joined `THE_CHECK`. The one temporary reason left is the patient's age, which
+waits on `PL-8F9D`.
+
+**Slice 5's review, 2026-12-10.** The second pass found nothing. The first
+found one fault, optional, fixed with a test that failed on the code before
+the fix. `StateVector` built each fraction as a `Fraction`, which refuses a
+value built as another quantity, but checked each amount of agent only for
+its sign and finiteness, so it stored a `Percent(0.5)`, a `Fraction(0.5)` or
+an `AgentChange(5.0)` as that many liters. It now builds each amount as an
+`AgentAmount`, which refuses all three, and its messages for a negative or
+non-finite amount are the ones it gave before.
+`test_a_state_vector_refuses_an_amount_built_as_another_quantity` compares
+each whole message. On the code before the fix each of its three cases failed
+with "DID NOT RAISE TypeError".
+
+**Audit of slice 5, 2026-12-10.** `tools/diff_mutation.py --verdict` ran
+once in a hosted job that the closing commit removes (run 48503627211 on
+`fe18fa62`, 26 minutes). It caught 142 mutants and did not catch 6. Each of
+the six changed the name with which `UptakeStepResult` or
+`AgentUptakeSystem.stands_at` refuses a state not built as a `StateVector`,
+and no test passed either one a plain state.
+`test_a_step_result_cannot_hold_numbers_not_built_as_a_state_vector` and
+`test_a_system_cannot_be_compared_with_numbers_not_built_as_a_state_vector`
+now pass a list and a tuple and compare the whole message. With each mutant
+written into the source by hand, the test for its site fails. mutmut does not
+mutate `__new__`, so the three new types' constructors have no mutants, and
+the audit says nothing about how well their tests detect a change to them.
+
+**Docs checked for slice 5:** `docs/VERIFICATION.md` § "Every input's range"
+(the table's row for the state a run starts from, and the paragraph on that
+state, which named `require_canonical_state` and said a run's definition takes
+a state, which it has not since `PL-Z6C8`), and the Metzler paragraph before §
+"Supported simulation step", which now says where each property is checked;
+`docs/ARCHITECTURE.md` § "Data flow" and the line for `checked_number.py`; `tools/restated_constants.py`, which
+named the renamed test of the largest total of agent; `docs/MODEL.md`, which
+names none of the changed functions.

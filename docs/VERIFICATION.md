@@ -462,6 +462,9 @@ depends on the dial setting and stops being true after about an hour of simulate
 Every off-diagonal entry of $`A`$ is a transfer rate, so it is nonnegative. That makes $`A`$ a
 Metzler matrix and $`\exp(A\Delta t)`$ an entrywise nonnegative matrix, whatever the parameters.
 Shifting the matrix before summing the exponential's series keeps that true in floating point.
+The code checks both properties where each matrix is built. A `SystemMatrix` refuses an entry off
+its diagonal that is negative, and a `Propagator` refuses any entry that is negative
+(`core/matrix_exponential.py`).
 
 The capacity guard and the rollback in § "Step atomicity" cover two cases to which the reasons
 above do not apply. The first is a state at the top of the range, which a caller can pass when
@@ -782,7 +785,7 @@ outside it.
 | An agent's MAC, as a percent of one atmosphere | from 100% divided by the largest `float`, about 5.6e-307%, to 100 | `MacPercent` |
 | The delivered concentration in the whole model | 0 to 99% | `UptakeEquationSettings` and `AgentUptakeSystem.set_delivered_concentration_percent` |
 | Each fraction the whole model is built with | 0 to 0.99 | `AgentUptakeSystem` |
-| The state a run starts from, each fraction | 0 to 1, and each cumulative amount of agent 0 to 14 400 L | `require_canonical_state` |
+| The state a run starts from, each fraction | 0 to 1, and each cumulative amount of agent 0 to 14 400 L | `StateVector` |
 | The amount of agent a compartment holds, in liters of vapor | 0 up to the compartment's capacity | `AgentAmount`, and each compartment's capacity check |
 | The amount of agent that an accounting period opens with, in liters of vapor | 0 or more, and finite | `AgentAmount` |
 <!-- provenance: core/numerical_envelope.py MINIMUM_VOLUME_L = 0.01 -->
@@ -852,12 +855,12 @@ stepped on its own takes only a flow created that way, and the venous pool takes
 output, which is its flow. So neither can be stepped at a flow above the largest supported
 cardiac output, or at a flow that is negative or not a finite number.
 
-The state a run starts from has one check (`require_canonical_state` in
-`core/governing_equations.py`). Both the definition of a run (`RunDefinition`) and resuming the
-live system (`resume_at`) use it. It checks the state's length, that its values are finite, that
-the entry fixed at 1 is 1, and that each of the six fractions lies from 0 through 1, by building
-each as a `Fraction`. The upper
-limit for a fraction is 1, rather than 0.99, because a run's definition and a resumed system both
+The state a run starts from is a `StateVector` (`core/governing_equations.py`), which is checked
+once, when it is built. A run's record of its states (`StoredStates`), resuming the live system
+(`resume_at`) and a prediction (`predicted_states`) each take only that type. The check covers the
+state's length, that its values are finite, that the entry fixed at 1 is 1, and that each of the
+six fractions lies from 0 through 1, as a `Fraction` checks it. The upper
+limit for a fraction is 1, rather than 0.99, because a run's record and a resumed system both
 start from a state that a run passed through, where rounding may have put a fraction just above
 0.99. The check also refuses a total of agent delivered or exhausted below zero or above 14 400 L,
 the fresh gas of a 24-hour case at 10 L/min. Neither the delivered nor the exhausted fraction can

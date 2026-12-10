@@ -8,7 +8,7 @@ classes: safety, anticipated, ux
 feature: anesthesia-machine
 touches: docs/MODEL.md
 blocked-by: PL-TH35, PL-R1WQ, PL-TBMK, PL-4TWW
-deferred-from: v0.7.0 - deferred to Gate 4 on beat 3's terms (PL-LF0P, following PL-DB64's disposition for the same holding conditions): waits on PL-TBMK and PL-4TWW, a second machine profile and the surface choosing between them, which no release schedules; safety, but not live at 0947408 - one machine profile and no chooser, so no displayed value can be misattributed between machines
+deferred-from: v0.8.0 - deferred to Gate 5 on beat 3's terms, as Gates 2 and 3 deferred it: waits on PL-TBMK and PL-4TWW, a second machine profile and the surface choosing between them, which no release schedules; safety, but not live at e24b519 - one machine profile and no machine choice in app/, so no value can be attributed to the wrong machine (PL-K5VS)
 added: 2026-09-02
 payoff: stops a user reading a numerical difference between two machines as a fact about the brand, when it was produced by one named parameter the interface never showed them
 ---

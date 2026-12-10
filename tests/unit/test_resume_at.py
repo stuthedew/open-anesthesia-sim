@@ -33,6 +33,7 @@ controller, and `tests/integration/controller/` tests it. Everything
 here is true whichever clock a branch keeps.
 """
 
+import dataclasses
 import math
 from collections.abc import Callable
 
@@ -56,6 +57,7 @@ from anesthesia_sim.core.governing_equations import (
     STATE_SIZE,
     UNIT_STATE,
     VENOUS_FRACTION,
+    StateVector,
     build_system_matrix,
 )
 from anesthesia_sim.core.matrix_exponential import matrix_exponential, propagate
@@ -412,60 +414,118 @@ def test_a_carried_anchor_reaches_the_branch_s_own_accounting_period() -> None:
 # --- What is refused, and what a refusal leaves behind ------------------------
 
 
-def test_nine_numbers_that_are_not_a_tuple_cannot_resume_a_system() -> None:
-    """A value with a state's nine numbers in a state's order is refused when it is not a tuple.
+@pytest.mark.parametrize("wrap", [list, tuple], ids=["list", "tuple"])
+def test_nine_numbers_not_built_as_a_state_vector_cannot_resume_a_system(
+    wrap: Callable[[StateVector], object],
+) -> None:
+    """A stored state's own nine numbers are refused when they were not built as a state.
 
-    A state vector is a tuple. A record that wraps the same numbers, or a
-    list of them, is refused by its structure, so a caller cannot resume a
-    system at a value that only resembles a state.
+    A state vector is built once, through its checks, so a list or a plain tuple of the
+    same numbers is refused by its type, and nothing is written.
     """
 
     _, opening = _run()
+    system = _fresh_system()
+    before = system.capture_state()
 
-    with pytest.raises(SimulationConfigurationError, match="not a state vector"):
-        _fresh_system().resume_at(list(opening.state), initial_agent_l=AgentAmount(0.0))  # type: ignore[arg-type]
+    with pytest.raises(TypeError) as refused:
+        system.resume_at(wrap(opening.state), initial_agent_l=AgentAmount(0.0))  # type: ignore[arg-type]
+
+    assert str(refused.value) == (
+        f"state is a {wrap.__name__}, not a StateVector: a run returns its states from its "
+        "stored states (StoredStates.state_at), and StateVector(...) builds one, which checks "
+        "it once (core/governing_equations.py)"
+    )
+    assert system.capture_state() == before
 
 
-def test_a_state_of_the_wrong_length_cannot_resume_a_system() -> None:
-    """A vector from a model with a different compartment count is not this model's."""
+_NOT_A_STATE_VECTOR = (
+    "state is a {kind}, not a StateVector: a run returns its states from its stored states "
+    "(StoredStates.state_at), and StateVector(...) builds one, which checks it once "
+    "(core/governing_equations.py)"
+)
+"""The refusal that each way into the system gives a state not built as a `StateVector`."""
 
-    with pytest.raises(SimulationConfigurationError, match="entries but the equations carry"):
-        _fresh_system().resume_at((0.0, 1.0), initial_agent_l=AgentAmount(0.0))
+
+@pytest.mark.parametrize("wrap", [list, tuple], ids=["list", "tuple"])
+def test_a_system_cannot_be_compared_with_numbers_not_built_as_a_state_vector(
+    wrap: Callable[[StateVector], object],
+) -> None:
+    """The comparison a run makes before it accepts a stored record refuses a plain state.
+
+    `stands_at` writes the state into the system and puts back what it held, so a state
+    that skipped the checks would be written into the compartments, however briefly.
+    """
+
+    system = _fresh_system()
+    before = system.capture_state()
+
+    with pytest.raises(TypeError) as refused:
+        system.stands_at(wrap(system.state_vector()), system.accounting_compensation())  # type: ignore[arg-type]
+
+    assert str(refused.value) == _NOT_A_STATE_VECTOR.format(kind=wrap.__name__)
+    assert system.capture_state() == before
 
 
-def test_a_non_finite_state_cannot_resume_a_system() -> None:
-    """An infinity written into a compartment would make a run that cannot be stopped."""
+@pytest.mark.parametrize("wrap", [list, tuple], ids=["list", "tuple"])
+def test_a_step_result_cannot_hold_numbers_not_built_as_a_state_vector(
+    wrap: Callable[[StateVector], object],
+) -> None:
+    """A step's result is what a run stores, so its state must be one the checks built."""
+
+    result = _fresh_system().advance()
+
+    with pytest.raises(TypeError) as refused:
+        dataclasses.replace(result, state=wrap(result.state))  # type: ignore[arg-type]
+
+    assert str(refused.value) == _NOT_A_STATE_VECTOR.format(kind=wrap.__name__)
+
+
+def _state_with(position: int, value: float) -> list[float]:
+    """Return an empty state with the constant one, and `value` at `position`."""
 
     state = [0.0] * STATE_SIZE
     state[UNIT_STATE] = 1.0
-    state[ALVEOLAR_FRACTION] = math.inf
+    state[position] = value
 
-    with pytest.raises(SimulationConfigurationError, match="not finite"):
-        _fresh_system().resume_at(tuple(state), initial_agent_l=AgentAmount(0.0))
-
-
-def test_a_state_whose_constant_is_not_one_cannot_resume_a_system() -> None:
-    """The constant scales every forcing term, and nothing on screen would show it moving."""
-
-    state = [0.0] * STATE_SIZE
-    state[UNIT_STATE] = 0.5
-
-    with pytest.raises(SimulationConfigurationError, match="constant one"):
-        _fresh_system().resume_at(tuple(state), initial_agent_l=AgentAmount(0.0))
+    return state
 
 
-def test_a_negative_cumulative_total_cannot_resume_a_system() -> None:
-    """Agent delivered is an amount, and a run that delivered less than nothing never happened."""
+@pytest.mark.parametrize(
+    ("state", "message"),
+    [
+        pytest.param([0.0, 1.0], "^a state has 2 entries but the equations carry 9$", id="length"),
+        pytest.param(_state_with(ALVEOLAR_FRACTION, math.inf), "not finite", id="infinite"),
+        pytest.param(_state_with(UNIT_STATE, 0.5), "constant one", id="constant"),
+        pytest.param(
+            _state_with(DELIVERED_AGENT_L, -1.0),
+            r"^state\[6\] \(delivered agent in L\) must be nonnegative",
+            id="negative-total",
+        ),
+    ],
+)
+def test_a_state_the_equations_cannot_be_applied_to_cannot_resume_a_system(
+    state: list[float], message: str
+) -> None:
+    """A state that is the wrong length, not finite, unscaled or negative is never built.
 
-    state = [0.0] * STATE_SIZE
-    state[UNIT_STATE] = 1.0
-    state[DELIVERED_AGENT_L] = -1.0
+    A vector from a model with another compartment count is not this model's. An infinity
+    written into a compartment would make a run that cannot be stopped. The constant scales
+    every forcing term, and nothing on screen would show it moving. Agent delivered is an
+    amount, and a run that delivered less than nothing never happened. `StateVector` refuses
+    each, and `resume_at` refuses the plain tuple of the same numbers with nothing written.
+    """
 
-    with pytest.raises(
-        SimulationConfigurationError,
-        match=r"^state\[6\] \(delivered agent in L\) must be nonnegative",
-    ):
-        _fresh_system().resume_at(tuple(state), initial_agent_l=AgentAmount(0.0))
+    system = _fresh_system()
+    before = system.capture_state()
+
+    with pytest.raises(SimulationConfigurationError, match=message):
+        StateVector(state)
+
+    with pytest.raises(TypeError, match="^state is a tuple, not a StateVector"):
+        system.resume_at(tuple(state), initial_agent_l=AgentAmount(0.0))  # type: ignore[arg-type]
+
+    assert system.capture_state() == before
 
 
 def test_a_negative_anchor_cannot_resume_a_system() -> None:
@@ -509,8 +569,8 @@ def test_a_refused_resume_leaves_every_compartment_as_it_was(
 
     `_write_state_vector` writes one compartment at a time, and it writes the fat group
     last. `resume_at` captures the system before the write and restores it on any exit that
-    is not a completed resume, as `AgentUptakeSystem.advance()` does. Since `PL-0WFJ`,
-    `require_canonical_state` refuses an out-of-range fraction before anything is written.
+    is not a completed resume, as `AgentUptakeSystem.advance()` does. Since `PL-0WFJ`, an
+    out-of-range fraction is refused before anything is written, now by `StateVector`.
     So no real state now reaches a refusal partway through the write. The test therefore
     injects a refusal at the fat group's write, after every other compartment has taken its
     new value.

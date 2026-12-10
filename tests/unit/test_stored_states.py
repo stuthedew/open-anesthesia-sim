@@ -14,6 +14,7 @@ import pytest
 from anesthesia_sim.core.agent_amount import AgentChange
 from anesthesia_sim.core.agent_simulation_validation import TotalsCompensation
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
+from anesthesia_sim.core.governing_equations import StateVector
 from anesthesia_sim.core.rounding import SquaringAllowance
 from anesthesia_sim.core.stored_states import Keyframe, StoredStates
 from anesthesia_sim.core.supported_ranges import CaseInstant
@@ -22,10 +23,10 @@ from anesthesia_sim.core.supported_ranges import CaseInstant
 # in liters since the case began, and the constant one. The values are chosen
 # to be told apart at a glance, and several have no short binary form, so a
 # record that rounded a value would return a different one.
-OPENING = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0)
-AFTER_ONE = (0.011, 0.0052, 0.0007, 0.0013, 3.1e-05, 1.7e-06, 0.1 / 3.0, 0.01, 1.0)
-AFTER_TWO = (0.012, 0.0061, 0.0009, 0.0016, 4.2e-05, 2.3e-06, 0.2 / 3.0, 0.02, 1.0)
-AFTER_THREE = (0.013, 0.0068, 0.0011, 0.0019, 5.5e-05, 3.1e-06, 0.3 / 3.0, 0.03, 1.0)
+OPENING = StateVector((0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0))
+AFTER_ONE = StateVector((0.011, 0.0052, 0.0007, 0.0013, 3.1e-05, 1.7e-06, 0.1 / 3.0, 0.01, 1.0))
+AFTER_TWO = StateVector((0.012, 0.0061, 0.0009, 0.0016, 4.2e-05, 2.3e-06, 0.2 / 3.0, 0.02, 1.0))
+AFTER_THREE = StateVector((0.013, 0.0068, 0.0011, 0.0019, 5.5e-05, 3.1e-06, 0.3 / 3.0, 0.03, 1.0))
 
 # The compensation terms stored beside each state, in liters, and the squaring
 # allowance, a share of the agent handled. Each term is the size of a rounding
@@ -227,17 +228,26 @@ def test_an_instant_that_was_not_built_as_a_case_instant_is_refused() -> None:
 def test_a_state_the_equations_cannot_use_is_refused_and_nothing_is_stored(
     state: tuple[float, ...], names: str
 ) -> None:
+    """The state is refused when it is built, and the record refuses it unbuilt.
+
+    Since `PL-LHCL` step (e), the record takes only a `StateVector`, so a bad state cannot
+    reach it. A plain tuple of the same numbers is refused by its type.
+    """
+
     record = _record_of_four(opened_at_s=0)
 
     with pytest.raises(SimulationConfigurationError, match=names):
-        record.append(state, TERMS_AFTER_ONE)
+        StateVector(state)
+
+    with pytest.raises(TypeError, match="^state is a tuple, not a StateVector"):
+        record.append(state, TERMS_AFTER_ONE)  # type: ignore[arg-type]
 
     assert record.reached_s == 3
     assert record.state_at(CaseInstant(3)) == AFTER_THREE
     assert record.compensation_at(CaseInstant(3)) == TERMS_AFTER_THREE
 
-    with pytest.raises(SimulationConfigurationError, match=names):
-        StoredStates(state, CaseInstant(0), NO_TERMS)
+    with pytest.raises(TypeError, match="^opening is a tuple, not a StateVector"):
+        StoredStates(state, CaseInstant(0), NO_TERMS)  # type: ignore[arg-type]
 
 
 def test_restarting_a_record_discards_every_state_it_held() -> None:
@@ -265,8 +275,8 @@ def test_a_refused_restart_leaves_the_record_as_it_was() -> None:
     record = _record_of_four(opened_at_s=600)
     not_a_state = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0)
 
-    with pytest.raises(SimulationConfigurationError):
-        record.restart_from(not_a_state, CaseInstant(0), NO_TERMS)
+    with pytest.raises(TypeError, match="^opening is a tuple, not a StateVector"):
+        record.restart_from(not_a_state, CaseInstant(0), NO_TERMS)  # type: ignore[arg-type]
 
     assert record.opened_at_s == 600
     assert record.state_at(CaseInstant(603)) == AFTER_THREE
@@ -474,3 +484,10 @@ def test_a_keyframe_refuses_an_instant_not_built_as_a_case_instant() -> None:
 
     with pytest.raises(TypeError, match="instant_s of 5.0 was not built as CaseInstant"):
         Keyframe(5.0, OPENING)  # type: ignore[arg-type]
+
+
+def test_a_keyframe_refuses_a_state_not_built_as_a_state_vector() -> None:
+    """A keyframe's state is resumed from and tested against, so it must have been checked."""
+
+    with pytest.raises(TypeError, match="^state is a tuple, not a StateVector"):
+        Keyframe(CaseInstant(5), tuple(OPENING))  # type: ignore[arg-type]

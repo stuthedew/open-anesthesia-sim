@@ -60,7 +60,8 @@ from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.governing_equations import (
     FRACTION_STATE_NAMES,
     STATE_SIZE,
-    require_canonical_state,
+    StateVector,
+    require_state_vector,
 )
 from anesthesia_sim.core.numerical_envelope import MOST_STEP_SQUARINGS
 from anesthesia_sim.core.rounding import SquaringAllowance, largest_squaring_allowance
@@ -149,23 +150,25 @@ class Keyframe:
 
     Raises:
         TypeError: `instant_s` is not a `CaseInstant`, so nothing has checked
-            it against the supported run length (`core/supported_ranges.py`).
-            The state is not checked here. A `StoredStates` checked it when
-            it stored it.
+            it against the supported run length (`core/supported_ranges.py`),
+            or `state` is not a `StateVector` (`core/governing_equations.py`).
     """
 
     instant_s: CaseInstant
-    state: tuple[float, ...]
+    state: StateVector
 
     def __post_init__(self) -> None:
         require_case_instant("instant_s", self.instant_s)
+        require_state_vector("state", self.state)
 
 
 class StoredStates:
     """The states of one run, from the second it opened at to the second it has reached.
 
-    The record only grows, one state at a time, and each state it accepts has
-    passed `require_canonical_state`. A stored state is never changed.
+    The record only grows, one state at a time, and each state it accepts is
+    a `StateVector`, checked when it was built. A stored state is never
+    changed. `state_at` builds the state it returns as a `StateVector` again,
+    which costs about 1 us a read.
 
     Args:
         opening: The state the run opens from.
@@ -176,21 +179,20 @@ class StoredStates:
             (`AgentUptakeSystem.accounting_compensation`).
 
     Raises:
-        TypeError: `opened_at_s` is not a `CaseInstant`, or `compensation` is
-            not a `TotalsCompensation`.
-        SimulationConfigurationError: `opening` is not a state that the
-            equations can be applied to (`require_canonical_state`), or the
-            squaring allowance is more than the steps before `opened_at_s`
-            can add (`_require_reachable_allowance`).
+        TypeError: `opening` is not a `StateVector`, `opened_at_s` is not a
+            `CaseInstant`, or `compensation` is not a `TotalsCompensation`.
+        SimulationConfigurationError: the squaring allowance is more than
+            the steps before `opened_at_s` can add
+            (`_require_reachable_allowance`).
     """
 
     __slots__ = ("_compensations", "_opened_at_s", "_values")
 
     def __init__(
-        self, opening: tuple[float, ...], opened_at_s: CaseInstant, compensation: TotalsCompensation
+        self, opening: StateVector, opened_at_s: CaseInstant, compensation: TotalsCompensation
     ) -> None:
         require_case_instant("opened_at_s", opened_at_s)
-        require_canonical_state(opening)
+        require_state_vector("opening", opening)
         require_totals_compensation(compensation)
         _require_reachable_allowance(compensation, opened_at_s)
 
@@ -210,25 +212,25 @@ class StoredStates:
 
         return CaseInstant(self._opened_at_s + len(self._values) // STATE_SIZE - 1)
 
-    def append(self, state: tuple[float, ...], compensation: TotalsCompensation) -> None:
+    def append(self, state: StateVector, compensation: TotalsCompensation) -> None:
         """Store the state of the second after `reached_s`, and the `TotalsCompensation` beside it.
 
         Raises:
-            TypeError: `compensation` is not a `TotalsCompensation`.
-            SimulationConfigurationError: `state` is not a state that the
-                equations can be applied to (`require_canonical_state`), or
-                the squaring allowance is more than the steps before that
-                second can add (`_require_reachable_allowance`). Nothing is
-                stored when any of them is refused.
+            TypeError: `state` is not a `StateVector`, or `compensation` is
+                not a `TotalsCompensation`.
+            SimulationConfigurationError: the squaring allowance is more
+                than the steps before that second can add
+                (`_require_reachable_allowance`). Nothing is stored when any
+                of them is refused.
         """
 
-        require_canonical_state(state)
+        require_state_vector("state", state)
         require_totals_compensation(compensation)
         _require_reachable_allowance(compensation, self.reached_s + 1)
         self._values.extend(state)
         self._compensations.extend(_carried(compensation))
 
-    def state_at(self, instant_s: CaseInstant) -> tuple[float, ...]:
+    def state_at(self, instant_s: CaseInstant) -> StateVector:
         """Return the state stored for `instant_s`, bit for bit as its step wrote it.
 
         Raises:
@@ -242,7 +244,7 @@ class StoredStates:
 
         first = (instant_s - self._opened_at_s) * STATE_SIZE
 
-        return tuple(self._values[first : first + STATE_SIZE])
+        return StateVector(self._values[first : first + STATE_SIZE])
 
     def compensation_at(self, instant_s: CaseInstant) -> TotalsCompensation:
         """Return the two totals' compensation terms and the squaring allowance at `instant_s`.
@@ -388,9 +390,9 @@ class StoredStates:
 
         The record opens from the first saved state, as the constructor opens
         it, and then appends each later second's state and carried values with
-        `append`. So every state passes `require_canonical_state` again,
-        and the record is refused where the constructor or `append` would
-        refuse it (`PL-HXNL`).
+        `append`. Each saved state is built as a `StateVector` first, so every
+        state is checked again, and the record is refused where the
+        constructor or `append` would refuse it (`PL-HXNL`).
 
         Raises:
             TypeError: `state` is not a dict holding exactly `opened_at_s`,
@@ -432,12 +434,12 @@ class StoredStates:
                 "at least one"
             )
 
-        def saved(second: int) -> tuple[tuple[float, ...], TotalsCompensation]:
+        def saved(second: int) -> tuple[StateVector, TotalsCompensation]:
             """Return the state and the `TotalsCompensation` saved for the `second`-th second."""
 
-            return tuple(values[second * STATE_SIZE : (second + 1) * STATE_SIZE]), _carried_at(
-                compensations, second * CARRIED_SIZE
-            )
+            return StateVector(
+                values[second * STATE_SIZE : (second + 1) * STATE_SIZE]
+            ), _carried_at(compensations, second * CARRIED_SIZE)
 
         opening, compensation = saved(0)
         StoredStates.__init__(
@@ -448,7 +450,7 @@ class StoredStates:
             self.append(*saved(second))
 
     def restart_from(
-        self, opening: tuple[float, ...], opened_at_s: CaseInstant, compensation: TotalsCompensation
+        self, opening: StateVector, opened_at_s: CaseInstant, compensation: TotalsCompensation
     ) -> None:
         """Discard every stored state and open again from `opening` at `opened_at_s`.
 
@@ -456,16 +458,16 @@ class StoredStates:
         (`SimulationState.reset`).
 
         Raises:
-            TypeError: `opened_at_s` is not a `CaseInstant`, or `compensation`
-                is not a `TotalsCompensation`.
-            SimulationConfigurationError: `opening` is not a state that the
-                equations can be applied to, or the squaring allowance is
-                more than the steps before `opened_at_s` can add. The record
-                is unchanged when any of them is refused.
+            TypeError: `opening` is not a `StateVector`, `opened_at_s` is not
+                a `CaseInstant`, or `compensation` is not a
+                `TotalsCompensation`.
+            SimulationConfigurationError: the squaring allowance is more
+                than the steps before `opened_at_s` can add. The record is
+                unchanged when any of them is refused.
         """
 
         require_case_instant("opened_at_s", opened_at_s)
-        require_canonical_state(opening)
+        require_state_vector("opening", opening)
         require_totals_compensation(compensation)
         _require_reachable_allowance(compensation, opened_at_s)
 
