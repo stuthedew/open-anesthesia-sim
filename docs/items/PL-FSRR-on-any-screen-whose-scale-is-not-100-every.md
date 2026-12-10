@@ -6,7 +6,6 @@ effort: M
 status: done
 classes: defect, ux
 feature: presentation-safety
-milestone: v0.7.0
 touches: src/anesthesia_sim/app/qt_chart.py, ROADMAP.md, docs/INTERFACE.md, tests/integration/test_chart_screen_scale.py
 added: 2026-11-27
 closed: 2026-11-27

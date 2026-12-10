@@ -6,7 +6,6 @@ effort: M
 status: done
 classes: defect, science
 feature: provenance
-milestone: v0.7.0
 touches: docs/VERIFICATION.md, tests/reference/test_published_wash_in_figures.py, tests/reference/test_published_wash_in_and_elimination.py, src/anesthesia_sim/data/agents/desflurane.json
 deferred-from: v0.7.0 - not live: no stored or displayed value is computed from the comparison, and desflurane's conclusion holds on either denominator
 added: 2026-11-23

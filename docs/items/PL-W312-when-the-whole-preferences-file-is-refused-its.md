@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect
 feature: interface-design-review
-milestone: v0.7.0
 touches: src/anesthesia_sim/app/preferences.py, tests/unit/test_preferences.py, tests/integration/test_agent_cost_view.py, docs/INTERFACE.md
 deferred-from: v0.7.0 - not safety or science, and no user sees a wrong value from it: the notice still says the change will not be kept, only in the file's words; the release waits only on the owner's test drive (triage 2026-11-28)
 added: 2026-11-27

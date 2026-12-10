@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect
 feature: presentation-safety
-milestone: v0.7.0
 touches: src/anesthesia_sim/app/run_view.py, src/anesthesia_sim/app/views.py, tests/integration/test_keyboard_focus.py, src/anesthesia_sim/app/qt_widgets.py, src/anesthesia_sim/app/dashboard_frame.py, src/anesthesia_sim/app/branch_controls.py, src/anesthesia_sim/app/qt_agent_price.py, src/anesthesia_sim/app/view_registry.py, tests/integration/approved_interface_strings.json, tests/unit/test_dashboard_frame.py, docs/INTERFACE.md, docs/items/PL-XV64-every-area-corner-reaches-a-screen-reader-as.md
 deferred-from: v0.7.0 - found after the freeze, not safety or science, and no user sees a wrong value from it; each selector is named and only the run or plot it sets is missing, so the release waits only on the owner test drive (filed 2026-11-27)
 added: 2026-11-27

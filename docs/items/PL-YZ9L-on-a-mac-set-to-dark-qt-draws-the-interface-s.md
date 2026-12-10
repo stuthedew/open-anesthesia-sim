@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: ux, defect
 feature: chrome-colour-audit
-milestone: v0.7.0
 touches: src/anesthesia_sim/app/qt_widgets.py, src/anesthesia_sim/app/main.py
 deferred-from: v0.7.0 - present at the freeze, with no real connection to the frozen list or to v0.7.0's Required scope: a lettering weight under the Mac's Dark appearance changes no value and no layout the milestone builds, and its fix needs a Mac
 added: 2026-11-11

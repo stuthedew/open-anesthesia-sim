@@ -6,7 +6,6 @@ effort: M
 status: done
 classes: feature, ux
 feature: liquid-agent-consumption
-milestone: v0.7.0
 touches: ROADMAP.md
 added: 2026-09-16
 closed: 2026-12-07

@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: infra
 feature: projects-trial
-milestone: v0.7.0
 touches: docs/items, .claude/thread-probe-plugin, .claude-plugin
 added: 2026-10-31
 closed: 2026-12-10

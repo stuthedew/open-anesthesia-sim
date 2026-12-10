@@ -6,7 +6,6 @@ effort: M
 status: done
 classes: defect, safety
 feature: interface-areas
-milestone: v0.7.0
 touches: src/anesthesia_sim/app/area_layout.py, src/anesthesia_sim/app/pinned_heading.py, src/anesthesia_sim/app/qt_widgets.py, src/anesthesia_sim/app/views.py, src/anesthesia_sim/app/qt_schematic.py, src/anesthesia_sim/app/theme.py, src/anesthesia_sim/app/stylesheets.py, tests/integration/test_area_header_page_scroll.py, tests/integration/test_qt_widgets.py, tests/integration/test_layout_adapter.py, tests/integration/test_compartment_schematic_view.py, tests/integration/test_keyboard_focus.py, tests/integration/simulation_view/test_simulation_view_page.py, tests/integration/approved_interface_strings.json, docs/INTERFACE.md, tests/integration/test_view_contract.py, tools/glyph_check.py, docs/items/PL-WV2L-while-the-page-scrolls-sideways-the-compartment.md
 added: 2026-11-28
 closed: 2026-11-28

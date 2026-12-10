@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect, safety
 feature: schematic
-milestone: v0.7.0
 touches: src/anesthesia_sim/app/compartment_schematic.py, src/anesthesia_sim/app/qt_schematic.py, docs/INTERFACE.md, ROADMAP.md, tests/integration/approved_interface_strings.json
 deferred-from: v0.7.0 - filed on 2026-11-27 by PL-8PL4's code review, after the gate froze; it lands in PL-8PL4's pull request so that v0.7.0 does not ship the caption's claim
 added: 2026-11-27

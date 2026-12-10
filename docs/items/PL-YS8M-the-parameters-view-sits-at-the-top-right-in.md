@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: ux
 feature: interface-design-review
-milestone: v0.7.0
 touches: src/anesthesia_sim/data/workspaces/default.json, src/anesthesia_sim/data/workspaces/induction.json, src/anesthesia_sim/data/workspaces/maintenance.json, src/anesthesia_sim/data/workspaces/__init__.py, src/anesthesia_sim/app/qt_schematic.py
 deferred-from: v0.7.0 - filed 2026-11-26, after the gate froze. Hazard not live, checked 2026-11-26 at 971a9cb9: the controls change place between tabs, but every value and control is on screen in each Workspace; it can still land before the cut
 added: 2026-11-26

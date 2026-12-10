@@ -6,7 +6,6 @@ effort: M
 status: done
 classes: housekeeping
 feature: convergence-visibility
-milestone: v0.7.0
 touches: docs/items, docs/items/PL-MR85-sort-every-paragraph-of-the-instructions-loaded.md, docs/items/PL-LY24-count-for-each-of-the-13-checks-that-guard-the.md, docs/items/PL-8FT2-review-the-340-regular-expressions-in-tools.md, docs/items/PL-GTHP-check-the-214-findings-from-pl-tbqs-s-reviewer.md, docs/items/PL-ZWXD-check-the-other-correct-reviewer-findings-from.md
 added: 2026-11-03
 closed: 2026-11-23

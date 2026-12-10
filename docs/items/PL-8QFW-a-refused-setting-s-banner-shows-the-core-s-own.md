@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: ux
 feature: replay-findings
-milestone: v0.7.0
 touches: src/anesthesia_sim/core/exceptions.py, src/anesthesia_sim/core/validation.py, src/anesthesia_sim/core/concentration.py, src/anesthesia_sim/core/supported_ranges.py, src/anesthesia_sim/core/circuit.py, src/anesthesia_sim/core/blood_flow.py, src/anesthesia_sim/app/control_record.py, src/anesthesia_sim/app/dashboard_frame.py, src/anesthesia_sim/app/run_view.py, docs/INTERFACE.md, tests/unit/test_setting_refusal_wording.py, tests/unit/test_control_record.py, tests/unit/test_concentration.py, tests/unit/test_supported_ranges.py, tests/integration/simulation_view/test_simulation_view_refusals.py, tests/integration/approved_interface_strings.json, tests/unit/test_record_restores.py, tests/unit/test_record_writes.py, tests/unit/test_bare_numbers.py
 added: 2026-11-22
 closed: 2026-11-23

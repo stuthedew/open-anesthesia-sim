@@ -3,7 +3,6 @@ id: PL-JYC2
 title: The effort trial's arms are kept only in the harness's session events, so every model review re-reads every trial session through subagents, which took four readers about 25 minutes each on 2026-11-24 with 8 of 139 sessions failing on the first try, and an arm is lost if the harness drops the session
 status: done
 feature: effort-trial
-milestone: v0.7.0
 added: 2026-11-24
 closed: 2026-11-24
 pr: 2321

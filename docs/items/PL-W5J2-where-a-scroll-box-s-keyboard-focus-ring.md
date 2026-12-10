@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect
 feature: chrome-colour-audit
-milestone: v0.7.0
 touches: src/anesthesia_sim/app/qt_widgets.py, tests/integration/test_qt_style.py, tests/integration/test_keyboard_focus.py, docs/INTERFACE.md
 deferred-from: v0.7.0 - the look of a focus ring, with no clinical value behind it; it is fixed in the pull request that triages it
 added: 2026-11-29

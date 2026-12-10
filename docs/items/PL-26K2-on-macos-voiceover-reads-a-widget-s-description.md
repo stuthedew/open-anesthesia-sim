@@ -6,7 +6,6 @@ effort: M
 status: done
 classes: defect
 feature: presentation-safety
-milestone: v0.7.0
 touches: src/anesthesia_sim/app/qt_widgets.py, src/anesthesia_sim/app/area_layout.py, src/anesthesia_sim/app/views.py, src/anesthesia_sim/app/compartment_schematic.py, src/anesthesia_sim/app/qt_schematic.py
 added: 2026-11-28
 closed: 2026-11-28

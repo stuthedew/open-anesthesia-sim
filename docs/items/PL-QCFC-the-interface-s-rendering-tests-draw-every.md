@@ -5,7 +5,6 @@ priority: P3
 effort: S
 status: done
 classes: test, ux
-milestone: v0.7.0
 touches: tests/integration/test_chart_screen_scale.py
 added: 2026-11-27
 closed: 2026-11-27

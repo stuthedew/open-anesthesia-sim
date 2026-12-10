@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: docs
 feature: provenance
-milestone: v0.7.0
 touches: CLAUDE.md
 added: 2026-11-27
 closed: 2026-11-27

@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: refactor
 feature: stale-source-claims
-milestone: v0.7.0
 touches: src/anesthesia_sim/app/agent_cost.py, tests/unit/test_display_units.py
 deferred-from: v0.7.0 - its problem is new since the freeze and no release schedules it, so it is deferred on the terms of § "Deferring to the next gate"; not safety or science (triage 2026-11-27)
 added: 2026-11-23

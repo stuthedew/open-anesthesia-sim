@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect
 feature: interface-matches-its-spec
-milestone: v0.7.0
 touches: docs/INTERFACE.md, docs/interface-provenance.md, ROADMAP.md, tests/integration/simulation_view/test_simulation_view_comparison.py
 deferred-from: v0.7.0 - present at the freeze, not safety or science, and no user sees a wrong value from it; the gate is otherwise clear and the release waits on the owner test drive, so it is deferred rather than holding the release (triage 2026-11-23)
 added: 2026-11-22

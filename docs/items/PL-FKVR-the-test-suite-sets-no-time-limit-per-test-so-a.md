@@ -5,7 +5,6 @@ priority: P3
 effort: S
 status: done
 classes: infra
-milestone: v0.7.0
 touches: pyproject.toml, uv.lock, .claude/hooks/guard.py, docket.toml, tests/unit/test_guard.py, tests/unit/test_per_test_time_limit.py
 added: 2026-11-23
 closed: 2026-11-23

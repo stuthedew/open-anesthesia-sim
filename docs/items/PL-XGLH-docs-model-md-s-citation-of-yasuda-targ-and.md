@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: science
 feature: provenance
-milestone: v0.7.0
 touches: docs/MODEL.md, docs/VERIFICATION.md, docs/references/yasuda-1989-tissue-solubility.md
 deferred-from: v0.7.0 - not live: checked 2026-11-22 at d4e8200c: the brain:blood values are quoted only as support for leaving desflurane's coefficient unchanged, and no stored or displayed value is computed from them, so no learner can see a wrong value now
 added: 2026-11-11

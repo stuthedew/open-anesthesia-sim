@@ -6,7 +6,6 @@ effort: M
 status: done
 classes: defect, safety
 feature: interface-areas
-milestone: v0.7.0
 touches: src/anesthesia_sim/app/views.py, src/anesthesia_sim/app/qt_widgets.py, src/anesthesia_sim/app/area_layout.py, tests/integration/test_area_header_page_scroll.py, tests/integration/test_qt_widgets.py, tests/integration/simulation_view/test_simulation_view_halt.py, docs/INTERFACE.md
 added: 2026-11-28
 closed: 2026-12-07

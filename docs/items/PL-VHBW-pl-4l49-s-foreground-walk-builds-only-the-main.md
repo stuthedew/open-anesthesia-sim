@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect, test
 feature: chrome-colour-audit
-milestone: v0.7.0
 touches: tests/integration/simulation_view, tests/integration/test_dark_appearance.py, tools/contrast_check.py, docs/INTERFACE.md, .claude/rules/ui-color.md
 deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-09-22

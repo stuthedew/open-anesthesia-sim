@@ -5,7 +5,6 @@ priority: P3
 effort: S
 status: done
 classes: defect, docs
-milestone: v0.7.0
 touches: .claude/hooks/floor_interpreter_guard.py, .claude/hooks/push_check_guard.py, .claude/hooks/ruff.toml, Makefile, .github/workflows/quality.yml, docs/apparatus.md, docs/maintainer.md, tests/unit/test_floor_interpreter_guard.py
 deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-11-22

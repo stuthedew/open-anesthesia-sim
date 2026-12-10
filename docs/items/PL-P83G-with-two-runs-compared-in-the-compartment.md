@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect, ux
 feature: schematic
-milestone: v0.7.0
 touches: src/anesthesia_sim/app/qt_schematic.py
 added: 2026-11-26
 closed: 2026-11-27

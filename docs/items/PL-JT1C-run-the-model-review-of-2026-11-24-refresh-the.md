@@ -3,7 +3,6 @@ id: PL-JT1C
 title: Run the model review of 2026-11-24: refresh the session ledger and CI history, read each trial session's arm, compute each arm's required sample size from the first closed outcome windows, and run the blind-review pass check
 status: done
 feature: model-review
-milestone: v0.7.0
 touches: docs/model-review.md, docs/session-ledger.tsv, docs/ci-runs.tsv, tools/ci_runs.py, tests/unit/test_ci_runs.py, tools/effort_trial.py, tests/unit/test_effort_trial.py, .claude/skills/model-review/SKILL.md, .claude/skills/docket/modes/triage.md, docs/apparatus.md, docs/maintainer.md
 added: 2026-11-24
 closed: 2026-11-24

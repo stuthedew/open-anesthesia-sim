@@ -6,7 +6,6 @@ effort: M
 status: done
 classes: feature, ux
 feature: presentation-safety
-milestone: v0.7.0
 touches: src/anesthesia_sim/app/qt_widgets.py, src/anesthesia_sim/app/dashboard_frame.py, docs/INTERFACE.md, tests/integration/test_qt_widgets.py
 added: 2026-11-29
 closed: 2026-12-07

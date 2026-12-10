@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect, docs
 feature: presentation-safety
-milestone: v0.7.0
 touches: docs/VERIFICATION.md
 deferred-from: v0.7.0 - captured after the freeze, and not safety or science
 added: 2026-12-05

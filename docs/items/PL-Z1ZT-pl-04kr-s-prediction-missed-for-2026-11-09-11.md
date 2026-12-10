@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: infra
 feature: convergence-visibility
-milestone: v0.7.0
 touches: docs/items/PL-Z1ZT-pl-04kr-s-prediction-missed-for-2026-11-09-11.md
 added: 2026-11-22
 closed: 2026-11-23

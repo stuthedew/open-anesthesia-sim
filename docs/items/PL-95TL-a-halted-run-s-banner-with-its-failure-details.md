@@ -6,7 +6,6 @@ effort: M
 status: done
 classes: defect, ux
 feature: presentation-safety
-milestone: v0.7.0
 touches: tests/integration/simulation_view/test_simulation_view_page.py, tests/unit/test_view_registry.py, docs/INTERFACE.md, src/anesthesia_sim/app/view_registry.py, src/anesthesia_sim/app/area_layout.py, src/anesthesia_sim/app/run_view.py, src/anesthesia_sim/app/simulation_view.py, src/anesthesia_sim/app/qt_widgets.py
 deferred-from: v0.7.0 - captured after the freeze, and not safety or science
 added: 2026-12-07

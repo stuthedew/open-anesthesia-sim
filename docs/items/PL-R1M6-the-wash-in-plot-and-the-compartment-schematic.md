@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect
 feature: presentation-safety
-milestone: v0.7.0
 touches: docs/ARCHITECTURE.md, docs/INTERFACE.md, docs/items/PL-96MX-the-approved-on-screen-wording-test-leaves-out.md, docs/items/PL-MP1X-the-concentration-chart-s-and-the-wash-in-plot.md, src/anesthesia_sim/app/chart_frame.py, src/anesthesia_sim/app/compartment_schematic.py, src/anesthesia_sim/app/dashboard_frame.py, src/anesthesia_sim/app/qt_chart.py, src/anesthesia_sim/app/qt_schematic.py, src/anesthesia_sim/app/qt_widgets.py, tests/integration/simulation_view/test_simulation_view_charts.py, tests/integration/test_compartment_schematic_view.py, tests/unit/test_chart_frame.py, tests/unit/test_compartment_schematic.py
 deferred-from: v0.7.0 - found after the freeze, not safety or science, and no user sees a wrong value from it; PL-T9RB, which it follows, was deferred from the same gate (filed 2026-11-27)
 added: 2026-11-27

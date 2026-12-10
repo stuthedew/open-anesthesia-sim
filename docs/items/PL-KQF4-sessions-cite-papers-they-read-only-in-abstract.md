@@ -3,7 +3,6 @@ id: PL-KQF4
 title: Sessions cite papers they read only in abstract: CLAUDE.md asks only that a session say what it read (full text, abstract or index record), and the owner asked on 2026-11-24 that a cited paper's full text be read
 status: done
 feature: provenance
-milestone: v0.7.0
 added: 2026-11-24
 closed: 2026-11-24
 pr: 2319

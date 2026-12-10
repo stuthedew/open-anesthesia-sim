@@ -5,7 +5,6 @@ priority: P2
 effort: S
 status: done
 classes: docs, ux
-milestone: v0.7.0
 touches: .claude/rules/instruction-writing.md, .claude/rules/expert-review.md, .claude/rules/sources-and-docstrings.md
 added: 2026-11-27
 closed: 2026-11-27

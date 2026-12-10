@@ -6,7 +6,6 @@ effort: M
 status: done
 classes: defect, safety
 feature: presentation-safety
-milestone: v0.7.0
 touches: src/anesthesia_sim/app/qt_widgets.py, src/anesthesia_sim/app/dashboard_frame.py, src/anesthesia_sim/app/stylesheets.py, src/anesthesia_sim/app/theme.py, src/anesthesia_sim/app/run_surfaces.py, src/anesthesia_sim/app/views.py, src/anesthesia_sim/app/view_contract.py, src/anesthesia_sim/app/simulation_view.py, src/anesthesia_sim/app/run_view.py, docs/INTERFACE.md, ROADMAP.md, tests/integration/test_qt_widgets.py, tests/integration/simulation_view/test_simulation_view_page.py, tests/integration/simulation_view/test_simulation_view_controls.py, tests/integration/simulation_view/test_simulation_view_refusals.py, tests/integration/simulation_view/test_simulation_view_branch_display.py, tests/integration/test_view_contract.py, tests/integration/test_layout_adapter.py, tests/integration/test_layout_keyboard.py, tests/unit/test_dashboard_frame.py, tests/integration/test_interface_wording.py, tests/integration/approved_interface_strings.json
 added: 2026-11-29
 closed: 2026-11-29

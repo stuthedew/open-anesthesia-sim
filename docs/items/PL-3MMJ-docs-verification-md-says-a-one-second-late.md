@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect, science
 feature: model-spec-accuracy
-milestone: v0.7.0
 touches: docs/VERIFICATION.md
 added: 2026-11-22
 closed: 2026-11-23

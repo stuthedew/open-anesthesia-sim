@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect, safety
 feature: interface-design-review
-milestone: v0.7.0
 touches: src/anesthesia_sim/app/wash_in.py, src/anesthesia_sim/app/dashboard_frame.py, src/anesthesia_sim/app/run_series.py, src/anesthesia_sim/app/controller.py, src/anesthesia_sim/app/chart_frame.py, src/anesthesia_sim/app/qt_chart.py, docs/INTERFACE.md, docs/ARCHITECTURE.md, tests/unit/test_wash_in.py, tests/unit/test_dashboard_frame.py, tests/unit/test_run_series.py, tests/unit/test_chart_frame.py, tests/unit/test_controller_drawn_seconds.py, tests/integration/test_qt_chart.py, tests/integration/controller/test_controller_stored_states.py, tests/integration/simulation_view/test_simulation_view_run_stops_itself.py, tests/integration/test_interface_wording.py, tests/integration/approved_interface_strings.json, tests/unit/test_supported_range_edges.py, tests/integration/controller/test_controller_preview_crossings.py
 added: 2026-11-23
 closed: 2026-11-27

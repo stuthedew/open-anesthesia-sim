@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: infra, planning
 feature: convergence-visibility
-milestone: v0.7.0
 touches: subprojects/docket/src/docket/inflow.py, subprojects/docket/src/docket/render.py, subprojects/docket/src/docket/cli.py, subprojects/docket/tests/test_inflow.py, subprojects/docket/README.md, docs/items/PL-04KR-pre-register-the-apparatus-convergence.md
 deferred-from: v0.7.0 - filed after the gate froze; an apparatus reading with no effect on what a learner sees
 added: 2026-11-23

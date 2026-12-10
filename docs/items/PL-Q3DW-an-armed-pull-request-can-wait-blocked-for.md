@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect, infra
 feature: ci-cost
-milestone: v0.7.0
 touches: .github/workflows/merge-hold.yml, .github/workflows/pr-title.yml
 deferred-from: v0.7.0 - a merge workflow defect, which changes no simulated or displayed value
 added: 2026-11-25

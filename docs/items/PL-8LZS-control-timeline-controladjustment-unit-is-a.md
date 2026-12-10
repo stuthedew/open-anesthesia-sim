@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect
 feature: one-source-of-truth
-milestone: v0.7.0
 touches: src/anesthesia_sim/app/control_record.py, src/anesthesia_sim/app/control_timeline.py, tests/integration/test_qt_chart.py, tests/unit/test_chart_frame.py, tests/unit/test_control_timeline.py, tests/unit/test_supported_range_edges.py
 added: 2026-11-23
 closed: 2026-11-23

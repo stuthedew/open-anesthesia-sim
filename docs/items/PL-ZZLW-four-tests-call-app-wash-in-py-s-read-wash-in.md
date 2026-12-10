@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect
 feature: one-source-of-truth
-milestone: v0.7.0
 touches: src/anesthesia_sim/app/wash_in.py, tests/reference/test_sevo_patient.py, tests/reference/test_published_wash_in_and_elimination.py, tests/integration/simulation_view/test_simulation_view_charts.py, tests/unit/test_dashboard_frame.py, tests/unit/test_wash_in.py
 deferred-from: v0.7.0 - filed after the freeze; no displayed value is wrong, because every display path applies the zero-ventilation rule, so it does not hold the release
 added: 2026-11-27

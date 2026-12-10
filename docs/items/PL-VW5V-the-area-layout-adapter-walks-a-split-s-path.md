@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect
 feature: one-source-of-truth
-milestone: v0.7.0
 touches: src/anesthesia_sim/app/area_layout.py, src/anesthesia_sim/layout/model.py, tests/integration/test_layout_adapter.py, tests/unit/test_layout_model.py
 deferred-from: v0.7.0 - present at the freeze, not safety or science, and no learner sees a wrong value from it; the release waits on the owner test drive and two live safety entries, so it is deferred rather than holding the release (triage 2026-11-27)
 added: 2026-11-23

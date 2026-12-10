@@ -6,7 +6,6 @@ effort: M
 status: done
 classes: safety
 feature: floating-point-domain
-milestone: v0.7.0
 touches: src/anesthesia_sim/core/rounding.py, src/anesthesia_sim/core/agent_simulation_validation.py, src/anesthesia_sim/core/uptake_system.py, src/anesthesia_sim/core/matrix_exponential.py, src/anesthesia_sim/core/stored_states.py, src/anesthesia_sim/core/numerical_envelope.py, tests/integration/approved_interface_strings.json, tests/unit/test_numerical_envelope.py, docs/MODEL.md, docs/VERIFICATION.md, docs/INTERFACE.md, docs/ARCHITECTURE.md, .claude/rules/run-is-its-definition.md, tests/unit/test_numerical_envelope_sweep.py, tests/unit/test_agent_simulation_validation.py, tests/unit/test_bare_numbers.py, tests/unit/test_generated_runs.py, tests/unit/test_matrix_exponential.py, tests/unit/test_record_writes.py, tests/unit/test_resume_at.py, tests/unit/test_rounding.py, tests/unit/test_state_capture.py, tests/unit/test_stored_states.py, src/anesthesia_sim/core/simulation.py, tests/unit/test_simulation.py, tests/unit/test_uptake_system_failure.py, tests/unit/test_record_restores.py
 deferred-from: v0.7.0 - not live: checked 2026-11-22 at d4e8200c: the fixed limit refuses only at the envelope's stiffest corners (alveolar volume 0.01 L, blood:gas coefficient 10 000), which no shipped agent or patient file reaches; a shipped agent's step needs at most three squarings and its 24-hour residual was at most 9.8e-12, and the limit errs only toward a halt, so no user can see a wrong value now
 added: 2026-11-21

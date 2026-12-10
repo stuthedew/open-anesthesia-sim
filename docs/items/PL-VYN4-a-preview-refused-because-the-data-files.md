@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect
 feature: replay-findings
-milestone: v0.7.0
 touches: src/anesthesia_sim/app/controller.py, tests/integration/controller/test_controller_preview.py, docs/items/PL-412F-a-preview-refused-because-a-rebuilt-run.md
 added: 2026-11-23
 closed: 2026-11-23

@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect, test
 feature: tests-detect-wrong-values
-milestone: v0.7.0
 touches: tests/reference/test_coupled_dynamics.py, tests/reference/test_time_constant_figures.py, tests/unit/test_governing_equations.py, docs/VERIFICATION.md
 deferred-from: v0.7.0 - filed 2026-11-29 after the freeze; each printed figure that the pinned modes cover matched them when checked by hand on 2026-11-29, so no value on show is wrong; what is open is that a later hand edit would go unchecked
 added: 2026-11-29

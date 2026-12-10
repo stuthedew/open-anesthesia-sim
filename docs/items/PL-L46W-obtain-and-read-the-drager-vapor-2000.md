@@ -5,7 +5,6 @@ priority: P1
 effort: S
 status: done
 classes: defect, safety, test, docs
-milestone: v0.7.0
 touches: tests/unit/test_parameters.py, src/anesthesia_sim/data/agents/sevoflurane.json, src/anesthesia_sim/data/agents/isoflurane.json, docs/MODEL.md, docs/PARAMETERS.md, docs/machine-survey.md, docs/items/PL-R6NH-a-drager-vapor-2000-for-isoflurane-reaches-6.md
 deferred-from: v0.7.0 - safety, deferred on the terms of ROADMAP.md § 'Deferring to the next gate': not live, checked 2026-11-28: the stored vaporizer maxima, 8% sevoflurane and 5% isoflurane, match the Datex-Ohmeda Tec 5 manual (part 1105-0100-000, August 1999, pages 21 and 30)
 added: 2026-10-17

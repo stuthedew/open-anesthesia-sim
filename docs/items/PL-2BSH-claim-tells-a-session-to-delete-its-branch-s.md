@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect
 feature: claim-record
-milestone: v0.7.0
 touches: subprojects/docket/src/docket/claiming.py, subprojects/docket/src/docket/checks.py, subprojects/docket/tests/test_claiming.py, subprojects/docket/tests/test_checks.py
 deferred-from: v0.7.0 - captured after the freeze, and not safety or science
 added: 2026-12-07

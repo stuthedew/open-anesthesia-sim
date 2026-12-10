@@ -3,7 +3,6 @@ id: PL-8R2Y
 title: The F_A/F_I plot's three notices use two grammatical forms: 'Not defined: the inspired concentration is too low to divide by.' while the other two read '..., so the ratio is not a wash-in fraction.', and NUREG-0700 guideline 2.7.1-2 asks system messages to use one construction
 status: done
 feature: interface-design-review
-milestone: v0.7.0
 added: 2026-11-27
 closed: 2026-11-27
 pr: 2342

@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect, safety
 feature: interface-matches-its-spec
-milestone: v0.7.0
 touches: src/anesthesia_sim/app/qt_widgets.py
 added: 2026-11-22
 closed: 2026-11-23

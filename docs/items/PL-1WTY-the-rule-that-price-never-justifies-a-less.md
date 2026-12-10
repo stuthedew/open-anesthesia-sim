@@ -3,7 +3,6 @@ id: PL-1WTY
 title: The rule that price never justifies a less correct model or effort (PL-2D28) is absolute: no finite measurement can show a cheaper setting is no less correct, so it forbids every cheaper setting for good and made any rise in failures worth acting on; the owner asked on 2026-11-24 for a form that keeps its spirit
 status: done
 feature: model-evidence
-milestone: v0.7.0
 added: 2026-11-24
 closed: 2026-11-24
 pr: 2319

@@ -6,7 +6,6 @@ effort: M
 status: done
 classes: defect, ux
 feature: chart-readout
-milestone: v0.7.0
 touches: src/anesthesia_sim/app/compartment_schematic.py, src/anesthesia_sim/app/formatting.py, src/anesthesia_sim/app/qt_chart.py, src/anesthesia_sim/app/chart_frame.py, src/anesthesia_sim/app/dashboard_frame.py, src/anesthesia_sim/app/views.py, src/anesthesia_sim/app/preferences.py, src/anesthesia_sim/app/run_presentation.py, src/anesthesia_sim/app/run_view.py, src/anesthesia_sim/app/simulation_view.py, src/anesthesia_sim/app/view_contract.py, docs/INTERFACE.md, tests/integration/test_view_contract.py, tests/integration/simulation_view/test_simulation_view_readouts.py, tests/unit/test_preferences.py, tests/unit/test_formatting.py, tests/unit/test_compartment_schematic.py
 deferred-from: v0.7.0 - present at the freeze, not safety or science, and no user sees a wrong value from it; the gate is otherwise clear and the release waits on the owner test drive, so it is deferred rather than holding the release (triage 2026-11-23)
 added: 2026-11-23

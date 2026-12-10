@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect
 feature: presentation-safety
-milestone: v0.7.0
 touches: src/anesthesia_sim/app/dashboard_frame.py, src/anesthesia_sim/app/qt_chart.py, tests/integration/test_keyboard_focus.py, tests/integration/test_qt_chart.py, tests/integration/simulation_view/test_simulation_view_two_runs.py, tests/integration/approved_interface_strings.json, docs/INTERFACE.md, ROADMAP.md
 deferred-from: v0.7.0 - found after the freeze, not safety or science, and no user sees a wrong value from it: each box shows its words and its checked state, and only its spoken name differs from them (triage 2026-11-28)
 added: 2026-11-28

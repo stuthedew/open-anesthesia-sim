@@ -6,7 +6,6 @@ effort: M
 status: done
 classes: defect, test
 feature: qt-teardown-crashes
-milestone: v0.7.0
 touches: tests/integration/test_run_surfaces.py, src/anesthesia_sim/app/pinned_heading.py, src/anesthesia_sim/app/qt_widgets.py
 deferred-from: v0.7.0 - captured after the freeze, and not safety or science
 added: 2026-12-07

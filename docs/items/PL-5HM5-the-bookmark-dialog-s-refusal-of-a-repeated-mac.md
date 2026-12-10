@@ -5,7 +5,6 @@ priority: P3
 effort: S
 status: done
 classes: ux
-milestone: v0.7.0
 touches: src/anesthesia_sim/app/bookmarks.py, tests/unit/test_bookmarks.py
 added: 2026-10-17
 closed: 2026-11-27

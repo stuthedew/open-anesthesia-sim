@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect
 feature: interface-areas
-milestone: v0.7.0
 touches: src/anesthesia_sim/layout/sizing.py, tests/unit/test_layout_sizing.py
 added: 2026-11-23
 closed: 2026-11-23

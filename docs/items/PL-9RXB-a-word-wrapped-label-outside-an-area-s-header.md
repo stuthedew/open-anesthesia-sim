@@ -3,7 +3,6 @@ id: PL-9RXB
 title: A word-wrapped label outside an Area's header and pinned row can still end a line with a number whose unit starts the next line, such as the chart's saved-axis-top notice breaking between 3 and ×MAC
 status: done
 feature: presentation-safety
-milestone: v0.7.0
 touches: docs/INTERFACE.md, src/anesthesia_sim/app/qt_widgets.py, src/anesthesia_sim/app/workspace_tabs.py, tests/integration/approved_interface_strings.json, tests/integration/simulation_view/test_simulation_view_bookmarks.py, tests/integration/simulation_view/test_simulation_view_branch_control.py, tests/integration/simulation_view/test_simulation_view_branch_display.py, tests/integration/simulation_view/test_simulation_view_comparison.py, tests/integration/simulation_view/test_simulation_view_failure_details.py, tests/integration/simulation_view/test_simulation_view_foreground.py, tests/integration/simulation_view/test_simulation_view_held_window.py, tests/integration/simulation_view/test_simulation_view_new_case.py, tests/integration/simulation_view/test_simulation_view_readouts.py, tests/integration/test_agent_cost_view.py, tests/integration/test_compartment_schematic_view.py, tests/integration/test_keyboard_focus.py, tests/integration/test_layout_adapter.py, tests/integration/test_qt_widgets.py, tests/integration/test_view_contract.py, tests/integration/test_workspace_saving.py, tests/integration/test_workspace_tabs.py
 added: 2026-11-28
 closed: 2026-11-28

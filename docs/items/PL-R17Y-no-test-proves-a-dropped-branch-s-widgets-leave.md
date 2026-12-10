@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect, safety, test
 feature: branch-display-tests
-milestone: v0.7.0
 touches: tests/integration/simulation_view
 added: 2026-09-20
 closed: 2026-11-28

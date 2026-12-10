@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect, test, safety
 feature: tests-detect-wrong-values
-milestone: v0.7.0
 touches: tests/reference/test_known_limitations_figures.py
 deferred-from: v0.7.0 - filed 2026-11-28 after the freeze; hazard contained: every copy the test reads matches again since pull request 2383 and gives the model's figure, so no printed value is wrong or unchecked today; what is open is that the next reworded copy would drop out silently
 added: 2026-11-28

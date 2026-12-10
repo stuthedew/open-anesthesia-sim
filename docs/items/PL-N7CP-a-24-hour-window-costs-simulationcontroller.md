@@ -6,7 +6,6 @@ effort: M
 status: done
 classes: perf
 feature: frame-cost-harness
-milestone: v0.7.0
 touches: src/anesthesia_sim/app/controller.py, src/anesthesia_sim/app/chart_time_base.py, src/anesthesia_sim/app/wash_in.py, src/anesthesia_sim/core/run_definition.py, docs/ARCHITECTURE.md, docs/INTERFACE.md, tests/unit/test_chart_time_base.py, tests/unit/test_wash_in.py, tests/unit/test_run_definition.py, tests/unit/test_controller_drawn_seconds.py
 deferred-from: v0.7.0 - captured after the freeze, and not safety or science
 added: 2026-12-07

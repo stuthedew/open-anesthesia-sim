@@ -6,7 +6,6 @@ effort: M
 status: done
 classes: defect
 feature: presentation-safety
-milestone: v0.7.0
 touches: src/anesthesia_sim/app/qt_widgets.py, src/anesthesia_sim/app/dashboard_frame.py, src/anesthesia_sim/app/formatting.py, src/anesthesia_sim/app/agent_cost.py, docs/INTERFACE.md, docs/ARCHITECTURE.md, tests/integration/test_qt_widgets.py, tests/integration/simulation_view/test_simulation_view_controls.py, tests/unit/test_dashboard_frame.py, tests/unit/test_formatting.py, tests/integration/approved_interface_strings.json
 deferred-from: v0.7.0 - found after the freeze, not safety or science, and no user sees a wrong value from it; a setting applies from the keyboard as it always has, and only its preview is missing there, so the release waits only on the owner test drive (filed 2026-11-28)
 added: 2026-11-28

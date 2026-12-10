@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect
 feature: interface-areas
-milestone: v0.7.0
 touches: src/anesthesia_sim/layout/model.py, tests/unit/test_layout_model.py, docs/items/PL-PL6D-a-layout-join-can-take-a-chain-of-edges-that.md
 added: 2026-11-23
 closed: 2026-11-23

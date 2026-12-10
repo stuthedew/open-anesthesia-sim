@@ -6,7 +6,6 @@ effort: M
 status: done
 classes: defect, docs
 feature: prose-quality
-milestone: v0.7.0
 touches: docs/INTERFACE.md, docs/VERIFICATION.md, docs/MODEL.md, docs/ARCHITECTURE.md, ROADMAP.md, docs/interface-provenance.md, docs/references/README.md, src/anesthesia_sim/app, src/anesthesia_sim/layout, tests/reference/test_interface_figures.py, tests/unit/test_agent_cost.py, tests/unit/test_layout_workspace.py, tests/unit/test_preferences.py, tests/unit/test_unconditional_set.py
 deferred-from: v0.7.0 - filed 2026-11-28 after the freeze; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-11-28

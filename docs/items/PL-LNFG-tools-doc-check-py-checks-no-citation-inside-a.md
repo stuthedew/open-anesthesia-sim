@@ -6,7 +6,6 @@ effort: M
 status: done
 classes: defect, test
 feature: provenance
-milestone: v0.7.0
 touches: tools/doc_check.py, tests/unit/test_doc_check.py, docs/apparatus.md, docs/PARAMETERS.md
 blocked-by: PL-R417
 deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release

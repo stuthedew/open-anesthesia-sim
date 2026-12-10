@@ -6,7 +6,6 @@ effort: M
 status: done
 classes: docs
 feature: public-history
-milestone: v0.7.0
 touches: README.md, CONTRIBUTING.md
 added: 2026-08-30
 closed: 2026-12-07

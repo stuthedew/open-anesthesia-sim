@@ -27,73 +27,45 @@ explicit out-of-scope list.
   the cause produced point back to it. A head is live while the cause still
   produces items, and spent once it no longer does.
 
-## Current baseline: v0.7.0
+## Current baseline: v0.6.24
 
-v0.7.0 is the release where the user can see where the agent is. The
-compartment schematic is a View of its own, which any Area can hold. It draws
-the circuit, the alveoli, venous blood and the three tissue groups as
-containers. Each container is filled to its modeled tension on the
-concentration chart's scale and labeled with its tension and its amount of
-vapor. A bar under each label shows that compartment's share of the agent the
-six containers hold, and all six bars share one scale, so fat's share can be
-seen growing while its tension stays near zero. The agent cost View gives the
-agent delivered in milliliters of liquid or in liters of vapor. Once the user
-sets a price per bottle, it also gives what that agent cost. Every agent
-amount on the accounting panel, the schematic and the cost View names the
-20 °C and 1 atm it is stated at. The Maintenance Workspace places the
-schematic, and no shipped Workspace places the cost View.
-<!-- provenance: core/liquid_agent.py REFERENCE_TEMPERATURE_CELSIUS = 20 -->
+v0.6.24 changes nothing that a user sees. Its four items make the tests and
+the documents more trustworthy. The chart legend test now writes out the words
+it expects, so a wrong legend word fails it instead of passing. The check that
+plants small deliberate errors in the code and counts how many the tests catch
+now covers the layout code and the display code that draws nothing on screen,
+and new tests close the gaps that it found. That check also stopped reporting
+six planted errors as uncaught when an existing test did catch them. In
+`docs/PARAMETERS.md`, the two Yasuda 1991 papers and Hendrickx and De Wolf are
+now cited in full only in the reference list, which the section on the
+missing fourth compartment points to. The release has 4 items. It is a patch
+on both halves of the patch test in § "Versioning decision": the schematic
+milestone is not finished until the project owner has test-driven it, and
+v0.7.0 is given to a milestone section, so no patch release may take that
+number. v0.6.24 finishes two features: `documentation-standard` and
+`tests-detect-wrong-values`.
 
-It has 162 items, and it is the milestone the version table's v0.7.0 row was
-reserved for. All 19 ids in v0.7.0's Required scope are closed, so
-§ "Versioning decision" gives it a minor number. Gate 3's frozen list has
-cleared: 212 of the 227 entries that had to clear before the milestone are
-closed, and the other 15 are deferred, each with its reason in its item.
-Before the cut, two passes checked each bullet of the milestone's Definition
-of done against the tree. Three bullets held only in part. The end-to-end test
-compared only the circuit's drawn amount with an oracle independent of
-`core/`. The cost View's liquid caption named 20 °C but not 1 atm.
-`README.md`, `docs/ARCHITECTURE.md` and `docs/MODEL.md` described five things
-the interface no longer does. `PL-QYFQ`, `PL-PRHZ` and `PL-RXYP` fixed all
-three in `#2428`. The project owner test-drove `main` and gave the word to cut
-on 2026-12-10. Which commit was driven was not recorded, and every item in
-this release merged after v0.6.24 was tagged on 2026-11-23, the day after the
-owner was told the milestone was ready to drive.
+v0.7.0 is cut only after its Required scope has closed, Gate 3's frozen list
+has cleared and the project owner has test-driven `main`. All 19 Required
+scope ids have closed, and Gate 3's list has cleared: when v0.6.24 was cut,
+191 of its 200 entries had cleared and the other 9 were deferred to the next
+gate. What is left before v0.7.0 is the owner's test drive.
 
-**No equation, step or stored value changed, and no compared run differs.**
-The model's code did change, so the claim rests on comparing runs rather than
-on equal trees:
+**No equation, step or stored value changed. Neither `core/` nor the stored
+data changed at all:**
 
-| Tree | v0.6.24 tag | This cut | What moved |
+| Tree | v0.6.23 tag | This cut | What moved |
 | --- | --- | --- | --- |
-| `src/` | `082416d` | `4eab997` | `core/`, `data/`, `app/` and `layout/` |
-| `src/anesthesia_sim/core/` | `e63728e` | `ca18c7b` | checked types for the model's numbers, the agent balance's limit, and US spelling |
-| `src/anesthesia_sim/data/` | `056f3e7` | `8e82216` | citations and notes in the agent, machine and patient files, and the Workspace layouts; no stored number |
-| `src/anesthesia_sim/app/` | `7e92f82` | `ca8a409` | the schematic and agent cost Views, the condition on each amount, and screen-reader names |
-| `src/anesthesia_sim/layout/` | `b879c43` | `c717875` | joins and sizes that refuse a wrong input, and faster border drags |
-| `tests/reference/` | `2e5f2d7` | `4fdbf10` | a test of the printed time constants, desflurane's washout compared in the quantity Yasuda 1989 measured, and US spelling |
+| `src/` | `bd6c061` | `082416d` | `app/qt_chart.py` only: its two legends report each entry as it is drawn, so a test reads the drawn words (`#2292`) |
+| `src/anesthesia_sim/core/` | `e63728e` | `e63728e` | nothing |
+| `src/anesthesia_sim/data/` | `056f3e7` | `056f3e7` | nothing |
+| `tests/reference/` | `2e5f2d7` | `2e5f2d7` | nothing |
 
-One check changed what it allows. The agent balance's limit now widens by the
-rounding that each step's matrix squarings can add, so a correct run at the
-stiffest corners of the supported inputs no longer halts on its first step
-(`PL-TLKY`, `#2405`). For the shipped agents, the limit after 24 hours is at
-most 2.4 parts in 10^9, so a real loss or gain of agent still halts the run.
-
-**How far a run moved.** Both trees ran the same 81 cases and three runs of
-24 hours, one for each agent. Every compartment fraction, every agent total
-and all 174,960 formatted readouts are identical, and all 271 stops on a
-marked crossing or a MAC target are at the same instant. That comparison does
-not draw the cost View. Its liquid conversion now divides before it
-multiplies, so that it overflows only where the liquid volume itself does
-(`#2421`). Over 5,000,001 amounts from 0 to 500 L of vapor for each agent, the
-two orders differ in the last binary digit for about a third of the amounts,
-and never in the whole milliliter the View shows. Stepping a run is slower
-than at v0.6.24, which `PL-07T5` measures and records. `PL-P21M` names the
-scripts that measured the rest.
-
-The release finishes 29 features, which `PL-P21M` lists. No squash commit
-lost its pull request body. v0.8.0 is the next milestone, and Gate 4, its debt
-gate, freezes the day v0.7.0 ships (§ "The plan", row 10).
+**How far a run moved.** Both tags ran the same 81 cases and three runs of
+24 hours. Every compartment fraction, every agent total and all 174,960
+formatted readouts are identical, and all 271 stops on a marked crossing or a
+MAC target are at the same instant. `PL-KJ9Q` names the scripts that measured
+this.
 
 § "What a tag ships that its notes may not name" says how work ships that
 merges on `main` after a release is cut and before its pull request lands.
@@ -277,8 +249,7 @@ so no release's notes name it (`PL-KRS6`).
 | v0.6.21 | Completed | **The release where the agent cost View shows a cost as money to the cent; where a branch taken in a Workspace pinned to a closed run says where its comparison went; where a copied run is rebuilt through its checks; and where the published-data tests give a reason for each of their limits.** | 32 items | `PL-4N9Z` |
 | v0.6.22 | Completed | **The release where the reader chooses the top of the concentration chart from 1.5, 3 or 4.5 MAC, with the percent axis labelled at round values; where a run warns before it stops at 24 hours and draws that stop as a boundary rather than a failure; where the screen says when the computer cannot keep up with the set playback rate; where more of the model document's figures, and every figure in the interface specification, are each held to a test or a source; and where the control-change record stays readable at every window width; and where a run stopped by a fault names the kind of failure in plain words, with the error behind Show details.** | 45 items | `PL-6Y11` |
 | v0.6.23 | Completed | **The release where the reader can step a chart's window back through the run and follow the run again in one press; where the vaporizer setting has one name and sits with the run's controls rather than among the modelled concentrations; where a refused branch uses the branch panel's own words; and where a removed mark can be put back with Undo.** | 11 items | `PL-P29J` |
-| v0.6.24 | Completed | **The release where the tests catch a wrong legend word and more wrong values in the layout and display code, and where each source on the missing fourth compartment is cited in full in one place.** | 4 items | `PL-KJ9Q` |
-| v0.7.0 | Completed / current baseline | **The release where the compartment schematic shows where the agent is, each compartment a container filled to its tension and labeled with its amount and its share of the agent, and where the agent cost View gives the agent delivered as liquid and, at a price the user sets, as money, with every amount naming the temperature and pressure it is stated at.** | 162 items | `PL-P21M` |
+| v0.6.24 | Completed / current baseline | **The release where the tests catch a wrong legend word and more wrong values in the layout and display code, and where each source on the missing fourth compartment is cited in full in one place.** | 4 items | `PL-KJ9Q` |
 
 There is no active v0.0.3 milestone. Any guide that labels the first patient
 sevoflurane build as v0.0.3 is superseded by this roadmap.
@@ -471,7 +442,7 @@ to clear the ground that the feature releases are built on:
 | 7 | **v0.6.0 — the layout is the reader's** | **Shipped 2026-10-20**, all 40 Required-scope ids closed (`PL-9CS6`). Planned-milestone item 34's tiled half: the layout model, the View contract, the view registry, workspaces, persistence, the unconditional display region, and every layout operation. **Scoped 2026-09-16** (project owner, ratified on `PL-NMTF` - chosen over inserting item 34 ahead of v0.5.0, and over one undivided milestone with break-out inside it). The serialized layout format carries a multi-window root from v1; nothing in this release creates a second window. Break-out, item 34's second half, is on no row: it is wanted eventually and not soon (project owner, 2026-09-26), and came off the timeline that day, having been the next release, "the second screen", since 2026-09-16 (`PL-V1Y7`) — see that section's "Explicitly out of scope" for why the split costs nothing structural, and why v0.6.0 keeps what break-out needs. **The placement was reopened and re-affirmed on 2026-09-17** (project owner, ratified - chosen over moving item 34 ahead of v0.5.0, on the argument that every interface question settled before the area model is settled against a layout that is going away). Planned-milestone item 34's entry carries the count, and the rule that round produced, which ended when this release shipped item 34's View contract and view registry. | 4 L, 16 M, 3 S |
 | — | **v0.6.x — one source of truth** | Planned-milestone item 43: every second copy of a shared fact replaced by a read of its one home, with a check per shape whose baseline can only shrink and is burned down to zero. **Placed 2026-10-19** (project owner, 2026-10-19, ratified on `PL-2LB5`, over folding the fixes into v0.6.0 and over leaving them unplaced): it is built after v0.6.0 ships, and its inventory (`PL-K88Z`) runs before then, because the inventory decides how large the row is. Patch-track work like item 40: it crosses no capability boundary, so it takes no version of its own and freezes no gate. **Inventoried 2026-10-19** by `PL-K88Z`, whose brief records the count. | — |
 | 8 | **Gate 3** | **Frozen 2026-10-25**, the day v0.7.0 was scoped, five days after v0.6.0 shipped, and recorded in that milestone's own section below. Its work ships in `v0.6.x` patches as it clears, before v0.7.0's implementation begins. That rule was not followed for v0.7.0: its Required scope was worked and closed in v0.6.16 while the second group was still open, with no decision recorded to set the rule aside. The rule in § "The cadence" still applies, and binds again from Gate 4 (project owner, 2026-11-11, ratified, `PL-6590`). The current baseline above says how many of its entries had cleared when that release was cut, and where its current size is given. | — |
-| 9 | **v0.7.0 — the schematic** | **Shipped 2026-12-10**, all 19 Required-scope ids closed (`PL-P21M`). Planned-milestone items 27 and 28: a compartment schematic whose containers fill to tension, as Gas Man's Picture does, labelled with their amounts and with a bar showing where the agent *is*, and the agent cost View. **Scoped 2026-10-25** by `PL-LF0P` (project owner, 2026-10-25, ratified, over containers drawn to scale, over Gas Man's Picture as it is, and over leaving item 28 unscheduled), and it has its own section below. (Written `v0.6.0` until 2026-09-16, when item 34 took that number and this moved down two, and `v0.8.0` from then until 2026-09-26, when break-out came off the timeline and this moved up one.) Its Required scope closed in v0.6.16, except entry 13, which the project owner added on 2026-11-10 and which closed in v0.6.19 (`PL-HQPF`, `PL-RJN9`). That entry requires every agent amount on screen to name the condition it is stated at. | 1 L, 9 M, 3 S |
+| 9 | **v0.7.0 — the schematic** | Planned-milestone items 27 and 28: a compartment schematic whose containers fill to tension, as Gas Man's Picture does, labelled with their amounts and with a bar showing where the agent *is*, and the agent cost View. **Scoped 2026-10-25** by `PL-LF0P` (project owner, 2026-10-25, ratified, over containers drawn to scale, over Gas Man's Picture as it is, and over leaving item 28 unscheduled), and it has its own section below. (Written `v0.6.0` until 2026-09-16, when item 34 took that number and this moved down two, and `v0.8.0` from then until 2026-09-26, when break-out came off the timeline and this moved up one.) **Its Required scope closed in v0.6.16, except entry 13, which the project owner added on 2026-11-10** (`PL-HQPF`, `PL-RJN9`). That entry requires every agent amount on screen to name the condition it is stated at. The cut waits on entry 13, on Gate 3 and on the project owner's test drive. | 1 L, 9 M, 3 S |
 | — | **v0.7.x — the interface pass** | Planned-milestone item 33: one deliberate visual design pass over the whole interface - palette, type scale, spacing rhythm, density and the visual composition of each surface - rather than the per-defect corrections the queue has been making one at a time. **Arrangement is item 34's and not this row's** (`PL-BNYF`, 2026-09-16); the entry for item 33 carries why. A patch track rather than a numbered milestone, because it crosses no capability boundary. **Restored here 2026-09-16**, having been absorbed into v0.4.26 on 2026-09-10 and un-absorbed when that port turned out not to have redecided the visuals; the row that release's own entry reversed is this one. **Moved here from between MVP and Gate 2 on 2026-09-16** (project owner, 2026-09-16, ratified - chosen over leaving it ahead of item 34, on the argument that item 34 and break-out introduce an area header, a workspace tab strip, a live splitter handle and a drag affordance, none of which exists to be styled today; what the other side bought was a styled interface two releases sooner, and `PL-BNYF`'s separation of arrangement from appearance means the composition of each surface would mostly have survived the move). It renumbers from `v0.5.x` to `v0.7.x` as a consequence: a patch track takes the number of the release it follows, which is mechanical rather than a second decision. `PL-PHKP` carries it. **Renumbered `v0.6.x` on 2026-09-26** by the same rule, when break-out came off the timeline and this row came to follow v0.6.0 (`PL-V1Y7`); the entry for item 33 records why the argument that placed it still holds. It is a design round with the project owner before it is items: the owner framed it as "a decent size overhaul (theme, style, overall polish)" and as not urgent, wanted after the simulator works. **Moved after v0.7.0 and renamed `v0.7.x` on 2026-11-10** (project owner, 2026-11-10, ratified, over keeping it before v0.7.0). The pass styles each surface once, after the surface exists, and v0.7.0 adds the schematic and the agent cost View. A user sees the current look through v0.7.0. | — |
 | 10 | **Gate 4** | Frozen when v0.7.0 ships. Its work ships in `v0.7.x` patches as it clears, before v0.8.0's implementation begins. | — |
 | 11 | **v0.8.0 — the patient, on the five-compartment model** | Planned-milestone item 30, narrowed to age and weight for an adult, on Eger's five-compartment body model. **Scoped 2026-11-27** by `PL-8NDZ`, and it has its own section below, which records the three choices the project owner ratified that day. It was the substance generalization and nitrous oxide until 2026-09-26, when those came off the timeline (Beyond row). | 3 L, 5 M, 2 S |

@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: refactor
 feature: unit-test-review
-milestone: v0.7.0
 touches: src/anesthesia_sim/app/chart_frame.py, tests/unit/test_chart_frame.py, tests/integration/simulation_view/test_simulation_view_run_values.py, tests/integration/simulation_view/test_simulation_view_held_window.py
 deferred-from: v0.7.0 - present at the freeze, not safety or science, and no learner sees a wrong value from it; the release waits on the owner test drive and two live safety entries, so it is deferred rather than holding the release (triage 2026-11-27)
 added: 2026-11-23

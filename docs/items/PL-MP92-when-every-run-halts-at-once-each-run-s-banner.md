@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect
 feature: presentation-safety
-milestone: v0.7.0
 touches: src/anesthesia_sim/app/qt_widgets.py, docs/INTERFACE.md, tests/integration/test_qt_widgets.py, tests/integration/simulation_view/test_simulation_view_refusals.py
 deferred-from: v0.7.0 - found after the freeze, not safety or science, and no user sees a wrong value from it; it needs two compared runs and a frame that fails, so the release waits only on the owner test drive (filed 2026-11-27)
 added: 2026-11-27

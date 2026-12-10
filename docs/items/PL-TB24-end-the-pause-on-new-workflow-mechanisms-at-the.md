@@ -5,7 +5,6 @@ priority: P2
 effort: S
 status: done
 classes: housekeeping
-milestone: v0.7.0
 touches: CLAUDE.md, .claude/skills/docket/modes, docs/maintainer.md, docs/resident-instructions.md, docs/items
 added: 2026-12-07
 closed: 2026-12-07

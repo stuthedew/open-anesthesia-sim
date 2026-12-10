@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect, docs
 feature: prose-quality
-milestone: v0.7.0
 touches: .claude/rules/ui-reader.md, ROADMAP.md, docs/ARCHITECTURE.md, docs/INTERFACE.md, docs/PARAMETERS.md, docs/VERIFICATION.md, src/anesthesia_sim/app/controller.py, src/anesthesia_sim/app/formatting.py, src/anesthesia_sim/app/theme.py, src/anesthesia_sim/data/agents/isoflurane.json, src/anesthesia_sim/data/agents/sevoflurane.json, tests/integration/controller/test_controller_running.py, tests/reference/test_interface_figures.py, tests/reference/test_mac_awake_washout_figures.py, tests/unit/test_chart_frame.py, tests/unit/test_doc_check.py, tools/doc_check.py
 deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and no user sees a wrong value from it, so it is deferred rather than holding the release
 added: 2026-11-22

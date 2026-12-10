@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect
 feature: convergence-visibility
-milestone: v0.7.0
 touches: subprojects/docket/src/docket/inflow.py, subprojects/docket/src/docket/vcs.py, subprojects/docket/src/docket/config.py, subprojects/docket/src/docket/cli.py, subprojects/docket/src/docket/render.py, subprojects/docket/README.md, subprojects/docket/tests
 deferred-from: v0.7.0 - filed after the gate froze; a history row of an apparatus report, with no effect on what a learner sees
 added: 2026-11-23
