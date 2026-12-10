@@ -6,6 +6,7 @@ effort: L
 status: done
 classes: defect, docs
 feature: prose-quality
+milestone: v0.7.0
 touches: src/anesthesia_sim, tests
 deferred-from: v0.7.0 - filed 2026-11-28 after the freeze; no user sees it, so it is deferred rather than holding the release
 added: 2026-11-28

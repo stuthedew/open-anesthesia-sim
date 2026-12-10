@@ -3,6 +3,7 @@ id: PL-FLXP
 title: A patch can be cut while a milestone is ready and waiting on the owner's test drive, shipping the milestone's work under another number, and a ready milestone with no item finished since the last tag cannot be cut at all
 status: done
 feature: release-process
+milestone: v0.7.0
 touches: subprojects/docket/src/docket/cli.py, subprojects/docket/src/docket/release.py, subprojects/docket/src/docket/render.py, subprojects/docket/tests/test_cli.py, subprojects/docket/tests/test_release.py, subprojects/docket/README.md, .claude/skills/docket/modes/release.md, .claude/skills/docket/modes/coordinator.md, ROADMAP.md
 added: 2026-11-26
 closed: 2026-11-26

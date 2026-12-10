@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: defect, safety
 feature: presentation-safety
+milestone: v0.7.0
 touches: docs/ARCHITECTURE.md, docs/INTERFACE.md, docs/VERIFICATION.md, docs/items/PL-49D5-with-ventilation-stopped-and-the-dial-lowered.md, docs/items/PL-C14T-with-two-runs-in-the-maintenance-workspace-at.md, docs/items/PL-DKQ5-when-the-dashboard-s-page-scrolls-an-area-s.md, pyproject.toml, src/anesthesia_sim/app/area_layout.py, src/anesthesia_sim/app/compartment_schematic.py, src/anesthesia_sim/app/pinned_heading.py, src/anesthesia_sim/app/qt_schematic.py, src/anesthesia_sim/app/simulation_view.py, src/anesthesia_sim/app/stylesheets.py, src/anesthesia_sim/app/views.py, tests/integration/approved_interface_strings.json, tests/integration/simulation_view/test_simulation_view_foreground.py, tests/integration/test_compartment_schematic_view.py, tests/unit/test_compartment_schematic.py, tests/unit/test_display_units.py
 added: 2026-11-27
 closed: 2026-11-27

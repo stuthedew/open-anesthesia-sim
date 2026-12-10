@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: infra, docs
 feature: effort-trial
+milestone: v0.7.0
 touches: docket.toml, docs/maintainer.md, docs/model-review.md, .claude/skills/docket/modes/start.md, .claude/skills/model-review/SKILL.md, subprojects/docket/README.md, subprojects/docket/src/docket/model_choice.py, subprojects/docket/tests/test_model_choice.py
 added: 2026-11-24
 closed: 2026-11-24

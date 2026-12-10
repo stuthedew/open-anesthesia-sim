@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect
 feature: presentation-safety
+milestone: v0.7.0
 touches: src/anesthesia_sim/app/simulation_view.py, tests/integration/test_interface_wording.py, tests/integration/approved_interface_strings.json, tests/integration/simulation_view/test_simulation_view_whole_interface.py, docs/INTERFACE.md, docs/ARCHITECTURE.md, docs/items/PL-596J-the-concentration-chart-s-text-alternative.md
 deferred-from: v0.7.0 - found after the freeze, not safety or science, and no user sees a wrong value from it; each description has its own tests and only the hand check of a later change is missing, so the release waits only on the owner test drive (filed 2026-11-28)
 added: 2026-11-28

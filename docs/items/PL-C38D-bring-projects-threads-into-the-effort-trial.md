@@ -3,6 +3,7 @@ id: PL-C38D
 title: Bring Projects threads into the effort trial: each new thread draws high or xhigh at its start and its arm is recorded where the model review can read it, because threads do five in six of the implementation items and cloud sessions alone cannot reach an answer
 status: done
 feature: effort-trial
+milestone: v0.7.0
 added: 2026-11-24
 closed: 2026-11-24
 pr: 2321
