@@ -1087,7 +1087,8 @@ def test_a_halted_run_s_open_details_move_each_lesson_no_further_than_the_banner
     schematic's Area is taller than a row of containers but shorter than the
     whole lesson, the user scrolls the Area to the lesson's foot. Which sizes
     do which depends on the font, so the test checks each size for one of
-    these, rather than a list of sizes.
+    these, rather than a list of sizes. In macOS's font, Induction at 1440 by
+    900 leaves the wash-in plot taller than its Area's view (`PL-C5TS`).
     """
 
     view = _shipped_view_at(application, workspace, width_px, height_px)
@@ -1140,8 +1141,14 @@ def test_a_halted_run_s_open_details_move_each_lesson_no_further_than_the_banner
 
     # Where the lesson is taller than its Area's view, the user scrolls the
     # Area through it, and a container the edge cuts is not drawn (`PL-GWTR`).
+    # In macOS's font the Induction Workspace at 1440 by 900 leaves the wash-in
+    # plot taller than its Area's view too, so no scroll position shows it
+    # whole there, as with two runs compared (`PL-2Y1L`, `PL-C5TS`).
     if max(feet) - min(tops) > scroll.viewport().height():
-        assert workspace == "Maintenance", f"the {workspace} lesson is taller than its Area"
+        assert workspace == "Maintenance" or (
+            application.platformName() == "cocoa"
+            and (workspace, width_px, height_px) == ("Induction", 1440, 900)
+        ), f"the {workspace} lesson is taller than its Area"
         bar = scroll.verticalScrollBar()
         bar.setValue(bar.maximum())
         _settle(application)

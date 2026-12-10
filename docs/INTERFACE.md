@@ -3200,10 +3200,14 @@ drawn, as at any other scroll (§ "The compartment schematic: what its heights,
 amounts and share bar assert"). At the other screen sizes at which each
 Workspace must show its lesson whole (`PL-D5J4`), the lesson stays whole while
 one run shows either banner (`PL-95TL`). A user who opens a halted run's
-details with "Show details" makes the banner about 140 to 150 px tall. The
+details with "Show details" makes the banner about 140 to 150 px tall in the
+Linux test fonts, and 172 px in macOS's. The
 lesson then scrolls inside its Area at more of the sizes, by no more than the
 banner's height and spacing. Where the schematic's Area is left shorter than
-the whole lesson, the user scrolls the Area through it. Where the Area is left
+the whole lesson, the user scrolls the Area through it. In macOS's font, the
+Induction Workspace at 1440 by 900 leaves the wash-in plot's Area a view 92 px
+tall for a plot 120 px tall. The plot then scrolls in a view shorter than
+itself, as it does with two runs compared (`PL-2Y1L`, `PL-C5TS`). Where the Area is left
 too short for a whole row of containers, it shows its too-small notice until
 the details are closed. While any run's details are open, every too-small
 notice names hiding them as the first way to make room, such as "Hide the failure
