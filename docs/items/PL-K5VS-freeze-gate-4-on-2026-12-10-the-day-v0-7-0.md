@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: housekeeping
 feature: debt-gate
+milestone: v0.7.1
 touches: ROADMAP.md, docs/items
 added: 2026-12-10
 closed: 2026-12-10
