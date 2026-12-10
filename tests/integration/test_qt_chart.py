@@ -463,7 +463,7 @@ def test_the_one_mac_line_is_named_just_above_its_left_end(application: QApplica
     assert box is not None
     plot = chart.plot_area()
     _, line_y = chart.plot_pixel(frame.start_s, frame.one_mac_percent)
-    assert plot.contains(box), (box, plot)
+    assert _widened(plot).contains(box), (box, plot)
     # A numerical limit: `plot_pixel` rounds a position to the nearest whole
     # pixel, and the box's edges are not rounded, so the two can differ by
     # up to half a pixel. One pixel holds that with room.
@@ -1029,10 +1029,10 @@ def test_the_hover_answers_the_point_under_the_pointer(application: QApplication
     assert wash_in.hover_text() == under_pointer
 
 
-#: How far the hover box may cross the plot's edge, in pixels. The box and the
-#: plot are mapped in floating point, and a box placed on an edge measures as
-#: outside it by less than 0.05 px, which `test_qt_rendering.py` measured
-#: (`PL-J0F7`).
+#: How far a box drawn on the plot, the hover box or the 1 MAC line's name, may
+#: cross the plot's edge, in pixels. The box and the plot are mapped in floating
+#: point, and a box placed on an edge measures as outside it by less than
+#: 0.05 px, which `test_qt_rendering.py` measured (`PL-J0F7`).
 _BOX_EDGE_TOLERANCE_PX = 0.5
 
 
@@ -1251,7 +1251,7 @@ def test_the_one_mac_line_s_name_is_drawn_whole_at_the_least_size(
             box = chart.one_mac_label_box()
             assert box is not None
             plot = chart.plot_area()
-            assert plot.contains(box), (agent_id, box, plot)
+            assert _widened(plot).contains(box), (agent_id, box, plot)
 
             line_height_px = QFontMetrics(chart.font()).height()
             assert box.height() >= line_height_px, (agent_id, box, line_height_px)
