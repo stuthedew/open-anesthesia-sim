@@ -2613,7 +2613,12 @@ class NoteButton(QPushButton):
         self.setFixedSize(NOTE_BUTTON_SIDE, NOTE_BUTTON_SIDE)
         self.setStyleSheet(note_button_stylesheet())
         self.focus_ring = FocusRing(self, radius=NOTE_BUTTON_SIDE // 2, inset=CONTROL_BORDER_WIDTH)
-        self.note = styled_label("", color=INK, wrap=True)
+        # The line does not wrap. A label that wraps makes every layout that
+        # holds it trade height for width, even while it is hidden, and that
+        # moved where the dashboard's Areas settle at a given window size
+        # (measured 2026-12-10). The line is shorter than the row of controls
+        # above it, so it has room on one line.
+        self.note = styled_label("", color=INK)
         self.note.setHidden(True)
         self.toggled.connect(self._show_note)
 
