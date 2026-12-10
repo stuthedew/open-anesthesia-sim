@@ -3,13 +3,15 @@ id: PL-2FZ9
 title: Load a machine profile by id and carry a machine id through AgentUptakeSystem.for_agent, so a second profile in data/machines is reachable at all
 priority: P2
 effort: S
-status: ready
+status: done
 classes: feature
 feature: machine-profile-framework
-touches: src/anesthesia_sim/core/parameters.py, src/anesthesia_sim/core/uptake_system.py, tests/unit/test_parameters.py
+touches: src/anesthesia_sim/core/parameters.py, src/anesthesia_sim/core/uptake_system.py, tests/unit/test_parameters.py, src/anesthesia_sim/data/machines/__init__.py, tests/unit/test_circuit.py, tests/unit/test_dashboard_frame.py, tests/unit/test_run_presentation.py, docs/ARCHITECTURE.md, docs/machine-abstraction.md
 added: 2026-09-20
+closed: 2026-12-10
+pr: 2424
 payoff: a second machine profile dropped into data/machines is actually used by a run, instead of being ignored by the program and failing make check
-verify: grep -q 'def test_rejects_unknown_machine_id' tests/unit/test_parameters.py
+tests: tests/unit/test_parameters.py::test_rejects_unknown_machine_id, tests/unit/test_parameters.py::test_rejects_machine_file_with_mismatched_id, tests/unit/test_parameters.py::test_every_reader_of_the_machine_files_goes_through_the_list_of_machines, tests/unit/test_parameters.py::test_a_second_machine_profile_loads_by_its_id_and_a_run_built_for_it_uses_it
 ---
 
 **Problem.** Load a machine profile by id and carry a machine id through AgentUptakeSystem.for_agent, so a second profile in data/machines is reachable at all
@@ -119,3 +121,7 @@ selected by filename rather than by id, but that contradicts the profile
 already carrying an `id` field and the agent precedent beside it.
 
 **Checked 2026-11-22** against `d4e8200`: still applies. `src/anesthesia_sim/core/parameters.py` has no `MACHINE_DATA_FILENAMES` and no `load_machine_parameters`. `load_reference_circle_system_parameters()` (line 1599) still reads one fixed file and takes no argument. `AgentUptakeSystem.for_agent(cls, agent_id: str)` (`core/uptake_system.py` line 296) still calls it directly. `src/anesthesia_sim/data/machines/` holds one profile. `for_agent` now has 12 callers under `src/` and 104 under `tests/`, so a default argument is still the way to avoid editing them. `core/run_definition.py` does not name a machine, so the condition the brief gives for choosing a different seam has not arisen.
+
+**Built 2026-12-10.** `MACHINE_DATA_FILENAMES` and `load_machine_parameters(machine_id)` sit beside the agent list and loader in `core/parameters.py`, and refuse an unknown id and a file declaring another id in the agent loader's words. `load_reference_circle_system_parameters()` is kept and now delegates, the way `load_sevoflurane_parameters()` delegates to `load_agent_parameters`. Retiring it would have edited about 25 test call sites, several under `tests/reference/`, for no change in behaviour. `AgentUptakeSystem.for_agent(agent_id, machine_id="reference_circle_system")` passes the id through, so no call site changed. The default is written as a literal id, as `default()` writes `"sevoflurane"`. A default that names no listed machine fails every run at once with `unknown machine_id`, so it cannot drift silently. Three tests that handed `for_agent()` an edited profile by replacing its loader now replace `load_machine_parameters`, because the controller still names no machine. `test_a_second_machine_profile_loads_by_its_id_and_a_run_built_for_it_uses_it` is the 2026-09-20 probe as a test: a second file at 2.1 L and 1.0 L/min, listed beside the shipped one, builds a run whose circuit time constant is 126 s, while a run that names no machine stays at 90 s. No displayed number changes.
+
+Documentation checked against the change: `docs/ARCHITECTURE.md` (§ "Data files", the startup data-flow diagram, § "Where new code belongs"), `docs/machine-abstraction.md` (Question 1 and Question 4), `docs/INTERFACE.md` (the developer notes on the circuit volume, the machine's flow range and the washout figures), `docs/PARAMETERS.md` (the vaporizer-maximum and machine-file notes), `docs/VERIFICATION.md` (the dial paragraph), `ROADMAP.md` (the Gate 4 deferral of `PL-WZVZ` and `PL-B4P7`), `src/anesthesia_sim/core/circuit.py`, `src/anesthesia_sim/data/machines/__init__.py` and `tests/reference/test_coupled_dynamics.py`'s list of loaders. `docs/ARCHITECTURE.md` gained the id refusal in its list of what the loader rejects and the new list in § "Where new code belongs". `docs/machine-abstraction.md` and the data package's docstring were reworded. The rest still hold: they describe the shipped profile, which every caller in `src/` still gets.
