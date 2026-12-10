@@ -1,0 +1,23 @@
+---
+id: PL-R4W9
+title: Four refused-setting banner tests failed together once on CI and passed on the next run, so their Tab focus-out may depend on which tests ran before them
+status: untriaged
+added: 2026-12-10
+---
+
+**Problem.** Four refused-setting banner tests failed together once on CI and passed on the next run, so their Tab focus-out may depend on which tests ran before them
+
+**What was seen, 2026-12-10.** On pull request #2423 (PL-02Z0), the `checks-part-1` job of run 48508140224, at head `6e585fe9`, failed these four tests on worker `gw3`:
+
+1. `tests/integration/simulation_view/test_simulation_view_page.py::test_the_run_s_banner_moves_each_lesson_no_further_than_its_own_height[Induction-1440-900-refused setting]`
+2. the same test at `[Maintenance-1366-768-refused setting]`
+3. the same test at `[Maintenance-1920-1080-refused setting]`
+4. `test_a_long_paste_in_the_flow_box_leaves_the_window_as_wide_as_it_was`
+
+In each, the refused setting's banner never appeared: `_show_the_banner` found the notice widget hidden, and the long-paste test found `notice()` returning `None`. The halted-run cases of the same banner test passed. The branch changed only the concentration chart, and nothing it changed reaches the flow box or the banner.
+
+The next run, 48509524351 at `3e6b75a9`, passed all four. So did a local run of the same tests alone, in the container's font and in DejaVu Sans, and a local run of the whole of CI's first part with CI's own arguments (`-n 8 --dist worksteal --part 1/2`) in DejaVu Sans, which passed 5,871 of 5,871.
+
+**What the four share.** Each refuses a typed fresh gas flow by sending a Tab to the flow box (`_refuse_a_typed_flow`, or `QTest.keyClick(flow.entry, Qt.Key.Key_Tab)` in the long-paste test). The box applies its typed value when it loses focus (`focusOutEvent` in `src/anesthesia_sim/app/qt_widgets.py`), and that is when it refuses one. Qt's documentation for `QWidget::setFocus` (https://doc.qt.io/qt-6/qwidget.html) says it gives a widget the focus only if the widget's window is the active window, and otherwise when that window becomes active. So a window that an earlier test on the same worker left active in place of the view could keep the box from losing focus at the Tab, and so keep the banner hidden. This is a lead, not a finding: nothing here showed which window was active. `--dist worksteal` moves tests between workers at run time, so the tests that ran before these on `gw3` cannot be read back from the log.
+
+**Done when.** The four tests make their refusal without depending on which window is active, or the cause of the one-off failure is found and fixed. A run that makes another window active before them shows that they still pass.
