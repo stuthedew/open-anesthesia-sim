@@ -2232,9 +2232,11 @@ def _controller_on_a_machine_declaring(
     parses it as the loader does. It hands the result to
     `AgentUptakeSystem.for_agent()` by replacing the loader that method calls.
     `tests/unit/test_circuit.py` uses the same route to give it another
-    profile, until `PL-2FZ9` lets a run name its machine. A range of two
-    `None`s keeps the shipped profile's undeclared range. The shipped profile
-    opens the run at 4.0 L/min, so each range here contains that flow.
+    profile. The controller names no machine, so it cannot be handed a
+    profile any other way until a run can choose its machine (`PL-4TWW`). A
+    range of two `None`s keeps the shipped profile's undeclared range. The
+    shipped profile opens the run at 4.0 L/min, so each range here contains
+    that flow.
     `opening_flow_l_min` sets a different opening flow in its place.
     """
 
@@ -2252,7 +2254,7 @@ def _controller_on_a_machine_declaring(
         }
 
     machine = parse_breathing_circuit_parameters(payload)
-    monkeypatch.setattr(uptake_system, "load_reference_circle_system_parameters", lambda: machine)
+    monkeypatch.setattr(uptake_system, "load_machine_parameters", lambda machine_id: machine)
 
     return SimulationController()
 

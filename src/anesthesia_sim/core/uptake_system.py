@@ -70,8 +70,8 @@ from anesthesia_sim.core.matrix_exponential import (
 )
 from anesthesia_sim.core.parameters import (
     load_agent_parameters,
+    load_machine_parameters,
     load_reference_adult_parameters,
-    load_reference_circle_system_parameters,
 )
 from anesthesia_sim.core.patient import PatientCompartments, PatientCompartmentsState
 from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
@@ -406,8 +406,13 @@ class AgentUptakeSystem:
         return cls.for_agent("sevoflurane")
 
     @classmethod
-    def for_agent(cls, agent_id: str) -> AgentUptakeSystem:
-        """Build a system for any built-in agent (see `AGENT_DATA_FILENAMES`).
+    def for_agent(
+        cls, agent_id: str, machine_id: str = "reference_circle_system"
+    ) -> AgentUptakeSystem:
+        """Build a system for any built-in agent on any built-in machine.
+
+        `AGENT_DATA_FILENAMES` lists the agents and `MACHINE_DATA_FILENAMES`
+        the machines, both in `core/parameters.py`.
 
         The circuit carries that agent's own vaporizer maximum. It starts at
         that agent's own 1 MAC for the reference adult, not with the vaporizer
@@ -419,9 +424,11 @@ class AgentUptakeSystem:
         in `core/parameters.py` guarantees that the 1 MAC start is within the
         maximum.
 
-        The circuit's volume and fresh gas flow are passed from
-        `data/machines/reference_circle_system.json`, so that every scientific
-        constant a run uses comes from a cited data file (`PL-4YY1`). The
+        The circuit's volume and fresh gas flow are passed from the profile of
+        the machine that `machine_id` names, so that every scientific constant
+        a run uses comes from a cited data file (`PL-4YY1`). A caller that
+        names no machine gets the reference circle system,
+        `data/machines/reference_circle_system.json` (`PL-2FZ9`). The
         alveolar compartment's volume and ventilation are passed the same way,
         for the same reason. Neither class has a default for its volume, so
         neither can be built without one (`PL-M85T`).
@@ -450,14 +457,17 @@ class AgentUptakeSystem:
         words as the error for a refused control.
 
         Raises:
-            SimulationConfigurationError: a file's flow is outside its
-                supported range, or the profile's deliverable range excludes
-                the flow the run opens at.
+            SimulationConfigurationError: `agent_id` or `machine_id` names no
+                built-in agent or machine, a data file cannot be read or
+                fails its schema, or a file declares an id other than the one
+                it was loaded for. It is also raised when a file's flow is
+                outside its supported range, or when the profile's
+                deliverable range excludes the flow the run opens at.
         """
 
         agent = load_agent_parameters(agent_id)
         patient_parameters = load_reference_adult_parameters()
-        circuit_parameters = load_reference_circle_system_parameters()
+        circuit_parameters = load_machine_parameters(machine_id)
         opening_fresh_gas_flow_l_min = (
             TEACHING_DEFAULT_FRESH_GAS_FLOW_L_MIN
             if circuit_parameters.default_fresh_gas_flow_l_min is None

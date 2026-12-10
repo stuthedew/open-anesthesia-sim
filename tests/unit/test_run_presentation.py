@@ -754,7 +754,7 @@ def test_dials_that_cannot_be_built_are_carried_and_everything_else_is_still_sta
     payload["default_fresh_gas_flow_l_min"] = 4.03
     payload["deliverable_fresh_gas_flow_range"] = {"minimum_l_min": 4.02, "maximum_l_min": 4.04}
     machine = parse_breathing_circuit_parameters(payload)
-    monkeypatch.setattr(uptake_system, "load_reference_circle_system_parameters", lambda: machine)
+    monkeypatch.setattr(uptake_system, "load_machine_parameters", lambda machine_id: machine)
     controller = SimulationController()
     controller.fail("no setting can be offered", kind=FailureKind.UNEXPECTED)
     state = _state()

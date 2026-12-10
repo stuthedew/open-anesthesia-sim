@@ -19,6 +19,7 @@ import io
 import pickle
 import re
 from dataclasses import fields
+from itertools import product
 from math import exp, inf, nan, nextafter
 from pathlib import Path
 from types import SimpleNamespace
@@ -50,6 +51,7 @@ from anesthesia_sim.core.matrix_exponential import matrix_exponential
 from anesthesia_sim.core.numerical_envelope import CompartmentVolume, PartitionCoefficient
 from anesthesia_sim.core.parameters import (
     AGENT_DATA_FILENAMES,
+    MACHINE_DATA_FILENAMES,
     require_perfusion_fractions_sum_to_one,
 )
 from anesthesia_sim.core.rounding import FLOW_FRACTION_TOLERANCE
@@ -1197,10 +1199,12 @@ def test_the_fastest_time_constant_is_the_one_the_model_document_prints() -> Non
     one-second step" compares the step with it. The expected values are those printed
     figures, read from the section (`PL-KHZM`). The search follows `docs/VERIFICATION.md` §
     "The alveolar gas equation in the code": a grid of 11 fresh gas flows, 13 ventilations
-    and 21 cardiac outputs across the supported ranges for each agent, then a golden-section
-    search along cardiac output within one grid spacing of the grid's fastest point. The
-    figures are compared at the precision the document prints them, so no tolerance is
-    chosen.
+    and 21 cardiac outputs across the supported ranges for each agent on each listed machine,
+    then a golden-section search along cardiac output within one grid spacing of the grid's
+    fastest point. A machine with a smaller circuit can have a faster process. So a second
+    machine profile that changes the fastest process fails this test until both documents
+    restate it. The figures are compared at the precision the document prints them, so no
+    tolerance is chosen.
 
     `docs/VERIFICATION.md` restates the time constant in two places. Its control-timing
     section derives from it the fraction of the remaining gap that the fastest process
@@ -1210,12 +1214,13 @@ def test_the_fastest_time_constant_is_the_one_the_model_document_prints() -> Non
     """
 
     found = []
-    for agent_id in AGENT_DATA_FILENAMES:
-        system = AgentUptakeSystem.for_agent(agent_id)
+    for agent_id, machine_id in product(AGENT_DATA_FILENAMES, MACHINE_DATA_FILENAMES):
+        system = AgentUptakeSystem.for_agent(agent_id, machine_id)
         found.extend(
             (
                 _fastest_time_constant_s(system, fresh_gas, ventilation, cardiac_output),
                 agent_id,
+                machine_id,
                 fresh_gas,
                 ventilation,
                 cardiac_output,
@@ -1230,9 +1235,9 @@ def test_the_fastest_time_constant_is_the_one_the_model_document_prints() -> Non
                 MINIMUM_CARDIAC_OUTPUT_L_MIN, MAXIMUM_CARDIAC_OUTPUT_L_MIN, 21
             ).tolist()
         )
-    _, agent_id, fresh_gas, ventilation, grid_cardiac_output = min(found)
+    _, agent_id, machine_id, fresh_gas, ventilation, grid_cardiac_output = min(found)
 
-    system = AgentUptakeSystem.for_agent(agent_id)
+    system = AgentUptakeSystem.for_agent(agent_id, machine_id)
     spacing = (MAXIMUM_CARDIAC_OUTPUT_L_MIN - MINIMUM_CARDIAC_OUTPUT_L_MIN) / 20
     low = max(MINIMUM_CARDIAC_OUTPUT_L_MIN, grid_cardiac_output - spacing)
     high = min(MAXIMUM_CARDIAC_OUTPUT_L_MIN, grid_cardiac_output + spacing)
