@@ -131,3 +131,18 @@ and `docs/mutation-testing.md` (the lines naming `conftest.py`), and
 states a tolerance or the closed form that this change alters.
 `docs/releases/v0.6.15.md` names `PL-NYFZ` as released history and stays as
 it is.
+
+**Owner's read, 2026-12-10.** The pull request held for the owner's read of
+the two `tests/reference/` lines. The question put to him, recorded as the
+Owner-ask on `e4247035` and posted as a decision card, was whether those two
+tests should hold the simulator to the closeness their own text states, with
+`abs=0`, or keep pytest's 1e-12 allowance written out. He answered "Whatever
+is best practice" (project owner, 2026-12-10, ratified, over writing the
+1e-12 allowance down). The research behind the recommendation gives one
+answer. PEP 485, the design note for `math.isclose`
+(https://peps.python.org/pep-0485/, read in full), sets the default absolute
+tolerance to zero because "Any non-zero default might result in user's tests
+passing totally inappropriately". NumPy's `numpy.testing.assert_allclose`
+takes `rtol=1e-07, atol=0` (the NumPy v2.2 manual's page for it, read in
+full), so it also allows no absolute difference unless one is given. Both
+lines keep `abs=0`, as built.
