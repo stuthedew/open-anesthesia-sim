@@ -919,6 +919,13 @@ _BANNER_SCROLLS_THE_LESSON_PX: frozenset[tuple[str, int, int]] = frozenset(
 #: is about.
 _BANNER_OPENINGS = {"refused setting": "Setting refused", "halted run": "Simulation stopped"}
 
+#: Each banner, as a test parameter. A refused setting is typed and then left
+#: with Tab, which moves the keyboard focus only in the active window.
+_BANNERS = (
+    "halted run",
+    pytest.param("refused setting", marks=pytest.mark.needs_active_window),
+)
+
 
 def _refuse_a_typed_flow(application: QApplication, view: SimulationView) -> None:
     """Type "6,5" in the flow box and press Tab, which the box refuses."""
@@ -1007,7 +1014,7 @@ def _scrolled_to_the_lesson(
     return below
 
 
-@pytest.mark.parametrize("banner", sorted(_BANNER_OPENINGS))
+@pytest.mark.parametrize("banner", _BANNERS)
 @pytest.mark.parametrize(("workspace", "width_px", "height_px"), _LESSON_WHOLE_SCREENS_PX)
 def test_the_run_s_banner_moves_each_lesson_no_further_than_its_own_height(
     application: QApplication,
@@ -1157,6 +1164,7 @@ def test_a_halted_run_s_open_details_move_each_lesson_no_further_than_the_banner
         )
 
 
+@pytest.mark.needs_active_window
 def test_a_workspace_switch_from_the_keyboard_reports_a_flow_left_in_its_box(
     application: QApplication,
 ) -> None:
@@ -1198,6 +1206,7 @@ def test_a_workspace_switch_from_the_keyboard_reports_a_flow_left_in_its_box(
     assert view.runs[0].controller.settings().fresh_gas_flow_l_min == before
 
 
+@pytest.mark.needs_active_window
 def test_a_workspace_switch_from_the_keyboard_applies_a_flow_typed_in_its_box(
     application: QApplication,
 ) -> None:
@@ -1231,6 +1240,7 @@ def test_a_workspace_switch_from_the_keyboard_applies_a_flow_typed_in_its_box(
     assert view.runs[0]._notice_text.notice() is None
 
 
+@pytest.mark.needs_active_window
 def test_a_long_paste_in_the_flow_box_leaves_the_window_as_wide_as_it_was(
     application: QApplication,
 ) -> None:

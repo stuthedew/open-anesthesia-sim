@@ -1617,6 +1617,7 @@ def test_an_area_with_room_for_the_whole_notice_but_not_the_pinned_row_too_keeps
     )
 
 
+@pytest.mark.needs_active_window
 def test_a_settle_leaves_the_keyboard_focus_on_the_axis_top_control_over_the_too_small_notice(
     application: QApplication, shown: list[SimulationView], tmp_path: Path
 ) -> None:
@@ -1894,6 +1895,7 @@ def test_a_sideways_scroll_that_wraps_the_pinned_row_shows_the_too_small_notice(
     assert schematic.isVisible()
 
 
+@pytest.mark.needs_active_window
 def test_a_sideways_scroll_that_shows_the_too_small_notice_keeps_the_focus_in_the_area(
     application: QApplication, shown: list[SimulationView], tmp_path: Path
 ) -> None:
