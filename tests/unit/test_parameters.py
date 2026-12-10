@@ -23,6 +23,7 @@ from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.parameters import (
     AGENT_DATA_FILENAMES,
     MAC_STORED_AT_AGE_YEARS,
+    MACHINE_DATA_FILENAMES,
     MACHINE_SCHEMA_VERSIONS,
     SOURCE_TIERS,
     AgentParameters,
@@ -2314,6 +2315,45 @@ def test_the_breathing_circuit_loader_shares_the_boundary_type_too(
 
     assert "reference_circle_system.json" in str(raised.value)
     assert isinstance(raised.value.__cause__, OSError)
+
+
+def test_every_packaged_machine_file_is_listed() -> None:
+    """A machine file that the list does not name is read by nothing, so the two must agree.
+
+    Before `PL-2FZ9`, a second file in `data/machines/` was ignored, and only
+    the provenance check noticed it. Now a profile reaches a run only through
+    `MACHINE_DATA_FILENAMES`. This test fails when a file is added without its
+    entry, or when an entry names a file that is not packaged.
+    """
+
+    packaged = {
+        resource.name
+        for resource in importlib.resources.files("anesthesia_sim.data.machines").iterdir()
+        if resource.name.endswith(".json")
+    }
+
+    assert packaged == set(MACHINE_DATA_FILENAMES.values())
+
+
+@pytest.mark.parametrize("machine_id", sorted(MACHINE_DATA_FILENAMES))
+@pytest.mark.parametrize("agent_id", sorted(AGENT_DATA_FILENAMES))
+def test_a_run_can_be_built_for_every_agent_on_every_listed_machine(
+    agent_id: str, machine_id: str
+) -> None:
+    """Each listed profile loads under its id, and a run for each agent can open on it.
+
+    A listed profile is otherwise first loaded when a run names it. Such a
+    profile could declare the wrong id, or state no opening flow while its
+    deliverable range leaves out the fallback flow. Every run built on it
+    would then be refused, and `make check` would still pass, because no
+    caller in `src/` names a machine yet.
+    """
+
+    machine = load_machine_parameters(machine_id)
+    circuit = AgentUptakeSystem.for_agent(agent_id, machine_id).circuit
+
+    assert machine.id == machine_id
+    assert circuit.circuit_volume_l == machine.circuit_volume_l
 
 
 def test_every_reader_of_the_machine_files_goes_through_the_list_of_machines(
