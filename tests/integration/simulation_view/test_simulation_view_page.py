@@ -909,8 +909,10 @@ def test_each_shipped_workspace_shows_its_lesson_whole_and_uncovered_while_a_typ
 #: a halted run, takes enough height from the Areas that the lesson scrolls
 #: inside its Area (`PL-11K6`, `PL-95TL`). `docs/INTERFACE.md`'s paragraph
 #: "The run's notice banner takes its height from the Areas while it shows"
-#: says why. The test below fails if one of these comes to fit, so that the
-#: list and the document stay true.
+#: says why. The test below fails if the halted run's banner, the taller of
+#: the two, comes to leave the lesson whole at one of these sizes, so that the
+#: list and the document stay true. Whether the refused setting's banner moves
+#: the Induction lesson at 1440 by 900 depends on the font (`PL-2Y1L`).
 _BANNER_SCROLLS_THE_LESSON_PX: frozenset[tuple[str, int, int]] = frozenset(
     {("Induction", 1440, 900), ("Maintenance", 1366, 768)}
 )
@@ -921,10 +923,7 @@ _BANNER_OPENINGS = {"refused setting": "Setting refused", "halted run": "Simulat
 
 #: Each banner, as a test parameter. A refused setting is typed and then left
 #: with Tab, which moves the keyboard focus only in the active window.
-_BANNERS = (
-    "halted run",
-    pytest.param("refused setting", marks=pytest.mark.needs_active_window),
-)
+_BANNERS = ("halted run", pytest.param("refused setting", marks=pytest.mark.needs_active_window))
 
 
 def _refuse_a_typed_flow(application: QApplication, view: SimulationView) -> None:
@@ -1030,10 +1029,12 @@ def test_the_run_s_banner_moves_each_lesson_no_further_than_its_own_height(
     the flow box gives a banner two lines tall at these widths. A halted run
     gives one three lines tall, with the line that offers its details under
     it. At the sizes in `_BANNER_SCROLLS_THE_LESSON_PX` the lesson's Area loses
-    the banner's height and the page's spacing under it, and the lesson then
-    scrolls inside its Area. Scrolling that Area alone, by no more than that
-    height, brings the lesson whole into view. At every other size the lesson
-    stays whole.
+    the banner's height and the page's spacing under it. The halted run's
+    banner then moves the lesson's foot out of view, and the refused setting's
+    banner does so in some fonts. Where the foot is out of view, the lesson
+    scrolls inside its Area, and scrolling that Area alone, by no more than
+    that height, brings the lesson whole into view. At every other size the
+    lesson stays whole.
     """
 
     view = _shipped_view_at(application, workspace, width_px, height_px)
@@ -1049,10 +1050,12 @@ def test_the_run_s_banner_moves_each_lesson_no_further_than_its_own_height(
             )
         return
 
-    assert not all(_wholly_in_view(view, widget) for widget in found.values()), (
-        f"the lesson now fits in {workspace} at {width_px} by {height_px} with the {banner} "
-        "banner, so take that size out of _BANNER_SCROLLS_THE_LESSON_PX and the document"
-    )
+    if all(_wholly_in_view(view, widget) for widget in found.values()):
+        assert banner != "halted run", (
+            f"the lesson now fits in {workspace} at {width_px} by {height_px} with the {banner} "
+            "banner, so take that size out of _BANNER_SCROLLS_THE_LESSON_PX and the document"
+        )
+        return
 
     below = _scrolled_to_the_lesson(application, view, found)
 
@@ -1598,6 +1601,30 @@ def test_the_concentration_plot_takes_half_its_area_on_a_laptop(application: QAp
 
     assert 2 * chart_view.chart.height() >= areas.frame(area.id).height()
     assert key.verticalScrollBar().maximum() == 0
+
+
+def test_the_concentration_view_gives_no_gap_to_a_row_it_does_not_show(
+    application: QApplication,
+) -> None:
+    """Every row that the chart View's column shows has height, so no gap goes to an empty row.
+
+    The column puts a gap of spacing beside each row it shows. Before the fix,
+    the columns that hold each run's line about traces above the axis, and
+    each run's line about unmarked changes, were shown while they held no
+    line. Each took a gap from the plot for nothing: 12 px together at 1366 by
+    768. On a Mac that left the plot less than half its Area (`PL-2Y1L`).
+    """
+
+    view = _shipped_view_at(application, "Default", 1366, 768)
+    chart_view = _concentration(view)
+    column = chart_view.layout()
+    assert column is not None
+    rows = [column.itemAt(index).widget() for index in range(column.count())]
+    shown = [row for row in rows if row is not None and row.isVisible()]
+
+    # The premise: the plot is one of the rows shown.
+    assert chart_view.chart in shown
+    assert [row for row in shown if row.height() == 0] == []
 
 
 def test_the_1_mac_value_stays_on_screen_where_the_rows_above_the_plot_scroll(

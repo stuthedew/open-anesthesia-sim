@@ -3190,8 +3190,10 @@ shorter by its own height and the page's spacing under it. A refused setting's
 banner is two lines tall at a laptop screen's width, and a halted run's is
 three, with the line that offers its details under it. In the Induction
 Workspace at 1440 by 900, and in the Maintenance Workspace at 1366 by 768,
-either banner moves the foot of the lesson, the wash-in plot or the row of
-containers, below the edge of its Area. The lesson's Area then scrolls, and scrolling that
+the halted run's banner moves the foot of the lesson, the wash-in plot or the
+row of containers, below the edge of its Area. The refused setting's banner
+does the same in Maintenance, and in Induction only in some fonts. Where the
+foot moves, the lesson's Area scrolls, and scrolling that
 Area alone, by no more than the banner's height and spacing, shows the lesson
 whole. A container, label line or share bar that the Area's edge cuts is not
 drawn, as at any other scroll (§ "The compartment schematic: what its heights,
@@ -3218,7 +3220,8 @@ because it would then hide the top of a View, and a banner stays until the
 next applied setting clears it.
 `test_the_run_s_banner_moves_each_lesson_no_further_than_its_own_height`
 in `tests/integration/simulation_view/test_simulation_view_page.py` checks
-each size for both banners, and fails if one of the two sizes comes to fit.
+each size for both banners, and fails if the halted run's banner comes to
+leave the lesson whole at one of the two sizes.
 `test_a_halted_run_s_open_details_move_each_lesson_no_further_than_the_banner_s_height`
 checks each size with the details open, and that a too-small notice then names
 hiding them (`too_small_text` in `app/view_registry.py`,
