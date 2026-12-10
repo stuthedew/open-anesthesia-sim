@@ -3,14 +3,17 @@ id: PL-73TD
 title: pytest.approx also allows 1e-12 whenever abs is not given, so a rel limit written for a small value decides nothing
 priority: P2
 effort: M
-status: ready
+status: done
 classes: defect, test
 feature: tests-detect-wrong-values
 touches: .claude/rules/test-oracles.md, tests/conftest.py, tests/integration/controller/test_controller_setup.py, tests/integration/simulation_view/test_simulation_view_two_runs.py, tests/integration/test_compartment_schematic_view.py, tests/reference/test_circuit_wash_in_closed_form.py, tests/reference/test_compartment_amounts_against_oracles.py, tests/unit/test_agent_simulation_validation.py, tests/unit/test_blood.py, tests/unit/test_chart_frame.py, tests/unit/test_circuit.py, tests/unit/test_compartment_primitives.py, tests/unit/test_compartment_schematic.py, tests/unit/test_exponential_approach.py, tests/unit/test_liquid_agent.py, tests/unit/test_matrix_exponential.py, tests/unit/test_model_rewrite.py, tests/unit/test_state_capture.py, tests/unit/test_tissue.py, tests/unit/test_tolerance_spacing.py
 deferred-from: v0.7.0 - found after the gate froze; it loosens test limits at rounding scale and changes no simulated or displayed value
 added: 2026-12-07
+closed: 2026-12-10
+pr: 2425
 filed-pr: 2405
 payoff: a test limit written for a value near the size of rounding decides the result, so a wrong value of that size fails the test instead of passing on pytest's hidden default
+tests: tests/unit/test_tolerance_spacing.py::test_a_rel_limit_that_the_default_absolute_limit_overrides_fails, tests/unit/test_tolerance_spacing.py::test_each_element_is_checked_against_the_default_absolute_limit, tests/unit/test_tolerance_spacing.py::test_a_rel_limit_below_the_spacing_is_not_told_to_add_abs_zero, tests/unit/test_tolerance_spacing.py::test_giving_abs_lets_the_rel_limit_decide, tests/unit/test_tolerance_spacing.py::test_a_rel_limit_at_or_above_the_default_absolute_limit_is_left_alone, tests/unit/test_matrix_exponential.py::test_two_compartment_exchange_matches_its_closed_form
 ---
 
 **Problem.** pytest.approx also allows 1e-12 whenever abs is not given, so a rel limit written for a small value decides nothing
