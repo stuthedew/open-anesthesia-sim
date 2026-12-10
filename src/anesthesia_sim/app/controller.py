@@ -89,6 +89,7 @@ from anesthesia_sim.core.governing_equations import (
     TissueGroupEquationSettings,
     UptakeEquationSettings,
 )
+from anesthesia_sim.core.liquid_agent import VapourPerLiquid
 from anesthesia_sim.core.mac import PatientMac, mac_for_patient
 from anesthesia_sim.core.numerical_envelope import CompartmentVolume
 from anesthesia_sim.core.parameters import (
@@ -607,7 +608,7 @@ class SimulationSnapshot(RunRecord):
     read.
     """
     delivered_agent_l: float
-    agent_vapour_per_liquid: float
+    agent_vapour_per_liquid: VapourPerLiquid
     """The milliliters of the running agent's vapor that one milliliter of its liquid gives.
 
     The value is `AgentParameters.vapour_volume_per_liquid_volume`, at the
