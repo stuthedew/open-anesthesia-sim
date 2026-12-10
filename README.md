@@ -121,6 +121,7 @@ While a case runs, the window shows the following.
   1 atm, so an amount held in the body reads high, because it is gas at body
   temperature. The Maintenance Workspace includes this View.
   <!-- not-restated: 4.5 -->
+  <!-- provenance: core/liquid_agent.py REFERENCE_TEMPERATURE_CELSIUS = 20 -->
 - The agent cost View shows the agent delivered, in mL of the liquid that the
   vaporizer turned into vapor. You can choose liters of vapor instead, and the
   unit is named on the value. Your choice is saved in your preferences file and
