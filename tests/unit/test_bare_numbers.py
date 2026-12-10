@@ -36,12 +36,14 @@ CORE = Path(core.__file__).resolve().parent
 
 BARE_TYPES = frozenset({"float", "int"})
 
-# The first six reasons are permanent. A number has to be bare where it is
+# The first eleven reasons are permanent. A number has to be bare where it is
 # checked, where a checked type hands back the plain number it stores, where a
 # refusal shows it, and where an interface that the published tests call must
 # stay as it was. A field of a record that checks the field whenever the record
 # is built is already checked, and a schema version is a file's format number
-# rather than a quantity.
+# rather than a quantity. The last five are values derived from checked ones,
+# for which a type of their own would add no check that is not already made
+# where they are formed or read (`PL-LHCL` step (e), slice 4e).
 THE_CHECK = (
     "This is the check itself: a checked type's constructor, or a guard, takes the bare "
     "number and refuses it or passes it."
@@ -69,16 +71,39 @@ VERSION_NUMBER = (
     "A data file's schema version, a whole number that the loader compares with the "
     "versions it supports when it reads the file. The model computes nothing with it."
 )
+PERFUSION_SUM = (
+    "The sum of the tissue groups' perfusion fractions, which a guard compares with one. "
+    "Each term is a checked perfusion fraction above zero and at most one, so the sum is "
+    "finite and positive, and the comparison with one, which refuses NaN, is its whole "
+    "check."
+)
+CHECKED_WHERE_FORMED = (
+    "The two edges of the MAC-awake band. The function that forms them refuses the band "
+    "unless both lie above zero and below 1 MAC, with the lower edge below the upper, and "
+    "it is the one statement of which bands can be drawn (PL-WRVX)."
+)
+WEIGHTED_SUM = (
+    "The perfusion-weighted sum of the tissue groups' fractions. The weights sum to one "
+    "only to within FLOW_FRACTION_TOLERANCE, so with every group full the sum can exceed "
+    "one by about 1e-12, and a Fraction would refuse a state the model allows. A caller "
+    "that passes it to a compartment builds the Fraction there."
+)
+ROUNDING_BOUND = (
+    "A bound on rounding, as a share of the state's scale, computed from a checked count "
+    "of squarings and of steps. The counts' ranges keep it finite and positive. The "
+    "squaring allowance builds its own checked type from the same arithmetic, and no "
+    "model equation reads the bound."
+)
+COMPARISON_KEY = (
+    "A tuple of the settings' values that the propagator cache compares for equality, "
+    "to tell whether its propagator is still current. Each entry is read from a "
+    "compartment that holds it as a checked type, and nothing computes with the key."
+)
 
 # Each of the other reasons names a quantity that one item (`PL-LHCL`) has
 # yet to give a checked type. An entry leaves the list when its quantity
 # gets one. A reason says that something checks the number only where that
 # check refused NaN or a value outside its range when it was run on 2026-11-11.
-COMPARED_BY_A_GUARD = (
-    "A number that a guard compares with another number or with a limit. The guard "
-    "leaves the number's own check to its caller, so it accepts NaN. The sum of the "
-    "perfusion fractions that this guard takes is still to get a checked type (PL-LHCL)."
-)
 STATE_VECTOR = (
     "A state vector of amounts and fractions. It is to get a checked type with the agent "
     "amounts (PL-LHCL)."
@@ -93,24 +118,15 @@ MATRIX_RATE = (
     "second. It is to get a checked type with the matrix, so that the two types are "
     "designed together (PL-LHCL)."
 )
-AGENT_AMOUNT = (
-    "The volume of vapor that liquid_volume_ml converts, and the milliliters of liquid it "
-    "returns. Both are to get checked types with the other values derived from an amount "
-    "(PL-LHCL)."
-)
 PATIENT_AGE = (
     "A patient's age in whole years. PatientMac checks that it is an int above zero. It is "
     "to get a checked type when patient age becomes an input (PL-8F9D)."
-)
-DERIVED = (
-    "A value that the code computes from other values. Arithmetic on a checked type "
-    "returns a plain float, so the result carries no proof. It is to get a type that only "
-    "its derivation builds (PL-LHCL)."
 )
 
 LISTED: dict[str, dict[str, tuple[str, ...]]] = {
     THE_CHECK: {
         "agent_amount": ("AgentAmount.__new__(amount_l)", "AgentChange.__new__(change_l)"),
+        "agent_simulation_validation": ("ShareOfAgentHandled.__new__(share)",),
         "blood_flow": ("PerfusionFraction.__new__(perfusion_fraction)",),
         "checked_number": ("negative_zero_as_zero(value)",),
         "concentration": (
@@ -122,7 +138,11 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "TimeConstant.__new__(time_constant_s)",
             "TimeConstantsElapsed.__new__(time_constants_elapsed)",
         ),
-        "liquid_agent": ("vapour_volume_per_liquid_volume(molar_mass_g_mol)",),
+        "liquid_agent": (
+            "LiquidVolume.__new__(liquid_ml)",
+            "VapourPerLiquid.__new__(vapour_per_liquid)",
+            "vapour_volume_per_liquid_volume(molar_mass_g_mol)",
+        ),
         "matrix_exponential": ("SquaringCount.__new__(squarings)",),
         "numerical_envelope": (
             "CompartmentVolume.__new__(volume_l)",
@@ -152,9 +172,6 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "require_positive_or_infinite(value)",
         ),
     },
-    COMPARED_BY_A_GUARD: {
-        "parameters": ("require_perfusion_fractions_sum_to_one(total_perfusion_fraction)",)
-    },
     PLAIN_NUMBER: {
         "blood_flow": ("BloodFlow.__reduce__ -> return",),
         "checked_number": (
@@ -179,6 +196,7 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "BreathingCircuit.advance(simulation_step_s)",
             "BreathingCircuit.set_agent_amount(agent_amount_l)",
         ),
+        "liquid_agent": ("liquid_volume_ml(vapour_volume_l)",),
     },
     CHECKED_BY_ITS_RECORD: {
         "circuit": (
@@ -206,6 +224,19 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "SupportedSchemaVersions.minimum",
         )
     },
+    PERFUSION_SUM: {
+        "parameters": (
+            "ReferenceAdultParameters.total_perfusion_fraction -> return",
+            "require_perfusion_fractions_sum_to_one(total_perfusion_fraction)",
+        ),
+        "patient": ("PatientCompartments.total_perfusion_fraction -> return",),
+    },
+    CHECKED_WHERE_FORMED: {"parameters": ("mac_awake_band_fractions -> return",)},
+    WEIGHTED_SUM: {
+        "patient": ("PatientCompartments.tissue_return_partial_pressure_fraction -> return",)
+    },
+    ROUNDING_BOUND: {"rounding": ("propagator_rounding -> return", "run_rounding -> return")},
+    COMPARISON_KEY: {"uptake_system": ("AgentUptakeSystem.settings_key -> return",)},
     STATE_VECTOR: {
         "matrix_exponential": ("propagate -> return", "propagate(state)"),
         "prediction": (
@@ -252,33 +283,7 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "UptakeEquationSettings.fresh_gas_flow_l_s -> return",
         )
     },
-    AGENT_AMOUNT: {
-        "liquid_agent": ("liquid_volume_ml -> return", "liquid_volume_ml(vapour_volume_l)")
-    },
     PATIENT_AGE: {"mac": ("PatientMac.age_years",)},
-    DERIVED: {
-        "agent_simulation_validation": (
-            "AgentSimulationValidationResult.relative_error",
-            "AgentSimulationValidationResult.relative_limit",
-            "AgentSimulationValidator.relative_limit -> return",
-        ),
-        "circuit": ("BreathingCircuit.accepted_fresh_gas_flow_range_l_min -> return",),
-        "liquid_agent": (
-            "liquid_volume_ml(vapour_per_liquid)",
-            "vapour_volume_per_liquid_volume -> return",
-        ),
-        "parameters": (
-            "AgentParameters.vapour_volume_per_liquid_volume -> return",
-            "ReferenceAdultParameters.total_perfusion_fraction -> return",
-            "mac_awake_band_fractions -> return",
-        ),
-        "patient": (
-            "PatientCompartments.tissue_return_partial_pressure_fraction -> return",
-            "PatientCompartments.total_perfusion_fraction -> return",
-        ),
-        "rounding": ("propagator_rounding -> return", "run_rounding -> return"),
-        "uptake_system": ("AgentUptakeSystem.settings_key -> return",),
-    },
 }
 
 # Each key is `module.name`, and its value is the reason it is bare.
@@ -325,8 +330,11 @@ BARE_NUMBERS: dict[str, str] = {
 # step (e)). A compartment's time constant and the closed form's arguments and
 # results, built as checked types, took out eleven and added the two
 # constructors and the guard that admits an infinite time constant (`PL-LHCL`
-# step (e)).
-MOST_BARE_NUMBERS = 104
+# step (e)). The liquid volume, the vapor-to-liquid ratio, the accounting's
+# relative error and limit, and the circuit's accepted range of flows, built as
+# checked types, took out eight and added three constructors (`PL-LHCL` step
+# (e)).
+MOST_BARE_NUMBERS = 99
 
 
 def _names_a_bare_number(
