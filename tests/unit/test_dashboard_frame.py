@@ -71,8 +71,8 @@ from anesthesia_sim.app.controller import (
 )
 from anesthesia_sim.app.dashboard_frame import (
     ACCOUNTING_HEADING,
-    AGENT_COLOR_NOTE_TEMPLATE,
     ACCOUNTING_UNIT_CAPTION,
+    AGENT_COLOR_NOTE_TEMPLATE,
     BRANCH_AGENT_LOCK_TEXT,
     COMPARING_AGENT_LOCK_TEXT,
     COMPARTMENT_PANELS,
@@ -136,6 +136,7 @@ from anesthesia_sim.app.dashboard_frame import (
     TypedSettingFault,
     above_the_axis_top,
     accounting,
+    agent_color_note,
     bookmark_panel,
     branch_at_stake,
     case_marks,
@@ -174,7 +175,6 @@ from anesthesia_sim.app.dashboard_frame import (
     rejected_step_accounting,
     run_label,
     run_notice,
-    agent_color_note,
     run_statement,
     setting_readouts,
     slider_position,

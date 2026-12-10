@@ -2441,8 +2441,7 @@ class EntryNote(QFrame):
     """A note shown below a box, drawn over what lies under it, so it takes no room in any layout.
 
     A setting's box shows one when Return is pressed on text that is not one
-    of the slider's steps (`ParameterSlider`, `PL-KCQX`). A `NoteButton` shows
-    one when a user opens its note (`PL-029`). Microsoft's Windows
+    of the slider's steps (`ParameterSlider`, `PL-KCQX`). Microsoft's Windows
     guidelines show such a note as a balloon below the box: "Use balloons for
     non-critical, single-point user input problems detected while in a text
     box", because "Balloons don't require available screen space or the
@@ -2576,130 +2575,73 @@ class EntryNote(QFrame):
 
 
 class NoteButton(QPushButton):
-    """A round "i" button that shows a short note below itself, and hides it again.
+    """A round "i" button that shows a short line of text under its row, and hides it again.
 
-    The note is supplementary text that a user opens when they want it, such as
-    the name of the agent's ISO 5360 color (`RunView`, `PL-029`). A tooltip
+    The line is supplementary text that a user opens when they want it, such
+    as the name of the agent's ISO 5360 color (`RunView`, `PL-029`). A tooltip
     cannot carry it alone, because a tooltip opens only on hover and so never
     opens on a touch screen. Nielsen Norman Group's "Tooltip Guidelines"
-    (Kendrick, 2019) name the touch alternative: a tip that opens on a touch or
-    a click on an "i" icon and closes on a tap outside it.
+    (Kendrick, 2019) name the touch alternative: text that a touch or a click
+    on an "i" icon opens.
 
-    A click, a tap, Space or Enter shows the note, and the same again hides
-    it. The W3C ARIA Authoring Practices Guide's button pattern has Space and
-    Enter activate a button, and Qt's push button answers Enter only in a
-    dialog, so this class answers Enter itself. Escape hides the note, as the
-    GNOME Human Interface Guidelines ask of a popover. So does a press anywhere
-    else in the window, a wheel turn, or the focus leaving the button, so the
-    note never covers a control that the keyboard moves to. The note is the
-    `EntryNote` that a setting's box shows, so both notes look and behave
-    alike. A screen reader reads the note when it opens (`announce`).
+    The button is a disclosure button, as the W3C ARIA Authoring Practices
+    Guide describes one. A click, a tap, Space or Enter shows the line, and
+    the same again hides it. Qt's push button answers Enter only in a dialog,
+    so this class answers Enter itself. It ignores the repeats that a held
+    Enter sends, as Qt ignores them for Space, so a held key cannot open and
+    close the line over and over. The button is checkable, so a screen reader
+    is told whether the line is showing, and it reads the line when the line
+    opens (`announce`).
+
+    The owner lays the line out under the button's row, so the line moves what
+    lies below it rather than covering it. `docs/INTERFACE.md` § "No required
+    value may be covered" forbids a floating note over a run's values, and
+    those lie under the transport row.
 
     The button is `NOTE_BUTTON_SIDE` px square, the 24 px target that WCAG 2.2
     SC 2.5.8 asks for. It draws a `FocusRing` while it has the keyboard focus.
 
     Attributes:
-        note: The note the button shows.
+        note: The line that the button shows and hides, hidden at first. The
+            button's owner places it in a layout.
         focus_ring: The ring drawn while the button has the keyboard focus.
     """
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(NOTE_BUTTON_TEXT, parent)
+        self.setCheckable(True)
         self.setFixedSize(NOTE_BUTTON_SIDE, NOTE_BUTTON_SIDE)
         self.setStyleSheet(note_button_stylesheet())
-        self.focus_ring = FocusRing(
-            self, radius=NOTE_BUTTON_SIDE // 2, inset=CONTROL_BORDER_WIDTH
-        )
-        self.note = EntryNote()
-        self._text = ""
-        self._window: QObject | None = None
-        # Whether the press now held down hid the note. The note hides itself
-        # at any press in the window, before this button sees the press. So
-        # without this flag, the click that hid the note would show it again.
-        self._press_hid_note = False
-        self.clicked.connect(self._toggle_note)
-        self.note.dismissed.connect(self._stop_watching)
-        # The note's parent is the window, which outlives this button.
-        self.destroyed.connect(self.note.deleteLater)
+        self.focus_ring = FocusRing(self, radius=NOTE_BUTTON_SIDE // 2, inset=CONTROL_BORDER_WIDTH)
+        self.note = styled_label("", color=INK, wrap=True)
+        self.note.setHidden(True)
+        self.toggled.connect(self._show_note)
 
     def set_note(self, text: str) -> None:
-        """Set the note's text, and show the new text at once where the note is showing.
+        """Set the line's text. A line that is showing shows the new text at once.
 
         Args:
-            text: The note, in plain text.
+            text: The line, in plain text.
         """
 
-        if text == self._text:
-            return
-
-        self._text = text
-
-        if not self.note.isHidden():
-            self.note.show_below(self, text)
-            self._watch_window()
+        self.note.setText(text)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:  # Qt spells this in camelCase.
-        if event.key() == Qt.Key.Key_Escape and not self.note.isHidden():
-            self.note.hide_note()
-            event.accept()
-        elif event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
-            self.click()
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            if not event.isAutoRepeat():
+                self.click()
+
             event.accept()
         else:
             super().keyPressEvent(event)
 
-    def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # Qt spells this in camelCase.
-        super().mouseReleaseEvent(event)
-        self._press_hid_note = False
+    def _show_note(self, shown: bool) -> None:
+        """Show the line when the button is checked, and hide it when it is not."""
 
-    def focusOutEvent(self, event: QFocusEvent) -> None:  # Qt spells this in camelCase.
-        super().focusOutEvent(event)
-        self.note.hide_note()
+        self.note.setHidden(not shown)
 
-    def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # Qt spells this in camelCase.
-        if (
-            event.type() == QEvent.Type.MouseButtonPress
-            and isinstance(event, QMouseEvent)
-            and not self.note.isHidden()
-        ):
-            pressed_at = self.mapFromGlobal(event.globalPosition().toPoint())
-            self._press_hid_note = self.rect().contains(pressed_at)
-
-        return False
-
-    def _toggle_note(self) -> None:
-        """Show the note, or hide it where it is showing, unless this click's press hid it."""
-
-        if self._press_hid_note:
-            self._press_hid_note = False
-        elif self.note.isHidden():
-            self.note.show_below(self, self._text)
-            self._watch_window()
-            announce(self, self._text, interrupt=False)
-        else:
-            self.note.hide_note()
-
-    def _watch_window(self) -> None:
-        """Watch the window for a press on this button, ahead of the note's own watch.
-
-        Qt runs the filter installed last first. The note installs its watch
-        when it shows, so this watch, installed after it, sees a press before
-        the note hides.
-        """
-
-        handle = self.window().windowHandle()
-
-        if handle is not None:
-            handle.installEventFilter(self)
-            self._window = handle
-
-    def _stop_watching(self) -> None:
-        """Stop watching the window, once the note has hidden."""
-
-        if self._window is not None and isValid(self._window):
-            self._window.removeEventFilter(self)
-
-        self._window = None
+        if shown:
+            announce(self, self.note.text(), interrupt=False)
 
 
 class ParameterSlider(QWidget):

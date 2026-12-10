@@ -376,7 +376,7 @@ def transport_button_stylesheet() -> str:
 
 
 def note_button_stylesheet() -> str:
-    """Draw the round "i" button that opens a note: an INK letter on PANEL inside a MUTED ring.
+    """Draw the round "i" button that shows a line: an INK letter on PANEL inside a MUTED ring.
 
     It takes the transport buttons' colors, because it sits in their row on
     the same page surface (`transport_button_stylesheet`). The MUTED edge is

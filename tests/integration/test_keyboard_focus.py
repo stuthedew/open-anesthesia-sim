@@ -539,9 +539,9 @@ def _as_said(text: str) -> str:
 #: digit, such as "▶", is left out without an entry.
 SYMBOLIC_TEXTS: Final[dict[str, str]] = {
     NOTE_BUTTON_TEXT: (
-        "the information mark on the button that opens a short note, named for "
+        "the information mark on the button that shows a short note, named for "
         "what the note is about (`qt_widgets.NoteButton`, `PL-029`)"
-    ),
+    )
 }
 
 

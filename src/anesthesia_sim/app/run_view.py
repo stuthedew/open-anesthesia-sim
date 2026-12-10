@@ -216,6 +216,7 @@ from anesthesia_sim.app.theme import (
     INK,
     METRIC_QUALIFIER_SIZE,
     MUTED,
+    NOTE_LINE_SPACING,
     PANEL_PADDING,
     PANEL_RADIUS,
     PLAYBACK_RATE_SELECTOR_WIDTH,
@@ -608,7 +609,7 @@ class RunView(QWidget):
         chip.addWidget(self._running_agent_text)
         chip.addWidget(self._running_agent_lock_text)
         # The round "i" button after the selector, or after the chip in the
-        # selector's place, opens a note that names the agent's ISO 5360
+        # selector's place, shows a line that names the agent's ISO 5360
         # color and its source (`PL-029`). One button serves both, because
         # the chip takes the selector's place. It carries no agent color, so
         # `_apply_agent_color_scheme` does not write it.
@@ -1281,12 +1282,12 @@ class RunView(QWidget):
         self._agent_dropdown.setStyleSheet(agent_selector_stylesheet(scheme))
 
     def _write_agent_color_note(self, note: str, name: str | None) -> None:
-        """Write the note that names the agent's ISO 5360 color into the "i" button beside the selector.
+        """Write the line that names the agent's ISO 5360 color into the "i" button by the selector.
 
-        The note is written in the same call as the agent's color, from the
+        The line is written in the same call as the agent's color, from the
         same snapshot, so it never names an agent other than the one whose
         color the selector shows. A screen reader on Windows or Linux reads
-        the note after the button's name, as its description (`name_control`).
+        the line after the button's name, as its description (`name_control`).
 
         Args:
             note: `dashboard_frame.agent_color_note`'s result for this snapshot.
@@ -2110,9 +2111,17 @@ class RunView(QWidget):
         """
 
         row = QWidget()
-        layout = QHBoxLayout(row)
+        column = QVBoxLayout(row)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(NOTE_LINE_SPACING)
+        layout = QHBoxLayout()
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(CONTROL_ROW_SPACING)
+        column.addLayout(layout)
+        # The line that the "i" button shows sits under the controls, in the
+        # layout, so it moves the values below rather than covering them
+        # (`docs/INTERFACE.md` § "No required value may be covered", `PL-029`).
+        column.addWidget(self._agent_color_note.note)
         self._transport_layout = layout
         # Each selector's caption is its label for a screen reader as well
         # (`label_control`). The agent's caption stays beside the chip that

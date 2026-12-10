@@ -12,7 +12,7 @@ themselves:
   how an entry and a refusal are written into it
 - where the window opens (`PL-005`)
 - that a selector draws its own arrow and none of the platform's button (`PL-9389`)
-- that the round "i" button opens and hides its note by pointer, touch and keyboard (`PL-029`)
+- that the "i" button shows and hides its line in the layout, by pointer, touch and keys (`PL-029`)
 
 The widgets render on Qt's `offscreen` platform, which `tests/conftest.py` selects.
 """
@@ -3814,11 +3814,14 @@ def test_a_styled_label_carries_its_colour_size_and_wrap(application: QApplicati
 
 # ---------------------------------------------------------- the note button
 
-_NOTE = "Yellow is the color that ISO 5360:2016 assigns to sevoflurane, as on its vaporizers and bottles."
+_NOTE = (
+    "Yellow is the color that ISO 5360:2016 assigns to sevoflurane, "
+    "as on its vaporizers and bottles."
+)
 
 
 class _NoteWindow:
-    """A note button shown in a window beside a button that takes the focus, as on the transport row."""
+    """A note button in a window, laid out as on the transport row, with a value under its line."""
 
     def __init__(self) -> None:
         self.window = QWidget()
@@ -3826,85 +3829,84 @@ class _NoteWindow:
         row = QHBoxLayout()
         self.button = NoteButton(self.window)
         self.button.set_note(_NOTE)
-        self.elsewhere = QPushButton("Start")
-        self.elsewhere.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.value = QLabel("1.80%")
         row.addWidget(self.button)
-        row.addWidget(self.elsewhere)
+        row.addStretch(1)
         column.addLayout(row)
-        # Room beside and below the row, so the note opens below the button
-        # and is not moved to keep inside the window.
-        column.addSpacing(ENTRY_NOTE_WIDTH)
-        self.window.setMinimumWidth(2 * ENTRY_NOTE_WIDTH)
+        column.addWidget(self.button.note)
+        column.addWidget(self.value)
         self.window.show()
         self.window.activateWindow()
         QTest.qWaitForWindowActive(self.window)
 
-    def click(self, widget: QWidget) -> None:
-        """Click the middle of `widget`, through the window as the window system does.
+    def click(self) -> None:
+        """Click the middle of the button, through the window as the window system does."""
 
-        A click sent to the widget itself would bypass the window, where the
-        note and the button both watch for a press.
-        """
-
-        centre = widget.mapTo(self.window, widget.rect().center())
+        centre = self.button.mapTo(self.window, self.button.rect().center())
         QTest.mouseClick(
             self.window.windowHandle(),
             Qt.MouseButton.LeftButton,
             Qt.KeyboardModifier.NoModifier,
             centre,
         )
+        QApplication.processEvents()
 
     def note_text(self) -> str:
-        """The note's text with plain spaces, as a user reads it."""
+        """The line's text with plain spaces, as a user reads it."""
 
-        return self.button.note.label.text().replace("\N{NO-BREAK SPACE}", " ")
+        return self.button.note.text().replace("\N{NO-BREAK SPACE}", " ")
 
 
-def test_a_click_on_the_note_button_shows_its_note_below_it_and_a_second_click_hides_it(
+def _box(widget: QWidget, window: QWidget) -> QRect:
+    """Return `widget`'s rectangle in `window`'s coordinates."""
+
+    return QRect(widget.mapTo(window, QPoint(0, 0)), widget.size())
+
+
+def test_a_click_on_the_note_button_shows_its_line_under_the_row_and_a_second_click_hides_it(
     application: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """`PL-029`: the note opens on a click or a tap, and the same press on the button hides it.
+    """`PL-029`: the line opens on a click or a tap, in the layout, and the same press hides it.
 
-    The note hides itself at any press in its window before the button sees
-    that press. So without the button's own watch of the window, the second
-    click would hide the note at its press and show it again at its release.
-    A screen reader reads the note when it opens, without moving the focus.
+    The line moves the value under it down rather than covering it,
+    because a run's values lie under its transport row. The button is
+    checked while the line shows, so a screen reader is told that it is,
+    and the line is read when it opens, without moving the focus.
     """
 
     shown = _NoteWindow()
     announcements = record_announcements(monkeypatch)
-
-    assert shown.button.note.isHidden()
-
-    shown.click(shown.button)
-    application.processEvents()
-
     note = shown.button.note
-    assert note.isVisible()
-    assert shown.note_text() == _NOTE
-    assert note.parentWidget() is shown.window
-    button_bottom = shown.button.mapTo(shown.window, QPoint(0, shown.button.height())).y()
-    assert note.y() == button_bottom
-    assert note.x() == shown.button.mapTo(shown.window, QPoint(0, 0)).x()
-    assert announcements == [Announcement(_NOTE, POLITE)]
-
-    shown.click(shown.button)
-    application.processEvents()
+    value_top = shown.value.y()
 
     assert note.isHidden()
 
-    shown.click(shown.button)
-    application.processEvents()
+    shown.click()
 
-    assert note.isVisible(), "a click after the one that hid the note shows it again"
+    state = QAccessible.queryAccessibleInterface(shown.button).state()
+    assert note.isVisible()
+    assert shown.note_text() == _NOTE
+    assert note.y() >= _box(shown.button, shown.window).bottom()
+    assert not _box(note, shown.window).intersects(_box(shown.value, shown.window))
+    assert shown.value.y() > value_top
+    assert state.checkable and state.checked
+    assert announcements == [Announcement(note.text(), POLITE)]
+
+    shown.click()
+
+    assert note.isHidden()
+    assert not QAccessible.queryAccessibleInterface(shown.button).state().checked
+    assert len(announcements) == 1, "hiding the line announces nothing"
 
 
-def test_space_and_enter_show_the_note_and_escape_hides_it(application: QApplication) -> None:
-    """`PL-029`: the W3C ARIA Authoring Practices Guide's button keys open the note, and Escape closes it.
+def test_space_and_enter_toggle_the_line_and_a_held_enter_toggles_it_once(
+    application: QApplication,
+) -> None:
+    """`PL-029`: the W3C ARIA Authoring Practices Guide's disclosure keys show and hide the line.
 
     Qt's push button answers Enter only in a dialog, so the button answers it
-    itself. The focus stays on the button throughout, so the keys that follow
-    still reach it.
+    itself. A held key sends repeats, and the button ignores them, as Qt
+    ignores them for Space.
     """
 
     shown = _NoteWindow()
@@ -3914,12 +3916,10 @@ def test_space_and_enter_show_the_note_and_escape_hides_it(application: QApplica
     QTest.keyClick(shown.button, Qt.Key.Key_Space)
 
     assert note.isVisible()
-    assert shown.note_text() == _NOTE
 
-    QTest.keyClick(shown.button, Qt.Key.Key_Escape)
+    QTest.keyClick(shown.button, Qt.Key.Key_Space)
 
     assert note.isHidden()
-    assert shown.button.hasFocus()
 
     QTest.keyClick(shown.button, Qt.Key.Key_Return)
 
@@ -3927,63 +3927,36 @@ def test_space_and_enter_show_the_note_and_escape_hides_it(application: QApplica
 
     QTest.keyClick(shown.button, Qt.Key.Key_Enter)
 
-    assert note.isHidden(), "Enter on an open note hides it, as a click does"
-
-
-def test_a_press_elsewhere_or_the_focus_leaving_the_button_hides_the_note(
-    application: QApplication,
-) -> None:
-    """`PL-029`: the note never stays over a control that a click or Tab moves to.
-
-    The focus moves with Tab to the button beside it, which is where the
-    keyboard goes next on the transport row.
-    """
-
-    shown = _NoteWindow()
-    note = shown.button.note
-    shown.click(shown.button)
-
-    assert note.isVisible()
-
-    shown.click(shown.elsewhere)
-
     assert note.isHidden()
 
-    shown.button.setFocus(Qt.FocusReason.TabFocusReason)
-    QTest.keyClick(shown.button, Qt.Key.Key_Space)
+    QTest.keyPress(shown.button, Qt.Key.Key_Return)
+    for _ in range(3):
+        repeat = QKeyEvent(
+            QEvent.Type.KeyPress, Qt.Key.Key_Return, Qt.KeyboardModifier.NoModifier, "\r", True
+        )
+        QApplication.sendEvent(shown.button, repeat)
+    QTest.keyRelease(shown.button, Qt.Key.Key_Return)
 
-    assert note.isVisible()
-
-    shown.elsewhere.setFocus(Qt.FocusReason.TabFocusReason)
-
-    assert note.isHidden()
+    assert note.isVisible(), "a held Enter opens the line once"
+    assert shown.button.hasFocus()
 
 
-def test_a_new_note_replaces_the_text_of_a_note_already_showing(application: QApplication) -> None:
-    """`PL-029`: a note written while it shows is shown at once, and an unchanged one writes nothing."""
+def test_a_new_note_replaces_the_text_of_a_line_already_shown(application: QApplication) -> None:
+    """`PL-029`: a line written while it shows is shown at once, and writing one opens nothing."""
 
     shown = _NoteWindow()
-    shown.click(shown.button)
+    shown.click()
     purple = _NOTE.replace("Yellow", "Purple").replace("sevoflurane", "isoflurane")
     shown.button.set_note(purple)
 
     assert shown.button.note.isVisible()
     assert shown.note_text() == purple
 
-    shown.click(shown.button)
-
-    assert shown.button.note.isHidden(), "the button still hides the note it rewrote"
-
-    shown.click(shown.button)
-    shown.button.note.label.setText("cleared")
-    shown.button.set_note(purple)
-
-    assert shown.button.note.label.text() == "cleared", "an unchanged note is not written again"
-
-    shown.button.note.hide_note()
+    shown.click()
     shown.button.set_note(_NOTE)
 
-    assert shown.button.note.isHidden(), "a new note does not open a closed one"
+    assert shown.button.note.isHidden(), "a new line does not open a closed one"
+    assert shown.note_text() == _NOTE
 
 
 def test_the_note_button_is_the_24_px_target_wcag_asks_for(application: QApplication) -> None:
@@ -3998,4 +3971,5 @@ def test_the_note_button_is_the_24_px_target_wcag_asks_for(application: QApplica
     assert NOTE_BUTTON_SIDE >= 24
     assert button.size() == QSize(NOTE_BUTTON_SIDE, NOTE_BUTTON_SIDE)
     assert button.text() == "i"
+    assert button.isCheckable()
     assert button.focusPolicy() & Qt.FocusPolicy.TabFocus

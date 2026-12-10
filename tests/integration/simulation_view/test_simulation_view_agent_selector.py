@@ -276,7 +276,7 @@ def test_the_note_button_names_the_running_agents_color_and_follows_an_agent_cha
     _settle(application)
 
     assert button.note.isVisible()
-    assert button.note.label.text().replace("\N{NO-BREAK SPACE}", " ") == (
+    assert button.note.text().replace("\N{NO-BREAK SPACE}", " ") == (
         "Blue is the color that ISO 5360:2016 assigns to desflurane, "
         "as on its vaporizers and bottles."
     )

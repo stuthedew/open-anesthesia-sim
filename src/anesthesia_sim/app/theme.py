@@ -680,8 +680,7 @@ PARAMETER_SLIDER_SPACING = 12
 PARAMETER_SLIDER_LEAST_LENGTH = 90
 
 # The width of the note shown below a setting's box when typed text is refused
-# (`qt_widgets.EntryNote`, `PL-KCQX`), and below the "i" button beside the
-# agent selector when it is pressed (`qt_widgets.NoteButton`, `PL-029`). The note is drawn over what lies below
+# (`qt_widgets.EntryNote`, `PL-KCQX`). The note is drawn over what lies below
 # the box rather than in a layout, so its width takes no room from any View.
 # At this width each setting's note for text that is not a number, the longest
 # of its notes, wraps to three lines in Inter and in DejaVu Sans (measured
@@ -762,11 +761,17 @@ CHART_CEILING_SELECTOR_WIDTH = 110
 # than under the title.
 RUNNING_AGENT_DISPLAY_PADDING = 8
 
-# The side, in px, of the round "i" button beside the agent selector that opens
-# the note naming the agent's ISO 5360 color (`PL-029`). It is the 24 px target
+# The side, in px, of the round "i" button beside the agent selector that shows
+# the line naming the agent's ISO 5360 color (`PL-029`). It is the 24 px target
 # size that WCAG 2.2 SC 2.5.8 (Target Size, Minimum) asks for, so the button
 # meets that criterion on its own size rather than on its spacing.
 NOTE_BUTTON_SIDE = 24
+
+# The gap, in px, between a run's transport row and the line that its "i"
+# button shows under it (`qt_widgets.NoteButton`, `PL-029`). It is the gap
+# between a readout heading and its panels, so the line reads as part of the
+# row above it rather than as a row of its own.
+NOTE_LINE_SPACING = READOUT_SECTION_SPACING
 
 # The wash-in trace takes the alveolar compartment's own color, because it
 # shows that compartment relative to the gas that fills it. The numerator is

@@ -5240,16 +5240,17 @@ names the agent on the same fill and in the same text color as the selector.
 
 **The interface names the color and its source on request.** A round "i"
 button stands after the agent selector, and after the running-agent label in
-its place. A click, a tap, Space or Enter opens a note below it, such as
-"Yellow is the color that ISO 5360:2016 assigns to sevoflurane, as on its
-vaporizers and bottles." A second press, Escape, a press anywhere else or
-moving the focus away closes the note. A screen reader reads the note when it
-opens. On Windows and Linux it also reads the note as the button's
-description. The note is text a user opens, not standing text, so it adds
-nothing to the screen while closed. A tooltip cannot carry it, because a
-tooltip opens only on hover and so never opens on a touch screen ("Tooltip
-Guidelines", Nielsen Norman Group, 2019). The button is 24 px square, the
-target size that WCAG 2.2 SC 2.5.8 asks for
+its place. A click, a tap, Space or Enter shows a line under the run's row,
+such as "Yellow is the color that ISO 5360:2016 assigns to sevoflurane, as on
+its vaporizers and bottles." The same again hides it. The line is laid out
+under the row, so while it shows it moves the values below it down rather than
+covering them (§ "No required value may be covered"). A screen reader reads the
+line when it opens and is told whether the line is showing. On Windows and
+Linux it also reads the line as the button's description. The line takes no
+room while it is hidden. A tooltip cannot carry it, because a tooltip opens
+only on hover and so never opens on a touch screen ("Tooltip Guidelines",
+Nielsen Norman Group, 2019). The button is 24 px square, the target size that
+WCAG 2.2 SC 2.5.8 asks for
 (`test_the_note_button_is_the_24_px_target_wcag_asks_for` in
 `tests/integration/test_qt_widgets.py`).
 
@@ -5351,7 +5352,10 @@ The note that names the agent's color is built by `agent_color_note` in
 `AgentColorScheme` that colors the selector. `NoteButton` in
 `app/qt_widgets.py` shows it. `tests/unit/test_dashboard_frame.py` checks the
 note's words for each agent, and `tests/integration/test_qt_widgets.py`
-checks how the button opens and closes it.
+checks how the button shows and hides it.
+`test_the_line_naming_the_agent_color_moves_the_values_below_it_rather_than_covering_them`
+in `tests/integration/simulation_view/test_simulation_view_readouts.py` checks
+that the line covers no value.
 
 Each entry in the contrast check's requirement table names the colors, the
 criterion and the reason for the minimum. The table records which colors

@@ -1121,7 +1121,7 @@ def height_entry_maximum_mac(reachable_mac: float) -> float:
 # values with a monitor.
 COMPARTMENT_SUBSTANCE_TEMPLATE: Final = "Modeled concentrations: {agent}"
 
-# The note that the "i" button beside the agent selector opens. It names the
+# The note that the "i" button beside the agent selector shows. It names the
 # agent's color, the standard that sets it, and where a user meets the same
 # color in the operating room. The Dräger Vapor 2000/3000 instructions for use
 # (DB01273, edition 20, July 2022, p. 41) tell a user to follow "the color code
@@ -1251,11 +1251,11 @@ START_LABEL: Final = "Start"
 PAUSE_LABEL: Final = "Pause"
 RESET_LABEL: Final = "Reset"
 PLAYBACK_LABEL: Final = "Playback"
-# The letter on a round button that opens a short note (`qt_widgets.NoteButton`).
+# The letter on a round button that shows a short note (`qt_widgets.NoteButton`).
 # An "i" is the mark that Nielsen Norman Group's "Tooltip Guidelines" (Kendrick,
 # 2019) names for a tip that opens on a touch or a click.
 NOTE_BUTTON_TEXT: Final = "i"
-# What a screen reader calls the button beside the agent selector. It opens the
+# What a screen reader calls the button beside the agent selector. It shows the
 # note that names the agent's color and the standard it comes from
 # (`agent_color_note`, `PL-029`).
 AGENT_COLOR_NOTE_NAME: Final = "About the agent color"
@@ -4527,7 +4527,7 @@ class RunStatement:
         agent_name: The running agent's name, on the chip that replaces the
             selector.
         agent_color_note: The note that the "i" button beside the selector
-            opens, naming the agent's ISO 5360 color (`agent_color_note`).
+            shows, naming the agent's ISO 5360 color (`agent_color_note`).
         subtitle: The header badge's line naming the build and the agent.
         substance_heading: The heading saying which agent's concentrations
             the readouts show.
