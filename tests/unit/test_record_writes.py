@@ -361,12 +361,13 @@ def holds_no_writable_field(cls: type) -> bool:
     if issubclass(cls, BaseModel):
         return bool(cls.model_config.get("frozen"))
 
-    # A value type such as `Percent`: every class it inherits from, other than
-    # an immutable built-in number, declares an empty `__slots__`.
+    # A value type such as `Percent` or `StateVector`: every class it inherits
+    # from, other than an immutable built-in number or tuple, declares an empty
+    # `__slots__`.
     return all(
         vars(base).get("__slots__") == ()
         for base in cls.__mro__
-        if base not in (object, float, int)
+        if base not in (object, float, int, tuple)
     )
 
 

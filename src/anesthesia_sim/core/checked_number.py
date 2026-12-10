@@ -191,6 +191,32 @@ class CheckedQuantity:
         return (type(self), (number,))
 
 
+class CheckedTuple:
+    """A tuple that can only be built through its own checks, so having one proves they ran.
+
+    This class is the base of the three checked tuples: the state vector
+    `StateVector` (`core/governing_equations.py`), and the system matrix
+    `SystemMatrix` and its exponential `Propagator`
+    (`core/matrix_exponential.py`). Like `CheckedQuantity`, it adds no slot and
+    no `__new__`, and it comes after `tuple` in each type's bases.
+
+    Its one method makes a pickle or a copy rebuild the tuple through its own
+    type's constructor. Without it, a pickle at protocol 0 or 1 rebuilds a
+    tuple subclass through `copyreg._reconstructor`, which calls
+    `tuple.__new__` and skips the checks. An edited protocol-0 pickle loaded a
+    `StateVector` whose inspired fraction was 1.7 and whose constant was 5.0
+    (measured 2026-12-09, `PL-LHCL` step (e)). `CheckedQuantity.__reduce__`
+    closes the same gap for the checked numbers (`PL-5D1Z`).
+    """
+
+    __slots__ = ()
+
+    def __reduce__(self) -> tuple[Callable[..., CheckedTuple], tuple[tuple[object, ...]]]:
+        """Rebuild the tuple through its own type's constructor, at every pickle protocol."""
+
+        return (type(self), (tuple(self),))  # type: ignore[arg-type]
+
+
 def shown(value: object) -> str:
     """Return a value as an error message shows it: its `repr`, or, for a huge `int`, its length.
 

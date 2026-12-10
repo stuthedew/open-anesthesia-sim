@@ -86,10 +86,13 @@ way.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from math import isfinite
 
+from anesthesia_sim.core.agent_amount import AgentAmount
 from anesthesia_sim.core.blood_flow import BloodFlow, require_blood_flow
+from anesthesia_sim.core.checked_number import CheckedTuple
 from anesthesia_sim.core.checked_record import restored_through_checks
 from anesthesia_sim.core.concentration import (
     Fraction,
@@ -98,7 +101,7 @@ from anesthesia_sim.core.concentration import (
     require_percent,
 )
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
-from anesthesia_sim.core.matrix_exponential import Matrix
+from anesthesia_sim.core.matrix_exponential import SystemMatrix
 from anesthesia_sim.core.numerical_envelope import (
     CompartmentVolume,
     PartitionCoefficient,
@@ -121,11 +124,7 @@ from anesthesia_sim.core.supported_ranges import (
     require_within_input_ceiling,
 )
 from anesthesia_sim.core.units import SECONDS_PER_MINUTE
-from anesthesia_sim.core.validation import (
-    require_nonnegative_finite,
-    require_positive_finite,
-    require_within_vaporizer_maximum,
-)
+from anesthesia_sim.core.validation import require_positive_finite, require_within_vaporizer_maximum
 
 INSPIRED_FRACTION = 0
 """$`F_I`$, the breathing circuit's fraction, which is what the patient inspires."""
@@ -178,7 +177,7 @@ FRACTION_STATE_NAMES = (
 """Each state position that holds a fraction, and the name an error message gives it.
 
 The names describe the position in the state vector, because that is all that
-`require_canonical_state` knows. The tissue groups are numbered in the order of
+`StateVector` knows. The tissue groups are numbered in the order of
 their states. Their names, such as "fat", are defined in `patient.py`. The record is
 public because other modules pick a state's fractions with it, among them
 `core/stored_states.py` and `app/controller.py` (`PL-9B1M`).
@@ -214,82 +213,137 @@ and nine above the noise (`PL-M4M0`).
 """
 
 
-def require_canonical_state(state: object) -> None:
-    """Reject a state vector that the equations cannot be applied to.
+_FRACTION_TYPES = frozenset({float, Fraction})
+"""The types of a fraction entry that `StateVector` checks by comparison alone.
 
-    Three readers take a state from outside the step that wrote it: the
-    record of stored states, the live system into which a branch resumes,
-    and a prediction that opens from the state stored at the reach. This
-    function is the entry guard that all three share, so they cannot come to
-    disagree about what a state is. The guard lives here because each
-    condition below is a statement about the state vector that this module
-    defines, not about any one caller.
+For a plain `float` or a `Fraction` from 0 to 1, building a `Fraction` would
+pass and change nothing, so the constructor compares the value with its bounds
+instead. Any other entry is built as a `Fraction`, which refuses it with that
+type's own message.
+"""
 
-    **The first check tests structure.** A state is a tuple of `STATE_SIZE`
-    numbers. A value of another type, even one holding the same numbers, is
-    refused, and the message says where a state comes from.
+_AMOUNT_TYPES = frozenset({float, AgentAmount})
+"""The types of an amount entry that `StateVector` checks by comparison alone.
 
-    `state` is typed as `object` rather than as the tuple, deliberately. The
-    values that this function rejects are exactly the ones that a caller
-    believed were states. A signature that accepted only a state would put
-    the check where it could never fire.
+For a plain `float` or an `AgentAmount` from 0 to `MAXIMUM_CUMULATIVE_AGENT_L`,
+the full check would pass, so the constructor compares the value with its
+bounds instead. Any other entry is built as an `AgentAmount`, which refuses it
+with that type's own message, and is then compared with the most a case can
+move.
+"""
 
-    **The guard also checks each value's physical range.** Each of the six
+
+class StateVector(tuple[float, ...], CheckedTuple):
+    """A state $`y`$ of $`dy/dt = Ay`$ that the equations can be applied to, checked when built.
+
+    A state holds `STATE_SIZE` numbers in the order this module's positions
+    give: the six fractions, the delivered and the exhausted agent in liters,
+    and the constant one. Each is stored as a plain `float`, whatever type it
+    was given as. A run stores one for each second (`core/stored_states.py`),
+    a branch resumes from one (`AgentUptakeSystem.resume_at`), and a
+    prediction opens from one (`core/prediction.py`). Each of them takes this
+    type, so the checks below run once, where the state is formed. A pickle
+    or a copy rebuilds the state through this constructor (`CheckedTuple`), so
+    the checks run again on what it loads.
+
+    **Each value is checked against its physical range.** Each of the six
     fractions must lie from 0 to 1. Each of the two amounts of agent must lie
     from 0 to `MAXIMUM_CUMULATIVE_AGENT_L`. The live system's compartments
-    refuse any other value, so a sink that opened from one would draw a state
+    refuse any other value, so a run that opened from one would draw a state
     that the system can never hold. A `RunDefinition` opened from a fat
     fraction of 1.7 once returned fractions above one and below zero from
-    `state_at`, with no error (`PL-0WFJ`). Each fraction is built as a
-    `Fraction`, so the range and its message come from that one type.
+    `state_at`, with no error (`PL-0WFJ`). A fraction is refused as a
+    `Fraction` refuses it, so the range and its message come from that one
+    type, and an amount is refused as an `AgentAmount` refuses it. A plain
+    `float` or a `Fraction` inside the range is compared instead of built,
+    because building it would change nothing, and a plain `float` or an
+    `AgentAmount` inside an amount's range is compared in the same way. That keeps the
+    checks to about 1 us, against 4.6 us for the full checks, on a step of
+    about 60 us that builds two states (measured 2026-12-09).
 
     Raises:
-        SimulationConfigurationError: `state` is not a tuple, is not
-            `STATE_SIZE` long, holds a non-finite value, holds a fraction
-            outside 0 to 1 or an amount of agent outside 0 to
-            `MAXIMUM_CUMULATIVE_AGENT_L`, or does not hold exactly one at the
-            `UNIT_STATE` position. The last condition is what makes every
-            forcing term in `build_system_matrix` mean what it says. A state
-            holding any other value there would scale the whole delivery term
-            without changing any setting that a user can see. A refusal of a
-            fraction or an amount names its position and what it holds, such
-            as "state[1] (alveolar fraction F_A)".
+        SimulationConfigurationError: the state is not `STATE_SIZE` long,
+            holds a non-finite value, holds a fraction outside 0 to 1 or an
+            amount of agent outside 0 to `MAXIMUM_CUMULATIVE_AGENT_L`, or does
+            not hold exactly one at the `UNIT_STATE` position. The last
+            condition is what makes every forcing term in
+            `build_system_matrix` mean what it says. A state holding any other
+            value there would scale the whole delivery term without changing
+            any setting that a user can see. A refusal of a fraction or an
+            amount names its position and what it holds, such as "state[1]
+            (alveolar fraction F_A)".
+        TypeError: a value is not a number, or a fraction or an amount was
+            built as another checked quantity, such as a `Percent`
+            (`core/concentration.py`).
     """
 
-    if not isinstance(state, tuple):
-        raise SimulationConfigurationError(
-            f"a {type(state).__name__} is not a state vector; a state is a tuple of "
-            f"{STATE_SIZE} numbers that a step of the run wrote, and a run returns it from "
-            "its stored states (StoredStates.state_at)"
-        )
+    __slots__ = ()
 
-    if len(state) != STATE_SIZE:
-        raise SimulationConfigurationError(
-            f"a state has {len(state)} entries but the equations carry {STATE_SIZE}"
-        )
+    def __new__(cls, values: Iterable[float]) -> StateVector:
+        state = tuple(values)
 
-    for index, value in enumerate(state):
-        if not isfinite(value):
-            raise SimulationConfigurationError(f"state[{index}] is {value}, which is not finite")
-
-    for index, role in FRACTION_STATE_NAMES:
-        Fraction(state[index], name=f"state[{index}] ({role})")
-
-    for index, role in _ACCUMULATOR_STATE_NAMES:
-        require_nonnegative_finite(f"state[{index}] ({role})", state[index])
-
-        if state[index] > MAXIMUM_CUMULATIVE_AGENT_L:
+        if len(state) != STATE_SIZE:
             raise SimulationConfigurationError(
-                f"state[{index}] ({role}) of {state[index]!r} L is more than the "
-                f"{MAXIMUM_CUMULATIVE_AGENT_L!r} L that a case can deliver or exhaust at the "
-                "fastest supported fresh gas flow over the supported run length"
+                f"a state has {len(state)} entries but the equations carry {STATE_SIZE}"
             )
 
-    if state[UNIT_STATE] != 1.0:
-        raise SimulationConfigurationError(
-            f"state[{UNIT_STATE}] is the constant one the forcing terms are read against, "
-            f"not {state[UNIT_STATE]}"
-        )
+        for index, value in enumerate(state):
+            if not isfinite(value):
+                raise SimulationConfigurationError(
+                    f"state[{index}] is {value}, which is not finite"
+                )
+
+        for index, role in FRACTION_STATE_NAMES:
+            value = state[index]
+
+            if type(value) not in _FRACTION_TYPES or not 0.0 <= value <= 1.0:
+                Fraction(value, name=f"state[{index}] ({role})")
+
+        for index, role in _ACCUMULATOR_STATE_NAMES:
+            value = state[index]
+
+            if type(value) in _AMOUNT_TYPES and 0.0 <= value <= MAXIMUM_CUMULATIVE_AGENT_L:
+                continue
+
+            AgentAmount(value, name=f"state[{index}] ({role})")
+
+            if value > MAXIMUM_CUMULATIVE_AGENT_L:
+                raise SimulationConfigurationError(
+                    f"state[{index}] ({role}) of {value!r} L is more than the "
+                    f"{MAXIMUM_CUMULATIVE_AGENT_L!r} L that a case can deliver or exhaust at the "
+                    "fastest supported fresh gas flow over the supported run length"
+                )
+
+        if state[UNIT_STATE] != 1.0:
+            raise SimulationConfigurationError(
+                f"state[{UNIT_STATE}] is the constant one the forcing terms are read against, "
+                f"not {state[UNIT_STATE]}"
+            )
+
+        return super().__new__(cls, map(float, state))
+
+
+def require_state_vector(name: str, state: object) -> None:
+    """Require a state that was built as a `StateVector`, and so checked.
+
+    This is the runtime half of the type, for the callers that `mypy` does
+    not check, as `require_step_count` explains (`core/supported_ranges.py`).
+    The record of stored states, the live system into which a branch resumes,
+    and a prediction each run it on the state they take.
+
+    Raises:
+        TypeError: `state` is not a `StateVector`, a tuple of the same
+            numbers included.
+    """
+
+    if isinstance(state, StateVector):
+        return
+
+    raise TypeError(
+        f"{name} is a {type(state).__name__}, not a StateVector: a run returns its states "
+        "from its stored states (StoredStates.state_at), and StateVector(...) builds one, "
+        "which checks it once (core/governing_equations.py)"
+    )
 
 
 @restored_through_checks
@@ -594,7 +648,7 @@ class UptakeEquationSettings:
         return self.cardiac_output_l_min / SECONDS_PER_MINUTE
 
 
-def build_system_matrix(settings: UptakeEquationSettings) -> Matrix:
+def build_system_matrix(settings: UptakeEquationSettings) -> SystemMatrix:
     """Assemble $`A`$, so that $`\\exp(A\\Delta t)`$ advances the model exactly.
 
     Each block below is one equation of `docs/MODEL.md` § "Equations" or
@@ -614,9 +668,11 @@ def build_system_matrix(settings: UptakeEquationSettings) -> Matrix:
 
     Every off-diagonal entry is a transfer rate and is nonnegative. Every
     diagonal entry is minus the total rate leaving that state. That makes the
-    result a Metzler matrix. `matrix_exponential.matrix_exponential` requires
-    that property, and it is the reason that the propagator cannot drive a
-    compartment negative.
+    result a Metzler matrix. It is built as a `SystemMatrix`, which checks
+    that property, and the property is the reason that the propagator cannot
+    drive a compartment negative (`core/matrix_exponential.py`). Each rate
+    below is written to at least one entry off the diagonal, so that check
+    also refuses a rate that is negative or not finite.
 
     Zero flow needs no special case anywhere here. A rate of zero is an entry
     of zero, and the exact propagator of a system with a zero rate transfers
@@ -700,4 +756,4 @@ def build_system_matrix(settings: UptakeEquationSettings) -> Matrix:
 
     # The unit state's row stays empty: the constant does not evolve.
 
-    return tuple(tuple(row) for row in matrix)
+    return SystemMatrix(matrix)

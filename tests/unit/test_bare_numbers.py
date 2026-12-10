@@ -18,8 +18,9 @@ is how a caller builds the type.
 A new bare number fails the first test until it is given a checked type or
 listed. The count `MOST_BARE_NUMBERS` must equal the length of the list, so
 adding an entry also means raising that count, where a reviewer sees it. One
-item (`PL-LHCL`) gives the listed numbers checked types, one quantity at a time,
-and removes each entry and lowers the count as it does.
+item (`PL-LHCL`) gave the listed numbers checked types, one quantity at a time,
+and removed each entry and lowered the count as it did. A patient's age is the
+one quantity still to get a type, when it becomes an input (`PL-8F9D`).
 """
 
 from __future__ import annotations
@@ -36,14 +37,17 @@ CORE = Path(core.__file__).resolve().parent
 
 BARE_TYPES = frozenset({"float", "int"})
 
-# The first eleven reasons are permanent. A number has to be bare where it is
+# The first fifteen reasons are permanent. A number has to be bare where it is
 # checked, where a checked type hands back the plain number it stores, where a
 # refusal shows it, and where an interface that the published tests call must
 # stay as it was. A field of a record that checks the field whenever the record
 # is built is already checked, and a schema version is a file's format number
-# rather than a quantity. The last five are values derived from checked ones,
+# rather than a quantity. The next six are values derived from checked ones,
 # for which a type of their own would add no check that is not already made
-# where they are formed or read (`PL-LHCL` step (e), slice 4e).
+# where they are formed or read (`PL-LHCL` step (e), slices 4e and 5). The last
+# three are a state that the linear algebra multiplies without knowing what its
+# entries mean, a series that the record of stored states checked when it
+# stored it, and the copy module's memo (`PL-LHCL` step (e), slice 5).
 THE_CHECK = (
     "This is the check itself: a checked type's constructor, or a guard, takes the bare "
     "number and refuses it or passes it."
@@ -99,25 +103,36 @@ COMPARISON_KEY = (
     "to tell whether its propagator is still current. Each entry is read from a "
     "compartment that holds it as a checked type, and nothing computes with the key."
 )
+MATRIX_ENTRY = (
+    "A rate from which entries of the system matrix are formed, in liters per second or "
+    "per second. It is computed from checked flows, volumes and coefficients, and a "
+    "derived value is checked where it becomes a guarded parameter "
+    "(.claude/rules/core-domain.md). Each rate is written, scaled by a checked positive "
+    "factor, to at least one entry off the diagonal, and SystemMatrix refuses a matrix "
+    "with an entry that is not finite or an entry off the diagonal below zero."
+)
+ARITHMETIC = (
+    "The state that propagate multiplies by a checked Propagator, and the product it "
+    "returns. core/matrix_exponential.py holds the linear algebra and no physiology, so "
+    "it cannot tell an amount from a fraction. propagate checks the state's length and "
+    "that each entry is finite. Each caller builds a StateVector from the product, or "
+    "builds a checked type from each entry of it that it keeps."
+)
+STORED_SERIES = (
+    "Each compartment's fractions at a run of seconds, read for the chart from the "
+    "record's own arrays. Only the record's methods fill those arrays, and each value "
+    "was checked, as part of a StateVector, when the record stored it or loaded it from "
+    "a pickle."
+)
+COPY_PROTOCOL = (
+    "The memo that copy.deepcopy passes to __deepcopy__, a dictionary keyed by each "
+    "copied object's identity. It belongs to Python's copy protocol and is not a quantity."
+)
 
-# Each of the other reasons names a quantity that one item (`PL-LHCL`) has
-# yet to give a checked type. An entry leaves the list when its quantity
-# gets one. A reason says that something checks the number only where that
-# check refused NaN or a value outside its range when it was run on 2026-11-11.
-STATE_VECTOR = (
-    "A state vector of amounts and fractions. It is to get a checked type with the agent "
-    "amounts (PL-LHCL)."
-)
-MATRIX = (
-    "A matrix of plain floats: the system matrix, or a propagator built from it. Nothing "
-    "checks its entries, so multiply returns NaN for a NaN operand. It is to get a checked "
-    "type with the state vectors (PL-LHCL)."
-)
-MATRIX_RATE = (
-    "A rate that entries of the system matrix are formed from, in liters per second or per "
-    "second. It is to get a checked type with the matrix, so that the two types are "
-    "designed together (PL-LHCL)."
-)
+# The last reason names a quantity that is still to get a checked type. Its
+# entry leaves the list when it gets one. The reason says that something checks
+# the number only because that check refused a value outside its range when it
+# was run on 2026-11-11.
 PATIENT_AGE = (
     "A patient's age in whole years. PatientMac checks that it is an int above zero. It is "
     "to get a checked type when patient age becomes an input (PL-8F9D)."
@@ -129,6 +144,7 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
         "agent_simulation_validation": ("ShareOfAgentHandled.__new__(share)",),
         "blood_flow": ("PerfusionFraction.__new__(perfusion_fraction)",),
         "checked_number": ("negative_zero_as_zero(value)",),
+        "governing_equations": ("StateVector.__new__(values)",),
         "concentration": (
             "Fraction.__new__(fraction)",
             "MacPercent.__new__(percent)",
@@ -143,7 +159,11 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "VapourPerLiquid.__new__(vapour_per_liquid)",
             "vapour_volume_per_liquid_volume(molar_mass_g_mol)",
         ),
-        "matrix_exponential": ("SquaringCount.__new__(squarings)",),
+        "matrix_exponential": (
+            "Propagator.__new__(rows)",
+            "SquaringCount.__new__(squarings)",
+            "SystemMatrix.__new__(rows)",
+        ),
         "numerical_envelope": (
             "CompartmentVolume.__new__(volume_l)",
             "PartitionCoefficient.__new__(coefficient)",
@@ -197,6 +217,7 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "BreathingCircuit.set_agent_amount(agent_amount_l)",
         ),
         "liquid_agent": ("liquid_volume_ml(vapour_volume_l)",),
+        "prediction": ("predicted_states_at(opening)",),
     },
     CHECKED_BY_ITS_RECORD: {
         "circuit": (
@@ -237,44 +258,7 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
     },
     ROUNDING_BOUND: {"rounding": ("propagator_rounding -> return", "run_rounding -> return")},
     COMPARISON_KEY: {"uptake_system": ("AgentUptakeSystem.settings_key -> return",)},
-    STATE_VECTOR: {
-        "matrix_exponential": ("propagate -> return", "propagate(state)"),
-        "prediction": (
-            "predicted_states -> return",
-            "predicted_states(opening)",
-            "predicted_states_at -> return",
-            "predicted_states_at(opening)",
-        ),
-        "stored_states": (
-            "Keyframe.state",
-            "StoredStates.__deepcopy__(memo)",
-            "StoredStates.__init__(opening)",
-            "StoredStates.append(state)",
-            "StoredStates.fraction_series -> return",
-            "StoredStates.restart_from(opening)",
-            "StoredStates.state_at -> return",
-        ),
-        "uptake_system": (
-            "AgentUptakeSystem.case_state -> return",
-            "AgentUptakeSystem.resume_at(state)",
-            "AgentUptakeSystem.stands_at(state)",
-            "AgentUptakeSystem.state_vector -> return",
-            "UptakeStepResult.state",
-        ),
-    },
-    MATRIX: {
-        "governing_equations": ("build_system_matrix -> return",),
-        "matrix_exponential": (
-            "matrix_exponential -> return",
-            "matrix_exponential(matrix)",
-            "multiply -> return",
-            "multiply(left)",
-            "multiply(right)",
-            "propagate(propagator)",
-            "squarings_for(matrix)",
-        ),
-    },
-    MATRIX_RATE: {
+    MATRIX_ENTRY: {
         "governing_equations": (
             "TissueGroupEquationSettings.blood_flow_l_s -> return",
             "TissueGroupEquationSettings.washin_rate_s -> return",
@@ -283,6 +267,9 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
             "UptakeEquationSettings.fresh_gas_flow_l_s -> return",
         )
     },
+    ARITHMETIC: {"matrix_exponential": ("propagate -> return", "propagate(state)")},
+    STORED_SERIES: {"stored_states": ("StoredStates.fraction_series -> return",)},
+    COPY_PROTOCOL: {"stored_states": ("StoredStates.__deepcopy__(memo)",)},
     PATIENT_AGE: {"mac": ("PatientMac.age_years",)},
 }
 
@@ -333,8 +320,10 @@ BARE_NUMBERS: dict[str, str] = {
 # step (e)). The liquid volume, the vapor-to-liquid ratio, the accounting's
 # relative error and limit, and the circuit's accepted range of flows, built as
 # checked types, took out eight and added three constructors (`PL-LHCL` step
-# (e)).
-MOST_BARE_NUMBERS = 99
+# (e)). The state vectors, the system matrix and the propagator, built as
+# checked types, took out twenty-one and added their three constructors
+# (`PL-LHCL` step (e)).
+MOST_BARE_NUMBERS = 81
 
 
 def _names_a_bare_number(
