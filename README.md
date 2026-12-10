@@ -82,7 +82,10 @@ agent cost. An arrangement is kept as a Workspace, and you switch between
 Workspaces by their tabs. Three come with the simulator: Default, Induction and
 Maintenance. The Areas share the window's height below the region described
 next. A View that needs more room than its Area scrolls inside the Area, so on
-a 1366 by 768 laptop screen the window itself does not scroll.
+a 1366 by 768 laptop screen the window itself does not scroll while one run is
+shown. A second run can need more height than that. In the Maintenance
+Workspace at that size with a branch open, the tabs and the Areas scroll
+together, and the region described next and the disclaimer stay in place.
 
 A region outside the Areas shows the simulated time, the playback speed, whether
 the simulation is running or halted and why, the agent and its 1 MAC, the
@@ -97,9 +100,9 @@ is safe alone.
 
 While a case runs, the window shows the following.
 
-- The bookmarks View lists the instants and the MAC multiples you marked, and
-  opens the editor that adds and removes them. The Default and Induction
-  Workspaces include this View.
+- The bookmarks View lists the instants and the MAC multiples you marked. You
+  add a mark with the View's own form, and remove one with the Remove button
+  on its row. The Default and Induction Workspaces include this View.
 - The branch View opens a second run from an earlier instant of the case. The
   second run is drawn beside the first, so you can change a setting and
   compare the two. The Default and Induction Workspaces include this View.
@@ -111,15 +114,19 @@ While a case runs, the window shows the following.
   scale and labeled with its tension and its amount in mL of vapor. The top
   of that scale, 1.5, 3 or 4.5 times MAC, is one setting for every chart and
   schematic: choosing it on any of them changes all of them, and your choice
-  still applies after a restart. One bar
-  shows each compartment's share of all the agent in the run, so fat's share
-  can be seen growing while its tension stays near zero. The Maintenance
-  Workspace includes this View.
+  still applies after a restart. A bar under each label shows that
+  compartment's share of the agent the six containers hold at that instant,
+  and all six bars are drawn to one scale, so fat's share can be seen growing
+  while its tension stays near zero. The amounts are stated at 20 °C and
+  1 atm, so an amount held in the body reads high, because it is gas at body
+  temperature. The Maintenance Workspace includes this View.
   <!-- not-restated: 4.5 -->
+  <!-- provenance: core/liquid_agent.py REFERENCE_TEMPERATURE_CELSIUS = 20 -->
 - The agent cost View shows the agent delivered, in mL of the liquid that the
   vaporizer turned into vapor. You can choose liters of vapor instead, and the
   unit is named on the value. Your choice is saved in your preferences file and
-  still applies after a restart.
+  still applies after a restart. None of the three Workspaces includes this
+  View.
 - The agent cost View also shows what the delivered agent cost. You set a price
   per bottle for each agent, with a currency code and the date the price
   applied. The simulator comes with no prices, so until you set one, the View

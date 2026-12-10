@@ -3,13 +3,15 @@ id: PL-XFDQ
 title: Record, from a Projects thread with the thread-probe plugin added in Project settings > Plugins, whether the plugin's hook refused echo thread-probe-sentinel, whether its SessionStart line printed, and whether the Skill tool lists thread-probe, so PL-SQV9's plugin route is proven or dropped
 priority: P2
 effort: S
-status: ready
+status: done
 classes: infra
 feature: projects-trial
 touches: docs/items, .claude/thread-probe-plugin, .claude-plugin
 added: 2026-10-31
+closed: 2026-12-10
+pr: 2422
 payoff: the owner learns whether a plugin gives Projects threads the repository's hooks and skills, and so whether the setup-script stop-gap can go
-verify: grep -q '^\*\*Run in a thread' docs/items/PL-XFDQ*.md
+verify: grep -qF 'chose not to test that route' docs/maintainer.md
 not-delegable: only a Projects thread can run the probe, after the owner adds the thread-probe plugin in Project settings > Plugins; no other session runs in the environment the test measures
 ---
 
@@ -47,3 +49,19 @@ copy). The docs do not say whether a plugin added that way loads in a thread,
 which is what this probe records. So the owner's step is: open
 claude.ai/customize/plugins, add the marketplace `stuthedew/open-anesthesia-sim`,
 enable `thread-probe`, and ask the coordinator for a new thread.
+
+**Closed 2026-12-10 without the probe** (project owner, 2026-12-10, "Drop
+plugin if we don't need"). The setup script in `docs/maintainer.md` gives
+threads the guard hooks, and each thread checks for them with its first
+command, so a break shows the day it happens. The test plugin, its test and
+the marketplace file are deleted, and `docs/maintainer.md` and the
+coordinator mode no longer point here.
+
+Checked the same day: threads still do not run a repository's hooks. The
+Claude Code Projects page (https://code.claude.com/docs/en/claude-projects.md,
+read 2026-12-10) still lists "Hooks in `.claude/settings.json`" as "Not run".
+In the thread that closed this item, the hooks that fired were the copy that
+the setup script writes into `~/.claude/settings.json`. A sentinel hook added
+only to the repository's `.claude/settings.json` mid-session did not fire.
+That second test cannot tell "never read" from "not reloaded mid-session", so
+the documentation is the deciding source.
