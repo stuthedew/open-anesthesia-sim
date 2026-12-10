@@ -562,7 +562,7 @@ class AreaLayout(QWidget):
         # (`_heading_slid`).
         self._header_heights: dict[AreaId, int] = {}
         self._slide_due = False
-        # Each Area's floor as of the last settle, which `_fits` measures at a dragged width.
+        # Each Area's floor as of the last settle, which `_fit_check` measures at a dragged width.
         self._floors: dict[AreaId, Floor] = {}
         self._build(frozenset())
 
@@ -1896,7 +1896,7 @@ class AreaLayout(QWidget):
             return
 
         # The border's line turns WARNING in two cases (`PL-XX18`). In the first, the model
-        # or `_fits` stops the border. In the second, the pointer is past the farthest place
+        # or `_fit_check` stops the border. In the second, the pointer is past the farthest place
         # at which the border can be drawn. A drag into an Area held at its need is the
         # second case. The border does not move, so `_farthest` alone would not report that
         # the border stopped.
@@ -2122,12 +2122,14 @@ class AreaLayout(QWidget):
         """Return the layout with the border as near `position` as it goes, and whether it stopped.
 
         The border moves to `position` when the model allows it and every
-        Area still fits (`_fits`). Otherwise the place where it stops lies
+        Area still fits (`_fit_check`). Otherwise the place where it stops lies
         between where the drag started and `position`, and is found by
         halving that interval `_BORDER_BISECTIONS` times. Every candidate is
         worked out from the layout the drag started from, so a drag's result
         depends only on where the pointer is, not on the path it took.
         """
+
+        fits = self._fit_check(drag.start)
 
         def attempt(at: float) -> LayoutModel | None:
             try:
@@ -2135,7 +2137,7 @@ class AreaLayout(QWidget):
             except LayoutRefused:
                 return None
 
-            return moved if self._fits(drag.start, moved) else None
+            return moved if fits(moved) else None
 
         reached = attempt(position)
 
@@ -2156,16 +2158,17 @@ class AreaLayout(QWidget):
 
         return best, True
 
-    def _fits(self, start: LayoutModel, moved: LayoutModel) -> bool:
-        """Return whether every Area of `moved` would be drawn no smaller than its least size.
+    def _fit_check(self, start: LayoutModel) -> Callable[[LayoutModel], bool]:
+        """Return a check of whether each Area of a layout moved from `start` is drawn large enough.
 
-        Each Area's size is read from `apportion`, which lays out the splitters, at this
-        widget's size. So the handles of every split are counted, nested ones included, and
-        so is a neighbor that is held wider than its share (`PL-501T`). Every other Area is
-        held at the bound it was given when the Areas were last settled (`Fit.bounds`), as
-        the splitters hold it. The Area being measured is given no bound of its own. If it
-        were, `apportion` would hold it at its least size whatever its fraction, and the
-        stored border would no longer match the drawn one. So the
+        The check returns True when no Area of the moved layout would be drawn smaller
+        than its least size. Each Area's size is read from `apportion`, which lays out the
+        splitters, at this widget's size. So the handles of every split are counted, nested
+        ones included, and so is a neighbor that is held wider than its share (`PL-501T`).
+        Every other Area is held at the bound it was given when the Areas were last settled
+        (`Fit.bounds`), as the splitters hold it. The Area being measured is given no bound
+        of its own. If it were, `apportion` would hold it at its least size whatever its
+        fraction, and the stored border would no longer match the drawn one. So the
         size measured is the one that the Area's fraction gives it, and the drag stops
         where that size reaches the least size.
 
@@ -2177,11 +2180,23 @@ class AreaLayout(QWidget):
 
         Some Areas are already smaller than their least size when the drag starts, because
         the window is small. Such an Area may stay as it was, but it may not shrink further.
+
+        Every layout given to one check is compared with the same `start`, at the same
+        widget size and with the same bounds and floors. So the check lays out each Area's
+        size in `start`, and finds its least size at that width, the first time a layout
+        needs them. It reads them again for every later layout (`PL-3YND`). For one pointer
+        move, a stopped drag gives its check as many as `_BORDER_BISECTIONS` + 1 layouts.
+        `_farthest` makes a new check for each pointer move and each keyboard step, because
+        a settle between two moves can change the bounds and the floors, and so the sizes
+        in `start`.
         """
 
         fit = self._fit
         assert fit is not None, "every build settles the Areas"
         extent = PixelSize(max(self.width(), 0), max(self.height(), 0))
+        # Each Area's size in `start` and its least size at that width, laid out
+        # the first time a layout given to `fits` needs them.
+        started: dict[AreaId, tuple[tuple[int, int], tuple[int, int]]] = {}
 
         def drawn(model: LayoutModel, area_id: AreaId) -> tuple[int, int]:
             bounds = dict(fit.bounds)
@@ -2198,20 +2213,29 @@ class AreaLayout(QWidget):
 
             return bound.width_px, bound.height_px
 
-        for area in moved.areas():
-            now, then = drawn(moved, area.id), drawn(start, area.id)
-            least_now, least_then = least(area.id, now[0]), least(area.id, then[0])
+        def fits(moved: LayoutModel) -> bool:
+            for area in moved.areas():
+                now = drawn(moved, area.id)
+                least_now = least(area.id, now[0])
 
-            for axis in (0, 1):
-                # An Area that held its least size at the start must still hold it. One
-                # that did not may stay as it was.
-                held = then[axis] >= least_then[axis]
-                allowed = least_now[axis] if held else min(least_now[axis], then[axis])
+                if area.id not in started:
+                    then = drawn(start, area.id)
+                    started[area.id] = (then, least(area.id, then[0]))
 
-                if now[axis] < allowed:
-                    return False
+                then, least_then = started[area.id]
 
-        return True
+                for axis in (0, 1):
+                    # An Area that held its least size at the start must still hold it. One
+                    # that did not may stay as it was.
+                    held = then[axis] >= least_then[axis]
+                    allowed = least_now[axis] if held else min(least_now[axis], then[axis])
+
+                    if now[axis] < allowed:
+                        return False
+
+            return True
+
+        return fits
 
     def _hover(self, handle: _AreaHandle | None) -> None:
         """Highlight the handles that a drag of `handle` would move.

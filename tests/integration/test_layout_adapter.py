@@ -15,6 +15,7 @@ The tests render under the `offscreen` platform that `tests/conftest.py`
 selects.
 """
 
+from collections import Counter
 from collections.abc import Iterator, Mapping
 from itertools import pairwise
 
@@ -34,6 +35,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from anesthesia_sim.app import area_layout as area_layout_module
 from anesthesia_sim.app.area_layout import (
     _HEADER_MARGIN_PX,
     AREA_MENU_LABEL,
@@ -96,7 +98,7 @@ from anesthesia_sim.app.view_registry import (
 )
 from anesthesia_sim.layout.model import Handle, LayoutModel
 from anesthesia_sim.layout.run_identity import RunId, SessionToken
-from anesthesia_sim.layout.sizing import PixelSize, TooSmall
+from anesthesia_sim.layout.sizing import Apportionment, PixelSize, TooSmall, apportion
 from anesthesia_sim.layout.tree import Area, AreaId, Node, Orientation, Split, ViewKind, Window
 
 _VIEW = ViewKind("test_view")
@@ -3094,6 +3096,66 @@ def test_a_drag_stops_where_an_area_reaches_its_least_size_beside_a_neighbour_he
 
     QTest.mouseRelease(
         top, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start + QPoint(200, 0)
+    )
+
+
+def test_a_stopped_drag_among_twenty_areas_lays_out_each_area_s_start_once(
+    application: QApplication, shown: list[AreaLayout], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`PL-3YND`: one pointer move lays out each Area's starting size once, not once per candidate.
+
+    Four rows of five Areas share 1600 px across and 800 px down. Every row's first
+    border is at 0.2, so the four borders are one line, and a drag of the top one
+    moves them all. Each row's second Area lies between 0.2 and 0.4. A drag of 300 px
+    to the right would leave it 20 px wide, less than its least width. So the line
+    stops where those Areas reach their least width, `least / 1600` short of 0.4.
+
+    The search for that place tries many candidate layouts for the one move.
+    Each is compared with the layout the drag started from. That layout is the
+    same for every candidate, so `apportion` lays out each Area's size in it once.
+    """
+
+    rows = tuple(
+        _row((0.2,) * 5, *(_area(5 * row + column + 1) for column in range(5))) for row in range(4)
+    )
+    model = _layout(_column((0.25,) * 4, *rows), 21)
+    container = _show(
+        application, shown, model, (1600 + 4 * AREA_HANDLE_WIDTH, 800 + 3 * AREA_HANDLE_WIDTH)
+    )
+    splitters = _splitters(container)
+    top = splitters[(0,)].handle(1)
+    assert isinstance(top, _AreaHandle)
+    least = container.frame(AreaId(2)).minimumWidth()
+    start_tree = _tree(container)
+    # The Area that each layout of the starting tree measures: the one given no bound.
+    measured: list[AreaId] = []
+
+    def recording(
+        tree: Node, extent: PixelSize, handle_px: int, bounds: Mapping[AreaId, PixelSize]
+    ) -> Apportionment:
+        if tree is start_tree:
+            measured.extend(area for area, bound in bounds.items() if bound == PixelSize(0, 0))
+
+        return apportion(tree, extent, handle_px, bounds)
+
+    monkeypatch.setattr(area_layout_module, "apportion", recording)
+
+    start = _press(top)
+    QTest.mouseMove(top, start + QPoint(300, 0))
+    application.processEvents()
+
+    assert top.warning
+    assert measured, "the move compared no candidate with the starting layout"
+    assert all(count == 1 for count in Counter(measured).values()), Counter(measured)
+
+    # A numerical limit of one pixel of the 1600 px that each row shares.
+    for row in range(4):
+        assert container.model.position(Handle(0, (row,), 0)) == pytest.approx(
+            0.4 - least / 1600, abs=1 / 1600
+        )
+
+    QTest.mouseRelease(
+        top, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start + QPoint(300, 0)
     )
 
 
