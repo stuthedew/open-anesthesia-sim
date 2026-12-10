@@ -546,7 +546,10 @@ def test_a_trace_above_the_axis_is_reported_on_the_run_that_drew_it(
 
     Sevoflurane's 8% dial is 4 MAC against a 3 MAC ceiling: after ten
     minutes the circuit is above the axis and the alveolar trace is inside
-    it, so the notice names one and not the other.
+    it, so the notice names one and not the other. The notice is on screen,
+    and not only marked as shown, because its column hides while no line in
+    it applies (`PL-57GB`). Hiding the circuit trace clears it, and showing
+    the trace again brings it back on screen.
     """
 
     controller = SimulationController()
@@ -557,6 +560,7 @@ def test_a_trace_above_the_axis_is_reported_on_the_run_that_drew_it(
     line = _concentration(view).off_scale.lines[0]
 
     assert line.isHidden() is False
+    assert line.isVisible()
     assert "Circuit" in line.text()
     assert "Alveolar" not in line.text()
     assert "readouts above" in line.text()
@@ -573,6 +577,12 @@ def test_a_trace_above_the_axis_is_reported_on_the_run_that_drew_it(
     _set_trace_shown(application, view, RecordedQuantity.CIRCUIT, False)
 
     assert line.isHidden() is True
+    assert not line.isVisible()
+
+    _set_trace_shown(application, view, RecordedQuantity.CIRCUIT, True)
+
+    assert line.isVisible()
+    assert "Circuit" in line.text()
 
 
 def _off_scale_compartments(

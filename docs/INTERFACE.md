@@ -3190,18 +3190,24 @@ shorter by its own height and the page's spacing under it. A refused setting's
 banner is two lines tall at a laptop screen's width, and a halted run's is
 three, with the line that offers its details under it. In the Induction
 Workspace at 1440 by 900, and in the Maintenance Workspace at 1366 by 768,
-either banner moves the foot of the lesson, the wash-in plot or the row of
-containers, below the edge of its Area. The lesson's Area then scrolls, and scrolling that
+the halted run's banner moves the foot of the lesson, the wash-in plot or the
+row of containers, below the edge of its Area. The refused setting's banner
+does the same in Maintenance, and in Induction only in some fonts. Where the
+foot moves, the lesson's Area scrolls, and scrolling that
 Area alone, by no more than the banner's height and spacing, shows the lesson
 whole. A container, label line or share bar that the Area's edge cuts is not
 drawn, as at any other scroll (§ "The compartment schematic: what its heights,
 amounts and share bar assert"). At the other screen sizes at which each
 Workspace must show its lesson whole (`PL-D5J4`), the lesson stays whole while
 one run shows either banner (`PL-95TL`). A user who opens a halted run's
-details with "Show details" makes the banner about 140 to 150 px tall. The
+details with "Show details" makes the banner about 140 to 150 px tall in the
+Linux test fonts, and 172 px in macOS's. The
 lesson then scrolls inside its Area at more of the sizes, by no more than the
 banner's height and spacing. Where the schematic's Area is left shorter than
-the whole lesson, the user scrolls the Area through it. Where the Area is left
+the whole lesson, the user scrolls the Area through it. In macOS's font, the
+Induction Workspace at 1440 by 900 leaves the wash-in plot's Area a view 92 px
+tall for a plot 120 px tall. The plot then scrolls in a view shorter than
+itself, as it does with two runs compared (`PL-2Y1L`, `PL-C5TS`). Where the Area is left
 too short for a whole row of containers, it shows its too-small notice until
 the details are closed. While any run's details are open, every too-small
 notice names hiding them as the first way to make room, such as "Hide the failure
@@ -3218,7 +3224,8 @@ because it would then hide the top of a View, and a banner stays until the
 next applied setting clears it.
 `test_the_run_s_banner_moves_each_lesson_no_further_than_its_own_height`
 in `tests/integration/simulation_view/test_simulation_view_page.py` checks
-each size for both banners, and fails if one of the two sizes comes to fit.
+each size for both banners, and fails if the halted run's banner comes to
+leave the lesson whole at one of the two sizes.
 `test_a_halted_run_s_open_details_move_each_lesson_no_further_than_the_banner_s_height`
 checks each size with the details open, and that a too-small notice then names
 hiding them (`too_small_text` in `app/view_registry.py`,
@@ -8096,11 +8103,12 @@ platform on a GitHub macOS runner, on 2026-11-28 (`PL-H100`). There the foot of
 the schematic's canvas stands 34 px lower in its box than in DejaVu Sans, the
 font the Linux CI runners draw the tests in, because macOS draws taller lines
 of text and taller controls. So the containers are 72 px tall, which leaves
-the label lines and share bars whole there with 4 px to spare. No test runs on
-macOS (`PL-2Y1L`).
+the label lines and share bars whole there with 4 px to spare. A macOS job in
+CI runs the layout tests in that font and style on every pull request
+(`PL-2Y1L`).
 `test_the_maintenance_schematic_leaves_room_for_macos_text_at_1366_by_768` in
-the same file draws in DejaVu Sans and keeps at least 34 px of room under the
-canvas instead.
+the same file also keeps at least 34 px of room under the canvas in DejaVu
+Sans, so a change that takes that room fails on Linux as well.
 
 Each run's heading is a `PinnedHeadingSection` (`app/pinned_heading.py`).
 `ViewScroll` in `app/area_layout.py` moves every such heading after each
