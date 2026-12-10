@@ -445,7 +445,7 @@ def test_the_references_and_the_ruling_are_painted_and_the_ruling_sits_underneat
 
 
 def test_the_one_mac_line_is_named_just_above_its_left_end(application: QApplication) -> None:
-    """The line carries its name on the plot, so a user need not look away to the legend (`PL-02Z0`).
+    """The line is named on the plot, so a user need not look away to the legend (`PL-02Z0`).
 
     The run has outgrown the 15-minute window, so the window follows it and
     every trace ends a short way in from the right edge. The name stands at
@@ -507,7 +507,7 @@ def test_the_one_mac_line_s_name_takes_the_chart_s_new_font(application: QApplic
 def test_a_trace_that_crosses_the_one_mac_line_s_name_is_drawn_over_it(
     application: QApplication,
 ) -> None:
-    """The name is drawn under every trace, as the line is, so it hides no part of any trace (`PL-02Z0`).
+    """The name is drawn under every trace, so it hides no part of any trace (`PL-02Z0`).
 
     One minute into a run with the vaporizer at 8%, the traces rise through
     1 MAC inside the name's box, and some of them end there. The test paints
@@ -543,7 +543,9 @@ def test_a_trace_that_crosses_the_one_mac_line_s_name_is_drawn_over_it(
     # container's font, the traces crossed it on 48 pixels.
     assert len(trace_pixels) > 20, "no trace crosses the name, so the test checks nothing"
     overdrawn = [
-        (x, y) for x, y in trace_pixels if with_name.pixelColor(x, y) != without_name.pixelColor(x, y)
+        (x, y)
+        for x, y in trace_pixels
+        if with_name.pixelColor(x, y) != without_name.pixelColor(x, y)
     ]
     assert overdrawn == [], f"the name is drawn over {len(overdrawn)} trace pixels"
 
@@ -1219,7 +1221,7 @@ def test_the_tallest_hover_box_is_drawn_whole_at_the_least_height(
 def test_the_one_mac_line_s_name_is_drawn_whole_at_the_least_size(
     application: QApplication, ceiling: ChartCeiling, family: str | None, pixel_size: int | None
 ) -> None:
-    """At the narrowest and shortest chart, the name is whole inside the plot and clear of the axis (`PL-02Z0`).
+    """At the least size, the name is whole inside the plot and clear of the axis (`PL-02Z0`).
 
     The lowest top puts 1 MAC at two thirds of the plot's height, which
     leaves the least room above the line. Each agent's 1 MAC stands at its

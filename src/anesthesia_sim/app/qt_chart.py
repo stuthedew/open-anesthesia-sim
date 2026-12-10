@@ -1658,7 +1658,7 @@ class ConcentrationChart(DescribedGraphic):
         return str(self._one_mac_label.textItem.toPlainText())
 
     def one_mac_label_box(self) -> QRectF | None:
-        """Where the 1 MAC line's name is, in the pixels of `painted`, or `None` while it is hidden."""
+        """Where the 1 MAC line's name is, in the pixels of `painted`, or `None` while hidden."""
 
         if not self._one_mac_label.isVisible():
             return None
