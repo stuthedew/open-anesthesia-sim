@@ -111,7 +111,7 @@ matching file, and the repository's skills in its Skill tool (`PL-KMXJ`,
 the thread "Finish all open defects", started after the setup script was
 updated, had them: the gate-status guard refused the first command. Drop the
 last line of the list above once Projects threads load `.claude/settings.json`
-themselves, or once a plugin carries the hooks (`PL-XFDQ`).
+themselves.
 
 ## Reporting to the owner
 
