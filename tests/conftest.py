@@ -359,15 +359,33 @@ def _limit_rel_gives(approx: ApproxScalar, expected: float) -> float | None:
     return limit
 
 
-def _default_limit_explanation(approx: ApproxScalar, written: float, tolerance: float) -> str:
-    """Return the failure message for a `rel` that pytest's default absolute limit overrides."""
-    return (
+def _default_limit_explanation(
+    approx: ApproxScalar, expected: float, written: float, tolerance: float
+) -> str:
+    """Return the failure message for a `rel` that pytest's default absolute limit overrides.
+
+    Where the limit `rel` gives is itself below the floating-point spacing,
+    `abs=0` would turn the comparison into an exact check, so the message
+    asks for a larger limit instead (blind review of PL-73TD, F1).
+    """
+    problem = (
         f"pytest.approx({approx.expected!r}, rel={approx.rel!r}) gives no `abs`, so pytest "
         f"allows a difference of {tolerance!r}, its default absolute limit. That is larger "
         f"than the {written!r} that `rel` allows at {approx.expected!r}, so the relative "
-        "limit written here has no effect. Give `abs` as well: `abs=0` to keep only the "
-        "relative limit, or a larger absolute limit with a comment that says where its "
-        "number comes from (PL-73TD)."
+        "limit written here has no effect."
+    )
+    if _admits_no_difference(expected, written):
+        gap = float_spacing(expected)
+        return (
+            f"{problem} The {written!r} is also smaller than the {gap!r} between "
+            f"{expected!r} and the nearest other floating-point number, so with `abs=0` only "
+            "an exact match could pass. Write `==` if an exact match is meant, or give a limit "
+            f"of at least {gap!r} with a comment that says where its number comes from "
+            "(PL-73TD, PL-NYFZ)."
+        )
+    return (
+        f"{problem} Give `abs` as well: `abs=0` to keep only the relative limit, or a larger "
+        "absolute limit with a comment that says where its number comes from (PL-73TD)."
     )
 
 
@@ -406,7 +424,9 @@ def _checked_approx_eq(self: ApproxScalar, actual: object) -> bool:
             how = f"pytest.approx({self.expected!r}, rel={self.rel!r}, abs={self.abs!r})"
             pytest.fail(_explanation(how, expected, tolerance), pytrace=True)
         if written is not None and tolerance > written:
-            pytest.fail(_default_limit_explanation(self, written, tolerance), pytrace=True)
+            pytest.fail(
+                _default_limit_explanation(self, expected, written, tolerance), pytrace=True
+            )
     result: bool = _UNCHECKED["approx"](self, actual)
     return result
 

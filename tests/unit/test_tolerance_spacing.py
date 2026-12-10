@@ -95,6 +95,18 @@ def test_each_element_is_checked_against_the_default_absolute_limit() -> None:
         assert {"empty circuit": 0.0} == pytest.approx({"empty circuit": 0.0}, rel=1e-9)
 
 
+def test_a_rel_limit_below_the_spacing_is_not_told_to_add_abs_zero() -> None:
+    # 1e-3 lies between 2**-10 and 2**-9, so its neighbors are 2**-62 away.
+    # rel=1e-17 allows 1e-20 there, and abs=0 would leave an exact check
+    # (blind review of PL-73TD, F1).
+    with pytest.raises(pytest.fail.Exception) as refusal:
+        assert 1e-3 == pytest.approx(1e-3, rel=1e-17)
+    message = str(refusal.value)
+    assert f"also smaller than the {2.0**-62!r} between 0.001" in message
+    assert f"give a limit of at least {2.0**-62!r}" in message
+    assert "`abs=0` to keep only the relative limit" not in message
+
+
 def test_giving_abs_lets_the_rel_limit_decide() -> None:
     expected = 1.3e-4
     outside_rel = expected + 1e-15
