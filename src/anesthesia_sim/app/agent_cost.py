@@ -53,10 +53,7 @@ from typing import Final
 
 from anesthesia_sim.app.controller import SimulationSnapshot
 from anesthesia_sim.app.dashboard_frame import WITHHELD_ELAPSED_TIME_TEXT
-from anesthesia_sim.app.display_units import (
-    REFERENCE_CONDITION_LABEL,
-    DisplayUnit,
-)
+from anesthesia_sim.app.display_units import REFERENCE_CONDITION_LABEL, DisplayUnit
 from anesthesia_sim.app.formatting import (
     AGENT_AMOUNT_UNIT_DISPLAY,
     AgentAmountUnit,
