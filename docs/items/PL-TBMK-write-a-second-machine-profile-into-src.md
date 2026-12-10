@@ -3,7 +3,7 @@ id: PL-TBMK
 title: Write a second machine profile into src/anesthesia_sim/data/machines/, so there is something to select between and PL-WZVZ's comparison has a second column
 priority: P3
 effort: M
-status: blocked
+status: ready
 classes: feature, anticipated
 feature: machine-profile-framework
 touches: src/anesthesia_sim/data/machines, docs/machine-survey.md, tests/unit
@@ -45,3 +45,5 @@ parameter values with provenance, held to `docs/PARAMETERS.md` § "Source hierar
 rather than invented, and a run can be driven on it.
 
 **Checked 2026-11-22** against `d4e8200`: still applies, and still blocked. `PL-QW19` is done, but `PL-2FZ9` (load a machine profile by id) is ready and not done. `src/anesthesia_sim/data/machines/` still holds only `reference_circle_system.json`.
+
+**Checked 2026-12-10**, when `PL-2FZ9` closed: both blockers are done, and nothing else found holds it, so it moves to `ready`. A second profile now reaches a run in code. It is listed by its id in `MACHINE_DATA_FILENAMES` in `src/anesthesia_sim/core/parameters.py`, its file must declare that id, and `AgentUptakeSystem.for_agent(agent_id, machine_id)` builds a run from it. No interface control selects a machine yet (`PL-4TWW`). `docs/machine-survey.md` still gives tier-2 apparatus volumes for the Dräger Primus, Perseus A500 and Zeus IE from Shin et al., and § "How a value gets into this document" rule 5 still refuses a machine whose apparatus volume is unknown. Each number the new file stores still owes a provenance row, which `tools/doc_check.py` enforces.
