@@ -1,0 +1,21 @@
+# Throwaway, on a thread branch only (PL-2Y1L): measure the macOS layout
+# failures. Removed before the pull request is marked ready.
+name: mac-probe
+on:
+  push:
+    branches: [claude/project-thread-qe4ftk]
+jobs:
+  probe:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v9.0.0
+        with:
+          enable-cache: true
+      - run: uv sync --locked --dev
+      - name: probe
+        env:
+          QT_QPA_PLATFORM: cocoa
+          PYTHONUNBUFFERED: "1"
+        run: uv run pytest -q -s -p no:cacheprovider .github/mac-probe/test_mac_probe.py
