@@ -24,7 +24,7 @@ from pathlib import Path
 
 import pyqtgraph as pg
 import pytest
-from PySide6.QtCore import QEvent, QPoint, QPointF
+from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QPen, QRegion
 from PySide6.QtWidgets import QApplication, QWidget
 
@@ -255,7 +255,9 @@ def _line_items(chart: ConcentrationChart | WashInChart) -> list[tuple[object, Q
     """Each item of the plot that strokes a line, with the pen it strokes with.
 
     A region's two edges are its own lines, and they are reported under the
-    region that was given their pen.
+    region that was given their pen. A text item strokes a line only when it
+    has a border, so a name drawn without one, such as the 1 MAC line's,
+    is not reported.
     """
 
     found: list[tuple[object, QPen]] = []
@@ -268,7 +270,7 @@ def _line_items(chart: ConcentrationChart | WashInChart) -> list[tuple[object, Q
             found.append((owner if isinstance(owner, pg.LinearRegionItem) else item, item.pen))
         elif isinstance(item, pg.AxisItem) and item.isVisible():
             found.append((item, item.pen()))
-        elif isinstance(item, pg.TextItem):
+        elif isinstance(item, pg.TextItem) and item.border.style() != Qt.PenStyle.NoPen:
             found.append((item, item.border))
 
     return found

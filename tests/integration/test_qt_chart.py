@@ -22,7 +22,17 @@ from math import ceil, floor
 import numpy as np
 import pytest
 from PySide6.QtCore import QDeadlineTimer, QEvent, QPoint, QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QFontInfo, QImage, QMouseEvent, QPainter, QPalette, QPen
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QFontInfo,
+    QFontMetrics,
+    QImage,
+    QMouseEvent,
+    QPainter,
+    QPalette,
+    QPen,
+)
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QCheckBox, QLabel, QWidget
 
@@ -52,6 +62,7 @@ from anesthesia_sim.app.control_timeline import AdjustmentGrouping, ControlAdjus
 from anesthesia_sim.app.controller import BranchedCase, SettingPreview, SimulationController
 from anesthesia_sim.app.dashboard_frame import (
     MAX_DISPLAYED_RUNS,
+    ONE_MAC_LINE_LEGEND_NAME,
     PREVIEW_TIME_AXIS_CAPTION_TEMPLATE,
     run_label,
 )
@@ -92,6 +103,7 @@ from anesthesia_sim.app.theme import (
     MAC_AWAKE_BAND_EDGE_STROKE_WIDTH,
     MAC_AWAKE_BAND_FILL_OPACITY,
     MUTED,
+    ONE_MAC_LINE_COLOR,
     PANEL,
     WASH_IN_COLOR,
     WASH_IN_STROKE_WIDTH,
@@ -159,6 +171,7 @@ def _frame(
     shown=COMPARTMENT_QUANTITIES,
     span_s=None,
     plot_width_px: float = _PLOT_WIDTH_PX,
+    ceiling: ChartCeiling = ChartCeiling.STANDARD,
 ) -> ChartFrame:
     grouping = AdjustmentGrouping()
     runs = []
@@ -180,7 +193,7 @@ def _frame(
         shown,
         plot_width_px=plot_width_px,
         held_start_s=None,
-        ceiling=ChartCeiling.STANDARD,
+        ceiling=ceiling,
     )
 
 
@@ -429,6 +442,112 @@ def test_the_references_and_the_ruling_are_painted_and_the_ruling_sits_underneat
     along_gridline = _pixels_along(chart, bare_gridline, frame)
     assert along_gridline[GRIDLINE.lower()] > 100, along_gridline
     assert set(along_gridline) <= {GRIDLINE.lower(), PANEL.lower()} | _antialiased(along_gridline)
+
+
+def test_the_one_mac_line_is_named_just_above_its_left_end(application: QApplication) -> None:
+    """The line is named on the plot, so a user need not look away to the legend (`PL-02Z0`).
+
+    The run has outgrown the 15-minute window, so the window follows it and
+    every trace ends a short way in from the right edge. The name stands at
+    the other end of the line, so no trace's newest value is under it.
+    """
+
+    controller = _run_with_a_dial_change()
+    frame = _frame(controller, span_s=900.0)
+    chart = _shown(application, ConcentrationChart(), 480)
+    chart.draw(frame)
+    application.processEvents()
+
+    assert chart.one_mac_label() == ONE_MAC_LINE_LEGEND_NAME
+    box = chart.one_mac_label_box()
+    assert box is not None
+    plot = chart.plot_area()
+    _, line_y = chart.plot_pixel(frame.start_s, frame.one_mac_percent)
+    assert _widened(plot).contains(box), (box, plot)
+    # A numerical limit: `plot_pixel` rounds a position to the nearest whole
+    # pixel, and the box's edges are not rounded, so the two can differ by
+    # up to half a pixel. One pixel holds that with room.
+    assert abs(box.left() - plot.left()) <= 1.0, (box, plot)
+    assert abs(box.bottom() - line_y) <= 1.0, (box, line_y)
+
+    (run,) = frame.runs
+    for quantity in frame.visible:
+        end_x, end_y = chart.plot_pixel(run.times_s[-1], run.percents(quantity)[-1])
+        assert not box.contains(QPointF(end_x, end_y)), (quantity, (end_x, end_y), box)
+
+
+def test_the_one_mac_line_s_name_takes_the_chart_s_new_font(application: QApplication) -> None:
+    """A font set on the chart after it is built reaches the line's name, and its inset (`PL-02Z0`).
+
+    A text item keeps the font it was built with. Without the chart passing
+    on a new one, a user who enlarges the desktop's text would see the axis
+    labels grow and the name stay small.
+    """
+
+    controller = _run_with_a_dial_change()
+    frame = _frame(controller, span_s=900.0)
+    chart = _shown(application, ConcentrationChart(), 480)
+    chart.draw(frame)
+    application.processEvents()
+    before = chart.one_mac_label_box()
+    assert before is not None
+
+    larger = QFont(chart.font())
+    larger.setPixelSize(2 * QFontInfo(chart.font()).pixelSize())
+    chart.setFont(larger)
+    application.processEvents()
+    after = chart.one_mac_label_box()
+    assert after is not None
+
+    line_height_px = QFontMetrics(larger).height()
+    assert after.height() >= line_height_px > before.height(), (before, after, line_height_px)
+    assert after.width() > before.width() + line_height_px / 2, (before, after)
+
+
+def test_a_trace_that_crosses_the_one_mac_line_s_name_is_drawn_over_it(
+    application: QApplication,
+) -> None:
+    """The name is drawn under every trace, so it hides no part of any trace (`PL-02Z0`).
+
+    One minute into a run with the vaporizer at 8%, the traces rise through
+    1 MAC inside the name's box, and some of them end there. The test paints
+    the chart with the name shown and with it hidden. Each pixel painted
+    wholly in a trace's color without the name is painted the same with it.
+    """
+
+    controller = SimulationController(agent_id="sevoflurane")
+    controller.start()
+    controller.begin_control_adjustment()
+    controller.set_delivered_concentration_percent(Percent(8.0))
+    _advance(controller, 60)
+    frame = _frame(controller, span_s=900.0)
+    chart = _shown(application, ConcentrationChart(), 480)
+    chart.draw(frame)
+    application.processEvents()
+    box = chart.one_mac_label_box()
+    assert box is not None
+    with_name = chart.painted()
+    chart._one_mac_label.setVisible(False)
+    without_name = chart.painted()
+
+    trace_colors = {QColor(trace_style(quantity).color).name() for quantity in frame.visible}
+    area = box.toAlignedRect()
+    trace_pixels = [
+        (x, y)
+        for x in range(area.left(), area.right() + 1)
+        for y in range(area.top(), area.bottom() + 1)
+        if without_name.pixelColor(x, y).name() in trace_colors
+    ]
+    # Not a tolerance: a floor that keeps the test from passing on a run in
+    # which the traces miss the box. Measured on 2026-12-10 in the
+    # container's font, the traces crossed it on 48 pixels.
+    assert len(trace_pixels) > 20, "no trace crosses the name, so the test checks nothing"
+    overdrawn = [
+        (x, y)
+        for x, y in trace_pixels
+        if with_name.pixelColor(x, y) != without_name.pixelColor(x, y)
+    ]
+    assert overdrawn == [], f"the name is drawn over {len(overdrawn)} trace pixels"
 
 
 def _antialiased(counts: Counter[str]) -> set[str]:
@@ -910,10 +1029,10 @@ def test_the_hover_answers_the_point_under_the_pointer(application: QApplication
     assert wash_in.hover_text() == under_pointer
 
 
-#: How far the hover box may cross the plot's edge, in pixels. The box and the
-#: plot are mapped in floating point, and a box placed on an edge measures as
-#: outside it by less than 0.05 px, which `test_qt_rendering.py` measured
-#: (`PL-J0F7`).
+#: How far a box drawn on the plot, the hover box or the 1 MAC line's name, may
+#: cross the plot's edge, in pixels. The box and the plot are mapped in floating
+#: point, and a box placed on an edge measures as outside it by less than
+#: 0.05 px, which `test_qt_rendering.py` measured (`PL-J0F7`).
 _BOX_EDGE_TOLERANCE_PX = 0.5
 
 
@@ -1089,6 +1208,67 @@ def test_the_tallest_hover_box_is_drawn_whole_at_the_least_height(
         if width_px == _NARROW_CHART_WIDTH_PX or pixel_size is not None:
             # The case the fix is for: the plot is shorter than the box.
             assert area.height() < box.height(), (area, box)
+    finally:
+        application.setFont(old_font)
+
+
+@pytest.mark.parametrize("ceiling", list(ChartCeiling), ids=[c.label for c in ChartCeiling])
+@pytest.mark.parametrize(
+    ("family", "pixel_size"),
+    [(None, None), ("DejaVu Sans", None), (None, _LARGER_FONT_PX)],
+    ids=["platform font", "CI font", "13 px font"],
+)
+def test_the_one_mac_line_s_name_is_drawn_whole_at_the_least_size(
+    application: QApplication, ceiling: ChartCeiling, family: str | None, pixel_size: int | None
+) -> None:
+    """At the least size, the name is whole inside the plot and clear of the axis (`PL-02Z0`).
+
+    The lowest top puts 1 MAC at two thirds of the plot's height, which
+    leaves the least room above the line. Each agent's 1 MAC stands at its
+    own height against the percent axis's round labels. The name's words
+    start one line of the font in from the plot's left edge, so a label of
+    the percent axis level with them, such as a "2", is not read as part of
+    the name. The test runs in the container's font, in DejaVu Sans, which
+    the CI runners draw in, and in a larger font.
+    """
+
+    old_font = application.font()
+    _set_font(application, family, pixel_size)
+
+    try:
+        for agent_id in ("sevoflurane", "isoflurane", "desflurane"):
+            controller = SimulationController(agent_id=agent_id)
+            controller.start()
+            _advance(controller, 120)
+            frame = _frame(controller, span_s=900.0, ceiling=ceiling)
+            chart = ConcentrationChart()
+            chart.resize(_NARROW_CHART_WIDTH_PX, chart.minimumSizeHint().height())
+            chart.show()
+            application.processEvents()
+            chart.draw(frame)
+            application.processEvents()
+
+            box = chart.one_mac_label_box()
+            assert box is not None
+            plot = chart.plot_area()
+            assert _widened(plot).contains(box), (agent_id, box, plot)
+
+            line_height_px = QFontMetrics(chart.font()).height()
+            assert box.height() >= line_height_px, (agent_id, box, line_height_px)
+            _, line_y = chart.plot_pixel(frame.start_s, frame.one_mac_percent)
+            image = chart.painted()
+            area = box.toAlignedRect()
+            # Rows above the line only, so the dashed line itself, in the
+            # same color, is not counted as the name's words.
+            words = [
+                x
+                for x in range(area.left(), area.right() + 1)
+                for y in range(area.top(), line_y - 2)
+                if image.pixelColor(x, y).name() == ONE_MAC_LINE_COLOR.lower()
+            ]
+            assert words, f"no part of the name is painted for {agent_id}"
+            assert min(words) >= plot.left() + line_height_px, (agent_id, min(words), plot)
+            chart.close()
     finally:
         application.setFont(old_font)
 
