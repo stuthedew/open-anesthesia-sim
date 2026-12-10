@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: ux, docs
 feature: vaporizer-controls
+milestone: v0.7.2
 touches: src/anesthesia_sim/app/run_view.py, src/anesthesia_sim/app/theme.py, src/anesthesia_sim/app/qt_widgets.py, src/anesthesia_sim/app/dashboard_frame.py, src/anesthesia_sim/app/stylesheets.py, docs/INTERFACE.md, tools/contrast_check.py, tests/
 deferred-from: v0.7.0 - a visible new control in the header, and v0.7.0 waits only on the owner's test drive, so the coordinator placed it after the cut on 2026-12-07
 added: 2026-08-24
