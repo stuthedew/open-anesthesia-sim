@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: safety
 feature: floating-point-domain
+milestone: v0.7.0
 touches: src/anesthesia_sim/core/rounding.py, tests/unit/test_rounding.py, tests/unit/test_governing_equations.py
 deferred-from: v0.7.0 - not live: checked 2026-11-22 at d4e8200c: test_rounding.py holds FLOW_FRACTION_TOLERANCE between four machine epsilons and the 0.002 error of De Wolf's printed fractions, which the loader refuses, and the cardiac-output allowance of one part in 10**9 is far below any transcription error, so no learner can see a wrong value now
 added: 2026-11-11

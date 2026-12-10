@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: defect, ux
 feature: schematic
+milestone: v0.7.0
 touches: src/anesthesia_sim/app/compartment_schematic.py, src/anesthesia_sim/app/qt_schematic.py, docs/INTERFACE.md
 deferred-from: v0.7.0 - filed on 2026-11-26, after the gate froze; the owner asked on 2026-11-27 for it to land before the cut; every share it shows was right, so no learner sees a wrong value
 added: 2026-11-26

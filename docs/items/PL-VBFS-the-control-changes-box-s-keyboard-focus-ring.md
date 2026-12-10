@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect
 feature: interface-design-review
+milestone: v0.7.0
 touches: src/anesthesia_sim/app/qt_widgets.py, src/anesthesia_sim/app/theme.py, src/anesthesia_sim/app/views.py, src/anesthesia_sim/app/run_view.py, tests/integration/test_keyboard_focus.py, tests/integration/test_qt_widgets.py, docs/INTERFACE.md
 deferred-from: v0.7.0 - the look of a focus ring, with no clinical value behind it; it is fixed in the pull request that triages it
 added: 2026-11-29

@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect, docs, ux
 feature: scenario-branching
+milestone: v0.7.0
 touches: src/anesthesia_sim/app/qt_widgets.py, docs/VERIFICATION.md, docs/INTERFACE.md, docs/ARCHITECTURE.md, tests/integration/simulation_view/test_simulation_view_bookmarks.py
 deferred-from: v0.7.0 - reclassified as a defect on 2026-11-28 (PL-W0WC) with the problem unchanged; not safety or science, and every value it concerns is shown correctly under a heading a test checks, so it is deferred rather than holding the release
 added: 2026-09-20

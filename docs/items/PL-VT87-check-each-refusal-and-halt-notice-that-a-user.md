@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: ux
 feature: interface-design-review
+milestone: v0.7.0
 touches: src/anesthesia_sim/app/preferences.py, src/anesthesia_sim/app/agent_cost.py, src/anesthesia_sim/app/simulation_view.py, docs/INTERFACE.md, tests/unit/test_preferences.py
 added: 2026-11-27
 closed: 2026-11-27
