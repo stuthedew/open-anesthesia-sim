@@ -120,7 +120,7 @@ def _period_short_by(
         currently_stored_agent_l=AgentAmount(delivered_agent_l - residual_l)
     )
 
-    assert check.absolute_error_l == pytest.approx(residual_l, rel=1e-6)
+    assert check.absolute_error_l == pytest.approx(residual_l, rel=1e-6, abs=0)
 
     return validator, check
 

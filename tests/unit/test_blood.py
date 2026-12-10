@@ -379,8 +379,8 @@ def test_the_time_constant_is_formed_from_the_flow_it_is_given() -> None:
         volume_l=CompartmentVolume(2.0), blood_gas_partition_coefficient=PartitionCoefficient(0.65)
     )
 
-    assert venous.time_constant_s(CardiacOutput(4.0)) == pytest.approx(30.0, rel=1e-15)
-    assert venous.time_constant_s(CardiacOutput(6.0)) == pytest.approx(20.0, rel=1e-15)
+    assert venous.time_constant_s(CardiacOutput(4.0)) == pytest.approx(30.0, rel=1e-15, abs=0)
+    assert venous.time_constant_s(CardiacOutput(6.0)) == pytest.approx(20.0, rel=1e-15, abs=0)
 
 
 @pytest.mark.parametrize("factor", [1e200, 1e-200])

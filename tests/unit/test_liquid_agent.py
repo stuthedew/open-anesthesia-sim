@@ -80,7 +80,7 @@ def test_liquid_volume_divides_the_vapour_by_the_ratio(
     liquid_ml = liquid_volume_ml(vapour_volume_l, VapourPerLiquid(vapour_per_liquid))
 
     assert type(liquid_ml) is LiquidVolume
-    assert liquid_ml == pytest.approx(expected_ml, rel=1e-12)
+    assert liquid_ml == pytest.approx(expected_ml, rel=1e-12, abs=0)
 
 
 @pytest.mark.parametrize("vapour_volume_l", [-0.1, math.nan, math.inf])

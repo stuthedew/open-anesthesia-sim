@@ -1,4 +1,7 @@
-"""Tests for the check in `tests/conftest.py` that refuses a tolerance below the float spacing.
+"""Tests for the checks in `tests/conftest.py` that refuse a tolerance that has no effect.
+
+One check refuses a tolerance below the float spacing. The other refuses a
+`rel` that pytest's default absolute limit, 1e-12, overrides.
 
 The expected spacings are worked out from the IEEE 754 binary64 format rather
 than taken from the module. A double has 52 fraction bits, so between 2**e and
@@ -61,12 +64,63 @@ def test_the_default_tolerance_passes_at_every_scale() -> None:
 
 
 def test_the_tolerance_is_pytests_own_combination_of_rel_and_abs() -> None:
-    # Given only `rel`, pytest still applies its default absolute tolerance,
-    # 1e-12, so rel=1e-17 on 100.0 allows 1e-12, which is above the spacing.
-    assert 100.0 == pytest.approx(100.0, rel=1e-17)
+    # Given both, pytest applies the larger, so rel=1e-17 on 100.0 with
+    # abs=1e-12 allows 1e-12, which is above the spacing.
+    assert 100.0 == pytest.approx(100.0, rel=1e-17, abs=1e-12)
     # At 1e6 the spacing is 2**-33, about 1.16e-10, above both 1e-11 and 1e-12.
     with pytest.raises(pytest.fail.Exception, match=r"1\.1641532182693481e-10"):
         assert 1e6 == pytest.approx(1e6, rel=1e-17)
+
+
+def test_a_rel_limit_that_the_default_absolute_limit_overrides_fails() -> None:
+    # rel=4.6e-15 at 1.3e-4 allows about 6e-19, but with no `abs` pytest
+    # allows its default 1e-12 instead (PL-73TD).
+    written = 4.6e-15 * 1.3e-4
+    with pytest.raises(pytest.fail.Exception) as refusal:
+        assert 1.3e-4 == pytest.approx(1.3e-4, rel=4.6e-15)
+    assert str(refusal.value) == (
+        "pytest.approx(0.00013, rel=4.6e-15) gives no `abs`, so pytest allows a difference "
+        f"of 1e-12, its default absolute limit. That is larger than the {written!r} that "
+        "`rel` allows at 0.00013, so the relative limit written here has no effect. Give "
+        "`abs` as well: `abs=0` to keep only the relative limit, or a larger absolute limit "
+        "with a comment that says where its number comes from (PL-73TD)."
+    )
+
+
+def test_each_element_is_checked_against_the_default_absolute_limit() -> None:
+    # 1e6 * 1e-15 is 1e-9, above the default, but 1e-14 * 1e-15 is below it.
+    with pytest.raises(pytest.fail.Exception, match=r"pytest\.approx\(1e-14, rel=1e-15\)"):
+        assert [1e6, 1e-14] == pytest.approx([1e6, 1e-14], rel=1e-15)
+    with pytest.raises(pytest.fail.Exception, match=r"pytest\.approx\(0\.0, rel=1e-09\)"):
+        assert {"empty circuit": 0.0} == pytest.approx({"empty circuit": 0.0}, rel=1e-9)
+
+
+def test_a_rel_limit_below_the_spacing_is_not_told_to_add_abs_zero() -> None:
+    # 1e-3 lies between 2**-10 and 2**-9, so its neighbors are 2**-62 away.
+    # rel=1e-17 allows 1e-20 there, and abs=0 would leave an exact check
+    # (blind review of PL-73TD, F1).
+    with pytest.raises(pytest.fail.Exception) as refusal:
+        assert 1e-3 == pytest.approx(1e-3, rel=1e-17)
+    message = str(refusal.value)
+    assert f"also smaller than the {2.0**-62!r} between 0.001" in message
+    assert f"give a limit of at least {2.0**-62!r}" in message
+    assert "`abs=0` to keep only the relative limit" not in message
+
+
+def test_giving_abs_lets_the_rel_limit_decide() -> None:
+    expected = 1.3e-4
+    outside_rel = expected + 1e-15
+    assert outside_rel == pytest.approx(expected, rel=4.6e-15, abs=1e-12)
+    assert outside_rel != pytest.approx(expected, rel=4.6e-15, abs=0)
+    assert expected == pytest.approx(expected, rel=4.6e-15, abs=0)
+
+
+def test_a_rel_limit_at_or_above_the_default_absolute_limit_is_left_alone() -> None:
+    # At 1.0, rel=1e-12 gives exactly the default 1e-12, so the written limit decides.
+    assert 1.0 + 0.5e-12 == pytest.approx(1.0, rel=1e-12)
+    assert 1.0 + 2e-12 != pytest.approx(1.0, rel=1e-12)
+    # At 2.0 the written limit, 2e-12, is the larger, and it is the one applied.
+    assert 2.0 + 1.5e-12 == pytest.approx(2.0, rel=1e-12)
 
 
 def test_isclose_called_from_a_test_is_checked() -> None:

@@ -3114,7 +3114,7 @@ def test_a_preview_at_the_run_s_own_setting_coincides_with_what_the_run_then_dra
 
     assert len(shared) > 100
     assert all(
-        fraction == pytest.approx(drawn[t], rel=1e-9)
+        fraction == pytest.approx(drawn[t], rel=1e-9, abs=0)
         for t, fraction in zip(
             preview.times_s, preview.fractions[RecordedQuantity.FAT], strict=True
         )
@@ -3216,7 +3216,7 @@ def test_a_preview_is_drawn_only_inside_its_region_and_carries_its_label() -> No
     assert preview.label == _PREVIEW_LABEL
     # The prediction meets the run where the run stands.
     assert preview.fractions[RecordedQuantity.ALVEOLAR][0] == pytest.approx(
-        run.fractions[RecordedQuantity.ALVEOLAR][-1], rel=1e-12
+        run.fractions[RecordedQuantity.ALVEOLAR][-1], rel=1e-12, abs=0
     )
 
 

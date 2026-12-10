@@ -402,7 +402,7 @@ def test_a_tissue_is_perfused_at_its_fraction_of_the_cardiac_output() -> None:
 
     tissue = _build_tissue()
 
-    assert tissue.blood_flow_l_min_at(CardiacOutput(6.5)) == pytest.approx(1.3, rel=1e-15)
+    assert tissue.blood_flow_l_min_at(CardiacOutput(6.5)) == pytest.approx(1.3, rel=1e-15, abs=0)
     assert type(tissue.blood_flow_l_min_at(CardiacOutput(6.5))) is BloodFlow
 
     with pytest.raises(TypeError, match="CardiacOutput"):
@@ -532,7 +532,7 @@ def test_exact_update_is_independent_of_step_size() -> None:
             blood_gas_partition_coefficient=BLOOD_GAS,
         )
 
-    assert many_steps.agent_amount_l == pytest.approx(one_step.agent_amount_l, rel=1e-12)
+    assert many_steps.agent_amount_l == pytest.approx(one_step.agent_amount_l, rel=1e-12, abs=0)
 
 
 def test_reset_clears_agent_and_preserves_parameters() -> None:
@@ -632,8 +632,12 @@ def test_the_time_constant_is_formed_from_the_flow_it_is_given() -> None:
 
     tissue = _build_tissue()
 
-    assert tissue.time_constant_s(_blood_flow(2.0), BLOOD_GAS) == pytest.approx(240.0, rel=1e-15)
-    assert tissue.time_constant_s(_blood_flow(5.0), BLOOD_GAS) == pytest.approx(96.0, rel=1e-15)
+    assert tissue.time_constant_s(_blood_flow(2.0), BLOOD_GAS) == pytest.approx(
+        240.0, rel=1e-15, abs=0
+    )
+    assert tissue.time_constant_s(_blood_flow(5.0), BLOOD_GAS) == pytest.approx(
+        96.0, rel=1e-15, abs=0
+    )
 
 
 @pytest.mark.parametrize("factor", [1e200, 1e-200])

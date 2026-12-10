@@ -171,7 +171,7 @@ def test_each_amount_matches_the_coupled_oracle(agent_id: str, duration_s: int) 
     for compartment, fraction, capacity_l in zip(
         STATE_ORDER, ORACLE_FRACTIONS[(agent_id, duration_s)], _capacities_l(agent_id), strict=True
     ):
-        assert amounts.of(compartment) == pytest.approx(fraction * capacity_l, rel=1e-9), (
+        assert amounts.of(compartment) == pytest.approx(fraction * capacity_l, rel=1e-9, abs=0), (
             f"{agent_id} at {duration_s} s: the {compartment.value} amount "
             f"{amounts.of(compartment)!r} L differs from the oracle's "
             f"{fraction * capacity_l!r} L"

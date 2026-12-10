@@ -154,7 +154,7 @@ def test_either_form_closes_the_textbook_share_of_the_gap(
     textbook = equilibrium + (initial - equilibrium) * exp(-step_s / TIME_CONSTANT_S)
 
     assert _approached(initial, equilibrium, step_s, TIME_CONSTANT_S) == pytest.approx(
-        textbook, rel=1e-15
+        textbook, rel=1e-15, abs=0
     )
 
 

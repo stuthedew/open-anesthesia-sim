@@ -75,7 +75,11 @@ test that imports `anesthesia_sim` is the simulator's, which is the rule
    `1e-14`. A relative limit below 2.2e-16 is below the spacing at some
    values, and one below 1.1e-16 at every value. The suite fails a `pytest.approx` or `math.isclose` limit below
    the spacing, but it cannot see a hand-written `abs(a - b) < limit`
-   (`PL-NYFZ`). Before you add a second limit on a value that a test already
+   (`PL-NYFZ`). Without `abs`, `pytest.approx` also allows a difference of
+   1e-12, its default absolute limit. So give `abs` wherever `rel` allows less
+   than that at the compared value: `abs=0`, or a larger limit with its
+   reason. The suite fails a comparison that leaves it out there
+   (`PL-73TD`). Before you add a second limit on a value that a test already
    bounds, check whether the two overlap, because the looser one can then
    never fail. The step-size test held its gaps to 0.5% beside a 1e-14 limit
    on the same gaps for two months (`PL-VXM0`). No tool finds such a pair

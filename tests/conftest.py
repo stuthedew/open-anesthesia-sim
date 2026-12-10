@@ -182,6 +182,18 @@ bound such as `abs(a - b) < limit` is not reached, because pytest offers no
 hook into it, and `.claude/rules/test-oracles.md` rule 7 covers it instead.
 The code lives here rather than under `tools/`, because it imports pytest and
 the tools import only the standard library.
+
+**A relative limit that pytest's default absolute limit overrides**
+(`PL-73TD`). When a `pytest.approx` comparison gives `rel` and no `abs`,
+pytest still allows a difference of 1e-12, its default absolute limit, and
+applies the larger of the two limits (`ApproxScalar.tolerance` in
+`_pytest/approx.py`). At an expected value of 1.3e-4, `rel=4.6e-15` allows
+6.1e-19, but the comparison passes anything within 1e-12. The same wrapper of
+`ApproxScalar.__eq__` fails each comparison that gives `rel` and no `abs`
+where the default absolute limit is the larger. The limit that `rel` alone
+gives is read from pytest by building the same comparison with `abs=0`.
+`math.isclose` needs no such check, because its absolute limit is 0 unless
+the caller gives one.
 """
 
 from __future__ import annotations
@@ -351,6 +363,49 @@ def _explanation(how: str, expected: float, tolerance: float) -> str:
     )
 
 
+def _limit_rel_gives(approx: ApproxScalar, expected: float) -> float | None:
+    """Return the limit that a comparison's written `rel` gives, when it gives `rel` and no `abs`.
+
+    The result is the tolerance of the same comparison with `abs=0`, so it is
+    pytest's own rule that turns `rel` into a limit. A comparison that gives
+    `abs`, or gives no `rel`, returns None.
+    """
+    if approx.rel is None or approx.abs is not None:
+        return None
+    limit: float = ApproxScalar(expected, rel=approx.rel, abs=0.0, nan_ok=approx.nan_ok).tolerance
+    return limit
+
+
+def _default_limit_explanation(
+    approx: ApproxScalar, expected: float, written: float, tolerance: float
+) -> str:
+    """Return the failure message for a `rel` that pytest's default absolute limit overrides.
+
+    Where the limit `rel` gives is itself below the floating-point spacing,
+    `abs=0` would turn the comparison into an exact check, so the message
+    asks for a larger limit instead (blind review of PL-73TD, F1).
+    """
+    problem = (
+        f"pytest.approx({approx.expected!r}, rel={approx.rel!r}) gives no `abs`, so pytest "
+        f"allows a difference of {tolerance!r}, its default absolute limit. That is larger "
+        f"than the {written!r} that `rel` allows at {approx.expected!r}, so the relative "
+        "limit written here has no effect."
+    )
+    if _admits_no_difference(expected, written):
+        gap = float_spacing(expected)
+        return (
+            f"{problem} The {written!r} is also smaller than the {gap!r} between "
+            f"{expected!r} and the nearest other floating-point number, so with `abs=0` only "
+            "an exact match could pass. Write `==` if an exact match is meant, or give a limit "
+            f"of at least {gap!r} with a comment that says where its number comes from "
+            "(PL-73TD, PL-NYFZ)."
+        )
+    return (
+        f"{problem} Give `abs` as well: `abs=0` to keep only the relative limit, or a larger "
+        "absolute limit with a comment that says where its number comes from (PL-73TD)."
+    )
+
+
 def _as_float(value: object) -> float | None:
     """Return `value` as a float when it is an int or a float, which have a spacing to check.
 
@@ -366,7 +421,11 @@ def _as_float(value: object) -> float | None:
 
 
 def _checked_approx_eq(self: ApproxScalar, actual: object) -> bool:
-    """Refuse a `pytest.approx` element whose tolerance admits no difference, then compare."""
+    """Refuse a `pytest.approx` element whose written limit has no effect, then compare.
+
+    A limit has no effect when it admits no difference (`PL-NYFZ`), or when it
+    is a `rel` that pytest's default absolute limit overrides (`PL-73TD`).
+    """
     expected = _as_float(self.expected)
     # pytest compares two ints exactly, in integer arithmetic, so the spacing of
     # floats does not limit them: approx(2**60, abs=1) passes for 2**60 + 1.
@@ -374,12 +433,17 @@ def _checked_approx_eq(self: ApproxScalar, actual: object) -> bool:
     if expected is not None and not both_ints:
         try:
             tolerance = self.tolerance
+            written = _limit_rel_gives(self, expected)
         except ValueError:
             # pytest refuses a negative or NaN tolerance itself, in the comparison below.
-            tolerance = 0.0
+            tolerance, written = 0.0, None
         if _admits_no_difference(expected, tolerance):
             how = f"pytest.approx({self.expected!r}, rel={self.rel!r}, abs={self.abs!r})"
             pytest.fail(_explanation(how, expected, tolerance), pytrace=True)
+        if written is not None and tolerance > written:
+            pytest.fail(
+                _default_limit_explanation(self, expected, written, tolerance), pytrace=True
+            )
     result: bool = _UNCHECKED["approx"](self, actual)
     return result
 
@@ -409,7 +473,12 @@ def _checked_isclose(a: float, b: float, *, rel_tol: float = 1e-09, abs_tol: flo
 
 
 def refuse_tolerances_below_spacing() -> None:
-    """Wrap `pytest.approx`'s comparison and `math.isclose`. A second call does nothing."""
+    """Wrap `pytest.approx`'s comparison and `math.isclose`. A second call does nothing.
+
+    Both wrappers refuse a tolerance below the floating-point spacing. The
+    `pytest.approx` wrapper also refuses a `rel` that pytest's default
+    absolute limit overrides.
+    """
     if _UNCHECKED:
         return
     _UNCHECKED["approx"] = ApproxScalar.__eq__
@@ -456,7 +525,7 @@ def keep_windows_off_screen(widget_class: type[Any]) -> None:
 
 
 def pytest_configure(config: pytest.Config) -> None:
-    """Fail any test whose tolerance is below the floating-point spacing (`PL-NYFZ`).
+    """Fail any test whose written tolerance has no effect (`PL-NYFZ`, `PL-73TD`).
 
     Register the markers that select the macOS job's tests and leave out
     those that need an active window. Under macOS's own platform, also keep
