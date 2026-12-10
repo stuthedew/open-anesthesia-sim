@@ -8,7 +8,7 @@ classes: safety, anticipated, ux
 feature: machine-profile-framework
 touches: src/anesthesia_sim/core/uptake_system.py, src/anesthesia_sim/app/controller.py, src/anesthesia_sim/core/circuit.py
 blocked-by: PL-2FZ9, PL-TBMK
-deferred-from: v0.7.0 - deferred to Gate 4 on beat 3's terms (PL-LF0P, following PL-DB64's disposition for the same holding condition): waits on PL-2FZ9 and through it on a second machine profile reaching a run, which no release schedules; safety, but not live at 0947408 - one machine profile, so no run can open at another machine's flow
+deferred-from: v0.8.0 - deferred to Gate 5 on beat 3's terms, as Gate 3 deferred it: waits on PL-TBMK, a second machine profile reaching a run, which no release schedules; safety, but not live at e24b519 - MACHINE_DATA_FILENAMES holds one profile and nothing in app/ chooses a machine, so no run opens at another machine's flow (PL-K5VS)
 added: 2026-09-27
 ---
 

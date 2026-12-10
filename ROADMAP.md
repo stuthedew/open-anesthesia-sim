@@ -91,8 +91,8 @@ than at v0.6.24, which `PL-07T5` measures and records. `PL-P21M` names the
 scripts that measured the rest.
 
 The release finishes 29 features, which `PL-P21M` lists. No squash commit
-lost its pull request body. v0.8.0 is the next milestone, and Gate 4, its debt
-gate, freezes the day v0.7.0 ships (§ "The plan", row 10).
+lost its pull request body. v0.8.0 is the next milestone. Gate 4, its debt
+gate, froze the day v0.7.0 shipped, and v0.8.0's section holds its list.
 
 § "What a tag ships that its notes may not name" says how work ships that
 merges on `main` after a release is cut and before its pull request lands.
@@ -472,7 +472,7 @@ to clear the ground that the feature releases are built on:
 | 8 | **Gate 3** | **Frozen 2026-10-25**, the day v0.7.0 was scoped, five days after v0.6.0 shipped, and recorded in that milestone's own section below. Its work ships in `v0.6.x` patches as it clears, before v0.7.0's implementation begins. That rule was not followed for v0.7.0: its Required scope was worked and closed in v0.6.16 while the second group was still open, with no decision recorded to set the rule aside. The rule in § "The cadence" still applies, and binds again from Gate 4 (project owner, 2026-11-11, ratified, `PL-6590`). The current baseline above says how many of its entries had cleared when that release was cut, and where its current size is given. | — |
 | 9 | **v0.7.0 — the schematic** | **Shipped 2026-12-10**, all 19 Required-scope ids closed (`PL-P21M`). Planned-milestone items 27 and 28: a compartment schematic whose containers fill to tension, as Gas Man's Picture does, labelled with their amounts and with a bar showing where the agent *is*, and the agent cost View. **Scoped 2026-10-25** by `PL-LF0P` (project owner, 2026-10-25, ratified, over containers drawn to scale, over Gas Man's Picture as it is, and over leaving item 28 unscheduled), and it has its own section below. (Written `v0.6.0` until 2026-09-16, when item 34 took that number and this moved down two, and `v0.8.0` from then until 2026-09-26, when break-out came off the timeline and this moved up one.) Its Required scope closed in v0.6.16, except entry 13, which the project owner added on 2026-11-10 and which closed in v0.6.19 (`PL-HQPF`, `PL-RJN9`). That entry requires every agent amount on screen to name the condition it is stated at. | 1 L, 9 M, 3 S |
 | — | **v0.7.x — the interface pass** | Planned-milestone item 33: one deliberate visual design pass over the whole interface - palette, type scale, spacing rhythm, density and the visual composition of each surface - rather than the per-defect corrections the queue has been making one at a time. **Arrangement is item 34's and not this row's** (`PL-BNYF`, 2026-09-16); the entry for item 33 carries why. A patch track rather than a numbered milestone, because it crosses no capability boundary. **Restored here 2026-09-16**, having been absorbed into v0.4.26 on 2026-09-10 and un-absorbed when that port turned out not to have redecided the visuals; the row that release's own entry reversed is this one. **Moved here from between MVP and Gate 2 on 2026-09-16** (project owner, 2026-09-16, ratified - chosen over leaving it ahead of item 34, on the argument that item 34 and break-out introduce an area header, a workspace tab strip, a live splitter handle and a drag affordance, none of which exists to be styled today; what the other side bought was a styled interface two releases sooner, and `PL-BNYF`'s separation of arrangement from appearance means the composition of each surface would mostly have survived the move). It renumbers from `v0.5.x` to `v0.7.x` as a consequence: a patch track takes the number of the release it follows, which is mechanical rather than a second decision. `PL-PHKP` carries it. **Renumbered `v0.6.x` on 2026-09-26** by the same rule, when break-out came off the timeline and this row came to follow v0.6.0 (`PL-V1Y7`); the entry for item 33 records why the argument that placed it still holds. It is a design round with the project owner before it is items: the owner framed it as "a decent size overhaul (theme, style, overall polish)" and as not urgent, wanted after the simulator works. **Moved after v0.7.0 and renamed `v0.7.x` on 2026-11-10** (project owner, 2026-11-10, ratified, over keeping it before v0.7.0). The pass styles each surface once, after the surface exists, and v0.7.0 adds the schematic and the agent cost View. A user sees the current look through v0.7.0. | — |
-| 10 | **Gate 4** | Frozen when v0.7.0 ships. Its work ships in `v0.7.x` patches as it clears, before v0.8.0's implementation begins. | — |
+| 10 | **Gate 4** | **Frozen 2026-12-10**, the day v0.7.0 shipped, and recorded in v0.8.0's own section below (`PL-K5VS`). Its work ships in `v0.7.x` patches as it clears, before v0.8.0's implementation begins. | — |
 | 11 | **v0.8.0 — the patient, on the five-compartment model** | Planned-milestone item 30, narrowed to age and weight for an adult, on Eger's five-compartment body model. **Scoped 2026-11-27** by `PL-8NDZ`, and it has its own section below, which records the three choices the project owner ratified that day. It was the substance generalization and nitrous oxide until 2026-09-26, when those came off the timeline (Beyond row). | 3 L, 5 M, 2 S |
 | 12+ | **Beyond** | In § "Development pathway" order: the rest of patient factors (item 30), which is children once a source for a child's body proportions has been read in full, and editable compartments; the substance generalization with nitrous oxide and its effects (items 6 and 7); the machine abstraction with interlocks (item 1) and agent switching (item 2); the preferences panel (item 24); end-tidal control, override mode and direct injection (items 5, 3 and 4); item 8's scenario events and accessibility (item 20); save/load and replay (items 9 and 10); then intravenous agents (items 13-15). Item 30 comes first because the project owner placed it ahead of the substance generalization on 2026-09-02, and item 30's entry gives the reason. **The substance generalization and items 6 and 7 came off the timeline on 2026-09-26** (project owner, 2026-09-26: "Add it back once we have a really fleshed out single agent set up with workspaces all working"). Whether that condition is met is the owner's judgment, so a session placing the next row after v0.7.0 asks the owner rather than placing the generalization by pathway order (`PL-5XG1`). **Item 40, the machine-profile framework, is no longer in this row.** The project owner split it out of item 1 on 2026-09-20. It is patch-track work that may ship whenever its items finish, and it takes no version of its own and freezes no gate. What stays here is the interlock baseline, and the machine behaviors that need the solver work that item 40 defers. | — |
 
@@ -2081,19 +2081,85 @@ comes from a source that was read in full.
 
 ### Debt gate: the frozen list
 
-Gate 4 freezes the day v0.7.0 ships, and its list is written here then
-(§ "The cadence"). Its work clears in `v0.7.x` patches before this
-milestone's implementation begins. Two orderings are already known. `PL-64NJ`
-compares the model against Gas Man's engine, and it runs before the
+**Two groups, and only the second must clear before this milestone's
+implementation begins.** The first group is debt that this milestone's own
+Required scope names. The milestone clears that debt itself, as § "Debt inside
+the milestone's own scope" says. The second group clears first, unless an entry
+is deferred as § "Deferring to the next gate" says.
+
+**Frozen 2026-12-10, the day v0.7.0 shipped** (`PL-K5VS`). v0.8.0 was scoped on
+2026-11-27, so the later of the two days that § "The cadence" names is the day
+v0.7.0 shipped. Every open item that counts as debt under § "The debt gate" is
+on this list. The list shows the store at `origin/main` at `e24b519`, the
+commit that cut v0.7.0. Its work clears in `v0.7.x` patches before this
+milestone's implementation begins.
+
+**All 15 entries that Gate 3 left open are on this list**, because a freeze
+carries every open entry of the previous list (`PL-JV5Q`). Each was deferred
+from v0.7.0, and its `deferred-from:` gives the reason. Ten of them are this
+milestone's own Required scope and make up the first group. The other five are
+`PL-2Y1L`, `PL-64NJ`, `PL-B4P7`, `PL-LHCL` and `PL-WZVZ`.
+
+`PL-64NJ` compares the model against Gas Man's engine, and it runs before the
 five-compartment change, because it checks the four-compartment form that the
-change starts from. `PL-B4P7` and `PL-WZVZ`, the machine-profile entries, wait
-on a second machine profile that no release schedules.
+change starts from.
+
+**Three entries are deferred to the next gate on the terms of § "Deferring to
+the next gate".** `PL-B4P7` and `PL-WZVZ`, the machine-profile entries, wait on
+`PL-TBMK`, a second machine profile, and `PL-WZVZ` also waits on `PL-4TWW`, the
+surface that chooses between profiles. No release schedules either. Both are
+classed `safety`, and neither hazard is live at `e24b519`: `core/parameters.py`
+lists one machine profile, and nothing under `src/anesthesia_sim/app/` chooses
+a machine. So no run opens at another machine's flow, and no value can be
+attributed to the wrong machine. Gates 2 and 3 deferred them for the same
+reason. `PL-VGVV` waits until 2026-12-11 for two weeks of sessions to count, is
+workflow tooling, and changes no displayed value. Each item's `deferred-from:`
+gives its reason.
+
+**Nine captures were not yet triaged at the freeze**, so they are not on this
+list: `PL-3B3S`, `PL-8HHR`, `PL-BV95`, `PL-DNVV`, `PL-GX8Z`, `PL-GZ8R`,
+`PL-R4W9`, `PL-T8P5` and `PL-Z887`. Each joins once triage classes it as debt,
+if the problem it describes was present at the freeze, as § "Which findings
+re-enter the gate" says.
+
+**Beat 3's staleness sweep is `PL-KJP0`.** It runs before any entry on this
+list is worked.
+
+**Cleared by v0.8.0 itself - 10 entries**
+
+- PL-5PNY (L) Specify Eger's five-compartment model in docs/MODEL.md and docs/PARAMETERS.md, with a sourced intertissue compartment and lung store, before any code changes
+- PL-7627 (M) Show every run's patient age and weight beside it, on both runs of a comparison, and test patient inputs through to the displayed MAC
+- PL-8F9D (M) When patient age becomes an input (ROADMAP planned-milestone item 30), age-adjust the MAC divisor, the 1 MAC line and the dial's 1 MAC start with Mapleson 1996's equation, MAC(age) = MAC at 40 x 10^(-0.00269 x (age - 40))
+- PL-8K1F (S) Rewrite docs/MODEL.md's Known limitations for the five-compartment model
+- PL-C3MQ (L) Make patient weight an input that scales compartment volumes, blood flows and ventilation together by one sourced rule, within a sourced range
+- PL-NPR0 (S) Rewrite docs/VERIFICATION.md's account of what keeps a real patient's data out of a run, now that age and weight are inputs
+- PL-PTYM (L) Build the five-compartment model in core/, with the agent conserved across every compartment
+- PL-R8JK (M) Make patient age an input for adults, 18 years and older, refusing any age outside its sourced range with a notice that names the limit and the value
+- PL-XXWY (M) Re-run the wash-in, elimination and 24-hour washout comparisons with measured human data on the five-compartment model, beside the four-compartment results, and check the new equations against an independent calculation
+- PL-Z2L5 (M) Show the intertissue compartment the way Eger and Saidman draw it, and label its tension and amount apart from bulk fat
+
+**Cleared before v0.8.0's implementation begins, unless deferred - 14 entries**
+
+- PL-07T5 (M) Stepping a run costs about 60% more on main than at v0.6.24 (six simulated hours of one-second steps in 1.84 s against 1.15 s, measured while cutting v0.7.0); core/'s changes since are mostly PL-LHCL's checked types, and which change costs the time is unmeasured
+- PL-1BC0 (M) The audit's comparison of a branch's changed tests runs past its 2-hour limit when the branch changes a test in the envelope sweep, so the audit has no answer for that branch
+- PL-1GMV (M) Two compared 24-hour runs still take 56 to 59 ms a frame on a GitHub macOS runner after PL-N7CP, above the 50 ms that keeps a dragged dial's preview within 0.1 s; the rest of the 24-hour cost is the extra points drawn and each run's fraction series
+- PL-1RB0 (S) An update of a pull request's body on 2026-12-08 replaced its closing robot line with a 'Generated by' footer, where the pull-request skill says an update strips that footer
+- PL-2Y1L (M) No test runs on macOS, so a layout that fits the Linux test fonts but not macOS's system font passes every check: five layout tests fail on a GitHub macOS runner that pass on Linux
+- PL-64NJ (L) Compare the simulator's output with Gas Man's own engine, now that its source is public (rasman/gasmanonline, GPL-3.0)
+- PL-73TD (M) pytest.approx also allows 1e-12 whenever abs is not given, so a rel limit written for a small value decides nothing
+- PL-9WDN (M) The interface has no written design language: no type scale, spacing scale or rule for surfaces, colour and standing text, so each View is styled on its own and the whole reads as unprofessional
+- PL-B4P7 (M) A run opening at the teaching-default fresh gas flow records nothing saying so, so once a second machine profile can reach a run nothing can label that flow as the project's teaching choice rather than the machine's
+- PL-C14T (M) With two runs in the Maintenance Workspace at 1366 by 768, the schematic's Area is held at 110 px, so under its pinned names and units it shows about one line of a label at a time and never a whole container
+- PL-C5TS (M) A Workspace's lesson loses room whenever other content on the page grows with what it shows, and each such state is found by a defect before a test finds it
+- PL-LHCL (L) A number in core/ is known to be inside its valid range only where a checked type holds it, and 151 parameters and fields are still bare float or int, so each sweep (PL-ZGYX) finds the ones someone listed and the next arrives after it closes: a blood flow of 5e-324 L/min is accepted (PL-GKG4) and a restored Keyframe holds instant_s = -50.0 (PL-8W1Q)
+- PL-VGVV (S) About a third of the effort trial's xhigh-arm sessions run at high, because a level picked when a cloud session is opened wins over the level the session-start hook writes: 18 of 53 by 2026-11-24, all opened at high from the desktop or iOS app, which weakens the comparison toward no difference
+- PL-WZVZ (M) Make an inter-machine difference attributable: which parameter differs, and what it does to the result
 
 ### Required scope
 
 #### The five-compartment model
 
-1. **The specification, before any code** (`PL-5PNY`). `docs/MODEL.md` gains
+1. **The specification, before any code** (queue item `PL-5PNY`). `docs/MODEL.md` gains
    the five-compartment equations, units and assumptions.
    - The intertissue compartment is a parallel compartment at fat solubility,
      2.9 L in the reference adult (Eger and Saidman 2005, Table 3, p. 1024).
@@ -2110,18 +2176,18 @@ on a second machine profile that no release schedules.
      Mapleson 1981, *Br J Anaesth* 53:399-405, Table I, p. 401). The
      specification adopts these or names a better source read in full.
    - `docs/PARAMETERS.md` gives each new value its source and page.
-2. **The core computes it** (`PL-PTYM`). The new compartment and the larger
+2. **The core computes it** (queue item `PL-PTYM`). The new compartment and the larger
    lung store are in `core/`. The amount of agent is conserved across all
    compartments, and a test checks that to the precision the conservation
    tests already use.
-3. **It is checked against measured human data** (`PL-XXWY`). The three
+3. **It is checked against measured human data** (queue item `PL-XXWY`). The three
    existing comparisons are re-run: wash-in at 30 minutes, elimination at five
    minutes, and the first 24 hours of elimination against Yasuda's mean
    curves. Each result is recorded beside the four-compartment result, as
    agreeing or not. An independent reference calculation checks the new
    equations, not only the published curves.
 4. **The display shows the new compartment the way the published teaching
-   figures draw it** (`PL-Z2L5`). Eger and Saidman draw the intertissue
+   figures draw it** (queue item `PL-Z2L5`). Eger and Saidman draw the intertissue
    compartment as a distinct layer at the edge of the fat group, filled from
    the vessel-rich and muscle groups beside it (Eger and Saidman 2005, Figures
    4 and 5, pp. 1023-1025). The schematic follows that drawing. Its tension and
@@ -2130,26 +2196,26 @@ on a second machine profile that no release schedules.
    closest published sources, ranked as `.claude/rules/expert-review.md`
    requires, and recorded with them.
 5. **`docs/MODEL.md` § "Known limitations" is rewritten for the new model**
-   (`PL-8K1F`). The sections on the missing fifth compartment and on the lung
+   (queue item `PL-8K1F`). The sections on the missing fifth compartment and on the lung
    store are replaced by what the five-compartment model still leaves out.
 
 #### The patient
 
-6. **Age is an input** for adults, 18 years and older (`PL-R8JK`). Mapleson's
+6. **Age is an input** for adults, 18 years and older (queue item `PL-R8JK`). Mapleson's
    equation holds from 1 year, and restricting his data to 18 years and over
    barely changed the fit (Mapleson 1996, *Br J Anaesth* 76:179-85, pp.
    180-181). The body model's sizes and flows are an adult's, and young
    children's differ substantially (Davis and Mapleson 1981, p. 402). An age
    outside the range is refused, with a notice that names the limit. The upper
    limit is the oldest age in Mapleson's data. The default is 40 years.
-7. **Every MAC figure is adjusted for age** (`PL-8F9D`): the MAC divisor, the
+7. **Every MAC figure is adjusted for age** (queue item `PL-8F9D`): the MAC divisor, the
    1 MAC line and the dial's 1 MAC start, by Mapleson's equation. The MAC at
    age 40 already stored is the equation's anchor. `docs/PARAMETERS.md`
    records that Mapleson 1996 has now been read in full, where until now only
    its abstract had been checked. `docs/MODEL.md` says that 95% of the
    published values lie within -18% to +23% of his line for each agent
    (p. 182), so the age-adjusted MAC is a population estimate.
-8. **Weight is an input** (`PL-C3MQ`). Weight scales the compartment volumes,
+8. **Weight is an input** (queue item `PL-C3MQ`). Weight scales the compartment volumes,
    the blood flows and ventilation together, by one rule chosen from sources
    read in full. Davis and Mapleson give one: distribute the individual's total
    mass, cardiac output or blood volume in the standard man's proportions
@@ -2157,11 +2223,11 @@ on a second machine profile that no release schedules.
    (*Br J Anaesth* 2001;86:12-28, Tables 6 and 7, p. 26), but only those
    tables of that paper have been read. The rule and its range are recorded in
    `docs/MODEL.md`. The limits on cardiac output and ventilation scale with it.
-9. **Each run states the patient it was run for** (`PL-7627`). Age and weight
+9. **Each run states the patient it was run for** (queue item `PL-7627`). Age and weight
    appear with the run, including on both runs in a comparison, so that two
    curves are never compared without the patient being visible. A test runs
    patient inputs through to the displayed MAC.
-10. **The guard against a real patient's data is rewritten** (`PL-NPR0`).
+10. **The guard against a real patient's data is rewritten** (queue item `PL-NPR0`).
     `docs/VERIFICATION.md` § "What keeps a real patient's data out of a run"
     loses one of its two safeguards when age and weight become inputs, as
     item 30 says.
