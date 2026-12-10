@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect
 feature: interface-design-review
+milestone: v0.7.0
 touches: src/anesthesia_sim/app/dashboard_frame.py, src/anesthesia_sim/app/chart_frame.py, src/anesthesia_sim/app/views.py
 deferred-from: v0.7.0 - new: PL-49D5's rule for zero ventilation, merged 2026-11-27, left the preview empty; not safety or science, and no user sees a wrong value from it, since the plot draws no ratio rather than a wrong one (triage 2026-11-28)
 added: 2026-11-27

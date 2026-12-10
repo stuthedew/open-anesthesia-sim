@@ -65,6 +65,7 @@ from anesthesia_sim.core.governing_equations import (
     FIRST_TISSUE_FRACTION,
     INSPIRED_FRACTION,
     VENOUS_FRACTION,
+    StateVector,
 )
 from anesthesia_sim.core.matrix_exponential import SquaringCount
 from anesthesia_sim.core.numerical_envelope import CompartmentVolume, PartitionCoefficient
@@ -249,12 +250,15 @@ def test_a_failed_step_names_the_step_and_keeps_the_failing_guard() -> None:
 
 
 def test_a_resume_into_an_impossible_fraction_says_which_state_refused() -> None:
-    """A fraction out of range in a state handed to `resume_at` is refused before any write.
+    """A fraction out of range is refused when the state is built, so `resume_at` writes nothing.
 
-    Since `PL-0WFJ`, `require_canonical_state` checks each fraction's range, so a `RunDefinition`
-    and the live system refuse the same states. The guard knows positions, not compartments,
-    so its message names the position and what it holds. Each of the six positions is driven
-    out of range alone. The messages must be pairwise distinct, and the run is left as it was.
+    Since `PL-0WFJ`, each fraction's range is checked where a state is formed, so a
+    `RunDefinition` and the live system refuse the same states. Since `PL-LHCL` step (e) that
+    check is `StateVector`'s, and `resume_at` takes only a `StateVector`. The check knows
+    positions, not compartments, so its message names the position and what it holds. Each of
+    the six positions is driven out of range alone. The messages must be pairwise distinct,
+    and the plain tuple that holds the same numbers is refused by `resume_at` with the run
+    left as it was.
     """
 
     system = _sevoflurane_at_one_mac()
@@ -280,7 +284,10 @@ def test_a_resume_into_an_impossible_fraction_says_which_state_refused() -> None
         malformed[position] = -1.0
 
         with pytest.raises(SimulationConfigurationError) as raised:
-            system.resume_at(tuple(malformed), initial_agent_l=initial_agent_l)
+            StateVector(malformed)
+
+        with pytest.raises(TypeError, match="^state is a tuple, not a StateVector"):
+            system.resume_at(tuple(malformed), initial_agent_l=initial_agent_l)  # type: ignore[arg-type]
 
         assert system.state_vector() == before
         message = str(raised.value)
@@ -321,7 +328,7 @@ def test_rounding_can_carry_a_saturated_fraction_above_one(
     saturated = [1.0] * len(system.state_vector())
     saturated[DELIVERED_AGENT_L] = 0.0
     saturated[EXHAUSTED_AGENT_L] = 0.0
-    system.resume_at(tuple(saturated), initial_agent_l=AgentAmount(0.0))
+    system.resume_at(StateVector(saturated), initial_agent_l=AgentAmount(0.0))
     before = system.capture_state()
 
     with pytest.raises(SimulationNumericalError) as raised:
@@ -356,8 +363,8 @@ def test_writing_an_impossible_fraction_says_which_compartment_refused() -> None
 
     The test calls `_write_state_vector` directly. `advance()` is its production caller,
     and no supported setting carries a propagated fraction out of range at a chosen
-    position. `resume_at` no longer reaches it with such a state either, because
-    `require_canonical_state` refuses the state first (`PL-0WFJ`).
+    position. `resume_at` no longer reaches it with such a state either, because it takes
+    only a `StateVector`, which cannot hold one (`PL-0WFJ`, `PL-LHCL`).
     """
 
     system = _sevoflurane_at_one_mac()

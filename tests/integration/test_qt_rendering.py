@@ -67,6 +67,10 @@ from anesthesia_sim.core.concentration import Percent
 from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
 from tests.integration.simulation_view.simulation_view_support import _EVERY_VIEW
 
+#: The macOS job also runs this module's tests under Qt's `cocoa` platform, in
+#: macOS's own style and font (`tests/conftest.py`, `PL-2Y1L`).
+pytestmark = pytest.mark.macos_layout
+
 #: The size at which the dashboard is rendered. It is wide enough for the
 #: page's own minimum width to fit inside the viewport. That minimum is set by
 #: the seven readout panels beside one another, and by the chart column beside

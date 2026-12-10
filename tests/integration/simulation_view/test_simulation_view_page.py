@@ -57,6 +57,10 @@ from tests.integration.simulation_view.simulation_view_support import (
     _wash_in,
 )
 
+#: The macOS job also runs this module's tests under Qt's `cocoa` platform, in
+#: macOS's own style and font (`tests/conftest.py`, `PL-2Y1L`).
+pytestmark = pytest.mark.macos_layout
+
 #: U+00A0, the no-break space that keeps a record line's parts whole.
 _NBSP = "\u00a0"
 
@@ -404,6 +408,17 @@ def _shipped_view_at(
     _settle(application)
     view.present(False)
     _settle(application)
+
+    # A test named for a screen size must run at that size, or at the
+    # window's least size where it asks for less. A platform can make a
+    # window larger than both: under macOS's own platform, a window asked for
+    # at 1366 by 420 came out 431 px tall, though its least height was 319 px
+    # (`PL-2Y1L`).
+    least = view.minimumSize()
+    expected = (max(width_px, least.width()), max(height_px, least.height()))
+    assert (view.width(), view.height()) == expected, (
+        f"the window is {view.width()} by {view.height()}, not {expected[0]} by {expected[1]}"
+    )
 
     return view
 
@@ -905,8 +920,11 @@ def test_each_shipped_workspace_shows_its_lesson_whole_and_uncovered_while_a_typ
 #: a halted run, takes enough height from the Areas that the lesson scrolls
 #: inside its Area (`PL-11K6`, `PL-95TL`). `docs/INTERFACE.md`'s paragraph
 #: "The run's notice banner takes its height from the Areas while it shows"
-#: says why. The test below fails if one of these comes to fit, so that the
-#: list and the document stay true.
+#: says why. The test below fails if the halted run's banner, the taller of
+#: the two, comes to leave the lesson whole at one of these sizes, so that the
+#: list and the document stay true. It fails as well if the refused setting's
+#: banner leaves the Maintenance lesson whole. Whether that banner moves the
+#: Induction lesson at 1440 by 900 depends on the font (`PL-2Y1L`).
 _BANNER_SCROLLS_THE_LESSON_PX: frozenset[tuple[str, int, int]] = frozenset(
     {("Induction", 1440, 900), ("Maintenance", 1366, 768)}
 )
@@ -914,6 +932,10 @@ _BANNER_SCROLLS_THE_LESSON_PX: frozenset[tuple[str, int, int]] = frozenset(
 #: What each banner says first, so a test can tell that it shows the banner it
 #: is about.
 _BANNER_OPENINGS = {"refused setting": "Setting refused", "halted run": "Simulation stopped"}
+
+#: Each banner, as a test parameter. A refused setting is typed and then left
+#: with Tab, which moves the keyboard focus only in the active window.
+_BANNERS = ("halted run", pytest.param("refused setting", marks=pytest.mark.needs_active_window))
 
 
 def _refuse_a_typed_flow(application: QApplication, view: SimulationView) -> None:
@@ -1003,7 +1025,7 @@ def _scrolled_to_the_lesson(
     return below
 
 
-@pytest.mark.parametrize("banner", sorted(_BANNER_OPENINGS))
+@pytest.mark.parametrize("banner", _BANNERS)
 @pytest.mark.parametrize(("workspace", "width_px", "height_px"), _LESSON_WHOLE_SCREENS_PX)
 def test_the_run_s_banner_moves_each_lesson_no_further_than_its_own_height(
     application: QApplication,
@@ -1019,10 +1041,12 @@ def test_the_run_s_banner_moves_each_lesson_no_further_than_its_own_height(
     the flow box gives a banner two lines tall at these widths. A halted run
     gives one three lines tall, with the line that offers its details under
     it. At the sizes in `_BANNER_SCROLLS_THE_LESSON_PX` the lesson's Area loses
-    the banner's height and the page's spacing under it, and the lesson then
-    scrolls inside its Area. Scrolling that Area alone, by no more than that
-    height, brings the lesson whole into view. At every other size the lesson
-    stays whole.
+    the banner's height and the page's spacing under it. The halted run's
+    banner then moves the lesson's foot out of view, and the refused setting's
+    banner does so in some fonts. Where the foot is out of view, the lesson
+    scrolls inside its Area, and scrolling that Area alone, by no more than
+    that height, brings the lesson whole into view. At every other size the
+    lesson stays whole.
     """
 
     view = _shipped_view_at(application, workspace, width_px, height_px)
@@ -1038,10 +1062,12 @@ def test_the_run_s_banner_moves_each_lesson_no_further_than_its_own_height(
             )
         return
 
-    assert not all(_wholly_in_view(view, widget) for widget in found.values()), (
-        f"the lesson now fits in {workspace} at {width_px} by {height_px} with the {banner} "
-        "banner, so take that size out of _BANNER_SCROLLS_THE_LESSON_PX and the document"
-    )
+    if all(_wholly_in_view(view, widget) for widget in found.values()):
+        assert (banner, workspace) == ("refused setting", "Induction"), (
+            f"the lesson now fits in {workspace} at {width_px} by {height_px} with the {banner} "
+            "banner, so take that size out of _BANNER_SCROLLS_THE_LESSON_PX and the document"
+        )
+        return
 
     below = _scrolled_to_the_lesson(application, view, found)
 
@@ -1052,6 +1078,13 @@ def test_the_run_s_banner_moves_each_lesson_no_further_than_its_own_height(
             f"the {name} is not wholly on screen in {workspace} with the {banner} banner "
             f"and its Area scrolled down by {below} px"
         )
+
+
+#: How tall the wash-in plot's view is in the Induction Workspace at 1440 by
+#: 900 on macOS with a halted run's details open, as measured on a GitHub
+#: macOS runner on 2026-12-10 (run 48529379733). The plot is 120 px tall, so
+#: it scrolls there (`PL-C5TS`), and a test fails on any further loss.
+_MACOS_WASH_IN_VIEW_PX = 92
 
 
 @pytest.mark.parametrize(("workspace", "width_px", "height_px"), _LESSON_WHOLE_SCREENS_PX)
@@ -1073,7 +1106,8 @@ def test_a_halted_run_s_open_details_move_each_lesson_no_further_than_the_banner
     schematic's Area is taller than a row of containers but shorter than the
     whole lesson, the user scrolls the Area to the lesson's foot. Which sizes
     do which depends on the font, so the test checks each size for one of
-    these, rather than a list of sizes.
+    these, rather than a list of sizes. In macOS's font, Induction at 1440 by
+    900 leaves the wash-in plot taller than its Area's view (`PL-C5TS`).
     """
 
     view = _shipped_view_at(application, workspace, width_px, height_px)
@@ -1126,8 +1160,22 @@ def test_a_halted_run_s_open_details_move_each_lesson_no_further_than_the_banner
 
     # Where the lesson is taller than its Area's view, the user scrolls the
     # Area through it, and a container the edge cuts is not drawn (`PL-GWTR`).
+    # In macOS's font the Induction Workspace at 1440 by 900 leaves the wash-in
+    # plot taller than its Area's view too, so no scroll position shows it
+    # whole there, as with two runs compared (`PL-2Y1L`, `PL-C5TS`).
     if max(feet) - min(tops) > scroll.viewport().height():
-        assert workspace == "Maintenance", f"the {workspace} lesson is taller than its Area"
+        size = (workspace, width_px, height_px)
+        macos_wash_in = size == ("Induction", 1440, 900) and application.platformName() == "cocoa"
+
+        assert workspace == "Maintenance" or macos_wash_in, (
+            f"the {workspace} lesson is taller than its Area"
+        )
+
+        if macos_wash_in:
+            assert scroll.viewport().height() >= _MACOS_WASH_IN_VIEW_PX, (
+                f"the wash-in plot's view is {scroll.viewport().height()} px tall on macOS"
+            )
+
         bar = scroll.verticalScrollBar()
         bar.setValue(bar.maximum())
         _settle(application)
@@ -1153,6 +1201,7 @@ def test_a_halted_run_s_open_details_move_each_lesson_no_further_than_the_banner
         )
 
 
+@pytest.mark.needs_active_window
 def test_a_workspace_switch_from_the_keyboard_reports_a_flow_left_in_its_box(
     application: QApplication,
 ) -> None:
@@ -1194,6 +1243,7 @@ def test_a_workspace_switch_from_the_keyboard_reports_a_flow_left_in_its_box(
     assert view.runs[0].controller.settings().fresh_gas_flow_l_min == before
 
 
+@pytest.mark.needs_active_window
 def test_a_workspace_switch_from_the_keyboard_applies_a_flow_typed_in_its_box(
     application: QApplication,
 ) -> None:
@@ -1227,6 +1277,7 @@ def test_a_workspace_switch_from_the_keyboard_applies_a_flow_typed_in_its_box(
     assert view.runs[0]._notice_text.notice() is None
 
 
+@pytest.mark.needs_active_window
 def test_a_long_paste_in_the_flow_box_leaves_the_window_as_wide_as_it_was(
     application: QApplication,
 ) -> None:
@@ -1377,11 +1428,11 @@ def test_the_maintenance_schematic_leaves_room_for_macos_text_at_1366_by_768(
     macOS's system font draws taller lines than the Linux fonts the tests run
     in, and its controls are taller. So the canvas's foot stands lower in its
     box on a Mac. Before the fix every Linux test passed while the share line
-    under each container was cut through at the box's lower edge on a Mac. No
-    test runs on macOS (`PL-2Y1L`), so this one draws in DejaVu Sans and keeps
-    the canvas's foot at least as far above the box's foot as it stands
-    higher there than on a Mac. Under macOS's own platform the test draws in
-    the system font instead, where that room is already taken, and asks only
+    under each container was cut through at the box's lower edge on a Mac. On
+    Linux this test draws in DejaVu Sans and keeps the canvas's foot at least
+    as far above the box's foot as it stands higher there than on a Mac. The
+    macOS job in CI runs it under macOS's own platform (`PL-2Y1L`), where it
+    draws in the system font, that room is already taken, and it asks only
     that the canvas's foot be inside the box. The room must hold while the
     flow's box is open too, because both plots then draw its preview
     (`PL-LS34`).
@@ -1441,13 +1492,20 @@ def test_the_parameter_controls_stand_where_they_did_after_a_tab_switch(
     A user who switches tabs and then changes a setting should find the
     controls where they were (project owner, 2026-11-26). Every shipped
     Workspace puts them at the top of the column right of the chart, at the
-    same shares of the window. On a 1920 by 1080 screen the Area is then the
-    same in every Workspace. On a 1366 by 768 screen the column is as wide as
-    the widest View in it needs, so the Area keeps its top and right edges and
-    is wider where the wash-in plot or the schematic sits under it.
+    same shares of the window. Where a View in that column needs more width
+    than the column's share, the column is as wide as that View needs, so the
+    Area keeps its top and right edges and is wider there. On a 1366 by 768
+    screen that happens where the wash-in plot or the schematic sits under the
+    controls. On a 1920 by 1080 screen the share is wide enough for every View
+    in the Linux test fonts, so the Area is the same in every Workspace there.
+    In macOS's font the Maintenance schematic needs 1 px more than the share,
+    so the Area is 1 px wider in Maintenance (`PL-2Y1L`).
     """
 
     drawn: dict[str, tuple[int, int, int, int]] = {}
+    # The least width of the widest Area whose left edge is the controls' left
+    # edge, which is the least width of the column that holds the controls.
+    column_least: dict[str, int] = {}
 
     for workspace in _shipped_workspace_names():
         view = _shipped_view_at(application, workspace, width_px, height_px)
@@ -1456,6 +1514,11 @@ def test_the_parameter_controls_stand_where_they_did_after_a_tab_switch(
         frame = areas.frame(parameters.id)
         corner = frame.mapTo(view, QPoint(0, 0))
         drawn[workspace] = (corner.x(), corner.y(), frame.width(), frame.height())
+        column_least[workspace] = max(
+            other.minimumWidth()
+            for other in (areas.frame(area.id) for area in areas.model.areas())
+            if other.mapTo(view, QPoint(0, 0)).x() == corner.x()
+        )
 
     rights = {workspace: x + width for workspace, (x, _, width, _) in drawn.items()}
     tops = {workspace: y for workspace, (_, y, _, _) in drawn.items()}
@@ -1464,7 +1527,12 @@ def test_the_parameter_controls_stand_where_they_did_after_a_tab_switch(
     assert len(set(tops.values())) == 1, tops
 
     if width_px >= 1920:
-        assert len(set(drawn.values())) == 1, drawn
+        share = min(width for _, _, width, _ in drawn.values())
+
+        assert len({height for _, _, _, height in drawn.values()}) == 1, drawn
+
+        for workspace, (_, _, width, _) in drawn.items():
+            assert width == max(share, column_least[workspace]), (workspace, drawn, column_least)
 
 
 @pytest.mark.parametrize(("width_px", "height_px"), _COMMON_SCREENS_PX)
@@ -1567,6 +1635,30 @@ def test_the_concentration_plot_takes_half_its_area_on_a_laptop(application: QAp
 
     assert 2 * chart_view.chart.height() >= areas.frame(area.id).height()
     assert key.verticalScrollBar().maximum() == 0
+
+
+def test_the_concentration_view_gives_no_gap_to_a_row_it_does_not_show(
+    application: QApplication,
+) -> None:
+    """Every row that the chart View's column shows has height, so no gap goes to an empty row.
+
+    The column puts a gap of spacing beside each row it shows. Before the fix,
+    the columns that hold each run's line about traces above the axis, and
+    each run's line about unmarked changes, were shown while they held no
+    line. Each took a gap from the plot for nothing: 12 px together at 1366 by
+    768. On a Mac that left the plot less than half its Area (`PL-2Y1L`).
+    """
+
+    view = _shipped_view_at(application, "Default", 1366, 768)
+    chart_view = _concentration(view)
+    column = chart_view.layout()
+    assert column is not None
+    rows = [column.itemAt(index).widget() for index in range(column.count())]
+    shown = [row for row in rows if row is not None and row.isVisible()]
+
+    # The premise: the plot is one of the rows shown.
+    assert chart_view.chart in shown
+    assert [row for row in shown if row.height() == 0] == []
 
 
 def test_the_1_mac_value_stays_on_screen_where_the_rows_above_the_plot_scroll(

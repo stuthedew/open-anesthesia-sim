@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect
 feature: tests-detect-wrong-values
+milestone: v0.7.0
 touches: pyproject.toml, docs/mutation-testing.md, tests/unit/test_display_units.py
 added: 2026-11-28
 closed: 2026-11-28

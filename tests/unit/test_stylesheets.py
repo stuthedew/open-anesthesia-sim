@@ -199,3 +199,16 @@ def test_a_heading_over_rows_draws_the_panel_colour_and_one_at_home_draws_nothin
     assert f"background-color: {theme.PANEL};" in over_rows
     assert stylesheets.heading_surface_stylesheet("areaChrome", drawn=True) == over_rows
     assert stylesheets.heading_surface_stylesheet("areaChrome", drawn=False) == ""
+
+
+def test_the_note_button_is_drawn_as_a_circle_of_its_own_side() -> None:
+    """The round "i" button's corner radius is half its 24 px side, so it is a circle (`PL-029`).
+
+    A smaller radius draws a rounded square. The radius is written in whole
+    pixels, as every other radius in the module is.
+    """
+
+    drawn = stylesheets.note_button_stylesheet()
+
+    assert theme.NOTE_BUTTON_SIDE == 24
+    assert "border-radius: 12px;" in drawn

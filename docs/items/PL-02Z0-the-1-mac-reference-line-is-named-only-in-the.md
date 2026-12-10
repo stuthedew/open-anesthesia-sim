@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: feature
 feature: presentation-safety
+milestone: v0.7.1
 touches: src/anesthesia_sim/app/qt_chart.py, tests/integration/test_qt_chart.py, tests/integration/test_chart_screen_scale.py, tests/integration/simulation_view/test_simulation_view_run_values.py, tools/contrast_check.py, docs/INTERFACE.md
 added: 2026-11-23
 closed: 2026-12-10

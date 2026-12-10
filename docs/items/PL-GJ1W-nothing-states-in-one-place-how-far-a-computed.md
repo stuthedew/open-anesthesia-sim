@@ -6,6 +6,7 @@ effort: L
 status: done
 classes: safety
 feature: floating-point-domain
+milestone: v0.7.0
 touches: src/anesthesia_sim/core, tests/unit, docs/MODEL.md, docs/VERIFICATION.md, docs/maintainer.md, tests/hypothesis_profiles.py, .github/workflows/drift.yml
 deferred-from: v0.7.0 - filed 2026-11-11, after the gate froze; a large structural change whose design waits on the owner's answer. Hazard not live, checked 2026-11-16 at 68fc719a: every item it cites is closed, so no rounding error it reports still reaches a user; the item prevents the next instance, and open pull request #2121 builds its rounding bounds
 added: 2026-11-11

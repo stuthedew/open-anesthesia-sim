@@ -641,6 +641,68 @@ jobs:
         if: steps.scope.outputs.scope != 'items'
         run: uv run --locked --group mutation python tools/diff_mutation.py --sample-run
 
+  # The layout tests again, on macOS, in its own style and font (`PL-2Y1L`).
+  #
+  # Every other job runs on Ubuntu under Qt's `offscreen` platform, where the
+  # app draws with the Fusion style and a Linux font. On a Mac the app draws
+  # with the `macos` style and macOS's system font, whose lines are taller. So
+  # a layout that fits every Linux test can still cut a value on a Mac.
+  # `PL-H100` did, and only a one-off probe on a macOS runner found it. This
+  # job runs the test files that hold the Workspaces' layouts under Qt's
+  # `cocoa` platform, which draws as the app does on a Mac. Each of those
+  # files marks its tests `macos_layout`, so the files are named there and
+  # not here. `tests/conftest.py` keeps each test window off the runner's
+  # screen, which is 1024 by 768, because macOS shrinks a window it shows to
+  # fit the screen.
+  #
+  # It runs on every pull request that runs the suite rather than on a
+  # schedule, because a scheduled run would report a Mac-only break after the
+  # change had merged, which is how `PL-H100` reached `main`. It runs these
+  # files rather than the whole suite, because macOS jobs may take longer to
+  # start and the Free plan runs at most five of them at once (GitHub Docs,
+  # "Actions limits", https://docs.github.com/en/actions/reference/limits,
+  # read 2026-11-28). Standard runners cost nothing in a public repository.
+  # A pull request that changes only item files skips it, as the parts skip
+  # the suite.
+  #
+  # not-required: gated by `checks`, which needs this job and fails unless it succeeded
+  layout-macos:
+    # `macos-latest` follows the newest macOS that GitHub offers, as
+    # `ubuntu-latest` follows Ubuntu, so the job draws in the system font of
+    # the macOS a user is likeliest to run. On 2026-12-10 it named macOS 26 on
+    # arm64 (https://github.com/actions/runner-images, README, "Available
+    # Images").
+    runs-on: macos-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      # The parts' question, asked here for the same reason the second part
+      # asks it again. The runner's own `python3` runs `bin/docket`.
+      - name: which steps this pull request needs
+        id: scope
+        if: github.event_name == 'pull_request'
+        env:
+          SCOPE_BASE: origin/${{ github.base_ref }}
+        run: bin/docket ci-scope --base "$SCOPE_BASE" --github-output "$GITHUB_OUTPUT"
+      - uses: astral-sh/setup-uv@v9.0.0
+        if: steps.scope.outputs.scope != 'items'
+        with:
+          enable-cache: true
+      - run: uv sync --locked --dev
+        if: steps.scope.outputs.scope != 'items'
+      # Named, so that `tools/main_ci_status.py`, which times the unnamed
+      # pytest steps as the suite, leaves it out. `-m` selects the marked
+      # tests, so pytest collects the whole integration tree to find them.
+      - name: the layout tests under Qt's cocoa platform
+        if: steps.scope.outputs.scope != 'items'
+        env:
+          QT_QPA_PLATFORM: cocoa
+          PYTHONUNBUFFERED: "1"
+        run: uv run pytest -n auto -m macos_layout tests/integration
+
   # **This job's name is load-bearing outside the tree.** Branch protection
   # matches a required status check by name, so renaming or removing a job here
   # orphans the requirement: nothing reports it, and every pull request then
@@ -665,7 +727,7 @@ jobs:
   # `tests/unit/test_quality_step_order.py` fails on a job this one does not
   # need.
   checks:
-    needs: [checks-part-1, checks-part-2, mutation-copy]
+    needs: [checks-part-1, checks-part-2, mutation-copy, layout-macos]
     if: always()
     runs-on: ubuntu-latest
     # Setup, two downloads and two `coverage` commands. Over the same runs it
@@ -699,6 +761,10 @@ jobs:
         env:
           MUTATION_COPY: ${{ needs.mutation-copy.result }}
         run: test "$MUTATION_COPY" = success
+      - name: the macOS layout tests succeeded
+        env:
+          LAYOUT_MACOS: ${{ needs.layout-macos.result }}
+        run: test "$LAYOUT_MACOS" = success
       # The parts deal the ordinary tests with other shares when they skip the
       # costly ones (`PL-STM6`). If one part answered `apparatus` and the other
       # `full`, some tests would run in neither part, and coverage could still

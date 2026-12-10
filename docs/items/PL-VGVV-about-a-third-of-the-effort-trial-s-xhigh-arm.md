@@ -8,7 +8,7 @@ classes: defect
 feature: effort-trial
 touches: docs/maintainer.md
 blocked-by: 2026-12-11
-deferred-from: v0.7.0 - workflow tooling outside the schematic release, and it changes no displayed value (triage 2026-11-27)
+deferred-from: v0.8.0 - waits until 2026-12-11 for two weeks of sessions opened since 2026-11-27 to count; workflow, and it changes no displayed value (PL-K5VS)
 added: 2026-11-24
 filed-pr: 2318
 payoff: the effort trial compares high with xhigh rather than with a mix of the two, so its answer is not biased toward no difference

@@ -315,7 +315,8 @@ class _RunLines:
     deletes the line of each run that the tick does not name, and it leaves
     every other line as the last frame wrote it. So a dropped run's line
     never stays beside the runs still displayed, even while no frame can be
-    drawn.
+    drawn. The column that holds the lines is hidden while it shows none, so
+    that the View's column leaves no gap for it above the plot.
     """
 
     def __init__(self, color: str, *, italic: bool) -> None:
@@ -326,6 +327,7 @@ class _RunLines:
             VIEW_ROW_SPACING,
         )
         self.holder = self._lines.holder
+        self.holder.hide()
 
     @property
     def lines(self) -> tuple[QLabel, ...]:
@@ -349,10 +351,22 @@ class _RunLines:
             line.setText(text or "")
             line.setHidden(text is None)
 
+        self._hide_while_empty()
+
     def drop_absent(self, runs: tuple[RunPresentation, ...]) -> None:
         """Delete the line of each run that `runs` does not name."""
 
         self._lines.drop_absent(runs)
+        self._hide_while_empty()
+
+    def _hide_while_empty(self) -> None:
+        """Hide the column while every line in it is hidden.
+
+        A shown widget of no height still adds one gap of spacing to the
+        View's column, so each empty column would take that gap from the plot.
+        """
+
+        self.holder.setHidden(all(line.isHidden() for line in self._lines.widgets))
 
 
 def _read_time_base(saved: object) -> tuple[ChartTimeBase | None, str | None]:

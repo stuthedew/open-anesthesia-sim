@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: defect, ux
 feature: schematic
+milestone: v0.7.0
 touches: src/anesthesia_sim/app/area_layout.py, tests/integration/test_compartment_schematic_view.py, docs/INTERFACE.md
 deferred-from: v0.7.0 - new: PL-B3M6's review found it on 2026-11-28; not safety or science, and no user sees a wrong value from it, since the too-small notice shows no value (triage 2026-11-28)
 added: 2026-11-28

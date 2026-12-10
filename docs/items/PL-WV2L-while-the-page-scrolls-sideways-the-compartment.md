@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: defect, ux
 feature: schematic
+milestone: v0.7.0
 touches: src/anesthesia_sim/app/area_layout.py, src/anesthesia_sim/app/pinned_heading.py, src/anesthesia_sim/app/qt_schematic.py, tests/integration/test_compartment_schematic_view.py, tests/integration/test_pinned_heading.py, docs/INTERFACE.md, docs/ARCHITECTURE.md
 blocked-by: PL-BQB6
 deferred-from: v0.7.0 - new: PL-B3M6's review found it on 2026-11-28; not safety or science, and no user sees a wrong value from it, since the canvas paints no container that is not whole (reproduced 2026-11-28)

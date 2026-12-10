@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: infra
 feature: convergence-visibility
+milestone: v0.7.0
 touches: docs/items, .claude/skills/docket/modes/capture.md
 added: 2026-11-11
 closed: 2026-11-23

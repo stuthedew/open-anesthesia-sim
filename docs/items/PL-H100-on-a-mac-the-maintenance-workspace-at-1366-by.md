@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: defect, safety
 feature: interface-matches-its-spec
+milestone: v0.7.0
 touches: src/anesthesia_sim/data/workspaces/maintenance.json, src/anesthesia_sim/app/qt_schematic.py, tests/integration/simulation_view/test_simulation_view_page.py, docs/INTERFACE.md
 added: 2026-11-28
 closed: 2026-11-28

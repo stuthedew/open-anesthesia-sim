@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect, safety
 feature: interface-design-review
+milestone: v0.7.0
 touches: src/anesthesia_sim/app/dashboard_frame.py, src/anesthesia_sim/app/wash_in.py, src/anesthesia_sim/app/chart_frame.py, docs/INTERFACE.md, tests/integration/approved_interface_strings.json, tests/unit/test_dashboard_frame.py, tests/unit/test_wash_in.py, docs/items/PL-7PBB-the-f-a-f-i-elimination-caption-says-the.md, docs/items/PL-FSXD-the-wash-in-plot-gives-no-ratio-for-an-inspired.md
 added: 2026-11-23
 closed: 2026-11-23

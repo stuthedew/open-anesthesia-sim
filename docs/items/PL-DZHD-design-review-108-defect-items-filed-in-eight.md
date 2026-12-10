@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: planning
 feature: hotspot-review
+milestone: v0.7.0
 touches: src/anesthesia_sim/app/controller.py, src/anesthesia_sim/app/dashboard_frame.py, src/anesthesia_sim/app/simulation_view.py, src/anesthesia_sim/app/run_view.py
 deferred-from: v0.7.0 - filed after the gate froze; a design review, which changes nothing a user sees until a change it recommends is built
 added: 2026-11-24

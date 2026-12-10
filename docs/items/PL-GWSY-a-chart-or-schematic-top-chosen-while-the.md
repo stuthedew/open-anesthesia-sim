@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect
 feature: chart-readout
+milestone: v0.7.0
 touches: src/anesthesia_sim/app/views.py, src/anesthesia_sim/app/simulation_view.py, src/anesthesia_sim/app/dashboard_frame.py, src/anesthesia_sim/app/view_contract.py, src/anesthesia_sim/app/view_registry.py, tests/unit/test_dashboard_frame.py, tests/integration/test_view_contract.py, tests/integration/test_layout_adapter.py, docs/INTERFACE.md
 deferred-from: v0.7.0 - new: PL-7LZ7 made the axis top a saved preference on 2026-11-28; not safety or science, and no user sees a wrong value from it, since the axis and its control show the top in force (triage 2026-11-28)
 added: 2026-11-28

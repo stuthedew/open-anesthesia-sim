@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect
 feature: guards-keyed-on-the-action
+milestone: v0.7.0
 touches: .claude/hooks/gh_write_guard.py, tools/email_screen.py, tests/unit/test_gh_write_guard.py, tests/unit/test_tools_portability.py
 deferred-from: v0.7.0 - captured after the freeze; a guard-hook defect in the workflow lane, not safety or science, and no user sees it
 added: 2026-12-05

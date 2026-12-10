@@ -115,6 +115,23 @@ of a segmentation fault while the exit destroyed its windows. So, while the
 application is still running, `pytest_sessionfinish` deletes the windows that
 Python built. It leaves Qt's own widgets to their owners, which delete them.
 
+**The test windows under macOS's own platform** (`PL-2Y1L`). `quality.yml`'s
+macOS job runs the tests marked `macos_layout` with `QT_QPA_PLATFORM` set to
+`cocoa`, so the app draws with the `macos` style and macOS's system font, as it
+does for a user on a Mac. macOS shrinks a window it shows to fit the screen,
+and the runner's screen is 1024 by 768, so a test that asked for a 1366 by 768
+window measured a smaller one. So under `cocoa`, `pytest_configure` makes each
+window carry `WA_DontShowOnScreen` when it is shown. Qt then lays the window
+out in the platform's style and font, and never puts it on the screen. A Mac
+whose screen is smaller than a test's window needs the same. The window keeps
+the size the test asked for at the screen sizes the layout tests name, which
+`_shipped_view_at` in `test_simulation_view_page.py` checks, but one asked for
+at 1366 by 420 came out 431 px tall. A window that is never on screen never
+becomes the active window, so a test that moves the keyboard focus cannot run there
+(`PL-DKQ5`). Such a test carries the `needs_active_window` marker, and
+`pytest_collection_modifyitems` deselects it under `cocoa`, which pytest
+counts in its summary.
+
 **A supported-range constant set to a wrong value, on request** (`PL-0Z0F`).
 `tools/restated_constants.py` runs the suite with one constant of
 `anesthesia_sim.core.supported_ranges` moved, to find the tests that copy the
@@ -471,10 +488,66 @@ def refuse_tolerances_below_spacing() -> None:
     math.isclose = _checked_isclose  # type: ignore[assignment]
 
 
+#: The value of `QT_QPA_PLATFORM` that names macOS's own platform plugin.
+MACOS_PLATFORM = "cocoa"
+
+#: The marker on each test that `quality.yml`'s macOS job runs under `cocoa`.
+MACOS_LAYOUT = "macos_layout"
+
+#: The marker on a test that needs its window to be the active window, such
+#: as one that presses Tab to move the keyboard focus. Under `cocoa` the
+#: windows are kept off the screen and never become active, so these tests are
+#: deselected there.
+NEEDS_ACTIVE_WINDOW = "needs_active_window"
+
+
+def keep_windows_off_screen(widget_class: type[Any]) -> None:
+    """Make `widget_class.show` mark a window never to be put on screen before showing it.
+
+    A widget that is not a window is shown as before. A second call on the
+    same class does nothing. The module docstring says why the macOS job
+    needs this (`PL-2Y1L`).
+    """
+
+    if getattr(widget_class.show, "keeps_windows_off_screen", False):
+        return
+    from PySide6.QtCore import Qt
+
+    shown = widget_class.show
+
+    def show_off_screen(widget: Any) -> None:
+        if widget.isWindow():
+            widget.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
+        shown(widget)
+
+    show_off_screen.keeps_windows_off_screen = True  # type: ignore[attr-defined]
+    widget_class.show = show_off_screen
+
+
 def pytest_configure(config: pytest.Config) -> None:
-    """Fail any test whose written tolerance has no effect (`PL-NYFZ`, `PL-73TD`)."""
+    """Fail any test whose written tolerance has no effect (`PL-NYFZ`, `PL-73TD`).
+
+    Register the markers that select the macOS job's tests and leave out
+    those that need an active window. Under macOS's own platform, also keep
+    each window off the screen at the size its test asked for (`PL-2Y1L`). Qt
+    is imported only then.
+    """
 
     refuse_tolerances_below_spacing()
+    config.addinivalue_line(
+        "markers",
+        f"{MACOS_LAYOUT}: the test checks a layout, so CI also runs it on macOS under Qt's "
+        "`cocoa` platform, in macOS's own style and font (`PL-2Y1L`)",
+    )
+    config.addinivalue_line(
+        "markers",
+        f"{NEEDS_ACTIVE_WINDOW}: the test needs its window to be the active window, so it is "
+        "deselected under `cocoa`, where the windows are kept off the screen (`PL-2Y1L`)",
+    )
+    if os.environ["QT_QPA_PLATFORM"] == MACOS_PLATFORM:
+        from PySide6.QtWidgets import QWidget
+
+        keep_windows_off_screen(QWidget)
 
 
 def pytest_report_header(config: pytest.Config) -> list[str]:
@@ -812,6 +885,8 @@ def pytest_configure_node(node: WorkerController) -> None:
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     """Keep the tests that `--skip-costly` and `--part` select, then deal the costly ones.
 
+    Under macOS's own platform, the tests marked `needs_active_window` are
+    deselected first, because no window there becomes active (`PL-2Y1L`).
     `--skip-costly` leaves out every test that reads a costly computation, and
     `--part` then picks one part of what is left. Each costly computation that
     remains is dealt to the head of a worker's first slice.
@@ -824,6 +899,11 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     chosen before the dealing, so the dealing places only the units this part
     runs.
     """
+
+    if os.environ["QT_QPA_PLATFORM"] == MACOS_PLATFORM:
+        inactive = [item for item in items if item.get_closest_marker(NEEDS_ACTIVE_WINDOW)]
+        config.hook.pytest_deselected(items=inactive)
+        items[:] = [item for item in items if item not in inactive]
 
     chosen = config.getoption("part")
     skip_costly = config.getoption("skip_costly")
