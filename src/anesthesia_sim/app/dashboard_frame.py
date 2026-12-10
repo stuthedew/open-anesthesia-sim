@@ -122,6 +122,7 @@ from anesthesia_sim.app.formatting import (
 from anesthesia_sim.app.playback import SUPPORTED_PLAYBACK_RATES, PlaybackRate
 from anesthesia_sim.app.preferences import Preferences, chart_ceiling_notice
 from anesthesia_sim.app.run_series import COMPARTMENT_GLOSSES, COMPARTMENT_NAMES, RecordedQuantity
+from anesthesia_sim.app.theme import AGENT_COLOR_SCHEMES, AGENT_COLOR_STANDARD
 from anesthesia_sim.app.wash_in import WashInDomain, WashInReading
 from anesthesia_sim.app_metadata import APP_DISPLAY_NAME
 from anesthesia_sim.core.agent_simulation_validation import AgentSimulationValidationResult
@@ -1120,6 +1121,15 @@ def height_entry_maximum_mac(reachable_mac: float) -> float:
 # values with a monitor.
 COMPARTMENT_SUBSTANCE_TEMPLATE: Final = "Modeled concentrations: {agent}"
 
+# The note that the "i" button beside the agent selector opens. It names the
+# agent's color, the standard that sets it, and where a user meets the same
+# color in the operating room. The Dräger Vapor 2000/3000 instructions for use
+# (DB01273, edition 20, July 2022, p. 41) tell a user to follow "the color code
+# of the vaporizer and the anesthetic agent bottle" (`PL-029`).
+AGENT_COLOR_NOTE_TEMPLATE: Final = (
+    "{color} is the color that {standard} assigns to {agent}, as on its vaporizers and bottles."
+)
+
 # The delivered dial's setting on the transport row, in the two units that the
 # dial prints it in. It says that the value is the vaporizer's setting, so a
 # user cannot read it as a modeled concentration, or as the inspired one
@@ -1241,6 +1251,14 @@ START_LABEL: Final = "Start"
 PAUSE_LABEL: Final = "Pause"
 RESET_LABEL: Final = "Reset"
 PLAYBACK_LABEL: Final = "Playback"
+# The letter on a round button that opens a short note (`qt_widgets.NoteButton`).
+# An "i" is the mark that Nielsen Norman Group's "Tooltip Guidelines" (Kendrick,
+# 2019) names for a tip that opens on a touch or a click.
+NOTE_BUTTON_TEXT: Final = "i"
+# What a screen reader calls the button beside the agent selector. It opens the
+# note that names the agent's color and the standard it comes from
+# (`agent_color_note`, `PL-029`).
+AGENT_COLOR_NOTE_NAME: Final = "About the agent color"
 TIME_BASE_LABEL: Final = "Time base"
 # The label beside the control that sets the top of the compartment chart's
 # axis. The control names the top in MAC, so the label says what it sets.
@@ -4459,6 +4477,31 @@ def substance_heading(settings: RunSettings) -> str:
     return COMPARTMENT_SUBSTANCE_TEMPLATE.format(agent=settings.agent_display_name)
 
 
+def agent_color_note(settings: RunSettings) -> str:
+    """Return the note that names the running agent's ISO 5360 color, for the "i" button (`PL-029`).
+
+    The color's name is read from the same `AgentColorScheme` that colors the
+    selector, the chip and the header badge. So the note cannot name one color
+    while the screen draws another.
+
+    Args:
+        settings: The run's agent, from the snapshot that a frame drew from or
+            from the controller's record when no frame draws.
+
+    Returns:
+        The note, such as "Yellow is the color that ISO 5360:2016 assigns to
+        sevoflurane, as on its vaporizers and bottles."
+    """
+
+    return AGENT_COLOR_NOTE_TEMPLATE.format(
+        color=AGENT_COLOR_SCHEMES[settings.agent_id].standard_color_name,
+        # A standard's designation is one name, so a wrapping note keeps "ISO"
+        # on the line of its number.
+        standard=AGENT_COLOR_STANDARD.replace(" ", "\N{NO-BREAK SPACE}"),
+        agent=settings.agent_display_name.lower(),
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class RunStatement:
     """What a run's screen states without a compartment value: every run-state widget but the dials.
@@ -4483,6 +4526,8 @@ class RunStatement:
             entry.
         agent_name: The running agent's name, on the chip that replaces the
             selector.
+        agent_color_note: The note that the "i" button beside the selector
+            opens, naming the agent's ISO 5360 color (`agent_color_note`).
         subtitle: The header badge's line naming the build and the agent.
         substance_heading: The heading saying which agent's concentrations
             the readouts show.
@@ -4496,6 +4541,7 @@ class RunStatement:
 
     agent_id: str
     agent_name: str
+    agent_color_note: str
     subtitle: str
     substance_heading: str
     status: StatusWord
@@ -4538,6 +4584,7 @@ def run_statement(
     return RunStatement(
         agent_id=record.agent_id,
         agent_name=record.agent_display_name,
+        agent_color_note=agent_color_note(record),
         subtitle=format_subtitle(record.agent_display_name),
         substance_heading=substance_heading(record),
         status=status_word(record, stopped_on_mark=stopped_on_mark),

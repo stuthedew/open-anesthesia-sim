@@ -33,6 +33,7 @@ from anesthesia_sim.app.theme import (
     MENU_ARROW_ROOM,
     MENU_ARROW_SIZE,
     MUTED,
+    NOTE_BUTTON_SIDE,
     PANEL,
     PANEL_RADIUS,
     PRIMARY,
@@ -371,6 +372,25 @@ def transport_button_stylesheet() -> str:
         f"QPushButton:enabled {{ color: {INK}; }} "
         f"QPushButton:pressed {{ background-color: {INK}; color: {PANEL}; border-color: {INK}; }} "
         f"QPushButton:disabled {{ color: {MUTED}; }}"
+    )
+
+
+def note_button_stylesheet() -> str:
+    """Draw the round "i" button that opens a note: an INK letter on PANEL inside a MUTED ring.
+
+    It takes the transport buttons' colors, because it sits in their row on
+    the same page surface (`transport_button_stylesheet`). The MUTED edge is
+    what shows the button's boundary against the row, and a press draws the
+    button in reverse, as a transport button is drawn. The button is never
+    disabled, so it declares no disabled state. Its radius is half its side,
+    which makes it a circle.
+    """
+
+    return (
+        f"QPushButton {{ color: {INK}; background-color: {PANEL}; "
+        f"border: {CONTROL_BORDER_WIDTH}px solid {MUTED}; "
+        f"border-radius: {NOTE_BUTTON_SIDE // 2}px; padding: 0px; font-weight: bold; }} "
+        f"QPushButton:pressed {{ background-color: {INK}; color: {PANEL}; border-color: {INK}; }}"
     )
 
 

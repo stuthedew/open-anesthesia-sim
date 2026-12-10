@@ -71,6 +71,7 @@ from anesthesia_sim.app.controller import (
 )
 from anesthesia_sim.app.dashboard_frame import (
     ACCOUNTING_HEADING,
+    AGENT_COLOR_NOTE_TEMPLATE,
     ACCOUNTING_UNIT_CAPTION,
     BRANCH_AGENT_LOCK_TEXT,
     COMPARING_AGENT_LOCK_TEXT,
@@ -173,6 +174,7 @@ from anesthesia_sim.app.dashboard_frame import (
     rejected_step_accounting,
     run_label,
     run_notice,
+    agent_color_note,
     run_statement,
     setting_readouts,
     slider_position,
@@ -233,6 +235,7 @@ from anesthesia_sim.app.run_series import (
     DrawnWindow,
     RecordedQuantity,
 )
+from anesthesia_sim.app.theme import AGENT_COLOR_SCHEMES
 from anesthesia_sim.app.wash_in import WashInReading, read_wash_in_with_ventilation
 from anesthesia_sim.core import uptake_system
 from anesthesia_sim.core.agent_amount import AgentAmount
@@ -1050,6 +1053,7 @@ def test_a_run_is_stated_alike_from_its_record_and_from_the_snapshot_it_extends(
     assert from_snapshot == from_record
     assert from_record.agent_id == "sevoflurane"
     assert from_record.agent_name == "Sevoflurane"
+    assert from_record.agent_color_note == agent_color_note(record)
     assert from_record.subtitle == format_subtitle("Sevoflurane")
     assert from_record.substance_heading == "Modeled concentrations: Sevoflurane"
     assert from_record.status == status_word(record, stopped_on_mark=False)
@@ -2091,6 +2095,50 @@ def test_the_readout_row_names_the_substance_its_numbers_belong_to() -> None:
             )
         )
         == "Modeled concentrations: Desflurane"
+    )
+
+
+def test_the_agent_color_note_names_the_iso_5360_color_of_the_running_agent() -> None:
+    """`PL-029`: the note beside the selector names the agent's standard color and its source.
+
+    The expected names are ISO 5360:2016 Table 2's, as `app/theme.py` records
+    them. The Dräger Vapor 2000/3000 instructions for use (DB01273, edition 20,
+    July 2022, p. 41) list the same names for isoflurane and sevoflurane. The
+    note is stated the same way from a snapshot and from the record that a halt
+    is written from, because it names an agent and no compartment value.
+    """
+
+    def plain(note: str) -> str:
+        return note.replace("\N{NO-BREAK SPACE}", " ")
+
+    assert plain(agent_color_note(_snapshot())) == (
+        "Yellow is the color that ISO 5360:2016 assigns to sevoflurane, "
+        "as on its vaporizers and bottles."
+    )
+    assert plain(agent_color_note(SimulationController(agent_id="isoflurane").record())) == (
+        "Purple is the color that ISO 5360:2016 assigns to isoflurane, "
+        "as on its vaporizers and bottles."
+    )
+    assert plain(agent_color_note(SimulationController(agent_id="desflurane").record())) == (
+        "Blue is the color that ISO 5360:2016 assigns to desflurane, "
+        "as on its vaporizers and bottles."
+    )
+
+
+def test_the_agent_color_note_reads_the_color_name_from_the_scheme_that_draws_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """`PL-029`: a color renamed in the scheme is renamed in the note, so the two cannot differ.
+
+    The note keeps the standard's designation on one line, so a wrapped note
+    never leaves "ISO" at the end of a line and its number on the next.
+    """
+
+    renamed = replace(AGENT_COLOR_SCHEMES["sevoflurane"], standard_color_name="Gold")
+    monkeypatch.setitem(dashboard_frame.AGENT_COLOR_SCHEMES, "sevoflurane", renamed)
+
+    assert agent_color_note(_snapshot()) == AGENT_COLOR_NOTE_TEMPLATE.format(
+        color="Gold", standard="ISO\N{NO-BREAK SPACE}5360:2016", agent="sevoflurane"
     )
 
 

@@ -125,6 +125,7 @@ from anesthesia_sim.app.controller import (
 )
 from anesthesia_sim.app.dashboard_frame import (
     ACCOUNTING_INITIAL_DETAIL_TEXT,
+    AGENT_COLOR_NOTE_NAME,
     AGENT_SELECTOR_LABEL,
     BRANCH_AGENT_LOCK_TEXT,
     COMPARING_AGENT_LOCK_TEXT,
@@ -178,11 +179,13 @@ from anesthesia_sim.app.qt_widgets import (
     FocusRing,
     LinesHeldLabel,
     NewCaseDialog,
+    NoteButton,
     NoticeLabel,
     OneLineWhereRoomLabel,
     ReadoutRow,
     SelectorComboBox,
     label_control,
+    name_control,
     style_label,
     styled_label,
 )
@@ -604,6 +607,12 @@ class RunView(QWidget):
         chip.setSpacing(0)
         chip.addWidget(self._running_agent_text)
         chip.addWidget(self._running_agent_lock_text)
+        # The round "i" button after the selector, or after the chip in the
+        # selector's place, opens a note that names the agent's ISO 5360
+        # color and its source (`PL-029`). One button serves both, because
+        # the chip takes the selector's place. It carries no agent color, so
+        # `_apply_agent_color_scheme` does not write it.
+        self._agent_color_note = NoteButton(self)
 
         self._start_button = QPushButton(START_LABEL)
         self._pause_button = QPushButton(PAUSE_LABEL)
@@ -1007,6 +1016,7 @@ class RunView(QWidget):
 
         statement = presentation.statement
         self._apply_agent_color_scheme(statement.agent_id)
+        self._write_agent_color_note(statement.agent_color_note, presentation.name)
         self._show_name(presentation.name)
         self._write_transport(statement.transport)
 
@@ -1269,6 +1279,24 @@ class RunView(QWidget):
         self._running_agent_text.setStyleSheet(agent_text_stylesheet(scheme))
         self._running_agent_lock_text.setStyleSheet(agent_text_stylesheet(scheme))
         self._agent_dropdown.setStyleSheet(agent_selector_stylesheet(scheme))
+
+    def _write_agent_color_note(self, note: str, name: str | None) -> None:
+        """Write the note that names the agent's ISO 5360 color into the "i" button beside the selector.
+
+        The note is written in the same call as the agent's color, from the
+        same snapshot, so it never names an agent other than the one whose
+        color the selector shows. A screen reader on Windows or Linux reads
+        the note after the button's name, as its description (`name_control`).
+
+        Args:
+            note: `dashboard_frame.agent_color_note`'s result for this snapshot.
+            name: What the run is called while runs are compared, or None.
+                The button's name then says which run it is for, because each
+                run's row has one (`control_name`, `PL-YSFX`).
+        """
+
+        self._agent_color_note.set_note(note)
+        name_control(self._agent_color_note, control_name(AGENT_COLOR_NOTE_NAME, name), note)
 
     # ------------------------------------------------------------ settings
 
@@ -2095,6 +2123,7 @@ class RunView(QWidget):
         layout.addWidget(self._agent_caption)
         layout.addWidget(self._agent_dropdown)
         layout.addWidget(self._running_agent_display)
+        layout.addWidget(self._agent_color_note)
         layout.addWidget(self._start_button)
         layout.addWidget(self._pause_button)
         layout.addWidget(self._reset_button)

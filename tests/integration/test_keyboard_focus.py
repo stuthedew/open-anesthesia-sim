@@ -43,7 +43,12 @@ from anesthesia_sim.app import qt_widgets
 from anesthesia_sim.app.agent_cost import UNIT_CHOICE_LABEL
 from anesthesia_sim.app.area_layout import SPLIT_SIDE_BY_SIDE_LABEL
 from anesthesia_sim.app.controller import BranchedCase, SimulationController
-from anesthesia_sim.app.dashboard_frame import AGENT_SELECTOR_LABEL, control_name, new_case_question
+from anesthesia_sim.app.dashboard_frame import (
+    AGENT_SELECTOR_LABEL,
+    NOTE_BUTTON_TEXT,
+    control_name,
+    new_case_question,
+)
 from anesthesia_sim.app.pinned_heading import HeadingScroll
 from anesthesia_sim.app.qt_agent_price import (
     AGENT_FIELD_LABEL,
@@ -527,13 +532,27 @@ def _as_said(text: str) -> str:
     return " ".join(words.split())
 
 
+#: The button texts that are symbols rather than words, each against what it
+#: stands for. The Understanding document for WCAG 2.2 SC 2.5.3 says that text
+#: used as a symbol, such as "B" for bold, is not a visible label, and that the
+#: control's name should say what it does instead. A text with no letter or
+#: digit, such as "▶", is left out without an entry.
+SYMBOLIC_TEXTS: Final[dict[str, str]] = {
+    NOTE_BUTTON_TEXT: (
+        "the information mark on the button that opens a short note, named for "
+        "what the note is about (`qt_widgets.NoteButton`, `PL-029`)"
+    ),
+}
+
+
 def _names_without_their_shown_words(window: QWidget) -> list[str]:
     """Return each button or box shown in `window` whose name does not start with its own words.
 
     The name is compared word by word, so "Settings" does not start with
     "Set". A button or a box with no letter or digit in its text is left out,
-    such as "▶". The Understanding document for SC 2.5.3 does not count text
-    used as a symbol as a label.
+    such as "▶", and so is one whose text `SYMBOLIC_TEXTS` lists. The
+    Understanding document for SC 2.5.3 does not count text used as a symbol
+    as a label.
     """
 
     found = []
@@ -542,6 +561,9 @@ def _names_without_their_shown_words(window: QWidget) -> list[str]:
         widget = node.object()
 
         if not isinstance(widget, QAbstractButton) or node.state().invisible:
+            continue
+
+        if widget.text() in SYMBOLIC_TEXTS:
             continue
 
         shown = _as_said(widget.text()).split()
