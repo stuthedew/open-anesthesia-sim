@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: defect, safety
 feature: interface-matches-its-spec
+milestone: v0.7.2
 touches: .github/workflows/quality.yml, tests/conftest.py, tests/integration/simulation_view/test_simulation_view_page.py, tests/integration/test_compartment_schematic_view.py, tests/integration/test_agent_cost_view.py, tests/integration/test_qt_rendering.py, tests/unit/test_windows_off_screen.py, tests/unit/test_required_checks_check.py, tests/unit/test_main_ci_status.py, docket.toml, docs/INTERFACE.md, docs/ARCHITECTURE.md, docs/items/PL-R4W9-four-refused-setting-banner-tests-failed.md, docs/items/PL-C5TS-a-workspace-s-lesson-loses-room-whenever-other.md
 deferred-from: v0.7.0 - safety, deferred on the terms of ROADMAP.md § 'Deferring to the next gate' because its hazard is not live: the one macOS failure that hid a value, PL-H100, closed in #2350, and run 46099466060 of the throwaway macOS workflow after #2346 left only the four failures this brief lists, which move a control 7 px or size an Area 1 px off and hide no value; the release waits only on the owner's test drive (triage 2026-11-28)
 added: 2026-11-28
