@@ -122,10 +122,12 @@ does for a user on a Mac. macOS shrinks a window it shows to fit the screen,
 and the runner's screen is 1024 by 768, so a test that asked for a 1366 by 768
 window measured a smaller one. So under `cocoa`, `pytest_configure` makes each
 window carry `WA_DontShowOnScreen` when it is shown. Qt then lays the window
-out at the size the test asked for, in the platform's style and font, and
-never puts it on the screen. A Mac whose screen is smaller than a test's
-window needs the same. A window that is never on screen never becomes the
-active window, so a test that moves the keyboard focus cannot run there
+out in the platform's style and font, and never puts it on the screen. A Mac
+whose screen is smaller than a test's window needs the same. The window keeps
+the size the test asked for at the screen sizes the layout tests name, which
+`_shipped_view_at` in `test_simulation_view_page.py` checks, but one asked for
+at 1366 by 420 came out 431 px tall. A window that is never on screen never
+becomes the active window, so a test that moves the keyboard focus cannot run there
 (`PL-DKQ5`). Such a test carries the `needs_active_window` marker, and
 `pytest_collection_modifyitems` deselects it under `cocoa`, which pytest
 counts in its summary.

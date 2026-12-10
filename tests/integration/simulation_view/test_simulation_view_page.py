@@ -409,6 +409,17 @@ def _shipped_view_at(
     view.present(False)
     _settle(application)
 
+    # A test named for a screen size must run at that size, or at the
+    # window's least size where it asks for less. A platform can make a
+    # window larger than both: under macOS's own platform, a window asked for
+    # at 1366 by 420 came out 431 px tall, though its least height was 319 px
+    # (`PL-2Y1L`).
+    least = view.minimumSize()
+    expected = (max(width_px, least.width()), max(height_px, least.height()))
+    assert (view.width(), view.height()) == expected, (
+        f"the window is {view.width()} by {view.height()}, not {expected[0]} by {expected[1]}"
+    )
+
     return view
 
 
@@ -911,8 +922,9 @@ def test_each_shipped_workspace_shows_its_lesson_whole_and_uncovered_while_a_typ
 #: "The run's notice banner takes its height from the Areas while it shows"
 #: says why. The test below fails if the halted run's banner, the taller of
 #: the two, comes to leave the lesson whole at one of these sizes, so that the
-#: list and the document stay true. Whether the refused setting's banner moves
-#: the Induction lesson at 1440 by 900 depends on the font (`PL-2Y1L`).
+#: list and the document stay true. It fails as well if the refused setting's
+#: banner leaves the Maintenance lesson whole. Whether that banner moves the
+#: Induction lesson at 1440 by 900 depends on the font (`PL-2Y1L`).
 _BANNER_SCROLLS_THE_LESSON_PX: frozenset[tuple[str, int, int]] = frozenset(
     {("Induction", 1440, 900), ("Maintenance", 1366, 768)}
 )
@@ -1051,7 +1063,7 @@ def test_the_run_s_banner_moves_each_lesson_no_further_than_its_own_height(
         return
 
     if all(_wholly_in_view(view, widget) for widget in found.values()):
-        assert banner != "halted run", (
+        assert (banner, workspace) == ("refused setting", "Induction"), (
             f"the lesson now fits in {workspace} at {width_px} by {height_px} with the {banner} "
             "banner, so take that size out of _BANNER_SCROLLS_THE_LESSON_PX and the document"
         )
@@ -1066,6 +1078,13 @@ def test_the_run_s_banner_moves_each_lesson_no_further_than_its_own_height(
             f"the {name} is not wholly on screen in {workspace} with the {banner} banner "
             f"and its Area scrolled down by {below} px"
         )
+
+
+#: How tall the wash-in plot's view is in the Induction Workspace at 1440 by
+#: 900 on macOS with a halted run's details open, as measured on a GitHub
+#: macOS runner on 2026-12-10 (run 48529379733). The plot is 120 px tall, so
+#: it scrolls there (`PL-C5TS`), and a test fails on any further loss.
+_MACOS_WASH_IN_VIEW_PX = 92
 
 
 @pytest.mark.parametrize(("workspace", "width_px", "height_px"), _LESSON_WHOLE_SCREENS_PX)
@@ -1145,10 +1164,18 @@ def test_a_halted_run_s_open_details_move_each_lesson_no_further_than_the_banner
     # plot taller than its Area's view too, so no scroll position shows it
     # whole there, as with two runs compared (`PL-2Y1L`, `PL-C5TS`).
     if max(feet) - min(tops) > scroll.viewport().height():
-        assert workspace == "Maintenance" or (
-            application.platformName() == "cocoa"
-            and (workspace, width_px, height_px) == ("Induction", 1440, 900)
-        ), f"the {workspace} lesson is taller than its Area"
+        size = (workspace, width_px, height_px)
+        macos_wash_in = size == ("Induction", 1440, 900) and application.platformName() == "cocoa"
+
+        assert workspace == "Maintenance" or macos_wash_in, (
+            f"the {workspace} lesson is taller than its Area"
+        )
+
+        if macos_wash_in:
+            assert scroll.viewport().height() >= _MACOS_WASH_IN_VIEW_PX, (
+                f"the wash-in plot's view is {scroll.viewport().height()} px tall on macOS"
+            )
+
         bar = scroll.verticalScrollBar()
         bar.setValue(bar.maximum())
         _settle(application)
