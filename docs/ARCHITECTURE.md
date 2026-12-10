@@ -690,8 +690,9 @@ is a property of the display, not of the model:
   A function decides what the control shows
   (`dashboard_frame.fork_offer`), and a widget draws it
   (`qt_widgets.ForkPanel`). A user pauses at the decision point, or marks it
-  and is stopped there, and then forks at that point, so the shipped
-  Workspaces place the bookmarks before the branch control. Returning to a mark
+  and is stopped there, and then forks at that point, so the Default and
+  Induction Workspaces, the two shipped Workspaces that show both, place the
+  bookmarks before the branch control. Returning to a mark
   forks the run rather than truncating it. The trunk is kept, and the change is
   made on a branch drawn beside it. A user who wants to try something else
   from the same point uses the branch's own Reset (project owner, 2026-10-12,
