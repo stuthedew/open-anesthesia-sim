@@ -79,9 +79,15 @@ from anesthesia_sim.app.view_registry import (
 )
 from anesthesia_sim.app.views import BranchView, CompartmentSchematicView, ConcentrationView
 from anesthesia_sim.core.concentration import Percent
-from anesthesia_sim.core.parameters import load_agent_parameters
+from anesthesia_sim.core.numerical_envelope import CompartmentVolume
+from anesthesia_sim.core.parameters import load_agent_parameters, load_reference_adult_parameters
 from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
-from anesthesia_sim.core.supported_ranges import AlveolarVentilation, CaseInstant, FreshGasFlow
+from anesthesia_sim.core.supported_ranges import (
+    AlveolarVentilation,
+    CardiacOutput,
+    CaseInstant,
+    FreshGasFlow,
+)
 from anesthesia_sim.layout.model import LayoutModel
 from anesthesia_sim.layout.shipped import shipped_workspaces
 from anesthesia_sim.layout.sizing import PixelSize
@@ -383,6 +389,89 @@ def test_patient_inputs_reach_the_drawn_circuit_label_through_the_model(
     assert circuit.amount == f"{round(millilitres, -1):.0f} mL vapor"
     assert circuit.fill == pytest.approx(percent / axis_top_percent, rel=1e-6)
     assert ("Circuit", f"{percent:.2f}%") == _schematic(view).painted_strings()[:2]
+
+
+# The coupled six-state oracle's partial-pressure fractions for sevoflurane, in
+# the containers' order: circuit, alveolar, mixed venous, vessel-rich group,
+# muscle and fat. `tests/reference/test_coupled_dynamics.py` integrates the six
+# states with its own fourth-order Runge-Kutta method, and these are its
+# `PINNED_REFERENCE_STATES` at 60 s and 600 s, transcribed. They were computed
+# for a 5% dial, 4.0 L/min of fresh gas into a 6.0 L circuit, and the reference
+# adult's default ventilation and cardiac output.
+_ORACLE_DIAL_PERCENT = 5.0
+_ORACLE_FRESH_GAS_FLOW_L_MIN = 4.0
+_ORACLE_CIRCUIT_VOLUME_L = 6.0
+_ORACLE_SEVOFLURANE_FRACTIONS: dict[int, tuple[float, ...]] = {
+    60: (
+        2.012553561074e-02,
+        8.326553885664e-03,
+        5.694784215021e-04,
+        1.234707386216e-03,
+        2.706958058365e-05,
+        1.452557155924e-06,
+    ),
+    600: (
+        4.021622895670e-02,
+        3.116010711424e-02,
+        2.067189318209e-02,
+        2.720937451485e-02,
+        1.572056775422e-03,
+        8.654143975784e-05,
+    ),
+}
+
+
+@pytest.mark.parametrize("elapsed_s", sorted(_ORACLE_SEVOFLURANE_FRACTIONS))
+def test_patient_inputs_reach_every_drawn_amount_through_the_model(
+    application: QApplication, shown: list[SimulationView], elapsed_s: int
+) -> None:
+    """Each of the six amounts the schematic paints equals the coupled oracle's amount.
+
+    The run starts from the reference adult's inputs at the oracle's operating
+    point. Each expected amount is the oracle's fraction times the
+    compartment's capacity, which is written out from `docs/MODEL.md` § "How
+    much agent each compartment holds" with the parameter loaders' values:
+    $`V_C`$, $`V_A`$, $`V_v \\lambda_{b:g}`$, and $`V_i \\lambda_{i:b} \\lambda_{b:g}`$
+    for each tissue group, which is its volume times its tissue:gas coefficient.
+    The amount is written to two significant figures by this
+    test's own `_two_figures`. So the path from the inputs through the model,
+    the snapshot, the View's formatter and the painted label is checked against
+    values that no part of `core/` computed (`PL-QYFQ`).
+    """
+
+    agent = load_agent_parameters("sevoflurane")
+    patient = load_reference_adult_parameters()
+    capacities_l = (
+        _ORACLE_CIRCUIT_VOLUME_L,
+        patient.alveolar_gas_volume_l,
+        patient.venous_pool_volume_l * agent.blood_gas_partition_coefficient,
+        patient.vessel_rich_volume_l * agent.vessel_rich_tissue_gas_partition_coefficient,
+        patient.muscle_volume_l * agent.muscle_tissue_gas_partition_coefficient,
+        patient.fat_volume_l * agent.fat_tissue_gas_partition_coefficient,
+    )
+    controller = SimulationController(
+        agent_id="sevoflurane",
+        circuit_volume_l=CompartmentVolume(_ORACLE_CIRCUIT_VOLUME_L),
+        fresh_gas_flow_l_min=FreshGasFlow(_ORACLE_FRESH_GAS_FLOW_L_MIN),
+        delivered_concentration_percent=Percent(_ORACLE_DIAL_PERCENT),
+        alveolar_ventilation_l_min=AlveolarVentilation(patient.default_alveolar_ventilation_l_min),
+        cardiac_output_l_min=CardiacOutput(patient.default_cardiac_output_l_min),
+    )
+    controller.start()
+    _advance(controller, elapsed_s)
+    controller.pause()
+    view = _dashboard(application, shown, controller)
+    readings = _schematic(view).schematics[0].canvas.readings
+
+    assert tuple(reading.name for reading in readings) == _NAMES
+
+    for reading, fraction, capacity_l in zip(
+        readings, _ORACLE_SEVOFLURANE_FRACTIONS[elapsed_s], capacities_l, strict=True
+    ):
+        expected = _two_figures(fraction * capacity_l * 1000.0)
+
+        assert reading.amount == expected, f"{reading.name} at {elapsed_s} s"
+        assert reading.label_lines[1] == expected, f"{reading.name} at {elapsed_s} s"
 
 
 def test_the_schematic_follows_its_run_through_a_reset_an_agent_change_and_a_comparison(

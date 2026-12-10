@@ -1189,7 +1189,7 @@ plot can be laid beside a published figure.
 | Fresh gas flow, alveolar ventilation, cardiac output | 0.1 L/min |
 | A run's delivered, exhausted or stored total | 0.1 L of equivalent pure agent gas |
 | One compartment's amount, in the schematic | Two significant figures of milliliters of vapor, and never finer than 0.01 mL |
-| The delivered or exhausted total, in the cost view | 1 mL of liquid |
+| The delivered total, in the cost view | 1 mL of liquid |
 <!-- not-restated: 0.06 -->
 <!-- provenance: core/simulation_step.py SIMULATION_STEP_S = 1 -->
 
