@@ -572,7 +572,7 @@ class BreathingCircuit:
             super().__setattr__(name, value)
 
     @property
-    def accepted_fresh_gas_flow_range_l_min(self) -> tuple[float, float]:
+    def accepted_fresh_gas_flow_range_l_min(self) -> tuple[FreshGasFlow, FreshGasFlow]:
         """The lowest and highest fresh gas flow this circuit accepts, in L/min.
 
         This is the intersection that the module docstring describes, computed
@@ -591,10 +591,15 @@ class BreathingCircuit:
         `_require_the_two_flow_claims_overlap` rejects a machine range that
         shares no flow with the envelope, wherever the range is written. So the
         first end of this range is never above the second (`PL-HJ7L`,
-        `PL-19Y0`).
+        `PL-19Y0`). Each end lies inside the envelope, so each is built as a
+        `FreshGasFlow`, a flow the circuit accepts.
         """
 
-        return _accepted_fresh_gas_flow_range_l_min(self.deliverable_fresh_gas_flow_range)
+        lowest_l_min, highest_l_min = _accepted_fresh_gas_flow_range_l_min(
+            self.deliverable_fresh_gas_flow_range
+        )
+
+        return FreshGasFlow(lowest_l_min), FreshGasFlow(highest_l_min)
 
     @property
     def delivered_partial_pressure_fraction(self) -> Fraction:
