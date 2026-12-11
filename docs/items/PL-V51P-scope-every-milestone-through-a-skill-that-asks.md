@@ -9,6 +9,7 @@ feature: decision-ownership
 touches: .claude/skills/scope-milestone, .claude/rules/instruction-writing.md, docs/resident-instructions.md, tools/doc_check.py, tests/unit/test_doc_check.py, .claude/skills/docket
 added: 2026-12-11
 closed: 2026-12-11
+pr: 2436
 payoff: every milestone's direction is the owner's own choice, recorded in their words, and a roadmap section without that record cannot merge
 tests: tests/unit/test_doc_check.py::test_a_scoped_section_with_no_record_fails, tests/unit/test_doc_check.py::test_a_direction_recorded_as_ratified_fails
 ---
