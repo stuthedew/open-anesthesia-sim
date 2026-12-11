@@ -21,7 +21,7 @@ record, remove v0.8.0 from `SCOPED_WITHOUT_A_RECORD` in `tools/doc_check.py`.
 
 ### 1. What the milestone should achieve
 
-- Asked: "<the open question, word for word>"
+- Asked: "What do you want v0.8.0 to achieve? Tell me in your own words. Once you've answered I'll lay out the candidates the roadmap holds, or I can lay them out now if you'd rather start from a list." (2026-12-11 23:36Z, project thread "Re-scope v0.8.0 with Stuart")
 - Reply: "<the owner's words, exactly>"
 - When and where: <YYYY-MM-DD HH:MMZ>, <thread or pull request>
 
