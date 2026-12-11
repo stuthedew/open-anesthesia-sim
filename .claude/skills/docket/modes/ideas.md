@@ -100,15 +100,15 @@ parking if something brings it back. The digest's plan line says which beat is
 due — it does not say that a planned milestone is worth scoping now, which is
 the judgment this mode exists for.
 
-> "v0.2.4 is out and what is left is four small items. The next planned
-> milestone is the anesthesia-machine abstraction — the interlock baseline
-> everything else on the list builds on. Want to scope it? That is a design
-> round, and it would come out as items."
+> "v0.2.4 is out and what is left is four small items. Want to scope the
+> next milestone? I would start by asking what you want it to achieve."
 
-Then run the design round: goal, required scope, definition of done, and an
-explicit out-of-scope list, written into `ROADMAP.md` per the development
-rules there — *then* the items. A milestone is scoped before implementation
-begins, not discovered during it.
+When the owner says yes, scope it by the `scope-milestone` skill
+(`.claude/skills/scope-milestone/SKILL.md`). The owner chooses the
+milestone's direction in their own words, and the session researches and
+recommends the rest, then writes the section and the items once the owner has
+confirmed every answer. A milestone is scoped before implementation begins,
+not discovered during it.
 
 **The exception is a session that is about to end with the thread open.** A
 design still under discussion when the session stops is lost like anything

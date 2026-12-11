@@ -3050,3 +3050,27 @@ changes. Apparatus inflow should still decline, and § "What this project is"
 still says to find the cause when it does not. Whether a new mechanism is
 worth building is now decided only by `CLAUDE.md` § "Prefer deterministic
 tooling over repeated model work" and `.claude/rules/apparatus-standard.md`.
+
+## A milestone's direction, asked with no recommendation, 2026-12-11
+
+The project owner asked that every milestone be scoped by a skill in which
+they choose the milestone's direction in their own words (`PL-V51P`). Rule 10
+of `.claude/rules/instruction-writing.md` said that every question opens with
+a recommendation, and rule 14 said it again. A session that followed them put
+a milestone's direction on a recommended card, which is how v0.8.0 was scoped.
+Rule 10 gains one sentence that makes the exception for a milestone's
+direction and names the `scope-milestone` skill. Rule 14's clause now points
+at rule 10 instead of restating its recommendation and research, so the
+exception reaches both rules. The instruction files grew by 93 characters,
+and the skill's description, which every session loads as it loads each
+repository skill's description, adds 301 more.
+
+**The carrier test.** The procedure is the skill, which loads when a milestone
+is scoped, and `tools/doc_check.py`'s `check_scoping_records` refuses a
+section that no complete record of the owner's answers backs. The one
+sentence has to be resident because rule 10 is resident. Without it, rule 10
+tells a scoping session the opposite of the skill on every turn, and a
+question is written in a reply, which no read precedes. In dry runs of the
+scoping conversation, four of seven moments failed under the rules as they
+were, and all seven passed in each of three runs with the skill and this
+sentence (`PL-V51P` records the runs).

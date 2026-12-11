@@ -45,6 +45,8 @@ these rules, "phases," or "closed loops" in the output itself.
     the code's or the item's. Under each option, say what a user sees or what changes for
     them. Give the recommendation and its reason, and say why the choice is
     theirs rather than the session's.
+    **A milestone's direction is asked with no recommendation** (project
+    owner, 2026-12-11). The `scope-milestone` skill says how.
     **A session under a coordinator asks the coordinator, not the owner.**
     **Research best practice before asking** (project owner, 2026-11-22,
     `PL-W7HW`). Before a question reaches the owner, in a reply, a card, an
@@ -103,10 +105,9 @@ these rules, "phases," or "closed loops" in the output itself.
     - Every line must be actionable now. Nothing parked. When something
       surfaces that is not yet actionable, there are three dispositions and
       they are all yours to pick, not the reader's: decide it yourself if it is
-      yours to decide; put it to them **now** as a real decision, with a
-      recommendation, the research rule 10 asks for, and enough context to
-      answer in one read; or record it wherever the project records such
-      things and say you did.
+      yours to decide; put it to them **now** as a real decision, as rule
+      10 asks, with enough context to answer in one read; or record it
+      wherever the project records such things and say you did.
       **Which of the first two applies turns on consequence, not on what the
       answer rests on.** Theirs are the consequential questions: the order
       features come in, what the project is for, behavior a user would see,

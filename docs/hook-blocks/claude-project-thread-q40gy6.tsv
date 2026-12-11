@@ -1,0 +1,5 @@
+time	session	guard	rule
+2026-12-11T22:08:36.670112+00:00	802c5a8f-6d4e-556e-84f4-d8842b20bde8	gate-status-guard	status-swallowed:tools/doc_check.py
+2026-12-11T22:29:03.111466+00:00	802c5a8f-6d4e-556e-84f4-d8842b20bde8	regex-guard	regex-without-reason
+2026-12-11T22:30:56.126194+00:00	802c5a8f-6d4e-556e-84f4-d8842b20bde8	floor-interpreter-guard	floor-interpreter
+2026-12-11T22:30:56.128410+00:00	802c5a8f-6d4e-556e-84f4-d8842b20bde8	gate-status-guard	status-swallowed:pytest

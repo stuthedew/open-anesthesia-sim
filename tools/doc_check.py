@@ -118,6 +118,7 @@ import warnings
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+from datetime import date
 from decimal import Decimal
 from functools import lru_cache
 from itertools import zip_longest
@@ -5152,6 +5153,271 @@ def _check_each_bound_family(root: Path, report: Report) -> None:
                     f"forward-referenced is owed now, so the {family.kind.noun} is named where "
                     "that declaration stands, or another open item takes the debt"
                 )
+
+
+#: The form of the record in which a scoping session keeps the owner's answers.
+#: `.claude/skills/scope-milestone/SKILL.md` has the session copy this file into
+#: the scoping item, and `check_scoping_records` reads its headings and fields
+#: from the same file, so the form has one home.
+SCOPING_RECORD = ".claude/skills/scope-milestone/answers-record.md"
+
+#: Unshipped milestones whose sections were written before the record existed,
+#: each with the reason. The list only shrinks: `check_scoping_records` fails
+#: while an entry here has a complete record or has shipped.
+SCOPED_WITHOUT_A_RECORD: Mapping[tuple[int, int, int], str] = {
+    (0, 8, 0): (
+        "PL-8NDZ wrote its section on 2026-11-27, before the owner's choice of direction "
+        "was recorded, and the owner asked on 2026-12-11 for it to be scoped again"
+    )
+}
+
+#: The token the record's form writes where a fixed-form field takes a date.
+RECORD_DATE_TOKEN = "YYYY-MM-DD"
+
+
+@dataclass(frozen=True)
+class _ScopingForm:
+    """The record's form, as `SCOPING_RECORD` writes it.
+
+    `heading` is the level-2 heading that opens a record. `key` is the one field
+    written above the first level-3 heading, which names the milestone.
+    `sections` maps each level-3 heading to its fields, in order, each with the
+    value the form gives it.
+    """
+
+    heading: str
+    key: str
+    sections: Mapping[str, tuple[tuple[str, str], ...]]
+
+
+def _record_field(line: str) -> tuple[str, str] | None:
+    """A record line's field name and value, or `None` where the line is not a field.
+
+    A field is a list line whose text opens with a capital letter and names
+    itself before a colon: `- Reply: "..."`. A list line that opens with
+    anything else, such as the quoted entries under "Other replies", is not.
+    """
+    if not line.startswith("- ") or not line[2:3].isupper():
+        return None
+    name, colon, value = line[2:].partition(":")
+    if not colon:
+        return None
+    return name, value.strip()
+
+
+def _placeholders(shape: str) -> list[str]:
+    """Each `<...>` placeholder in a value of the form, brackets included."""
+    return [
+        f"<{inside}>"
+        for inside, closed, _ in (part.partition(">") for part in shape.split("<")[1:])
+        if closed
+    ]
+
+
+def _matches_fixed_form(value: str, shape: str) -> bool:
+    """Whether `value` is `shape` with a calendar date where `shape` writes the date token."""
+    pieces = shape.split(RECORD_DATE_TOKEN)
+    rest = value
+    for index, piece in enumerate(pieces):
+        if not rest.startswith(piece):
+            return False
+        rest = rest[len(piece) :]
+        if index == len(pieces) - 1:
+            break
+        written, rest = rest[: len(RECORD_DATE_TOKEN)], rest[len(RECORD_DATE_TOKEN) :]
+        if written[4:5] != "-" or written[7:8] != "-":
+            return False
+        try:
+            date.fromisoformat(written)
+        except ValueError:
+            return False
+    return rest == ""
+
+
+def _record_parts(text: str) -> tuple[str, list[tuple[str, str]], dict[str, dict[str, str]]] | None:
+    """Split the first record in `text` into its heading, its key fields and its sections.
+
+    The record opens at the first level-2 heading and runs to the next one. The
+    fields above its first level-3 heading come back in order, and each level-3
+    section's fields by name, the first line of each field only. `None` where
+    `text` holds no level-2 heading.
+    """
+    lines = split_lines(text)
+    found = [heading for heading in read_headings(lines) if heading.level <= 3]
+    opening = next((heading for heading in found if heading.level == 2), None)
+    if opening is None:
+        return None
+    following = [heading for heading in found if heading.line > opening.line]
+    stop = next((heading.line for heading in following if heading.level == 2), len(lines))
+    starts = {heading.line: heading.title for heading in following if heading.line < stop}
+    key: list[tuple[str, str]] = []
+    sections: dict[str, dict[str, str]] = {}
+    current: dict[str, str] | None = None
+    for index in range(opening.end, stop):
+        if index in starts:
+            current = sections.setdefault(starts[index], {})
+            continue
+        field = _record_field(lines[index])
+        if field is None:
+            continue
+        if current is None:
+            key.append(field)
+        else:
+            current.setdefault(*field)
+    return opening.title, key, sections
+
+
+def _scoping_form(root: Path) -> _ScopingForm | None:
+    """The record's form, or `None` where `SCOPING_RECORD` is missing or holds no form."""
+    path = root / SCOPING_RECORD
+    if not path.is_file():
+        return None
+    parts = _record_parts(path.read_text(encoding="utf-8"))
+    if parts is None:
+        return None
+    heading, key, sections = parts
+    if len(key) != 1:
+        return None
+    return _ScopingForm(
+        heading=heading,
+        key=key[0][0],
+        sections={title: tuple(fields.items()) for title, fields in sections.items() if fields},
+    )
+
+
+def _unfilled_fields(form: _ScopingForm, sections: Mapping[str, Mapping[str, str]]) -> list[str]:
+    """Each field of a record that is missing or not filled in, as the form names it.
+
+    A field is not filled in when its value is empty once quotes are stripped,
+    or still holds a placeholder the form gives that field. A field whose form
+    value holds no placeholder is a fixed form, such as `(project owner,
+    YYYY-MM-DD)`, and its value must match it, with a date where the form
+    writes `YYYY-MM-DD`.
+    """
+    unfilled: list[str] = []
+    for title, fields in form.sections.items():
+        written = sections.get(title)
+        if written is None:
+            unfilled.append(f'§ "{title}" is missing')
+            continue
+        for name, shape in fields:
+            value = written.get(name)
+            placeholders = _placeholders(shape)
+            if value is None:
+                unfilled.append(f'§ "{title}" has no "{name}" line')
+            elif not value.strip(' "“”'):
+                unfilled.append(f'§ "{title}" leaves "{name}" empty')
+            elif any(placeholder in value for placeholder in placeholders):
+                unfilled.append(f'§ "{title}" still has the form\'s placeholder in "{name}"')
+            elif not placeholders and not _matches_fixed_form(value, shape):
+                unfilled.append(f'§ "{title}" gives "{name}" as {value!r}, not as {shape!r}')
+    return unfilled
+
+
+def _scoping_records(
+    form: _ScopingForm, items: Mapping[str, Item]
+) -> dict[str, list[tuple[str, list[str]]]]:
+    """Each item's record of scoping answers, by the milestone it names.
+
+    Each record comes with its item's id and the fields `_unfilled_fields`
+    finds missing or not filled in. An item holds a record when a line of its
+    brief is the form's level-2 heading.
+    """
+    records: dict[str, list[tuple[str, list[str]]]] = {}
+    opening = f"## {form.heading}"
+    for identifier, item in sorted(items.items()):
+        lines = split_lines(item.body)
+        start = next((index for index, line in enumerate(lines) if line.strip() == opening), None)
+        if start is None:
+            continue
+        parts = _record_parts("\n".join(lines[start:]))
+        if parts is None:  # pragma: no cover - the line found above is a level-2 heading
+            continue
+        _, key, sections = parts
+        milestone = dict(key).get(form.key, "")
+        records.setdefault(milestone, []).append((identifier, _unfilled_fields(form, sections)))
+    return records
+
+
+def check_scoping_records(root: Path, report: Report) -> None:
+    """Fail an unshipped milestone section that no record of the owner's scoping answers backs.
+
+    The owner chooses each milestone's direction in their own words, and the
+    session researches and recommends the rest (project owner, 2026-11-27 and
+    2026-12-11). v0.8.0's section was written from a direction the owner had
+    only commented on, and the four headings that `is_scoped` asks for were
+    all there, so nothing refused it. The `scope-milestone` skill now keeps the
+    owner's answers in a record in the scoping item, and this check makes that
+    record a condition of the section. Each section that `is_scoped` calls
+    scoped, for a version above the current baseline, needs an item whose
+    record names that milestone and fills every field of the form in
+    `SCOPING_RECORD`. A shipped milestone's section is history and is not read.
+    Whether the owner's words in the record really choose the direction is
+    judgment, and stays with the session that writes it.
+    """
+    roadmap_name = roadmap_path(root)
+    roadmap = root / roadmap_name
+    if not roadmap.is_file():
+        return
+    text = roadmap.read_text(encoding="utf-8")
+    baseline = next((row for row in parse_version_table(text) if row.is_baseline), None)
+    if baseline is None:
+        return  # `check_baseline` reports a version table with no current row.
+    current = version_key(baseline.version)
+    for version in SCOPED_WITHOUT_A_RECORD:
+        if version <= current:
+            report.errors.append(
+                f"tools/doc_check.py: v{'.'.join(map(str, version))} has shipped, so its entry "
+                "in SCOPED_WITHOUT_A_RECORD does nothing; remove it"
+            )
+    sections = {
+        section.version: section
+        for section in parse_milestones(text)
+        if section.is_scoped and section.version > current
+    }
+    if not sections:
+        return
+    form = _scoping_form(root)
+    if form is None:
+        report.declined.append(
+            f"{SCOPING_RECORD}: missing, or holds no record form with one key field above its "
+            "first section, so no milestone section was held to a record of the owner's "
+            "scoping answers"
+        )
+        return
+    store = _store_or_decline(
+        root, report, "no milestone section was held to a record of the owner's scoping answers"
+    )
+    if store is None:
+        return
+    records = _scoping_records(form, store.items)
+
+    for version, section in sorted(sections.items()):
+        rendered = "v{}.{}.{}".format(*version)
+        held = records.get(rendered, [])
+        complete = [identifier for identifier, unfilled in held if not unfilled]
+        where = f"{roadmap_name}:{section.line}"
+        if version in SCOPED_WITHOUT_A_RECORD:
+            if complete:
+                report.errors.append(
+                    f"{where}: {complete[0]} now holds a complete record of the owner's scoping "
+                    f"answers for {rendered}, so remove {rendered} from SCOPED_WITHOUT_A_RECORD "
+                    "in tools/doc_check.py"
+                )
+        elif complete:
+            continue
+        elif held:
+            identifier, unfilled = held[0]
+            report.errors.append(
+                f"{where}: {rendered}'s section is written, but the record of the owner's "
+                f"scoping answers in {identifier} is not complete: " + "; ".join(unfilled)
+            )
+        else:
+            report.errors.append(
+                f"{where}: {rendered}'s section is written, but no item holds a record of the "
+                f'owner\'s scoping answers for it with "- {form.key}: {rendered}". Scope it '
+                "with the scope-milestone skill, which keeps that record"
+            )
 
 
 def check_scope_exclusions(root: Path, report: Report) -> None:
@@ -11145,6 +11411,7 @@ def _analyze(root: Path) -> Report:
     check_baseline(root, report)
     check_gate_counts(root, report)
     check_self_cleared_group(root, report)
+    check_scoping_records(root, report)
     check_scope_exclusions(root, report)
     check_scope_declarations(root, report)
     check_named_tests(root, documents, report)
