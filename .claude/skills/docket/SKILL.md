@@ -88,12 +88,13 @@ compaction cap does not reach it.
 | When | Read |
 | --- | --- |
 | The owner describes something they want; an idea arrives mid-task; or the queue has thinned and a planned milestone is worth scoping | `.claude/skills/docket/modes/ideas.md` |
+| A milestone is to be scoped or re-scoped | the `scope-milestone` skill, `.claude/skills/scope-milestone/SKILL.md` |
 | A passing thought to record, or a finding this session will not fix; or repository work no item names - a merge, a stale ref, a docs sweep, a stranded item | `.claude/skills/docket/modes/capture.md` |
 | "What should we work on next", "I have some time", "what's left", "what is next debt", "what have we forgotten"; or planning a batch that can run together | `.claude/skills/docket/modes/picking.md` |
 | About to start a named item | `.claude/skills/docket/modes/start.md` |
 | An item at `needs-decision`, or a brief that asks for a decision, before any code is written for it | `.claude/skills/docket/modes/design.md` |
 | Untriaged items to fold into the queue, your own new capture's fields included; a grooming pass; recording a generator, or a defect in the machinery that finds them; or recording what shows a closing item's work | `.claude/skills/docket/modes/triage.md` |
-| Scoping a milestone's debt gate, or there is finished work to ship | `.claude/skills/docket/modes/release.md` |
+| Freezing a milestone's debt gate, or there is finished work to ship | `.claude/skills/docket/modes/release.md` |
 | An item's work is done and wants closing out | `.claude/skills/docket/modes/close-out.md` |
 | Coordinating a Claude Code Project on this repository, or working a thread its coordinator started | `.claude/skills/docket/modes/coordinator.md` |
 

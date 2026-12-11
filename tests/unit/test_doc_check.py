@@ -14136,3 +14136,257 @@ def test_a_mark_after_a_connective_that_claims_nothing_names_a_section_of_its_do
         'README.md:5: cites section "Unknown limits", which no documentation file has (§ names a '
         "section of these documents; write an outside source's section without the mark)"
     ]
+
+
+# --- scoping records ----------------------------------------------------------
+#
+# The owner chooses a milestone's direction in their own words, and v0.8.0's
+# section was written from a reply that only commented on one candidate. The
+# `scope-milestone` skill keeps the owner's answers in a record, and
+# `check_scoping_records` refuses an unshipped scoped section that no complete
+# record backs. The form comes from the skill's own file, so these tests copy it.
+
+SCOPED_SECTION = """## v0.3.0 - the foundation
+
+### Goal
+
+To be a foundation.
+
+### Required scope
+
+- Something.
+
+### Definition of done
+
+- Everything above is done.
+
+### Explicitly out of scope for v0.3.0
+
+- Nothing else.
+
+"""
+
+SCOPED_ROADMAP = VERSIONED_ROADMAP.replace(
+    "## Planned milestones", SCOPED_SECTION + "## Planned milestones"
+)
+#: The real form, as the skill has a session copy it.
+SCOPING_FORM = (Path(__file__).resolve().parents[2] / doc_check.SCOPING_RECORD).read_text(
+    encoding="utf-8"
+)
+
+
+def _filled_record(version: str, *, recorded_as: str = "(project owner, 2026-12-11)") -> str:
+    """The form with every field filled, for `version`, and its direction recorded as given."""
+    lines = []
+    for line in SCOPING_FORM.splitlines():
+        if line.startswith("- Milestone:"):
+            line = f"- Milestone: {version}"
+        elif line.startswith("- Recorded as: (project owner, YYYY-MM-DD)"):
+            line = f"- Recorded as: {recorded_as}"
+        elif line.startswith("- ") and line[2:3].isupper():
+            for placeholder in doc_check._placeholders(line):
+                line = line.replace(placeholder, "filled")
+        lines.append(line)
+    return "\n".join(lines) + "\n"
+
+
+def _scoping_repo(tmp_path: Path, roadmap: str = SCOPED_ROADMAP) -> Path:
+    """A versioned repository at v0.2.5 that holds the record's form."""
+    root = _versioned(tmp_path, roadmap=roadmap)
+    form = root / doc_check.SCOPING_RECORD
+    form.parent.mkdir(parents=True, exist_ok=True)
+    form.write_text(SCOPING_FORM, encoding="utf-8")
+    return root
+
+
+def _scoping_item(root: Path, identifier: str, record: str) -> None:
+    """Write a scoping item whose brief holds `record`."""
+    store = root / "docs" / "items"
+    store.mkdir(parents=True, exist_ok=True)
+    (store / f"{identifier}-scope.md").write_text(
+        "---\n"
+        f"id: {identifier}\n"
+        "title: Scope v0.3.0 in ROADMAP.md and file its build items\n"
+        "priority: P2\n"
+        "effort: M\n"
+        "status: ready\n"
+        "classes: planning\n"
+        "added: 2026-12-11\n"
+        "---\n\n"
+        "**Problem.** Scope it.\n\n" + record,
+        encoding="utf-8",
+    )
+
+
+def _scoping_report(root: Path) -> doc_check.Report:
+    report = doc_check.Report()
+    doc_check.check_scoping_records(root, report)
+    return report
+
+
+def test_the_repository_form_has_one_key_and_a_fixed_form_for_the_direction() -> None:
+    """The check depends on the form's shape, so an edit that breaks it fails here."""
+    form = doc_check._scoping_form(Path(__file__).resolve().parents[2])
+
+    assert form is not None
+    assert form.key == "Milestone"
+    direction = dict(form.sections["2. Direction"])
+    assert direction["Recorded as"] == "(project owner, YYYY-MM-DD)"
+
+
+def test_a_scoped_section_backed_by_a_complete_record_passes(tmp_path: Path) -> None:
+    root = _scoping_repo(tmp_path)
+    _scoping_item(root, "PL-SC0P", _filled_record("v0.3.0"))
+
+    report = _scoping_report(root)
+
+    assert report.errors == []
+    assert report.declined == []
+
+
+def test_a_scoped_section_with_no_record_fails(tmp_path: Path) -> None:
+    """The v0.8.0 failure: four headings, and nothing that shows the owner chose."""
+    root = _scoping_repo(tmp_path)
+    _scoping_item(root, "PL-0THR", _filled_record("v0.4.0"))
+
+    errors = _scoping_report(root).errors
+
+    assert len(errors) == 1
+    assert "v0.3.0's section is written" in errors[0]
+    assert '"- Milestone: v0.3.0"' in errors[0]
+    assert "scope-milestone skill" in errors[0]
+
+
+def test_a_record_with_a_field_left_as_the_form_fails_and_names_the_field(tmp_path: Path) -> None:
+    root = _scoping_repo(tmp_path)
+    record = _filled_record("v0.3.0").replace(
+        '- Reply: "filled"\n- When and where: filled, filled\n- Recorded as: (project owner, 2026',
+        '- Reply: "<the owner\'s words that choose, exactly>"\n'
+        "- When and where: filled, filled\n- Recorded as: (project owner, 2026",
+    )
+    _scoping_item(root, "PL-SC0P", record)
+
+    errors = _scoping_report(root).errors
+
+    assert len(errors) == 1
+    assert "in PL-SC0P is not complete" in errors[0]
+    assert '§ "2. Direction" still has the form\'s placeholder in "Reply"' in errors[0]
+
+
+def test_a_record_with_an_empty_field_fails(tmp_path: Path) -> None:
+    root = _scoping_repo(tmp_path)
+    record = _filled_record("v0.3.0").replace("- Shown: filled, filled", '- Shown: ""')
+    _scoping_item(root, "PL-SC0P", record)
+
+    errors = _scoping_report(root).errors
+
+    assert len(errors) == 1
+    assert '§ "Read-back" leaves "Shown" empty' in errors[0]
+
+
+def test_a_record_missing_a_section_fails(tmp_path: Path) -> None:
+    root = _scoping_repo(tmp_path)
+    record = _filled_record("v0.3.0").split("### Read-back")[0]
+    _scoping_item(root, "PL-SC0P", record)
+
+    errors = _scoping_report(root).errors
+
+    assert len(errors) == 1
+    assert '§ "Read-back" is missing' in errors[0]
+
+
+def test_a_direction_recorded_as_ratified_fails(tmp_path: Path) -> None:
+    """The owner's direction is their own choice, never approval of a recommendation."""
+    root = _scoping_repo(tmp_path)
+    record = _filled_record("v0.3.0", recorded_as="(project owner, 2026-12-11, ratified)")
+    _scoping_item(root, "PL-SC0P", record)
+
+    errors = _scoping_report(root).errors
+
+    assert len(errors) == 1
+    expected = "'(project owner, 2026-12-11, ratified)', not as '(project owner, YYYY-MM-DD)'"
+    assert expected in errors[0]
+
+
+@pytest.mark.parametrize("written", ["(project owner, 2026-13-40)", "(project owner, 20261211)"])
+def test_a_direction_with_no_calendar_date_fails(tmp_path: Path, written: str) -> None:
+    root = _scoping_repo(tmp_path)
+    _scoping_item(root, "PL-SC0P", _filled_record("v0.3.0", recorded_as=written))
+
+    assert len(_scoping_report(root).errors) == 1
+
+
+def test_one_complete_record_is_enough_beside_an_incomplete_one(tmp_path: Path) -> None:
+    """A re-scope leaves the first scoping's record in place, and either may be the full one."""
+    root = _scoping_repo(tmp_path)
+    _scoping_item(root, "PL-DDDD", _filled_record("v0.3.0").split("### Read-back")[0])
+    _scoping_item(root, "PL-BBBB", _filled_record("v0.3.0"))
+
+    assert _scoping_report(root).errors == []
+
+
+def test_a_shipped_milestone_needs_no_record(tmp_path: Path) -> None:
+    """Sections for v0.2.5 and earlier are history, written before the record existed."""
+    shipped = SCOPED_SECTION.replace("v0.3.0", "v0.2.4")
+    root = _scoping_repo(
+        tmp_path,
+        VERSIONED_ROADMAP.replace("## Planned milestones", shipped + "## Planned milestones"),
+    )
+
+    assert _scoping_report(root).errors == []
+
+
+def test_an_exempt_milestone_needs_no_record(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(doc_check, "SCOPED_WITHOUT_A_RECORD", {(0, 3, 0): "written before"})
+    root = _scoping_repo(tmp_path)
+
+    assert _scoping_report(root).errors == []
+
+
+def test_an_exempt_milestone_that_gains_a_complete_record_must_leave_the_list(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The list only shrinks: a re-scoped milestone comes off it."""
+    monkeypatch.setattr(doc_check, "SCOPED_WITHOUT_A_RECORD", {(0, 3, 0): "written before"})
+    root = _scoping_repo(tmp_path)
+    _scoping_item(root, "PL-SC0P", _filled_record("v0.3.0"))
+
+    errors = _scoping_report(root).errors
+
+    assert len(errors) == 1
+    assert "PL-SC0P now holds a complete record" in errors[0]
+    assert "remove v0.3.0 from SCOPED_WITHOUT_A_RECORD" in errors[0]
+
+
+def test_an_exempt_milestone_that_has_shipped_must_leave_the_list(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(doc_check, "SCOPED_WITHOUT_A_RECORD", {(0, 2, 4): "written before"})
+    root = _scoping_repo(tmp_path)
+    _scoping_item(root, "PL-SC0P", _filled_record("v0.3.0"))
+
+    errors = _scoping_report(root).errors
+
+    assert errors == [
+        "tools/doc_check.py: v0.2.4 has shipped, so its entry in SCOPED_WITHOUT_A_RECORD does "
+        "nothing; remove it"
+    ]
+
+
+def test_a_missing_form_is_declined_rather_than_passed(tmp_path: Path) -> None:
+    root = _versioned(tmp_path, roadmap=SCOPED_ROADMAP)
+
+    report = _scoping_report(root)
+
+    assert report.errors == []
+    assert len(report.declined) == 1
+    assert doc_check.SCOPING_RECORD in report.declined[0]
+
+
+def test_a_quoted_entry_is_not_a_field() -> None:
+    """The entries under "Other replies" open with a quote, so the form asks nothing of them."""
+    assert doc_check._record_field('- "Sounds good", 2026-12-11 21:40Z, thread: asked') is None
+    assert doc_check._record_field('- Reply: "Go with nitrous."') == ("Reply", '"Go with nitrous."')
+    assert doc_check._record_field("- no colon here") is None

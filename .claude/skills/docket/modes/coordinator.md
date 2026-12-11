@@ -55,6 +55,10 @@ put to the owner at once, with a recommendation.
   for it.** One design thread per feature, at most three at a time, outside
   the code-thread cap. `.claude/skills/docket/modes/design.md` is how it
   runs.
+- **A milestone is scoped by one thread that runs the `scope-milestone`
+  skill**, and its brief names the skill and leaves the direction open. A
+  milestone's section counts as scoped only once its scoping item records the
+  owner's own words choosing its direction (project owner, 2026-12-11).
 - **A picked feature runs as a chain.** Each pull request starts only after
   the previous one merged. Two chains that share a file never run at once
   (`bin/docket concurrent ID`).
