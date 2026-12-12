@@ -30,14 +30,14 @@ record, remove v0.8.0 from `SCOPED_WITHOUT_A_RECORD` in `tools/doc_check.py`.
 
 - Recommended: the goal as asked, with the five-compartment model and the patient inputs kept in one release, because every source scales the whole body's totals and then shares them among the compartments, so one weight rule works on either model (Gas Man Workbook, ch. 13, p. 127; Davis and Mapleson 1981, p. 400). Sources read in full: Mapleson 1996 (p. 179); Katoh et al. 1993, Anesth Analg 76:348-52 (p. 348); Eger and Saidman 2005 (pp. 1020, 1025, 1028, 1029); Hendrickx and De Wolf 2008, ch. 8 (p. 164); Yasuda et al. 1991, Anesth Analg 72:316-24 (pp. 320, 323); Davis and Mapleson 1981; the Gas Man Workbook, ch. 13 and the appendices. The research is in goal.md in the project's shared folder for v0.8.0.
 - Asked: "Is this v0.8.0's goal? A user can set an adult patient's age and weight. Every MAC figure on screen is the value for that age. Weight resizes the body, so uptake changes with size. The body model gains Eger's fifth compartment, the slow store at the edge of fat that shows in long cases. Every value comes from a source read in full."
-- Reply: "<the owner's words, exactly>"
-- When and where: <YYYY-MM-DD HH:MMZ>, <thread or pull request>
-- Recorded as: <(project owner, YYYY-MM-DD, ratified, over the alternative), or (project owner, YYYY-MM-DD) when they chose in their own words>
+- Reply: "Agree"
+- When and where: 2026-12-12 03:37Z, project chat, in reply to "Is this v0.8.0's goal?" sent in the project thread "Re-scope v0.8.0 with Stuart"
+- Recorded as: (project owner, 2026-12-12, ratified, over moving the five-compartment model to a later release)
 
 ### 3. In and out of scope
 
-- Recommended: <the recommendation, and the sources read in full>
-- Asked: "<the question, word for word>"
+- Recommended: option 1, extra weight above 70 kg is fat, because most heavy adults are obese (median adult BMI about 28: Fryar et al. 2025, Vital Health Stat 3(50), Table 10), obesity adds fat and leaves the vessel-rich group and muscle unchanged (Eger and Saidman 2005, p. 1029), and the Gas Man authors model an obese patient this way (Weber et al. 2021, J Clin Monit Comput 35:343-54, Table 2, PMC7943506). Also read in full: Lee et al. 2017, Br J Nutr 118:858-66; the Gas Man Workbook, ch. 13 and appendix p. 169; Mapleson 1996, Table 1, Table 2 and Figure 1. Strum et al. 1991 and Eger, Bahlman and Munson 1971, on age and uptake, could not be reached: both publishers refuse this environment. The research is in scope.md in the project's shared folder for v0.8.0.
+- Asked: "How should v0.8.0 treat a heavy patient? 1. Extra weight is fat: up to 70 kg the body shrinks in proportion, and above 70 kg the extra weight goes to fat, with cardiac output rising with fat blood flow, up to 150 kg. 2. The whole body grows in proportion, Gas Man's default, and weights above a normally proportioned adult's are refused. 3. Add height and sex, so the model works out lean and fat mass.", with age from 18 to 80, age moving the MAC figures but not the curves, and the November plan's other exclusions reported as settled
 - Reply: "<the owner's words, exactly>"
 - When and where: <YYYY-MM-DD HH:MMZ>, <thread or pull request>
 - Recorded as: <(project owner, YYYY-MM-DD, ratified, over the alternative), or (project owner, YYYY-MM-DD) when they chose in their own words>
