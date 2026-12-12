@@ -14230,7 +14230,7 @@ def test_the_repository_form_has_one_key_and_a_fixed_form_for_the_direction() ->
 
     assert form is not None
     assert form.key == "Milestone"
-    direction = dict(form.sections["2. Direction"])
+    direction = dict(form.sections["1. Direction"])
     assert direction["Recorded as"] == "(project owner, YYYY-MM-DD)"
 
 
@@ -14270,7 +14270,7 @@ def test_a_record_with_a_field_left_as_the_form_fails_and_names_the_field(tmp_pa
 
     assert len(errors) == 1
     assert "in PL-SC0P is not complete" in errors[0]
-    assert '§ "2. Direction" still has the form\'s placeholder in "Reply"' in errors[0]
+    assert '§ "1. Direction" still has the form\'s placeholder in "Reply"' in errors[0]
 
 
 def test_a_record_with_an_empty_field_fails(tmp_path: Path) -> None:

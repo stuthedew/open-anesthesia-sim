@@ -1,11 +1,17 @@
 ---
 id: PL-R9GW
 title: The scope-milestone skill opens by asking the owner what the milestone should achieve, when the owner's ideas are already captured on the roadmap and grouping them into candidate releases is the session's job
-status: untriaged
+priority: P2
+effort: S
+status: done
+classes: planning
 feature: planning-cadence
 touches: .claude/skills/scope-milestone, .claude/skills/docket/modes/ideas.md
 added: 2026-12-12
+closed: 2026-12-12
+pr: 2437
 filed-pr: 2437
+verify: grep -qF 'Never ask the owner what a milestone should achieve' .claude/skills/scope-milestone/SKILL.md
 ---
 
 **Problem.** Step 3 of the `scope-milestone` skill (PL-V51P, #2436) told the
@@ -40,3 +46,22 @@ open question.
 
 **Done when.** `.claude/skills/scope-milestone/SKILL.md` has no open
 question to send, and step 3 groups the captured ideas.
+
+**Generator check.** None found. One skill step, written on 2026-12-11 in
+PL-V51P, produced this finding, and no other open item traces to it.
+
+**Closed 2026-12-12.** Step 3 of `.claude/skills/scope-milestone/SKILL.md`
+now groups the owner's captured ideas into candidate releases, step 4 sends
+them with the grouping file, and the opening says never to ask the owner what
+a milestone should achieve. `.claude/skills/scope-milestone/answers-record.md`
+dropped the open-question section, so the direction is section 1, and
+`tests/unit/test_doc_check.py` names it so.
+`.claude/skills/docket/modes/ideas.md`'s example and paragraph now promise
+the grouping. Files checked for the old wording:
+`.claude/skills/scope-milestone/SKILL.md`,
+`.claude/skills/scope-milestone/writing.md`,
+`.claude/skills/scope-milestone/answers-record.md`,
+`.claude/skills/docket/modes/ideas.md`,
+`.claude/skills/docket/modes/coordinator.md`,
+`.claude/rules/instruction-writing.md` (rule 10 still asks the direction with
+no recommendation, which holds), `CLAUDE.md` and `docs/maintainer.md`.

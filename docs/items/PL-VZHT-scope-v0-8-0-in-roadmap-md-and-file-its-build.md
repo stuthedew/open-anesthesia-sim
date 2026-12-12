@@ -21,7 +21,7 @@ record, remove v0.8.0 from `SCOPED_WITHOUT_A_RECORD` in `tools/doc_check.py`.
 
 ### 1. Direction
 
-- Candidates shown: <when and where, the file that holds the grouping, and each candidate by name>
+- Candidates shown: 2026-12-12 01:30Z, project thread "Re-scope v0.8.0 with Stuart", with the grouping in candidates.md in the project's shared folder for v0.8.0: 1. The patient, on a five-compartment body model; 2. Two gases at once; 3. Teaching switches and views on today's model; 4. Cases you can save, replay and script; 5. Ready to hand to other people; and something else
 - Reply: "<the owner's words that choose, exactly>"
 - When and where: <YYYY-MM-DD HH:MMZ>, <thread or pull request>
 - Recorded as: (project owner, YYYY-MM-DD)

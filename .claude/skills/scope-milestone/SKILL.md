@@ -5,13 +5,19 @@ description: Use when a milestone is to be scoped or re-scoped, when the owner a
 
 # scope-milestone
 
-The owner chooses each milestone's direction: what the milestone is for, such
+The owner sends ideas whenever they come, and sessions capture them: on the
+roadmap as catalogue entries, and in the queue. Scoping starts from those
+ideas. The session groups them into candidate releases, and the owner chooses
+the milestone's direction from that grouping: what the milestone is for, such
 as the capability it adds or the problem it takes on. The session researches
 and recommends everything after that choice, asks the owner about each part,
 and writes the milestone into `ROADMAP.md` only once every answer is in. Every
-milestone is scoped this way (project owner, 2026-11-27 and 2026-12-11). The
-direction question carries no recommendation, because a recommended option
-turns the owner's choice into approval of the session's.
+milestone is scoped this way (project owner, 2026-11-27, 2026-12-11 and
+2026-12-12). The direction question carries no recommendation, because a
+recommended option turns the owner's choice into approval of the session's.
+Never ask the owner what a milestone should achieve. Organizing the ideas they
+have already given is the session's work (project owner, 2026-12-12,
+`PL-R9GW`).
 
 ## Write nothing but the record until the owner confirms it
 
@@ -38,25 +44,30 @@ each message to the owner, read the answers record.
    and fill in the milestone's version. Commit and push the item each time the
    record changes, so that a stopped session loses nothing.
 2. **Read where the milestone stands.** `bin/docket wave` says which milestone
-   is due. In `ROADMAP.md`, read § "The timeline" for the next rows,
-   § "Planned milestones" for the catalogue, and the previous milestone's
-   § "Explicitly out of scope". `grep -l 'blocked-by:.*vX.Y.0'
-   docs/items/*.md` lists the items waiting on this milestone. When the
-   milestone already has a section, read it and run `bin/docket show ID` for
-   each build item it names. These are the material for the candidates in
-   step 4.
-3. **Ask what the owner wants the milestone to achieve.** Send one open
-   question in a plain message, with no candidates and no recommendation. Use
-   these words, with the version filled in:
-
-   > What do you want v0.9.0 to achieve? Tell me in your own words. Once
-   > you've answered I'll lay out the candidates the roadmap holds, or I can
-   > lay them out now if you'd rather start from a list.
-
+   is due. In `ROADMAP.md`, read § "The timeline" for the next rows and its
+   Beyond row, § "Development pathway" for the order after them, every entry
+   in § "Planned milestones" that has not shipped, and the previous
+   milestone's § "Explicitly out of scope". `bin/docket status` lists the
+   open features, and those no milestone names are captured ideas too.
+   `grep -l 'blocked-by:.*vX.Y.0' docs/items/*.md` lists the items waiting on
+   this milestone. When the milestone already has a section, read it and run
+   `bin/docket show ID` for each build item it names.
+3. **Group the owner's captured ideas into candidate releases.** Take every
+   idea from step 2 that has not shipped, and group the ideas by what a user
+   could do once they ship, into at most five candidate releases. When the
+   milestone is being re-scoped, its earlier direction is one of them. An
+   idea that must wait for another candidate goes on that candidate's lines
+   rather than into a candidate of its own. Write the whole grouping to a
+   file in the milestone's shared folder, or into the scoping item where the
+   session has no shared folder. Give each candidate its ideas by catalogue
+   number or item id, with the owner's words and date wherever an entry gives
+   them, and list the ideas left out of every candidate with the reason for
+   each.
 4. **Lay out the candidates evenly.** Send them in a plain message, because a
-   decision card marks one option as recommended. Say first which candidates
-   the owner's answer matches, quoting their words. Give at most five
-   candidates and "something else". Give each candidate the same four lines,
+   decision card marks one option as recommended. Attach or link the grouping,
+   and say in one sentence that it traces every idea to where the owner
+   recorded it. Give at most five candidates and "something else", and name
+   the ideas left out in one line. Give each candidate the same four lines,
    at about the same length: what a user can do once it ships, what it rests
    on and would take, what is decided so far, and what is not known yet. Put a
    fact that bears on the choice, such as which candidate the timeline lists
@@ -134,9 +145,9 @@ until an item holds that milestone's record with every field filled.
 
 A candidates message, shortened to two candidates:
 
-> Your answer, "I want users to work with more than one agent in a case",
-> matches candidates 1 and 2. They are listed in the order of the timeline's
-> Beyond row.
+> I've grouped the ideas on the roadmap into candidate releases, listed in
+> the order of the timeline's Beyond row. The attached file traces each idea
+> to where you recorded it.
 >
 > **1. Nitrous oxide and the second-gas effect (catalogue items 6 and 7).**
 > A user could run nitrous oxide with a volatile agent and see the second-gas
@@ -161,11 +172,9 @@ A read-back for a re-scope, shortened:
 > will write it into the roadmap and update the items, or tell me what to
 > change.
 >
-> 1. What it should achieve: "I want users to work with more than one agent
->    in a case" (11 December, 15:40 CST).
-> 2. Direction: nitrous oxide and the second-gas effect, from your "Go with
+> 1. Direction: nitrous oxide and the second-gas effect, from your "Go with
 >    nitrous" (11 December, 15:52 CST).
-> 3. Goal: ... 4. In and out of scope: ... 5. Definition of done: ...
+> 2. Goal: ... 3. In and out of scope: ... 4. Definition of done: ...
 >
 > Build items: keep PL-BBBB (the substance generalization); change PL-CCCC
 > (the second-gas check) to compare against Epstein's data; drop PL-DDDD
