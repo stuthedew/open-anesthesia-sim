@@ -65,3 +65,41 @@ the grouping. Files checked for the old wording:
 `.claude/skills/docket/modes/coordinator.md`,
 `.claude/rules/instruction-writing.md` (rule 10 still asks the direction with
 no recommendation, which holds), `CLAUDE.md` and `docs/maintainer.md`.
+
+**Added 2026-12-12 02:12Z, before merge.** The owner asked how many
+candidates a version should take, and handed versioning to sessions: "i want
+you to keep me on track for versioning (really, you handle all the
+versioning) so you tell me to pick however many of these categories for this
+version, and then we do it, and repeat". Step 4 now tells the owner to pick
+one candidate and says which can be picked now, and the opening says that
+the session sets how many candidates a version takes. Sources read in full
+on 2026-12-12: `ROADMAP.md` § "Versioning decision", where a minor number
+marks one capability boundary; Semantic Versioning 2.0.0
+(https://semver.org/), which sets no size for a release; DORA, "Working in
+small batches" (https://dora.dev/capabilities/working-in-small-batches/,
+updated 2025-12-08), which warns that regrouping small batches before release
+delays feedback; and Shape Up chapters 7 and 8
+(https://basecamp.com/shapeup/2.1-chapter-07,
+https://basecamp.com/shapeup/2.2-chapter-08), where a team takes one project
+a cycle and bets only one cycle ahead.
+
+**Added 2026-12-12 02:14Z, before merge.** The owner said the ideas left out
+of every candidate read as "just a paragraph" and asked for the format that
+best practice gives a list of items. The new § "Listing the ideas left out"
+gives it: a bulleted list introduced by a complete sentence, one line per
+idea with a bold name, its catalogue numbers, a colon and a short reason.
+Sources read in full on 2026-12-12: Loranger, "7 Tips for Presenting Bulleted
+Lists in Digital Content" (Nielsen Norman Group, 2017); Google developer
+documentation style guide, "Lists"; Digital.gov plain language guide,
+"Lists".
+
+**Added 2026-12-12 02:20Z, before merge.** The owner set a standing direction:
+"we are tabling anything not related to the pure inhalational anesthesia
+simulator until we have a mature program, gui etc.", with interface work
+still on the table and the rest coming later "as major updates" (project
+owner, 2026-12-12). Step 3 now groups only the ideas inside the organizing
+goal that `ROADMAP.md` § "Development pathway" states, and § "Listing the
+ideas left out" lists the ideas beyond it apart, as later major updates. The
+skill points at the roadmap rather than restating the goal, so that the
+roadmap stays the one place it is stated. The re-scope's step 9 writes the
+owner's wording into that section (PL-VZHT).

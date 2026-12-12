@@ -17,7 +17,9 @@ milestone is scoped this way (project owner, 2026-11-27, 2026-12-11 and
 recommended option turns the owner's choice into approval of the session's.
 Never ask the owner what a milestone should achieve. Organizing the ideas they
 have already given is the session's work (project owner, 2026-12-12,
-`PL-R9GW`).
+`PL-R9GW`). Versioning is the session's work too: the session says how many
+candidates a version takes and which number it gets, and the owner picks
+which candidate (project owner, 2026-12-12).
 
 ## Write nothing but the record until the owner confirms it
 
@@ -55,21 +57,28 @@ each message to the owner, read the answers record.
 3. **Group the owner's captured ideas into candidate releases.** Take every
    idea from step 2 that has not shipped, and group the ideas by what a user
    could do once they ship, into at most five candidate releases. When the
-   milestone is being re-scoped, its earlier direction is one of them. An
-   idea that must wait for another candidate goes on that candidate's lines
+   milestone is being re-scoped, its earlier direction is one of them. Group
+   only the ideas inside the organizing goal that `ROADMAP.md`
+   § "Development pathway" states. An idea beyond that goal, such as an
+   intravenous agent or ECMO, waits until the goal is met, and is listed apart
+   as a later major update (project owner, 2026-12-12). An idea that must wait for another candidate goes on that candidate's lines
    rather than into a candidate of its own. Write the whole grouping to a
    file in the milestone's shared folder, or into the scoping item where the
    session has no shared folder. Give each candidate its ideas by catalogue
    number or item id, with the owner's words and date wherever an entry gives
-   them, and list the ideas left out of every candidate with the reason for
-   each.
+   them. List the ideas left out of every candidate, with the reason for each,
+   as § "Listing the ideas left out" says.
 4. **Lay out the candidates evenly.** Send them in a plain message, because a
    decision card marks one option as recommended. Attach or link the grouping,
    and say in one sentence that it traces every idea to where the owner
-   recorded it. Give at most five candidates and "something else", and name
-   the ideas left out in one line. Give each candidate the same four lines,
-   at about the same length: what a user can do once it ships, what it rests
-   on and would take, what is decided so far, and what is not known yet. Put a
+   recorded it. Give at most five candidates and "something else", and list
+   the ideas left out as § "Listing the ideas left out" says. Tell the owner
+   to pick one, and say which candidates can be picked now. A minor version
+   marks one capability boundary (`ROADMAP.md` § "Versioning decision"), and
+   each candidate is one. One at a time also brings each to the owner's test
+   drive soonest. Give each candidate the same four lines, at about the same
+   length: what a user can do once it ships, what it rests on and would take,
+   what is decided so far, and what is not known yet. Put a
    fact that bears on the choice, such as which candidate the timeline lists
    next, on its line for every candidate alike. List the candidates in
    timeline order, then by catalogue number, and say that this is the order.
@@ -109,6 +118,30 @@ each message to the owner, read the answers record.
 
 After a compaction, invoke this skill again and read the answers record
 before your next message.
+
+## Listing the ideas left out
+
+Show the ideas that no candidate takes as a bulleted list, never as a
+paragraph (project owner, 2026-12-12). Introduce the list with a complete
+sentence that says the order carries no meaning. Use bullets rather than
+numbers for the same reason, because readers take a numbered list as steps to
+follow in turn. Give each idea one line: its name in bold, its catalogue
+numbers in brackets, a colon, and the reason it is left out as a short phrase
+with no final period. Keep the reasons about the same length and in the same
+grammatical form. Sources: Loranger, "7 Tips for Presenting Bulleted Lists in
+Digital Content" (Nielsen Norman Group, 2017); Google developer documentation
+style guide, "Lists", on description lists with run-in headings; Digital.gov
+plain language guide, "Lists".
+
+Give the later major updates from step 3 a second list in the same form,
+under its own heading, so that the owner sees which ideas wait for the
+organizing goal and which are only waiting for their turn.
+
+> These ideas are in no candidate, in no particular order:
+>
+> - **Undo a discarded run** (item 45): placed by you after v0.8.0
+> - **Gas-phase conditions in each compartment** (item 39): no displayed
+>   value depends on them yet
 
 ## Replies that choose nothing
 
