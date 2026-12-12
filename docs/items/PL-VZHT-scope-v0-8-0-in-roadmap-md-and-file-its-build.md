@@ -1,0 +1,67 @@
+---
+id: PL-VZHT
+title: Scope v0.8.0 in ROADMAP.md and file its build items
+status: untriaged
+touches: ROADMAP.md, docs/items, docs/features.toml
+added: 2026-12-11
+---
+
+**Problem.** v0.8.0 has a section in ROADMAP.md (PR #2338, scoping item
+PL-8NDZ, 2026-11-27), but the owner did not choose its direction, so it
+is not scoped (project owner, 2026-12-10: "where did I help decide on scope
+rather than just push back"). This item re-scopes v0.8.0 by the
+`scope-milestone` skill. The current section, its items under the
+`patient-model` feature and `/mnt/project-files/v0.8.0/scoping.md` are
+candidate material only. Once the section is rewritten from the confirmed
+record, remove v0.8.0 from `SCOPED_WITHOUT_A_RECORD` in `tools/doc_check.py`.
+
+## Scoping answers
+
+- Milestone: v0.8.0
+
+### 1. Direction
+
+- Candidates shown: 2026-12-12 01:30Z, project thread "Re-scope v0.8.0 with Stuart", with the grouping in candidates.md in the project's shared folder for v0.8.0: 1. The patient, on a five-compartment body model; 2. Two gases at once; 3. Teaching switches and views on today's model; 4. Cases you can save, replay and script; 5. Ready to hand to other people; and something else
+- Reply: "item 1."
+- When and where: 2026-12-12 02:14Z, project thread "Re-scope v0.8.0 with Stuart", in reply to "pick one of 1, 3, 4 or 5 for v0.8.0", so it names candidate 1, the patient on a five-compartment body model
+- Recorded as: (project owner, 2026-12-12)
+
+### 2. Goal
+
+- Recommended: the goal as asked, with the five-compartment model and the patient inputs kept in one release, because every source scales the whole body's totals and then shares them among the compartments, so one weight rule works on either model (Gas Man Workbook, ch. 13, p. 127; Davis and Mapleson 1981, p. 400). Sources read in full: Mapleson 1996 (p. 179); Katoh et al. 1993, Anesth Analg 76:348-52 (p. 348); Eger and Saidman 2005 (pp. 1020, 1025, 1028, 1029); Hendrickx and De Wolf 2008, ch. 8 (p. 164); Yasuda et al. 1991, Anesth Analg 72:316-24 (pp. 320, 323); Davis and Mapleson 1981; the Gas Man Workbook, ch. 13 and the appendices. The research is in goal.md in the project's shared folder for v0.8.0.
+- Asked: "Is this v0.8.0's goal? A user can set an adult patient's age and weight. Every MAC figure on screen is the value for that age. Weight resizes the body, so uptake changes with size. The body model gains Eger's fifth compartment, the slow store at the edge of fat that shows in long cases. Every value comes from a source read in full."
+- Reply: "Agree"
+- When and where: 2026-12-12 03:37Z, project chat, in reply to "Is this v0.8.0's goal?" sent in the project thread "Re-scope v0.8.0 with Stuart"
+- Recorded as: (project owner, 2026-12-12, ratified, over moving the five-compartment model to a later release)
+
+### 3. In and out of scope
+
+- Recommended: the patient inputs become age, sex, height and weight, and the model builds the body from them as drug-modelling software does: organ masses and blood flows from Berton et al. 2022 (Clin Pharmacokinet 61:1251-70, Table 1, PMC9439993), summed into the vessel-rich group, muscle, fat and lungs; cardiac output falling with age from Schlender et al. 2016 (Clin Pharmacokinet 55:1573, Table 3, PMC5107207); ventilation and lung volume from Lerou and Booij 2001 (equations 22 to 28, p. 24); the intertissue store growing with fat (Eger and Saidman 2005, p. 1029). Age 18 to 80; BMI 18.5 to 60, with a notice above 40, where Berton et al. call the model less robust; anything outside refused. Underweight below BMI 18.5 is out, because no source read gives body equations below it. Also read in full: the Open Systems Pharmacology documentation pages "Creating Individuals" and "Creating Populations". Strum et al. 1991, Eger, Bahlman and Munson 1971 and Lemmens et al. 2008, the measured data to check against, could not be read. The research is in scope.md in the project's shared folder for v0.8.0.
+- Asked: "Your answer settles the main point: the most realistic way is how drug-modelling software builds a patient, from age, sex, height and weight. Is this the scope?", with the in-scope and out-of-scope lists as sent in the project thread "Re-scope v0.8.0 with Stuart" on 2026-12-12
+- Reply: "<the owner's words, exactly>"
+- When and where: <YYYY-MM-DD HH:MMZ>, <thread or pull request>
+- Recorded as: <(project owner, YYYY-MM-DD, ratified, over the alternative), or (project owner, YYYY-MM-DD) when they chose in their own words>
+
+### 4. Definition of done
+
+- Recommended: <the recommendation, and the sources read in full>
+- Asked: "<the question, word for word>"
+- Reply: "<the owner's words, exactly>"
+- When and where: <YYYY-MM-DD HH:MMZ>, <thread or pull request>
+- Recorded as: <(project owner, YYYY-MM-DD, ratified, over the alternative), or (project owner, YYYY-MM-DD) when they chose in their own words>
+
+### Other replies
+
+- The open question "What do you want v0.8.0 to achieve? Tell me in your own words. Once you've answered I'll lay out the candidates the roadmap holds, or I can lay them out now if you'd rather start from a list." was sent at 2026-12-11 23:36Z in the project thread "Re-scope v0.8.0 with Stuart", as step 3 of the skill then said.
+- "This is awful. remember the whole idea was a send you ideas at all times, and then you help me me organize them into a schedule. See all the rolling wave discussion. Radar o'reilley analogies etc. Why did we do all that for you to just turn around and say what do we do?", 2026-12-12 01:15Z, project chat: the question was withdrawn. The captured ideas were grouped into candidate releases in /mnt/project-files/v0.8.0/candidates.md, and the skill now opens that way (PL-R9GW).
+- "what would be best practice for a version 0.8.0 in terms of number of items I should pick? I like the way this was presented, but again, i want you to keep me on track for versioning (really, you handle all the versioning) so you tell me to pick however many of these categories for this version, and then we do it, and repeat", 2026-12-12 02:12Z, project chat: answered "pick one", with candidates 1, 3, 4 and 5 open now and candidate 2 open only if the owner judges the 2026-09-26 condition met. The skill now says the session sets the count (PL-R9GW).
+- "I like the way everything is presented except for ungrouped. It's just a paragraph. can that be presented in an easier way to read that type of text (list of items) look up best practice for presenting that in a way how humans best understand that type of inforation", 2026-12-12 02:14Z, project chat: the ideas in no candidate were sent again as a bulleted list, and the skill now gives that format (PL-R9GW).
+- Three messages in the project chat, 2026-12-12: "the ideas in no candidates, we are tabling anything not related to the pure inhalational anesthesia simulator until we have a mature program, gui etc. That should feel like a "shippable" standalone product professional product. Then we build additional features (IV drugs, ecmo etc. as major updates down the road) so can it seperate out anything that is related to the gas stuff, and punt other things down the road." (02:18Z); "so gui work, and all that stuff will still be on the table. Just the stuff that moves it into not just an inhalational anesthesia simulator anymore" (02:19Z); "but we should still understand those will come in one day" (02:20Z). This is a standing direction for the roadmap, recorded as (project owner, 2026-12-12). The ideas in no candidate were split into inhalational ideas that stay in the pool (items 31, 35, 39 and 45) and later major updates (items 13 to 19 and 37), in candidates.md in the project's shared folder for v0.8.0. The skill's grouping step now leaves out ideas beyond that direction (PL-R9GW). The read-back carries the direction as a change to ROADMAP.md § "Development pathway", to be written in step 9 with the rest.
+- The first scope question, asked 2026-12-12 03:40Z in the project thread, was recorded as follows. Recommended: option 1, extra weight above 70 kg is fat, because most heavy adults are obese (median adult BMI about 28: Fryar et al. 2025, Vital Health Stat 3(50), Table 10), obesity adds fat and leaves the vessel-rich group and muscle unchanged (Eger and Saidman 2005, p. 1029), and the Gas Man authors model an obese patient this way (Weber et al. 2021, J Clin Monit Comput 35:343-54, Table 2, PMC7943506). Also read in full: Lee et al. 2017, Br J Nutr 118:858-66; the Gas Man Workbook, ch. 13 and appendix p. 169; Mapleson 1996, Table 1, Table 2 and Figure 1. Strum et al. 1991 and Eger, Bahlman and Munson 1971, on age and uptake, could not be reached: both publishers refuse this environment. The research is in scope.md in the project's shared folder for v0.8.0. Asked: "How should v0.8.0 treat a heavy patient? 1. Extra weight is fat: up to 70 kg the body shrinks in proportion, and above 70 kg the extra weight goes to fat, with cardiac output rising with fat blood flow, up to 150 kg. 2. The whole body grows in proportion, Gas Man's default, and weights above a normally proportioned adult's are refused. 3. Add height and sex, so the model works out lean and fat mass.", with age from 18 to 80, age moving the MAC figures but not the curves, and the November plan's other exclusions reported as settled Reply, 2026-12-12 04:29Z, project chat: "I want it to implement with the most realistic way we can across all body sizes. Research best practice". It chose none of the three options, so the question was researched again and asked again (§ 3).
+- "That is what we are going for in general with this project.", 2026-12-12 04:32Z, project chat, following the reply above: the most realistic model that researched best practice supports is the project's standing goal, recorded as (project owner, 2026-12-12). The read-back carries it as a change to ROADMAP.md, to be written in step 9.
+
+### Read-back
+
+- Shown: <YYYY-MM-DD HH:MMZ>, <thread or pull request>
+- Reply: "<the owner's words, exactly>"
+- When and where: <YYYY-MM-DD HH:MMZ>, <thread or pull request>

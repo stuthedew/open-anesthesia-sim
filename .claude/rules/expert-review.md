@@ -43,6 +43,9 @@ code:
 
 - Proactively surface important domain-specific concerns even if the project
   owner did not explicitly ask about that discipline.
+- **Recommend the most realistic model that the sources support**, and say
+  which inputs and ranges it needs and what no source covers (project owner,
+  2026-12-12: "That is what we are going for in general with this project").
 - Favor interfaces that prevent errors over interfaces that merely warn after
   an error occurs.
 - **Parse, don't validate.** A quantity with a check of its own is checked
