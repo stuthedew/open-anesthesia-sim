@@ -19,20 +19,14 @@ record, remove v0.8.0 from `SCOPED_WITHOUT_A_RECORD` in `tools/doc_check.py`.
 
 - Milestone: v0.8.0
 
-### 1. What the milestone should achieve
+### 1. Direction
 
-- Asked: "What do you want v0.8.0 to achieve? Tell me in your own words. Once you've answered I'll lay out the candidates the roadmap holds, or I can lay them out now if you'd rather start from a list." (2026-12-11 23:36Z, project thread "Re-scope v0.8.0 with Stuart")
-- Reply: "<the owner's words, exactly>"
-- When and where: <YYYY-MM-DD HH:MMZ>, <thread or pull request>
-
-### 2. Direction
-
-- Candidates shown: <when and where, and each candidate by name>
+- Candidates shown: <when and where, the file that holds the grouping, and each candidate by name>
 - Reply: "<the owner's words that choose, exactly>"
 - When and where: <YYYY-MM-DD HH:MMZ>, <thread or pull request>
 - Recorded as: (project owner, YYYY-MM-DD)
 
-### 3. Goal
+### 2. Goal
 
 - Recommended: <the recommendation, and the sources read in full>
 - Asked: "<the question, word for word>"
@@ -40,7 +34,7 @@ record, remove v0.8.0 from `SCOPED_WITHOUT_A_RECORD` in `tools/doc_check.py`.
 - When and where: <YYYY-MM-DD HH:MMZ>, <thread or pull request>
 - Recorded as: <(project owner, YYYY-MM-DD, ratified, over the alternative), or (project owner, YYYY-MM-DD) when they chose in their own words>
 
-### 4. In and out of scope
+### 3. In and out of scope
 
 - Recommended: <the recommendation, and the sources read in full>
 - Asked: "<the question, word for word>"
@@ -48,7 +42,7 @@ record, remove v0.8.0 from `SCOPED_WITHOUT_A_RECORD` in `tools/doc_check.py`.
 - When and where: <YYYY-MM-DD HH:MMZ>, <thread or pull request>
 - Recorded as: <(project owner, YYYY-MM-DD, ratified, over the alternative), or (project owner, YYYY-MM-DD) when they chose in their own words>
 
-### 5. Definition of done
+### 4. Definition of done
 
 - Recommended: <the recommendation, and the sources read in full>
 - Asked: "<the question, word for word>"
@@ -58,7 +52,8 @@ record, remove v0.8.0 from `SCOPED_WITHOUT_A_RECORD` in `tools/doc_check.py`.
 
 ### Other replies
 
-- "<the owner's words, exactly>", <YYYY-MM-DD HH:MMZ>, <where>: <what you did with it>
+- The open question "What do you want v0.8.0 to achieve? Tell me in your own words. Once you've answered I'll lay out the candidates the roadmap holds, or I can lay them out now if you'd rather start from a list." was sent at 2026-12-11 23:36Z in the project thread "Re-scope v0.8.0 with Stuart", as step 3 of the skill then said.
+- "This is awful. remember the whole idea was a send you ideas at all times, and then you help me me organize them into a schedule. See all the rolling wave discussion. Radar o'reilley analogies etc. Why did we do all that for you to just turn around and say what do we do?", 2026-12-12 01:15Z, project chat: the question was withdrawn. The captured ideas were grouped into candidate releases in /mnt/project-files/v0.8.0/candidates.md, and the skill now opens that way (PL-R9GW).
 
 ### Read-back
 
