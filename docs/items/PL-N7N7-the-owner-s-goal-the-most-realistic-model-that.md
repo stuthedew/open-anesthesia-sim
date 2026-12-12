@@ -1,11 +1,17 @@
 ---
 id: PL-N7N7
 title: The owner's goal, the most realistic model that researched best practice supports, is not in the design rules
-status: untriaged
+priority: P2
+effort: S
+status: done
+classes: planning
 feature: owner-rules-in-repo
 touches: .claude/rules/expert-review.md, .claude/skills/scope-milestone/SKILL.md
 added: 2026-12-12
+closed: 2026-12-12
+pr: 2437
 filed-pr: 2437
+verify: grep -qF 'Recommend the most realistic model that the sources support' .claude/rules/expert-review.md
 ---
 
 **Problem.** The project owner said, during the v0.8.0 re-scope (PL-VZHT),
@@ -29,3 +35,17 @@ cannot cover. Add the same lean to step 6 of the scope-milestone skill.
 
 **Done when.** Both files carry the principle with the owner's words and
 date.
+
+**Closed 2026-12-12.** `.claude/rules/expert-review.md` now has the principle
+"Recommend the most realistic model that the sources support", with the
+owner's words, and step 6 of `.claude/skills/scope-milestone/SKILL.md` points
+at it. Files checked for a statement that now disagrees: `CLAUDE.md`
+(§ "Proactive expert review and domain best practices" already asks for the
+specialist standard and does not ask for less fidelity), `ROADMAP.md`
+§ "Development pathway" (its organizing goal gets the owner's wording when
+the v0.8.0 section is written, PL-VZHT), `.claude/rules/core-domain.md`,
+`.claude/rules/sources-and-docstrings.md` and
+`.claude/skills/scope-milestone/writing.md`.
+
+**Generator check.** None found: the heavy-patient question in PL-VZHT was the
+one recommendation that leaned simpler than the sources allowed.

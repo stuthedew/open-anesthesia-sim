@@ -95,8 +95,10 @@ each message to the owner, read the answers record.
       review and domain best practices".
    2. Ask it as rule 10 of `.claude/rules/instruction-writing.md` describes:
       the question in a user's terms, what changes for a user under each
-      option, and your recommendation with its reason and sources. A decision
-      card fits here.
+      option, and your recommendation with its reason and sources. Recommend
+      the most realistic option that the sources support, as
+      `.claude/rules/expert-review.md` says (project owner, 2026-12-12). A
+      decision card fits here.
    3. Record the answer as `(project owner, DATE, ratified, over <the
       alternative>)` when the owner took your recommendation, and as
       `(project owner, DATE)` when they chose in their own words.
