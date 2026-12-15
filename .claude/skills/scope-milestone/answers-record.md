@@ -2,20 +2,14 @@
 
 - Milestone: <vX.Y.0>
 
-### 1. What the milestone should achieve
+### 1. Direction
 
-- Asked: "<the open question, word for word>"
-- Reply: "<the owner's words, exactly>"
-- When and where: <YYYY-MM-DD HH:MMZ>, <thread or pull request>
-
-### 2. Direction
-
-- Candidates shown: <when and where, and each candidate by name>
+- Candidates shown: <when and where, the file that holds the grouping, and each candidate by name>
 - Reply: "<the owner's words that choose, exactly>"
 - When and where: <YYYY-MM-DD HH:MMZ>, <thread or pull request>
 - Recorded as: (project owner, YYYY-MM-DD)
 
-### 3. Goal
+### 2. Goal
 
 - Recommended: <the recommendation, and the sources read in full>
 - Asked: "<the question, word for word>"
@@ -23,7 +17,7 @@
 - When and where: <YYYY-MM-DD HH:MMZ>, <thread or pull request>
 - Recorded as: <(project owner, YYYY-MM-DD, ratified, over the alternative), or (project owner, YYYY-MM-DD) when they chose in their own words>
 
-### 4. In and out of scope
+### 3. In and out of scope
 
 - Recommended: <the recommendation, and the sources read in full>
 - Asked: "<the question, word for word>"
@@ -31,7 +25,7 @@
 - When and where: <YYYY-MM-DD HH:MMZ>, <thread or pull request>
 - Recorded as: <(project owner, YYYY-MM-DD, ratified, over the alternative), or (project owner, YYYY-MM-DD) when they chose in their own words>
 
-### 5. Definition of done
+### 4. Definition of done
 
 - Recommended: <the recommendation, and the sources read in full>
 - Asked: "<the question, word for word>"

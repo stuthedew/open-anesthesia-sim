@@ -1,0 +1,5 @@
+time	session	guard	rule
+2026-12-11T23:32:11.868584+00:00	b8cf4db1-2455-567d-8e77-b4855d110f3e	gh-write-guard	gh-write
+2026-12-12T01:26:09.354547+00:00	b8cf4db1-2455-567d-8e77-b4855d110f3e	gate-status-guard	status-swallowed:pytest
+2026-12-12T01:43:29.123629+00:00	b8cf4db1-2455-567d-8e77-b4855d110f3e	gate-status-guard	status-swallowed:bin/docket check
+2026-12-12T02:27:51.825350+00:00	b8cf4db1-2455-567d-8e77-b4855d110f3e	gate-status-guard	status-swallowed:tools/doc_check.py
