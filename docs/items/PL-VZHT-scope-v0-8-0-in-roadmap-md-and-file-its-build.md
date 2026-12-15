@@ -44,8 +44,8 @@ record, remove v0.8.0 from `SCOPED_WITHOUT_A_RECORD` in `tools/doc_check.py`.
 
 ### 4. Definition of done
 
-- Recommended: <the recommendation, and the sources read in full>
-- Asked: "<the question, word for word>"
+- Recommended: the nine conditions in done.md in the project's shared folder for v0.8.0, drawn from regulator and device practice for physiologically based models. The new ones against the November list are a check that the equations hold together at every accepted patient (EMA/CHMP/458101/2016, p. 14: "The maintenance of mass-balance as well as blood flow balances within the model should be supported"), a recorded sensitivity analysis (FDA, Physiologically Based Pharmacokinetic Analyses - Format and Content, 2018, p. 6), and a stated applicability range with its limitations (FDA, Assessing the Credibility of Computational Modeling and Simulation in Medical Device Submissions, 2023, p. 35; EMA, p. 13). Sources read in full on 2026-12-15: those three guidances, Kuemmel et al. 2020 (PMC6966181) and Galappaththige et al. 2022 (PMC9550052). ASME V&V 40-2018 is paywalled and was not read.
+- Asked: "Is this v0.8.0's definition of done?", with the nine conditions and the one judgment inside them, whether the release waits for the measured-patient papers, sent in the project thread "Re-scope v0.8.0 with Stuart" on 2026-12-15
 - Reply: "<the owner's words, exactly>"
 - When and where: <YYYY-MM-DD HH:MMZ>, <thread or pull request>
 - Recorded as: <(project owner, YYYY-MM-DD, ratified, over the alternative), or (project owner, YYYY-MM-DD) when they chose in their own words>
