@@ -38,9 +38,9 @@ record, remove v0.8.0 from `SCOPED_WITHOUT_A_RECORD` in `tools/doc_check.py`.
 
 - Recommended: the patient inputs become age, sex, height and weight, and the model builds the body from them as drug-modelling software does: organ masses and blood flows from Berton et al. 2022 (Clin Pharmacokinet 61:1251-70, Table 1, PMC9439993), summed into the vessel-rich group, muscle, fat and lungs; cardiac output falling with age from Schlender et al. 2016 (Clin Pharmacokinet 55:1573, Table 3, PMC5107207); ventilation and lung volume from Lerou and Booij 2001 (equations 22 to 28, p. 24); the intertissue store growing with fat (Eger and Saidman 2005, p. 1029). Age 18 to 80; BMI 18.5 to 60, with a notice above 40, where Berton et al. call the model less robust; anything outside refused. Underweight below BMI 18.5 is out, because no source read gives body equations below it. Also read in full: the Open Systems Pharmacology documentation pages "Creating Individuals" and "Creating Populations". Strum et al. 1991, Eger, Bahlman and Munson 1971 and Lemmens et al. 2008, the measured data to check against, could not be read. The research is in scope.md in the project's shared folder for v0.8.0.
 - Asked: "Your answer settles the main point: the most realistic way is how drug-modelling software builds a patient, from age, sex, height and weight. Is this the scope?", with the in-scope and out-of-scope lists as sent in the project thread "Re-scope v0.8.0 with Stuart" on 2026-12-12
-- Reply: "<the owner's words, exactly>"
-- When and where: <YYYY-MM-DD HH:MMZ>, <thread or pull request>
-- Recorded as: <(project owner, YYYY-MM-DD, ratified, over the alternative), or (project owner, YYYY-MM-DD) when they chose in their own words>
+- Reply: "agree"
+- When and where: 2026-12-15 22:20Z, project thread "Re-scope v0.8.0 with Stuart"
+- Recorded as: (project owner, 2026-12-15, ratified, over keeping age and weight as the only inputs and scaling the whole body in proportion)
 
 ### 4. Definition of done
 
