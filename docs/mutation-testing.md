@@ -49,9 +49,9 @@ mutmut mutates every module under `src/`, with two exceptions.
 1. **A module that imports Qt**, which means `PySide6` or `pyqtgraph`. It is
    widget code, and its tests are integration tests that mutmut does not run.
    Those tests build the dashboard, so they take far longer for each mutant than
-   unit tests do. In a random sample of 150 mutants of these modules on
-   2026-12-24, 6 were real gaps, and none of the 6 could show a wrong clinical
-   value (§ "Baselines").
+   unit tests do. In two random samples of 150 mutants each on 2026-12-24, 6
+   and 3 were real gaps, and none of the 9 could show a wrong clinical value
+   (§ "Baselines").
 2. **A module left out for a stated reason.** `pyproject.toml` gives the
    reason, by the module's path, in `[tool.diff_mutation.left_out]`. The table
    has had no entry since 2026-11-28, when `app/display_units.py` went back
@@ -456,39 +456,49 @@ date.
 A kill rate below is killed / (killed + survived). Mutants that timed out or
 that no test reaches are left out of it.
 
-### 2026-12-24 a random sample of the Qt modules, at `8bd03639`
+### 2026-12-24 two random samples of the Qt modules, at `8bd03639`
 
 The rule in § "Which modules are mutated" leaves out 14 Qt modules, which hold
-11,108 of the 25,973 code lines under `src/anesthesia_sim/`. This sample
-measures what that leaves unfound (`PL-3QYG`). mutmut 3.8.1 would make 15,571
-mutants of those modules, and 150 of them were drawn at random. Each mutant ran
-first against the integration tests that reach its line. Each survivor then ran
-against every integration, unit and reference test. The measurement took 56
-minutes on four cores.
+11,108 of the 25,973 code lines under `src/anesthesia_sim/`. These samples
+measure what that leaves unfound (`PL-3QYG`). mutmut 3.8.1 would make 15,571
+mutants of those modules. Each sample is 150 mutants drawn at random:
 
-| Result | Count of 150 |
-| --- | --- |
-| Killed | 126 (84%, 95% confidence interval 77% to 90%) |
-| A real gap | 6 (4%, 95% confidence interval 1.5% to 8.5%) |
-| Looks only | 8 |
-| Equivalent | 8 |
-| Message only | 2 |
+1. **From all 15,571.** This sample measures how common a real gap is.
+2. **From the 4,154 in the functions that write or draw a value, its unit, its
+   agent or the name of its run.** These are 217 functions in eight of the
+   modules, chosen by reading the code. Only about 20 to 25 mutants of the first
+   sample were in such code, too few to say how often one could show a wrong
+   value.
 
-None of the six real gaps could change a number, a unit, or the name of an
+Each mutant ran first against the integration tests that reach its line. Each
+survivor then ran against every integration test and every unit test that loads
+a Qt module. Each sample took about an hour on four cores.
+
+| Result | All of the modules | Code that shows a value |
+| --- | --- | --- |
+| Killed | 126 (84%, 95% confidence interval 77% to 90%) | 130 (87%, 80% to 92%) |
+| A real gap | 6 (4%, 1.5% to 8.5%) | 3 (2%, 0.4% to 5.7%) |
+| Looks only | 8 | 11 |
+| Equivalent | 8 | 6 |
+| Message only | 2 | 0 |
+
+None of the nine real gaps could change a number, a unit, or the name of an
 agent or a run. Each one hid or misplaced something else: a message, the
-keyboard focus or a preview line. `PL-3QYG` lists them, and each now has a test.
+keyboard focus or a preview line, or a reference mark on a chart that no longer
+matched its legend. `PL-3QYG` lists them, and each now has a test.
 
-Before the sample was run, the condition for mutating these modules was set: a
-real gap that could show a wrong clinical value, unit or name, or real gaps
-clearly more common than the 2.5% found in the modules added on 2026-11-23 (222
-of 8,721, below). Neither part was met, so the modules stay out. Mutating them
-would add about 40 minutes to the audit of a typical branch that changes one,
-estimated from this sample's time for each mutant.
+Before the first sample was run, the condition for mutating these modules was
+set: a real gap that could show a wrong clinical value, unit or name, or real
+gaps clearly more common than the 2.5% found in the modules added on 2026-11-23
+(222 of 8,721, below). The second sample found no gap of the first kind, and the
+first sample's 4% is not clearly above 2.5%. So the modules stay out. Mutating
+them would add about 40 minutes to the audit of a typical branch that changes
+one, estimated from the first sample's time for each mutant.
 
-A sample is not proof. With none found in 150, up to 2.4% of the mutants could
-still show a wrong clinical value (the upper end of the 95% confidence
-interval). Repeat the sample after a large change to these modules or their
-tests, and judge it by the same condition.
+A sample is not proof. With none found in 150, up to 2.4% of the mutants in the
+code that shows a value could still show a wrong one (the upper end of the 95%
+confidence interval). Repeat the second sample after a large change to these
+modules or their tests, and judge it by the same condition.
 
 Two mistakes to avoid when you repeat it:
 

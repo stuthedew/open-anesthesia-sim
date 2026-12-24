@@ -3,13 +3,16 @@ id: PL-KW8W
 title: The line that links the project's issue page after a run fails takes two Tab presses to reach its link, and shows no focus mark after the first
 priority: P3
 effort: S
-status: ready
+status: done
 classes: defect, ux
 feature: interface-design-review
 touches: src/anesthesia_sim/app/qt_widgets.py, tests/integration/simulation_view/test_simulation_view_failure_details.py, docs/INTERFACE.md
 deferred-from: v0.8.0 - found after the gate was frozen, and unrelated to the patient model
 added: 2026-12-24
+closed: 2026-12-24
+pr: 2441
 payoff: A keyboard user can see and open the link for reporting a fault with one press of Tab.
+tests: tests/integration/simulation_view/test_simulation_view_failure_details.py::test_one_tab_press_reaches_the_issue_page_s_link_and_shows_the_focus_on_it, tests/integration/simulation_view/test_simulation_view_failure_details.py::test_tab_passes_over_the_report_line_when_there_is_no_issue_page_to_link
 ---
 
 **Problem.** When a run fails, the details under its banner end with a line that
@@ -46,3 +49,13 @@ keyboard can follow.
 opens it, and tests in
 `tests/integration/simulation_view/test_simulation_view_failure_details.py` say
 so.
+
+**Done 2026-12-24.** Both tests fail on the code before the fix and pass after
+it. The outline that Qt draws round the link was measured at #243B53 on #EFEFEF,
+and it keeps that color under a dark system theme, so it exceeds the 3:1 contrast
+that `docs/INTERFACE.md` requires of a focus mark.
+
+**Documents checked:** `docs/INTERFACE.md` § on what a failed run shows
+(changed: one press of Tab, the outline, and a build that kept no address), its
+section on the keyboard focus, and `docs/ARCHITECTURE.md`'s line for
+`app/qt_widgets.py`.

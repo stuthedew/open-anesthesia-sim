@@ -3,13 +3,16 @@ id: PL-3QYG
 title: Six faults planted at random in the Qt screen modules pass every test: the launch notice about a Workspaces file, the focus mark on the chart's three window buttons, two parts of a refused Workspace rename, a refused branch's reason on a halt, and the split preview's line
 priority: P3
 effort: S
-status: ready
+status: done
 classes: test
 feature: tests-detect-wrong-values
-touches: docs/mutation-testing.md, tests/integration/test_workspace_saving.py, tests/integration/test_keyboard_focus.py, tests/integration/test_workspace_tabs.py, tests/integration/simulation_view/test_simulation_view_branch_control.py, tests/integration/test_layout_adapter.py
+touches: docs/mutation-testing.md, tests/integration/test_workspace_saving.py, tests/integration/test_keyboard_focus.py, tests/integration/test_workspace_tabs.py, tests/integration/simulation_view/test_simulation_view_branch_control.py, tests/integration/test_layout_adapter.py, tests/integration/test_compartment_schematic_view.py, tests/integration/test_qt_chart.py
 added: 2026-12-24
+closed: 2026-12-24
+pr: 2441
 filed-pr: 2440
 payoff: A change that hides the launch notice, a refusal's reason, the keyboard focus or the split preview fails a test instead of reaching a user.
+tests: tests/integration/test_workspace_saving.py::test_the_dashboard_shows_the_notice_from_the_launch, tests/integration/test_keyboard_focus.py::test_each_button_that_moves_a_charts_window_shows_the_focus, tests/integration/test_workspace_tabs.py::test_a_taken_name_left_with_tab_is_refused_in_words_and_the_focus_goes_to_its_tab, tests/integration/simulation_view/test_simulation_view_branch_control.py::test_a_refused_branch_keeps_its_reason_through_a_halt_the_case_cannot_restate, tests/integration/test_layout_adapter.py::test_the_overlay_draws_a_stacked_split_s_line_at_the_height_of_the_pointer, tests/integration/test_compartment_schematic_view.py::test_a_canvas_paints_each_part_only_while_its_clear_part_holds_it_whole, tests/integration/test_qt_chart.py::test_each_plot_draws_its_reference_as_the_legend_shows_it
 ---
 
 **Problem.** Six faults planted at random in the Qt screen modules pass every test: the launch notice about a Workspaces file, the focus mark on the chart's three window buttons, two parts of a refused Workspace rename, a refused branch's reason on a halt, and the split preview's line
@@ -48,24 +51,51 @@ The whole measurement took 56 minutes on four cores. Each of the 49 numbers in
 the agent, patient and machine files was also raised by 10%, one at a time, and
 a unit test failed each time.
 
+**A second sample, drawn only from code that shows a value.** One of the two
+blind reviews pointed out that few of the first 150 were in code that writes or
+draws a value, about 20 to 25 of them, so the first sample could say little about
+wrong values. A second 150 (seed 20261225) were therefore drawn the same day from
+the 4,154 mutants in the 217 functions of eight Qt modules that write or draw a
+value, its unit, its agent or its run's name. The scripts for both are in
+`/mnt/project-files/mutation-sample/`. The tests caught 130 of these 150 (87%).
+Of the other 20, 11 changed only how something looks, 6 were equivalent and 3
+were real gaps:
+
+| Gap | Where | What a user would see if the code broke |
+| --- | --- | --- |
+| 7 | `qt_schematic.py`, `_cut_notice`: `>=` for `>` | The line that says why the containers are hidden is missing where the space left is exactly as tall as the line. |
+| 8 | `qt_chart.py`, `ConcentrationChart`: `brush=None` | The MAC-awake band is filled in pyqtgraph's own blue, not in the color its legend shows. |
+| 9 | `qt_chart.py`, `WashInChart`: no dash pattern | The equilibrium line is solid where its legend says "wide dash". |
+
+None of these three can change a number, a unit or a name either.
+
 **What this means for the scope of mutation testing.** The recommendation given
 to the owner is to leave the Qt modules out. The rule set before the count was
 to add them if real gaps were clearly more common there than the 2.5% found
 elsewhere (222 of 8,721, `docs/mutation-testing.md`), or if any gap could show
-a wrong clinical value, unit or name. Neither happened. None of 150 leaves room
-for a true rate of up to 2.4%, so this is a sample and not proof. Adding them
+a wrong clinical value, unit or name. Neither happened in either sample. None of
+150 leaves room for a true rate of up to 2.4%, so this is a sample and not proof.
+Adding them
 would lengthen the close-out of a typical branch that changes a Qt module by
 roughly 40 minutes, and 123 of the 213 merges since 2026-10-24 did.
 
-**Why it matters.** Each of the six is something the interface already does and
+**Why it matters.** Each of the nine is something the interface already does and
 a later change could break with every check green. A user would then lose a
 message, or the place of the keyboard focus, with nothing on screen to say so.
 
-**Generator check.** One-off: the six have no common mechanism. They came from
-one deliberate sample of modules that mutation testing leaves out, and the
-sample found real gaps at 4%, which does not clearly exceed the 2.5% found
+**Generator check.** One-off: the nine have no common mechanism. They came from
+two deliberate samples of modules that mutation testing leaves out, and the
+samples found real gaps at 4% and 2%, which do not clearly exceed the 2.5% found
 elsewhere.
 
-**Done when** a test catches each of the six, and `docs/mutation-testing.md`
-records this sample beside its other baselines and gives the reason the Qt
+**Done when** a test catches each of the nine, and `docs/mutation-testing.md`
+records both samples beside its other baselines and gives the reason the Qt
 modules are left out.
+
+**Done 2026-12-24.** Each of the nine faults was put back, one at a time, and
+its new test failed. Each test passes on the unchanged code. No file under
+`src/` changed for this item, except for the link that `PL-KW8W` fixes.
+
+**Documents checked:** `docs/mutation-testing.md` (changed),
+`docs/INTERFACE.md`, `docs/ARCHITECTURE.md` and `.claude/rules/` for lines that
+name the code or the tests this branch touches. No other line needed a change.
