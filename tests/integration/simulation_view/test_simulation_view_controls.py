@@ -60,6 +60,7 @@ from tests.integration.simulation_view.simulation_view_support import (
     _concentration,
     _dials,
     _drag,
+    _leave_the_box,
     _select_agent,
     _select_playback_rate,
     _set_delivered_percent,
@@ -1154,8 +1155,8 @@ def test_a_flow_left_in_its_box_as_text_that_is_not_a_step_is_reported_in_the_ba
 ) -> None:
     """`PL-KCQX`: a flow typed with a decimal comma is not dropped without a word.
 
-    Return on "6,5" applies nothing and shows the note below the box. A Tab
-    out of the box then drops the text, and the run's banner says that the
+    Return on "6,5" applies nothing and shows the note below the box. Leaving
+    the box then drops the text, and the run's banner says that the
     fresh gas flow was refused, quotes the text, says why, and says that the
     run is unchanged. The flow in force, the value above the slider and the
     run's record of changes stay as they were, and no plot draws a preview.
@@ -1170,7 +1171,7 @@ def test_a_flow_left_in_its_box_as_text_that_is_not_a_step_is_reported_in_the_ba
     QTest.keyClick(control.entry, Qt.Key.Key_Return)
     view.render_tick()
     noted = (control.entry_note.isVisible(), run._notice_text.notice())
-    QTest.keyClick(control.entry, Qt.Key.Key_Tab)
+    _leave_the_box(control)
     view.render_tick()
 
     assert noted == (True, None)

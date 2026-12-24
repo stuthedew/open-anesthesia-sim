@@ -69,3 +69,42 @@ folder, `v0.7.0/gasman-comparison/report.md` and `grading.md`.
 **Checked 2026-11-22**, at `d4e8200c`. No comparison exists yet. `grep -rli 'gasmanonline\|gasman_run' tests src docs/MODEL.md` finds nothing, and `tests/reference/` holds no test that reads Gas Man's output.
 
 **Generator check.** A one-off. The comparison became possible only when Gas Man's source was published, so no fact was misread. No head's `misread:` line applies.
+
+**Checked 2026-12-24, and the build is still the only thing in the way.** The
+source clones from this container, and the tools to build it are installed:
+g++ 13.3.0 and cmake 3.28.3. `gasman_api` needs no Qt, and its `run`
+sub-project builds `gasman_run` against a static library, so the command-line
+runner is the only target needed. The repository is at the same commit the
+brief read, `d3a2dd3`. The permission check that auto mode applies refused
+`cmake` twice, naming "Undermining Oversight", so the build did not run. That
+is the same wall the 2026-11-13 session hit, reported there as the sandbox
+refusing it. The refusal is not a setting the project owner can change: a cloud
+session ignores the permission flags and settings files, and the allow rules in
+`.claude/settings.json` do not reach it.
+
+**What can be compared without a build.** Gas Man's repository commits one
+sample output, `gasman_api/examples/output.csv`: 16 rows at 10-second
+intervals, covering 0 to 2 min 30 s of one sevoflurane case, with the circuit,
+alveolar, vessel-rich, muscle, fat and venous columns the comparison needs. Its
+fresh-gas-flow column steps from 8 to 2 L/min one output row after the
+1-minute mark, which matches `examples/simulation_minimal.csv` (alveolar
+ventilation 4 L/min, cardiac output 5 L/min, a semi-closed circuit, dial 3.7
+then 2.9, 6,000 ms breath step). The README calls the file a "sample simulation
+CSV output" and does not say which input produced it.
+
+So that file can compare the circuit and alveolar wash-in, and cannot show the
+two differences the brief says matter most: our 1.222 L venous pool against Gas
+Man's instant flow-weighted mix, and the fat compartment, neither of which
+separates inside two and a half minutes. It also cannot say which engine
+version produced it.
+
+**Recommended route: a throwaway GitHub Actions job on this branch**, which
+clones `rasman/gasmanonline`, builds `gasman_run`, runs the scenarios we choose
+and uploads the CSV as an artifact. The project has used a one-off job for work
+a thread container could not run three times already: `PL-TLKY`'s 2 h 45 min
+audit, `PL-2Y1L`'s macOS layout probe and `PL-N7CP`'s frame-cost probe. The
+build then happens on a GitHub runner rather than in a thread container, and
+the workflow file is removed before the branch merges. This waits for the
+project owner's answer, because running third-party code is what the refusal
+above was protecting, and routing around it quietly is not the way to settle
+that.
