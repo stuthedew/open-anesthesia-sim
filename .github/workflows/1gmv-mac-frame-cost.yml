@@ -1,0 +1,27 @@
+# Throwaway: measures PL-1GMV's two-run 24-hour frame on a macOS runner, which
+# is the machine its target is set on. It is removed again before the pull
+# request merges.
+name: PL-1GMV Mac frame cost
+on:
+  push:
+    branches: [claude/project-thread-t3ubi2]
+    paths: [.github/workflows/1gmv-mac-frame-cost.yml]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v9.0.0
+      - run: uv sync --locked --dev
+      - name: Measure a frame of two compared 24-hour runs, three times
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          sysctl -n machdep.cpu.brand_string
+          sysctl -n hw.ncpu
+          for round in 1 2 3; do
+            echo "=== round $round"
+            uv run --no-sync python tests/benchmarks/frame_cost.py --runs 2 --warm-up-minutes 1400
+          done
