@@ -158,10 +158,9 @@ and the fraction series that `core/stored_states.py` reads through numpy.
 dragged dial, which is the case the payoff names. The third blind review found
 that the preview's zero-ventilation check reads each predicted instant, and
 that the series change had made it build two `Fraction`s for each of them,
-about 1,650 a preview frame. It now builds them only as far as the first
-predicted point that has a wash-in ratio, which is the first point in every
-case where ventilation is running, and it returns the same answer as before.
-The benchmark needs a preview mode before the next layer is measured.
+about 1,650 a preview frame. The fourth review found why that was the wrong
+fix, and the check now builds none of them. The benchmark needs a preview mode
+before the next layer is measured.
 
 **The macOS figure is not measured yet.** The target in "Done when" is a frame
 under 50 ms on a GitHub macOS runner, and this container is not that runner.
@@ -192,6 +191,35 @@ as a `Fraction` cannot refuse what the series has already proved. A value of
 minus zero stays as the window gave it where `Fraction` would store zero, which
 the type's docstring now records; nothing prints a series value without
 rebuilding it first, so no readout can show a signed zero.
+
+**The fourth blind review found four things, and each is answered.** Two of
+them were one fault. The zero-ventilation check had been shortened to stop at
+the first predicted point with a wash-in ratio, which made the two `Fraction`s
+it built cheaper; but `read_wash_in_with_ventilation` in `app/wash_in.py` takes
+each fraction of one atmosphere as a plain number and requires no checked type,
+so building them bought nothing at any length, and stopping early abandoned the
+`strict=True` comparison of the three sequences' lengths whenever ventilation
+was running. `test_a_preview_whose_values_and_ventilations_differ_in_length_is_refused`
+passed only because its data stops at the first point. The check now reads the
+whole window again and passes the series values as they are, which removes
+about 1,650 constructions a preview frame and restores the length comparison.
+The guard that refuses an unchecked trace checked only the traces a frame
+happened to hold, and raised a bare `KeyError` for a compartment the frame did
+not name; it now reads every compartment of `COMPARTMENT_QUANTITIES` and
+refuses a missing trace by name. Nothing in the suite would have failed if
+either change were undone, which "Done when" asks for: a test counts the reads
+of `ChartFrame.axis_top_percent` through the off-scale notice and requires one
+for each trace, and another patches the name `Fraction` in `app/chart_frame.py`
+with a counting wrapper and requires a frame of a one-hour run to build none.
+Both were run against the costs put back and failed, 6 reads for 6 traces
+against 0 expected in the second.
+
+**One finding is declined: the drawn point in a refusal is numbered from zero.**
+The review read "at drawn point 100" as a point a user would count as the
+hundred-and-first. The number is the index a developer reads in the stored
+series and in the traceback beside it, and a user reading the halt notice acts
+on the compartment and the value rather than on the count, so the index stays
+as the series holds it.
 
 **The halted-run notice says which drawn point failed.** It reads "muscle
 partial_pressure_fraction at drawn point 100 of 1.0000000000001568 is outside

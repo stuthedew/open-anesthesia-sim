@@ -16,6 +16,7 @@ from types import MappingProxyType
 import pytest
 from test_numerical_envelope import _squarings
 
+from anesthesia_sim.app import chart_frame
 from anesthesia_sim.app.bookmarks import TimeBookmark
 from anesthesia_sim.app.chart_frame import (
     CHART_COLUMN_BUDGET_PER_SERIES,
@@ -1476,6 +1477,56 @@ def test_a_frame_whose_preview_holds_a_trace_that_was_not_checked_is_refused() -
             _frame(run),
             runs=(replace(run, preview=replace(preview, fractions=MappingProxyType(bare))),),
         )
+
+
+def test_assembling_a_frame_builds_no_checked_value_for_each_drawn_point(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A trace is checked once as a series, not once for each of its points.
+
+    Before `PL-1GMV` a frame of two compared 24-hour runs built 27,330 checked
+    concentrations, one for each value of each trace. A later change that
+    builds one for each drawn point again fails here, whatever the machine.
+    """
+
+    built = 0
+
+    def counting(value: float, *, name: str = "fraction") -> Fraction:
+        nonlocal built
+        built += 1
+
+        return Fraction(value, name=name)
+
+    monkeypatch.setattr(chart_frame, "Fraction", counting)
+    frame = assemble_chart_frame(
+        [_input(_run(3600))],
+        None,
+        COMPARTMENT_QUANTITIES,
+        plot_width_px=_PLOT_WIDTH_PX,
+        held_start_s=None,
+        ceiling=ChartCeiling.STANDARD,
+    )
+
+    assert len(frame.runs[0].times_s) > 100
+    assert built == 0
+
+
+def test_a_frame_missing_a_compartment_is_refused() -> None:
+    """Every compartment is drawn whether or not the chart shows it, so every one is present."""
+
+    run = _run_frame((0.0, 1.0))
+    short = {
+        quantity: series
+        for quantity, series in run.fractions.items()
+        if quantity is not RecordedQuantity.FAT
+    }
+
+    with pytest.raises(
+        TypeError,
+        match=r"^a frame holds one trace for each compartment, and the one for "
+        r"fat partial_pressure_fraction is missing",
+    ):
+        replace(_frame(run), runs=(replace(run, fractions=MappingProxyType(short)),))
 
 
 def test_an_axis_top_past_one_atmosphere_is_refused_when_the_frame_is_assembled() -> None:

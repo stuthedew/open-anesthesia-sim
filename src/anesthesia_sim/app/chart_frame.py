@@ -790,15 +790,28 @@ class WashInStretch:
 
 
 def _require_checked_traces(fractions: Mapping[RecordedQuantity, FractionSeries]) -> None:
-    """Require every trace of a frame to have been built as a `FractionSeries`.
+    """Require a checked trace for every compartment, whether or not it is shown.
+
+    Everything that reads a frame reads whichever compartments the user has
+    turned on, so a frame missing one draws the others and then fails where
+    that trace is read. Both refusals name the compartment.
 
     Raises:
-        TypeError: A trace is not a `FractionSeries`, as
-            `require_fraction_series` refuses it. The message names the
-            compartment.
+        TypeError: A compartment has no trace, or its trace was not built as a
+            `FractionSeries`, as `require_fraction_series` refuses it.
     """
 
-    for quantity, series in fractions.items():
+    for quantity in COMPARTMENT_QUANTITIES:
+        series = fractions.get(quantity)
+
+        if series is None:
+            raise TypeError(
+                f"a frame holds one trace for each compartment, and the one for "
+                f"{COMPARTMENT_FRACTION_NAMES[quantity]} is missing: `_run_frame` reads every "
+                "compartment of the drawn window, whether or not the chart shows it "
+                "(app/chart_frame.py)"
+            )
+
         require_fraction_series(COMPARTMENT_FRACTION_NAMES[quantity], series)
 
 
@@ -1521,6 +1534,12 @@ def _ventilation_empties_the_preview(
     at any ventilation, so a preview made only of such states is not put down
     to the ventilation.
 
+    The two fractions are read from the series as they are, because
+    `read_wash_in_with_ventilation` takes a fraction of one atmosphere as a
+    plain number and the series has already proved every value it holds. The
+    whole window is read, so the three sequences' lengths are compared
+    (`PL-1GMV`).
+
     Args:
         fractions: Each compartment's value at every instant of the window,
             as `RunPreview.fractions` holds them.
@@ -1528,26 +1547,19 @@ def _ventilation_empties_the_preview(
             ventilation of the step that reached it, in L/min.
     """
 
-    ventilation_stopped_somewhere = False
-
-    for alveolar, inspired, ventilation in zip(
-        fractions[RecordedQuantity.ALVEOLAR][1:],
-        fractions[RecordedQuantity.CIRCUIT][1:],
-        alveolar_ventilations_l_min[1:],
-        strict=True,
-    ):
-        reading = read_wash_in_with_ventilation(
-            Fraction(alveolar, name=COMPARTMENT_FRACTION_NAMES[RecordedQuantity.ALVEOLAR]),
-            Fraction(inspired, name=COMPARTMENT_FRACTION_NAMES[RecordedQuantity.CIRCUIT]),
-            ventilation,
+    readings = [
+        read_wash_in_with_ventilation(alveolar, inspired, ventilation)
+        for alveolar, inspired, ventilation in zip(
+            fractions[RecordedQuantity.ALVEOLAR][1:],
+            fractions[RecordedQuantity.CIRCUIT][1:],
+            alveolar_ventilations_l_min[1:],
+            strict=True,
         )
+    ]
 
-        if reading.plotted_ratio is not None:
-            return False
-
-        ventilation_stopped_somewhere |= reading.domain is WashInDomain.VENTILATION_STOPPED
-
-    return ventilation_stopped_somewhere
+    return all(reading.plotted_ratio is None for reading in readings) and any(
+        reading.domain is WashInDomain.VENTILATION_STOPPED for reading in readings
+    )
 
 
 def _drawn_wash_in(window: DrawnWindow, substance_id: str) -> tuple[WashInStretch, ...]:
