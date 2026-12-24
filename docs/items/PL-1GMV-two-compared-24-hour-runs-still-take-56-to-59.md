@@ -153,6 +153,16 @@ cache would answer once. After that the remaining cost is Qt's own layout of the
 readouts (`app/qt_widgets.py`'s `_lines` and `_lay_out`, 3,360 calls a frame)
 and the fraction series that `core/stored_states.py` reads through numpy.
 
+**The frame the item exists for is still unmeasured: the one with a preview.**
+`tests/benchmarks/frame_cost.py` never builds one, so no figure here covers a
+dragged dial, which is the case the payoff names. The third blind review found
+that the preview's zero-ventilation check reads each predicted instant, and
+that the series change had made it build two `Fraction`s for each of them,
+about 1,650 a preview frame. It now builds them only as far as the first
+predicted point that has a wash-in ratio, which is the first point in every
+case where ventilation is running, and it returns the same answer as before.
+The benchmark needs a preview mode before the next layer is measured.
+
 **The macOS figure is not measured yet.** The target in "Done when" is a frame
 under 50 ms on a GitHub macOS runner, and this container is not that runner.
 The item's own first measurement had the runner at 56 to 59 ms where a
@@ -167,7 +177,8 @@ had been taken out, so it told a reader that a type enforces 0 to 100 on every
 drawn percent when nothing does; the row names `Percent` again. Nothing refused
 a frame built from plain tuples at run time, although `require_state_vector`
 does that for the other checked tuple, so `core/concentration.py` gained
-`require_fraction_series`, and `ChartFrame`, which already refuses an axis top
+`require_fraction_series`, which `percents_from_fraction_series` now calls on
+its argument, and `ChartFrame`, which already refuses an axis top
 past one atmosphere when the frame is built, now refuses every trace of every
 run and preview that was not built as a series. The check sits there rather
 than on the two run records because `tests/unit/test_supported_range_edges.py`

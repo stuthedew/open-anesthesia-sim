@@ -750,7 +750,15 @@ def percents_from_fraction_series(series: FractionSeries) -> tuple[float, ...]:
 
     Returns:
         One percent for each value, in the same order.
+
+    Raises:
+        TypeError: `series` was not built as a `FractionSeries`, so nothing has
+            proved that its values are fractions of one atmosphere. Without
+            that check a trace of percents would be returned from whatever was
+            passed, a hundredfold out and outside the range a percent takes.
     """
+
+    require_fraction_series("series", series)
 
     return tuple(value * PERCENT_PER_UNIT_FRACTION for value in series)
 

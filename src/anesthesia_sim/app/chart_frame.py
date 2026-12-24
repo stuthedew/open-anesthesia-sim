@@ -1235,17 +1235,20 @@ def assemble_chart_frame(
             label, which `CLAUDE.md`'s safety-critical standard treats as a
             failure of the value.
         SimulationConfigurationError: If a drawn compartment value is outside
-            0 to 1, and the error then names the compartment. It is also
-            raised if the axis top is above 100% of an atmosphere, which
-            happens for an agent whose MAC is above a third of an atmosphere.
-            Every value the frame draws is built as its checked type here,
-            before the frame exists. So a rejection leaves nothing half-drawn,
-            and the interface halts every run on the chart (`PL-7DJK`). No
-            supported setting reaches either limit (`core/concentration.py`).
+            0 to 1, and the error then names the compartment and the drawn
+            point. It is also raised if the axis top is above 100% of an
+            atmosphere, which happens for an agent whose MAC is above a third
+            of an atmosphere. Every trace the frame draws is checked as a whole
+            `FractionSeries` here, and the axis top is built here, before the
+            frame exists. So a rejection leaves nothing half-drawn, and the
+            interface halts every run on the chart (`PL-7DJK`). No supported
+            setting reaches either limit (`core/concentration.py`).
         TypeError: If the newest run's `elapsed_s` was not built as a
             `CaseInstant`. Then nothing has checked the instant that the
             window is placed from against the supported run length
-            (`PL-9DF9`).
+            (`PL-9DF9`). Also raised if a trace was not built as a
+            `FractionSeries`, which `ChartFrame` refuses as the frame is
+            built.
     """
 
     if not runs:
@@ -1525,23 +1528,26 @@ def _ventilation_empties_the_preview(
             ventilation of the step that reached it, in L/min.
     """
 
-    readings = [
-        read_wash_in_with_ventilation(
+    ventilation_stopped_somewhere = False
+
+    for alveolar, inspired, ventilation in zip(
+        fractions[RecordedQuantity.ALVEOLAR][1:],
+        fractions[RecordedQuantity.CIRCUIT][1:],
+        alveolar_ventilations_l_min[1:],
+        strict=True,
+    ):
+        reading = read_wash_in_with_ventilation(
             Fraction(alveolar, name=COMPARTMENT_FRACTION_NAMES[RecordedQuantity.ALVEOLAR]),
             Fraction(inspired, name=COMPARTMENT_FRACTION_NAMES[RecordedQuantity.CIRCUIT]),
             ventilation,
         )
-        for alveolar, inspired, ventilation in zip(
-            fractions[RecordedQuantity.ALVEOLAR][1:],
-            fractions[RecordedQuantity.CIRCUIT][1:],
-            alveolar_ventilations_l_min[1:],
-            strict=True,
-        )
-    ]
 
-    return all(reading.plotted_ratio is None for reading in readings) and any(
-        reading.domain is WashInDomain.VENTILATION_STOPPED for reading in readings
-    )
+        if reading.plotted_ratio is not None:
+            return False
+
+        ventilation_stopped_somewhere |= reading.domain is WashInDomain.VENTILATION_STOPPED
+
+    return ventilation_stopped_somewhere
 
 
 def _drawn_wash_in(window: DrawnWindow, substance_id: str) -> tuple[WashInStretch, ...]:

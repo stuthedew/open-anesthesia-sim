@@ -1076,6 +1076,18 @@ def test_the_series_screens_against_the_bound_the_one_value_check_reads() -> Non
         FractionSeries((math.nextafter(MAXIMUM_FRACTION, math.inf),))
 
 
+def test_the_conversion_refuses_a_trace_that_was_not_checked() -> None:
+    """Its result is proved by its argument's type, so it requires that type.
+
+    A plain tuple of numbers would be converted a hundredfold out and outside
+    the range a percent takes, which is what the single-value conversion's own
+    check refuses.
+    """
+
+    with pytest.raises(TypeError, match=r"^series is a tuple, not a FractionSeries"):
+        percents_from_fraction_series((0.5, 5.0, -3.0))  # type: ignore[arg-type]
+
+
 def test_a_checked_series_is_required_where_a_frame_stores_one() -> None:
     """The runtime half of the type, for the callers `mypy` does not reach."""
 
