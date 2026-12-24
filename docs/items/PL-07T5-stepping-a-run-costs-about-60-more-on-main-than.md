@@ -6,7 +6,6 @@ effort: M
 status: done
 classes: perf
 feature: floating-point-domain
-milestone: v0.7.4
 touches: src/anesthesia_sim/core
 deferred-from: v0.7.0 - filed after the freeze, not safety or science; no user sees a wrong value
 added: 2026-12-10

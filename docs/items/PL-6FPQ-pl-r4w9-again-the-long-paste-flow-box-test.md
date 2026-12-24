@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect, test
 feature: fewer-red-runs
-milestone: v0.7.4
 touches: tests/integration/simulation_view/test_simulation_view_page.py
 added: 2026-12-10
 closed: 2026-12-24

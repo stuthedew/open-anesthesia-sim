@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect, docs
 feature: pr-body-integrity
-milestone: v0.7.4
 touches: .claude/skills/pull-request/SKILL.md
 deferred-from: v0.7.0 - found after the gate froze; it corrects a sentence in a session skill and changes no simulated or displayed value
 added: 2026-12-08

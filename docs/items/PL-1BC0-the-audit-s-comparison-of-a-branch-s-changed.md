@@ -6,7 +6,6 @@ effort: M
 status: done
 classes: defect, infra
 feature: verify-false-reject
-milestone: v0.7.4
 touches: subprojects/docket/src/docket/verify.py, tools/diff_mutation.py, docs/mutation-testing.md
 deferred-from: v0.7.0 - found after the gate froze; it changes how the close-out audit runs and no simulated or displayed value
 added: 2026-12-08

@@ -6,7 +6,6 @@ effort: S
 status: done
 classes: defect, ux
 feature: interface-design-review
-milestone: v0.7.4
 touches: src/anesthesia_sim/app/qt_widgets.py, tests/integration/simulation_view/test_simulation_view_failure_details.py, docs/INTERFACE.md
 deferred-from: v0.8.0 - found after the gate was frozen, and unrelated to the patient model
 added: 2026-12-24
