@@ -52,6 +52,7 @@ from anesthesia_sim.app.chart_frame import (
     PreviewRequest,
     RunInput,
     assemble_chart_frame,
+    highest_drawn_fraction,
     trace_style,
 )
 from anesthesia_sim.app.chart_time_base import ChartTimeBase, time_base_for_span
@@ -4054,6 +4055,44 @@ def test_a_trace_above_the_standard_top_is_inside_the_high_top_and_above_the_low
     assert "Alveolar" not in (off_scale_notice(frame, 0) or "")
 
 
+def test_the_off_scale_notice_reads_the_axis_top_once_for_each_trace(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The top is a property that builds a `Percent`, so a read for each drawn point costs.
+
+    `_above_the_axis` read it inside its loop over the drawn points, so a
+    frame of two compared 24-hour runs built 5,912 of them. A later change that
+    moves the read back inside the loop fails here (`PL-1GMV`).
+    """
+
+    history = (
+        _sample(0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+        _sample(1, 0.08, 0.03, 0.01, 0.01, 0.0, 0.0),
+        _sample(2, 0.08, 0.04, 0.02, 0.01, 0.0, 0.0),
+    )
+    frame = replace(_frame(_fake_controller(history=history)), ceiling=ChartCeiling.LOW)
+    drawn_points = len(frame.runs[0].times_s)
+    reads = 0
+    top = frame.axis_top_percent
+
+    def counted(_: ChartFrame) -> Percent:
+        nonlocal reads
+        reads += 1
+
+        return top
+
+    assert drawn_points > 1
+
+    monkeypatch.setattr(ChartFrame, "axis_top_percent", property(counted))
+
+    notice = off_scale_notice(frame, 0)
+
+    assert notice is not None
+    # One read for each trace the notice checks, and one for the sentence that
+    # names the top.
+    assert reads == len(frame.visible) + 1
+
+
 def test_the_off_scale_notice_stays_silent_for_a_run_inside_the_axis() -> None:
     """An advisory that fires on an ordinary run is one nobody reads."""
 
@@ -5796,7 +5835,7 @@ def test_a_preview_above_the_axis_is_named_with_its_highest_predicted_value() ->
     )
     preview = frame.runs[0].preview
     assert preview is not None
-    circuit_peak = max(preview.fractions[RecordedQuantity.CIRCUIT])
+    circuit_peak = highest_drawn_fraction(preview, RecordedQuantity.CIRCUIT)
     notice = off_scale_notice(frame, 0)
 
     assert notice is not None
@@ -5845,7 +5884,7 @@ def test_a_run_and_its_preview_both_above_the_axis_are_named_in_two_sentences() 
     ]
     peaks = [
         f"{trace_style(quantity).label} "
-        f"{format_mac_multiple(max(preview.fractions[quantity]), frame.mac_percent)}"
+        f"{format_mac_multiple(highest_drawn_fraction(preview, quantity), frame.mac_percent)}"
         for quantity in frame.visible
         if max(preview.percents(quantity)) > ceiling
     ]

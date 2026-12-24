@@ -55,6 +55,7 @@ from anesthesia_sim.app.chart_frame import (
     RunCount,
     RunIndex,
     TraceStyle,
+    highest_drawn_fraction,
     latest_values_lines,
     latest_wash_in_lines,
     plain_text,
@@ -4822,10 +4823,12 @@ def off_scale_notice(frame: ChartFrame, run_index: int) -> str | None:
     trace counts as off scale only once it exceeds the ceiling by more than
     the readouts resolve. Desflurane's ceiling is 3 x 6.6, which in binary
     floating point is 19.799999999999997. A comparison with zero tolerance
-    would report that rounding noise as an excursion. This function builds no
-    checked concentration. The percents and the axis top were built when the
-    frame was assembled, so this function cannot reject a value after the
-    chart has drawn it (`PL-7DJK`). The run index is built as a `RunIndex`
+    would report that rounding noise as an excursion. This function cannot
+    reject a value after the chart has drawn it (`PL-7DJK`): the axis top was
+    built when the frame was assembled, and every value it reads comes from a
+    trace that the frame checked as a whole `FractionSeries`, so converting one
+    to a percent and rebuilding a preview's highest value as a `Fraction`
+    cannot refuse anything. The run index is built as a `RunIndex`
     before it is used, so a negative index is rejected rather than treated
     as the last run.
 
@@ -4850,14 +4853,15 @@ def off_scale_notice(frame: ChartFrame, run_index: int) -> str | None:
         for quantity in frame.visible
         if _above_the_axis(frame, run.percents(quantity))
     ]
+    preview = run.preview
     preview_peaks = (
         []
-        if run.preview is None
+        if preview is None
         else [
             f"{trace_style(quantity).label} "
-            f"{format_mac_multiple(max(run.preview.fractions[quantity]), frame.mac_percent)}"
+            f"{format_mac_multiple(highest_drawn_fraction(preview, quantity), frame.mac_percent)}"
             for quantity in frame.visible
-            if _above_the_axis(frame, run.preview.percents(quantity))
+            if _above_the_axis(frame, preview.percents(quantity))
         ]
     )
     # The top is named in both of the axis's units, so a user working from
@@ -4896,9 +4900,17 @@ def above_the_axis_top(percent: float, axis_top_percent: float) -> bool:
 
 
 def _above_the_axis(frame: ChartFrame, percents: Sequence[float]) -> bool:
-    """Whether any drawn point exceeds the axis top by more than the readouts resolve."""
+    """Whether any drawn point exceeds the axis top by more than the readouts resolve.
 
-    return any(above_the_axis_top(percent, frame.axis_top_percent) for percent in percents)
+    The top is read once rather than for each point. `ChartFrame.axis_top_percent`
+    builds its `Percent` on every read, and reading it inside the loop built one
+    for each drawn point: 5,912 a frame with two 24-hour runs on the chart
+    (`PL-1GMV`).
+    """
+
+    axis_top_percent = frame.axis_top_percent
+
+    return any(above_the_axis_top(percent, axis_top_percent) for percent in percents)
 
 
 def off_scale_lines(frame: ChartFrame) -> tuple[str | None, ...]:
