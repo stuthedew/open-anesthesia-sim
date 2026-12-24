@@ -5,8 +5,10 @@ These tests cover the page and its window.
 `simulation_view_support.py` describes the whole suite.
 """
 
+import ast
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from types import MappingProxyType
 from typing import Final
 
@@ -15,7 +17,7 @@ from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QScrollArea, QSlider, QWidget
 
-from anesthesia_sim.app import area_layout, formatting
+from anesthesia_sim.app import area_layout, dashboard_frame, formatting
 from anesthesia_sim.app.controller import SimulationController
 from anesthesia_sim.app.dashboard_frame import TYPED_SETTING_MOST_CHARACTERS
 from anesthesia_sim.app.failures import FailureKind, failure_kind
@@ -1056,6 +1058,7 @@ def _a_run_at_the_supported_run_length(
     """A run stopped where the model's supported run length ends."""
 
     assert view.runs[0].controller.has_reached_supported_limit is True
+    assert view.runs[0].build_notice().isVisible()
 
     yield "a run stopped at the supported run length"
 
@@ -1156,12 +1159,16 @@ _PAGE_STATES: Final[Mapping[str, _PageState]] = MappingProxyType(
 #: How much of a Workspace's lesson the user can see, worst last. Each state
 #: below is read from the page as one of these, and must come out no worse
 #: than `_LESSON_LOSES_ROOM` allows it to, so the same state coming out better
-#: in another font always passes.
+#: in another font always passes. An Area that shows its too-small notice is
+#: counted as better than one that shows the lesson cut, because a container
+#: or a share bar shown without the caption that says what the shares are of
+#: could be misread, which is why the schematic's Area shows the notice
+#: instead (`PL-GWTR`, `PL-8PL4`).
 _WHOLE: Final = "whole on screen"
 _SCROLLS: Final = "whole once its Area is scrolled"
-_TALLER_THAN_ITS_AREA: Final = "taller than its Area's view, so whole at no scroll position"
 _NOT_SHOWN: Final = "not shown, with its Area's too-small notice in its place"
-_REACH: Final = (_WHOLE, _SCROLLS, _TALLER_THAN_ITS_AREA, _NOT_SHOWN)
+_TALLER_THAN_ITS_AREA: Final = "taller than its Area's view, so whole at no scroll position"
+_REACH: Final = (_WHOLE, _SCROLLS, _NOT_SHOWN, _TALLER_THAN_ITS_AREA)
 
 #: The worst the user may have to do to see a Workspace's lesson, for each
 #: state in which the page's own content takes the lesson's room at a window
@@ -1180,7 +1187,7 @@ _LESSON_LOSES_ROOM: Final[Mapping[tuple[str, str, int, int], str]] = MappingProx
         ("two runs", "Induction", 1440, 900): _TALLER_THAN_ITS_AREA,
         ("two runs", "Induction", 1920, 1080): _SCROLLS,
         ("two runs", "Maintenance", 1366, 768): _NOT_SHOWN,
-        ("two runs", "Maintenance", 1440, 900): _NOT_SHOWN,
+        ("two runs", "Maintenance", 1440, 900): _TALLER_THAN_ITS_AREA,
         ("two runs", "Maintenance", 1536, 864): _NOT_SHOWN,
         ("two runs", "Maintenance", 1920, 1080): _SCROLLS,
     }
@@ -1198,29 +1205,53 @@ def _notes_over_the_window(view: SimulationView) -> list[EntryNote]:
     return [note for note in view.findChildren(EntryNote) if note.isVisible()]
 
 
-def _lesson_reach(
-    application: QApplication, view: SimulationView, workspace: str, lesson: dict[str, QWidget]
+def _every_lesson_widget(view: SimulationView) -> list[tuple[str, QWidget]]:
+    """Each shown widget of a Workspace's lesson, named, once for every run that draws one.
+
+    `_lesson_widgets` keys its result by name, so with two runs it keeps only
+    the last of each kind. Every run's lesson has to be measured, because a
+    state that leaves the first run's plot cut and the second run's whole is
+    the same loss to the user.
+    """
+
+    from anesthesia_sim.app.qt_schematic import RunSchematic
+
+    found = [
+        ("wash-in plot", wash_in.chart)
+        for wash_in in view.findChildren(WashInView)
+        if wash_in.isVisible()
+    ]
+    found += [
+        (name, widget)
+        for schematic in view.findChildren(RunSchematic)
+        if schematic.isVisible()
+        for name, widget in (
+            ("containers and shares", schematic.canvas),
+            ("share caption", schematic.share_text),
+        )
+    ]
+
+    return found
+
+
+def _reach_in_one_area(
+    application: QApplication, view: SimulationView, lesson: dict[str, QWidget]
 ) -> tuple[str, int]:
-    """How much of `workspace`'s lesson the user can see, and how far its Area is from its foot.
+    """How much of one Area's part of the lesson the user can see, and how far it falls short.
 
     The scroll this takes to find out is undone before it returns, so the
-    state that the walk reaches next starts where this one left the page.
+    state the walk reaches next starts where this one left the page.
 
     Args:
         application: The running application.
         view: The dashboard.
-        workspace: The Workspace the dashboard is showing.
-        lesson: The lesson's widgets, from `_lesson_widgets`.
+        lesson: The lesson's widgets in one Area, by name.
 
     Returns:
-        One of `_REACH`, and how far below the Area's view the lesson's foot
-        sits, which is 0 where the lesson is whole or is not shown.
+        One of `_WHOLE`, `_SCROLLS` and `_TALLER_THAN_ITS_AREA`, and how far
+        below the Area's view the lesson's foot sits, which is 0 where the
+        lesson is whole.
     """
-
-    if not lesson:
-        return _NOT_SHOWN, 0
-
-    assert set(lesson) == _LESSONS[workspace], f"part of {workspace}'s lesson is missing: {lesson}"
 
     if all(_wholly_in_view(view, widget) for widget in lesson.values()):
         return _WHOLE, 0
@@ -1233,6 +1264,58 @@ def _lesson_reach(
     _settle(application)
 
     return (_SCROLLS if whole else _TALLER_THAN_ITS_AREA), below
+
+
+def _lesson_reach(
+    application: QApplication, view: SimulationView, workspace: str
+) -> tuple[str, int]:
+    """How much of `workspace`'s lesson the user can see, over every widget that draws it.
+
+    The lesson's widgets are grouped by the Area that holds them, and each
+    Area is read on its own, because each has its own scroll. The outcome
+    returned is the worst of them, since a state that leaves one of them out of
+    reach is that much of the lesson the user cannot see. With two runs
+    compared, Induction draws both runs in one wash-in plot, and Maintenance
+    draws a schematic for each run in one Area (measured 2026-12-24), so this
+    reads four widgets there and two in Induction. Where no widget of the
+    lesson is shown at all, the Area shows its too-small notice in place of the
+    View, and the outcome is `_NOT_SHOWN`.
+
+    Args:
+        application: The running application.
+        view: The dashboard.
+        workspace: The Workspace the dashboard is showing.
+
+    Returns:
+        One of `_REACH`, and how far below its Area's view the furthest
+        lesson's foot sits.
+    """
+
+    found = _every_lesson_widget(view)
+    by_area: dict[int, dict[str, QWidget]] = {}
+
+    for name, widget in found:
+        box = _lesson_scroll(view, {name: widget})
+        by_area.setdefault(id(box), {})[name] = widget
+
+    if not by_area:
+        return _NOT_SHOWN, 0
+
+    assert {name for name, _ in found} == _LESSONS[workspace], (
+        f"part of {workspace}'s lesson is missing: {sorted(name for name, _ in found)}"
+    )
+
+    worst = _WHOLE
+    furthest = 0
+
+    for lesson in by_area.values():
+        reach, below = _reach_in_one_area(application, view, lesson)
+        furthest = max(furthest, below)
+
+        if _REACH.index(reach) > _REACH.index(worst):
+            worst = reach
+
+    return worst, furthest
 
 
 def _the_too_small_notices(view: SimulationView) -> list[str]:
@@ -1283,19 +1366,20 @@ def test_each_shipped_workspace_keeps_its_lesson_in_view_in_every_page_state(
         monkeypatch.setattr(supported_ranges_module, "MAXIMUM_STEP_COUNT", _SHORTENED_RUN_STEPS)
 
     view = _shipped_view_at(application, workspace, width_px, height_px, branched=state.branched)
+    reached = 0
 
     for shown in state.walk(application, view, monkeypatch):
+        reached += 1
         where = f"{workspace} at {width_px} by {height_px} with {shown}"
         window = view.window()
-        lesson = _lesson_widgets(view)
 
         for note in _notes_over_the_window(view):
-            for name, widget in lesson.items():
+            for name, widget in _every_lesson_widget(view):
                 drawn = QRect(widget.mapTo(window, QPoint(0, 0)), widget.size())
 
                 assert not drawn.intersects(note.geometry()), f"a note covers the {name} in {where}"
 
-        reach, below = _lesson_reach(application, view, workspace, lesson)
+        reach, below = _lesson_reach(application, view, workspace)
         allowed = _LESSON_LOSES_ROOM.get((state_name, workspace, width_px, height_px), _WHOLE)
 
         assert _REACH.index(reach) <= _REACH.index(allowed), (
@@ -1312,6 +1396,96 @@ def test_each_shipped_workspace_keeps_its_lesson_in_view_in_every_page_state(
                 f"the lesson is not shown in {where}, and no Area says that it is too "
                 f"small for the schematic: {notices}"
             )
+
+    assert reached, (
+        f"the walk for {state_name} put the page in no state in {workspace} at {width_px} "
+        f"by {height_px}, so nothing was checked. A walk over the setting cards yields "
+        "nothing where the page shows none."
+    )
+
+
+#: Which state shows each banner that the run's banner is built from, or None
+#: where the walk above does not reach it, with the reason. The names are read
+#: from `app/dashboard_frame.py` itself, so a banner added to one of the
+#: functions that build it fails
+#: `test_every_banner_the_page_can_write_has_a_state_or_a_recorded_reason`
+#: until a state here shows it or a line here says why not. The four that no
+#: state reaches are recorded in `PL-C5TS`, and `PL-CLT6` is the item that
+#: brings them into the walk.
+_BANNER_STATES: Final[Mapping[str, str | None]] = MappingProxyType(
+    {
+        "FAILURE_NOTICE_TEMPLATE": "a halt of the numerical kind",
+        "REJECTED_ACCOUNTING_NOTICE_TEMPLATE": "a halt of the accounting kind",
+        "SUPPORTED_LIMIT_NOTICE_TEMPLATE": "the supported run length",
+        "REFUSED_SETTING_NOTICE_TEMPLATE": "a refused setting",
+        # Shown only until the first frame of a stopped run has been drawn.
+        # `_shipped_view_at` has drawn 300 s of frames before any state starts,
+        # so reaching these needs a run whose frame is refused as well as
+        # halted. `tests/unit/test_run_presentation.py` checks their wording.
+        "UNDRAWN_FAILURE_NOTICE_TEMPLATE": None,
+        "STARTED_OVER_UNDRAWN_FAILURE_NOTICE_TEMPLATE": None,
+        "CHARTS_WITHHELD_UNDRAWN_FAILURE_NOTICE_TEMPLATE": None,
+        # Shown while a run is still advancing towards the supported run
+        # length. The state above shortens that length so that the run stops
+        # exactly at it, so the countdown is gone by the time the page is read.
+        "APPROACHING_LIMIT_NOTICE_TEMPLATE": None,
+        # Puts a run's name in front of another banner while two runs show.
+        # The two-run state shows no banner.
+        "COMPARED_RUN_NOTICE_TEMPLATE": None,
+    }
+)
+
+
+def _banner_templates() -> frozenset[str]:
+    """Every notice template named by the functions that build the run's banner.
+
+    Read from the module's own source, so that this file does not keep a
+    second list of the banners the page can write.
+    """
+
+    source = ast.parse(Path(dashboard_frame.__file__).read_text())
+    builders = {"notice", "halt_notice", "run_notice", "compared_run_notice"}
+    found: set[str] = set()
+    read: set[str] = set()
+
+    for node in ast.walk(source):
+        if isinstance(node, ast.FunctionDef) and node.name in builders:
+            read.add(node.name)
+            found |= {
+                inner.id
+                for inner in ast.walk(node)
+                if isinstance(inner, ast.Name) and inner.id.endswith("_NOTICE_TEMPLATE")
+            }
+
+    assert read == builders, f"the banner is built elsewhere now: {sorted(builders - read)}"
+
+    return frozenset(found)
+
+
+def test_every_banner_the_page_can_write_has_a_state_or_a_recorded_reason() -> None:
+    """`PL-C5TS`: a banner added to the page is a state of the walk, or its absence is recorded.
+
+    The walk above checks the room a Workspace's lesson has in each state the
+    page can show. A banner that no state shows is not checked, and nothing
+    would say so, because a state the walk never reaches is one that
+    `_LESSON_LOSES_ROOM` treats as showing the lesson whole. So the banners
+    are read from `app/dashboard_frame.py`, and each must either name the
+    state that shows it or carry a line saying why the walk cannot reach it.
+    """
+
+    named = _banner_templates()
+
+    assert set(_BANNER_STATES) == named, (
+        "the banners the page can write have changed: "
+        f"{sorted(named - set(_BANNER_STATES))} are new, and "
+        f"{sorted(set(_BANNER_STATES) - named)} are gone. Show each new one in a state of "
+        "_PAGE_STATES, or write why the walk cannot reach it"
+    )
+
+    for template, state in _BANNER_STATES.items():
+        assert state is None or state in _PAGE_STATES, (
+            f"{template} names the state {state!r}, which _PAGE_STATES does not hold"
+        )
 
 
 @pytest.mark.parametrize("banner", _BANNERS)

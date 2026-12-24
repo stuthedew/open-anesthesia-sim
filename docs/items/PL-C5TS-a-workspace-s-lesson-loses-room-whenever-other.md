@@ -3,16 +3,19 @@ id: PL-C5TS
 title: A Workspace's lesson loses room whenever other content on the page grows with what it shows, and each such state is found by a defect before a test finds it
 priority: P1
 effort: M
-status: ready
+status: done
 classes: defect, ux
 feature: presentation-safety
 touches: src/anesthesia_sim/app/simulation_view.py, src/anesthesia_sim/app/run_view.py, src/anesthesia_sim/app/dashboard_frame.py, tests/integration/simulation_view/test_simulation_view_page.py, docs/INTERFACE.md
 deferred-from: v0.7.0 - filed after the gate froze; a design change held until after the cut at the coordinator's word, and not safety or science
 added: 2026-12-07
+closed: 2026-12-24
+pr: 2443
 filed-pr: 2402
 payoff: a Workspace's lesson keeps the room it needs whatever the page is showing, and a new state is caught by a test before a user meets it
+tests: tests/integration/simulation_view/test_simulation_view_page.py::test_each_shipped_workspace_keeps_its_lesson_in_view_in_every_page_state, tests/integration/simulation_view/test_simulation_view_page.py::test_every_banner_the_page_can_write_has_a_state_or_a_recorded_reason
 root-cause-of: PL-2DMD, PL-11K6, PL-KCQX, PL-YXBZ, PL-95TL
-generator: live - four defects since PL-R0BJ closed on 2026-10-25 each measured one more state, and PL-95TL is a fifth filed 2026-12-07
+generator: spent - check: test_each_shipped_workspace_keeps_its_lesson_in_view_in_every_page_state walks the states the page can show and fails where one takes the lesson's room that docs/INTERFACE.md does not record, and test_every_banner_the_page_can_write_has_a_state_or_a_recorded_reason fails where a banner has no state; the five banners the walk does not reach are PL-CLT6
 misread: How much room a Workspace's lesson has while other content on the page grows with what it shows
 ---
 
@@ -168,7 +171,7 @@ smaller control is allowed. `FailureDetails.toggle`, the outlined "Show details"
 button the halt banner already carries, reports a size hint and a minimum size
 hint of 29 px. The recommendation above is revised on these two numbers.
 
-**Built 2026-12-24: one test walks every state the page can show.**
+**Built 2026-12-24: one test walks the states the page can show.**
 `test_each_shipped_workspace_keeps_its_lesson_in_view_in_every_page_state` in
 `tests/integration/simulation_view/test_simulation_view_page.py` replaces the
 three one-state tests that option 1 named. It takes its states from
@@ -213,7 +216,8 @@ wash-in plot is taller than its Area's view. With two runs the Maintenance
 schematic is not shown at 1366 by 768 and at 1536 by 864 in either font, nor at
 1440 by 900 in Inter, where its Area shows the too-small notice instead; in
 DejaVu Sans at 1440 by 900 it is shown and is 385 px taller than its Area's
-view. At 1920 by 1080 two runs leave each lesson whole once its Area is
+view, so that size is recorded as the cut outcome, which also permits the
+notice. At 1920 by 1080 two runs leave each lesson whole once its Area is
 scrolled, by 212 px and 177 px in Maintenance and 51 px and 32 px in Induction.
 
 **Two findings the walk turned up.** First, the banner for a run stopped at the
@@ -247,3 +251,79 @@ macOS job.
 into `tests/integration/simulation_view/simulation_view_support.py`, with no
 change to either, so that the walk can drive a real accounting halt through the
 core's own guard rather than build a second failing check beside the first.
+
+**Blind review, two passes, 2026-12-24.** Both passes named the same first
+fault: the walk's list of banner states was written out by hand, and
+`dashboard_frame` writes nine banners rather than the four the walk reached.
+The ones it misses are the three for a halt before any frame of the stopped run
+has been drawn, the countdown towards the supported run length, and the wrapper
+that puts a run's name in front of another banner while two runs show. Their
+text is longer than the halt banner that already costs the Maintenance lesson
+32 px, so they are where a lesson is most likely to go out of reach, and a state
+the walk never reaches is one that `_LESSON_LOSES_ROOM` treats as showing the
+lesson whole, so nothing said the states were missing.
+
+The fix is `test_every_banner_the_page_can_write_has_a_state_or_a_recorded_reason`,
+which reads the banner templates out of `app/dashboard_frame.py` with the
+`ast` module, from the four functions that build the run's banner, and fails
+unless each one either names the state that shows it or carries a line saying
+why the walk cannot reach it. Removing one entry from `_BANNER_STATES` failed
+it with "the banners the page can write have changed:
+['APPROACHING_LIMIT_NOTICE_TEMPLATE'] are new", so the check does what it says.
+It runs in 0.3 s. `PL-CLT6` is the item for bringing the five unreached
+banners, a refused preview and a refused Reset into the walk.
+
+The other findings, each verified against the tree before it was acted on:
+
+1. **Both walks over the setting cards could check nothing.** The two tests
+   that were deleted each ran `assert cards` first, and the walks did not. An
+   Area too short for its View hides every card, so those two states would have
+   passed with no assertion run. The test now counts what the walk yields and
+   fails where a walk reached no state at all, which covers every walk added
+   later rather than only these two.
+2. **An Area that shows the lesson cut was counted as better than one that
+   shows its too-small notice.** It is worse: a container or a share bar shown
+   without the caption that says what the shares are of could be misread, which
+   is why the schematic's Area shows the notice instead (`PL-GWTR`, `PL-8PL4`).
+   The order is reversed, and two runs in Maintenance at 1440 by 900 is recorded
+   as the cut outcome, which is what CI's font gives.
+3. **Only one run's lesson was measured.** `_lesson_widgets` keys its result by
+   name, so with two runs it kept the last of each kind. `_every_lesson_widget`
+   now returns every shown widget of the lesson, and `_lesson_reach` groups them
+   by the Area that holds them and takes the worst outcome. Measured the same
+   day: with two runs Induction draws both runs in one wash-in plot, and
+   Maintenance draws one schematic for each run inside one Area, so the walk now
+   reads four widgets in Maintenance and two in Induction. A first attempt
+   counted Areas against runs and failed at 1920 by 1080 for that reason.
+4. **The banner for a run stopped at the supported run length is three lines,
+   not two.** Measured on the page: its label is 45 px tall where a line is
+   15 px, against 30 px for the refused setting's two lines and 65 px for the
+   halt's three lines and its details line. `docs/INTERFACE.md` said two, which
+   would have had a later session size an Area one line short. It now says
+   three.
+5. **The accounting halt does show its own, longer banner.** Checked on the
+   page: `rejected_accounting` is set and the banner is the rejected-accounting
+   wording, which is 74 characters longer than the other four kinds'. It wraps
+   to the same three lines at every width tested, which is why all five kinds
+   measure alike.
+
+**Whether a share bar may show without its caption is for the project owner.**
+With two runs compared in Maintenance at 1440 by 900, CI's font draws the
+schematic 385 px taller than its Area's view, so a user sees containers and
+their share bars with the caption that says what the shares are of below the
+Area's edge. `PL-8PL4` put that caption there because a share read without it
+could be taken for a share of the agent in the patient alone. This is how the
+application behaves on `main` today and no change here alters it; the walk is
+what measured it. `PL-9WDN` and `PL-C14T` are where the room would come from.
+
+**Documents checked before closing.** `docs/INTERFACE.md`, which names the
+three deleted tests in three places and now names the walk, records the banner
+for a run stopped at the supported run length and what it costs, and says that
+the longest text a box takes leaves the banner as tall as a short refusal does.
+`docs/MODEL.md`, `docs/VERIFICATION.md`, `docs/PARAMETERS.md` and `README.md`
+name none of these tests and say nothing about the room a Workspace's lesson
+has, so none of them changes. `PL-LS34`'s `tests:` field named the deleted
+open-box test and now names the walk. The other closed items that name a
+deleted test, `PL-11K6`, `PL-KCQX`, `PL-H100`, `PL-GWTR`, `PL-7LZ7` and
+`PL-2Y1L`, name it in prose that records what was true when they closed, so
+they are left as they are.

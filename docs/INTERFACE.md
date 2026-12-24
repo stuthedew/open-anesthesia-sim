@@ -3189,9 +3189,9 @@ empty banner takes no room, so a banner that opens makes the Areas below it
 shorter by its own height and the page's spacing under it. A refused setting's
 banner is two lines tall at a laptop screen's width, and a halted run's is
 three, with the line that offers its details under it. The banner for a run
-stopped at the supported run length is two lines at those widths, and it moves
-the foot of the Maintenance lesson below its Area's edge at 1366 by 768 in some
-fonts. The longest text a setting's box takes, quoted whole in a refused
+stopped at the supported run length is three lines at those widths, and it
+moves the foot of the Maintenance lesson below its Area's edge at 1366 by 768
+in some fonts. The longest text a setting's box takes, quoted whole in a refused
 setting's banner, leaves that banner as tall as a short refusal does at these
 widths (`PL-YXBZ`, measured 2026-12-24). In the Induction
 Workspace at 1440 by 900, and in the Maintenance Workspace at 1366 by 768,
