@@ -304,7 +304,7 @@ def test_the_hover_readout_states_the_agent_compartment_and_both_units(
     run = frame.runs[0]
     index = len(run.times_s) // 2
     time_s = run.times_s[index]
-    fraction = run.fractions[RecordedQuantity.ALVEOLAR][index]
+    fraction = run.fractions[RecordedQuantity.ALVEOLAR].at(index)
 
     readout = chart.readout_at(time_s, run.percents(RecordedQuantity.ALVEOLAR)[index])
 

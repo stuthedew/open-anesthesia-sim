@@ -123,7 +123,10 @@ twelve hand-written conversions were twelve chances of such a failure.
 
 from __future__ import annotations
 
+import math
 import sys
+from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Final, NewType, Self
 
 from anesthesia_sim.core.checked_number import (
@@ -221,6 +224,127 @@ class Fraction(float, CheckedQuantity):
             )
 
         return super().__new__(cls, negative_zero_as_zero(fraction))
+
+
+#: What a value of a drawn series may be built from. A `bool` has type `bool`
+#: and is refused, as `require_a_number` refuses it for one value. A `Percent`
+#: or any other checked quantity is refused, as `require_not_another_quantity`
+#: refuses it. The types are compared rather than each value checked, because a
+#: series holds a few thousand values and `type` over all of them is one pass in
+#: C (`PL-1GMV`).
+_SERIES_VALUE_TYPES: Final = frozenset({float, int, Fraction})
+
+
+@dataclass(frozen=True, slots=True)
+class FractionSeries:
+    """Every value of one drawn trace, checked once for the whole series.
+
+    Having one is proof that every value in it is finite and inside 0 through
+    1, which is what `Fraction` proves for one value. The chart draws one point
+    for each column of its plot, so a frame of two compared 24-hour runs holds
+    about 2,400 points and seven series for each run. Building a `Fraction` for
+    each value cost about 26 ms of a 62 ms frame, measured on 2026-12-24
+    (`PL-1GMV`).
+
+    **How the series is checked.** Three passes over the values, in this
+    order, rather than one check for each value. The first compares the values'
+    types with `_SERIES_VALUE_TYPES`. The second adds them up: a sum that is
+    not finite proves that some value is not finite, because one `NaN` makes
+    the sum `NaN`, one infinity makes the sum infinite, and two infinities of
+    opposite sign make it `NaN`. The sum cannot overflow, because each value is
+    at most 1 and a run reaches at most 86,400 seconds. The third compares the
+    lowest and the highest value with the range, which is reliable only once
+    every value is known to be finite: `min` and `max` order a `NaN` by where
+    it falls among the values rather than by its value.
+
+    Each pass is one call into C, so the check costs about 60 ns a value
+    against the 950 ns of building a `Fraction` for it. Where a pass fails, the
+    value that failed is found with a loop, which runs on that path alone.
+
+    **What it does not promise.** It says nothing about which quantity the
+    series is, which run it belongs to or which instants it was read at. The
+    frame holds those beside it (`app/chart_frame.py`'s `RunFrame`).
+
+    Attributes:
+        values: The series, in the order the chart draws it. An empty series
+            is a window that draws nothing, and is allowed.
+        name: What the series is called in an error message, in the form
+            `require_a_number` takes, such as `alveolar partial_pressure_fraction`.
+
+    Raises:
+        TypeError: A value was not built as an `int`, a `float` or a
+            `Fraction`. A `bool` and a value built as another checked quantity
+            are both refused, for the reasons `core/checked_number.py` gives.
+        SimulationConfigurationError: A value is not finite, or is outside 0
+            through 1, the range a fraction of one atmosphere takes. The
+            message names the series, the value that failed and where it is.
+    """
+
+    values: tuple[float, ...]
+    name: str = "fraction series"
+
+    def __post_init__(self) -> None:
+        kinds = set(map(type, self.values))
+
+        if not kinds <= _SERIES_VALUE_TYPES:
+            refused = sorted(kind.__name__ for kind in kinds - _SERIES_VALUE_TYPES)
+            raise TypeError(
+                f"{self.name} holds "
+                f"{self._first_that(lambda value: type(value) not in _SERIES_VALUE_TYPES)}, of "
+                f"type {refused[0]}: every value of a drawn series is built as a float, an int "
+                "or a Fraction, so build each value where it is computed "
+                "(core/concentration.py)"
+            )
+
+        if not math.isfinite(sum(self.values)):
+            raise SimulationConfigurationError(
+                f"{self.name} holds {self._first_that(lambda value: not math.isfinite(value))}, "
+                'which is not a finite number (docs/VERIFICATION.md, "Concentrations")'
+            )
+
+        if self.values and not (0.0 <= min(self.values) and max(self.values) <= 1.0):
+            raise SimulationConfigurationError(
+                f"{self.name} holds "
+                f"{self._first_that(lambda value: not 0.0 <= value <= 1.0)}, which is outside "
+                "0 to 1, the range a fraction of one atmosphere takes "
+                '(docs/VERIFICATION.md, "Concentrations")'
+            )
+
+    def _first_that(self, failing: Callable[[float], bool]) -> str:
+        """Return the first value the check refused, and where it is, for the message.
+
+        A pass over the whole series says that some value failed, not which
+        one. This finds it, and runs only where a series is refused.
+        """
+
+        for index, value in enumerate(self.values):
+            if failing(value):
+                return f"{shown(value)} at position {index}"
+
+        return "no value that the check can name"
+
+    def __len__(self) -> int:
+        return len(self.values)
+
+    def at(self, index: int) -> Fraction:
+        """Return one value of the series as a `Fraction`.
+
+        A readout that quotes one drawn point takes a `Fraction`, because
+        `format_percent` and `format_mac_multiple` refuse a bare number. The
+        series is checked already, so this rebuilds the one value a readout
+        needs rather than all of them.
+        """
+
+        return Fraction(self.values[index], name=self.name)
+
+    def highest(self) -> Fraction:
+        """Return the largest value of the series as a `Fraction`.
+
+        Raises:
+            ValueError: The series is empty, as `max` raises for one.
+        """
+
+        return Fraction(max(self.values), name=self.name)
 
 
 class Percent(float, CheckedQuantity):
@@ -580,6 +704,27 @@ def fraction_from_percent(percent: Percent) -> Fraction:
     require_percent("percent", percent)
 
     return Fraction(percent / PERCENT_PER_UNIT_FRACTION)
+
+
+def percents_from_fraction_series(series: FractionSeries) -> tuple[float, ...]:
+    """Convert a whole drawn series to percents of one atmosphere, by one factor.
+
+    This is the series form of `percent_from_fraction`, and it reads the same
+    factor. It builds no `Percent`, because it cannot produce a value outside a
+    percent's range: every value of a `FractionSeries` is inside 0 through 1,
+    multiplication rounds monotonically, and 1 gives exactly 100. What a
+    `Percent` would prove about each value, the argument's type already proves
+    about all of them. Building one for each value of each trace cost about
+    14 ms of a 62 ms frame (`PL-1GMV`).
+
+    Args:
+        series: The values to convert, checked when the series was built.
+
+    Returns:
+        One percent for each value, in the same order.
+    """
+
+    return tuple(value * PERCENT_PER_UNIT_FRACTION for value in series.values)
 
 
 def percent_from_fraction(fraction: Fraction) -> Percent:

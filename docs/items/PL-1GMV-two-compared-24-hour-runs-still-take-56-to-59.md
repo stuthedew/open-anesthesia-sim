@@ -74,3 +74,56 @@ value is inside 0 to 1 and finite, and keeps a type that proves the check ran,
 which is what `.claude/rules/expert-review.md` asks for under "Parse, don't
 validate". The other route holds a window of drawn clinical values between
 frames, which is the stale-state risk the brief already flagged.
+
+## A trace is checked once for the whole series, 2026-12-24
+
+**Built 2026-12-24.** `core/concentration.py` gained `FractionSeries`, a
+checked series of fractions, and `percents_from_fraction_series`, the series
+form of `percent_from_fraction`. A frame now holds one `FractionSeries` for
+each compartment of each run, in place of a `Fraction` for each drawn value,
+and converts a whole trace to percents in one pass. Having a `FractionSeries`
+proves what a `Fraction` proves, for every value in it: each is finite and
+inside 0 through 1. The check is three passes in C over the values rather than
+one check for each, so it costs about 60 ns a value against 950 ns. The series
+refuses what `Fraction` refuses, including a `bool`, a value built as another
+checked quantity and a value the chart could not draw.
+
+A readout that quotes one drawn point takes a `Fraction`, so `at(index)` builds
+the one value it needs, and `highest()` the largest. The preview's
+zero-ventilation check builds the two it reads for each predicted instant.
+
+**`ChartFrame.axis_top_percent` was read once for each drawn point.** It is a
+property that builds a `Percent` on every read, and `_above_the_axis` read it
+inside its loop, so a frame built 5,912 of them. It is now read once before the
+loop.
+
+**Measured in this container, four cores, two compared 24-hour runs**, with
+`tests/benchmarks/frame_cost.py --runs 2 --warm-up-minutes 1400`:
+
+| | Before | Checked by series | And the axis top read once |
+| --- | --- | --- | --- |
+| Assembly (`present`) | 47.74 ms | 40.08 ms | 36.36 ms |
+| Paint | 14.59 ms | 14.67 ms | 14.72 ms |
+| Interface, the two together | 62.45 ms | 56.35 ms | 51.15 ms |
+
+Checked concentrations built a frame fell from 27,330 to 5,026 and then to 114.
+`present`'s own Python work fell by 60% under the profiler, and its calls a
+frame from 601,341 to 272,055. Every value the two trees compute is unchanged:
+the frame's values come from the same windows, and the conversion reads the
+same factor.
+
+**What is left, measured.** Two things, in the order they are worth taking.
+Each drawn instant is built as a checked `CaseInstant`, 6,350 a frame, and
+each state read for a point is built as a `StateVector`, 2,100 a frame. The two
+are about 6 ms of the 51 ms, and the same treatment applies: check a window's
+instants once rather than one at a time. After that the remaining cost is Qt's
+own layout of the readouts (`app/qt_widgets.py`'s `_lines` and `_lay_out`,
+3,360 calls a frame) and the fraction series that `core/stored_states.py` reads
+through numpy.
+
+**The macOS figure is not measured yet.** The target in "Done when" is a frame
+under 50 ms on a GitHub macOS runner, and this container is not that runner.
+The item's own first measurement had the runner at 56 to 59 ms where a
+container was at 45 to 50, and this container was at 62.45 ms before the change,
+so it is slower than the one that measured 45 to 50. The figure has to be read
+from a throwaway workflow on `macos-latest`, as `PL-N7CP`'s was.

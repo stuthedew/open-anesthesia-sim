@@ -120,7 +120,14 @@ from anesthesia_sim.app.wash_in import (
     is_wash_in,
     read_wash_in_with_ventilation,
 )
-from anesthesia_sim.core.concentration import Fraction, MacPercent, Percent, percent_from_fraction
+from anesthesia_sim.core.concentration import (
+    Fraction,
+    FractionSeries,
+    MacPercent,
+    Percent,
+    percent_from_fraction,
+    percents_from_fraction_series,
+)
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.parameters import MacAwakeReference
 from anesthesia_sim.core.rounding import WHOLE_COUNT_TOLERANCE
@@ -819,14 +826,14 @@ class RunPreview:
     label: str
     region_s: tuple[float, float]
     times_s: tuple[float, ...]
-    fractions: Mapping[RecordedQuantity, tuple[Fraction, ...]]
+    fractions: Mapping[RecordedQuantity, FractionSeries]
     wash_in: tuple[WashInStretch, ...]
     ventilation_stopped: bool
 
     def percents(self, quantity: RecordedQuantity) -> tuple[float, ...]:
         """Return one predicted trace in percent, by the conversion `RunFrame.percents` makes."""
 
-        return tuple(percent_from_fraction(fraction) for fraction in self.fractions[quantity])
+        return percents_from_fraction_series(self.fractions[quantity])
 
 
 @dataclass(frozen=True, slots=True)
@@ -896,7 +903,7 @@ class RunFrame:
     mac_percent: MacPercent
     elapsed_s: CaseInstant
     times_s: tuple[float, ...]
-    fractions: Mapping[RecordedQuantity, tuple[Fraction, ...]]
+    fractions: Mapping[RecordedQuantity, FractionSeries]
     wash_in: tuple[WashInStretch, ...]
     wash_in_now: WashInReading
     undrawn_wash_in_stretches: int
@@ -910,10 +917,10 @@ class RunFrame:
         This is the one fraction-to-percent conversion the chart makes. It is
         here rather than in the toolkit layer, so that a factor of a hundred
         can be wrong in one place rather than in seven. It cannot reject a
-        value. Every entry is a `Fraction` that the frame built, and
-        `percent_from_fraction` rejects no `Fraction`. So a toolkit that
-        converts trace by trace cannot be left with some traces redrawn and
-        others not (`PL-7DJK`).
+        value. The series was checked when the frame built it, and every value
+        inside 0 through 1 becomes a percent inside 0 through 100. So a toolkit
+        that converts trace by trace cannot be left with some traces redrawn
+        and others not (`PL-7DJK`).
 
         Args:
             quantity: Which compartment.
@@ -922,7 +929,7 @@ class RunFrame:
             One percent per entry of `times_s`.
         """
 
-        return tuple(percent_from_fraction(fraction) for fraction in self.fractions[quantity])
+        return percents_from_fraction_series(self.fractions[quantity])
 
 
 @dataclass(frozen=True, slots=True)
@@ -1328,11 +1335,9 @@ def _run_frame(run: RunInput, start_s: float, stop_s: float, columns: int) -> Ru
     window = run.controller.drawn_window(start_s, stop_s, columns)
     held = _held_preview(run)
     fractions = {
-        quantity: tuple(
-            Fraction(fraction, name=COMPARTMENT_FRACTION_NAMES[quantity])
-            for fraction in window.compartment_fractions(
-                RecordedSeries(snapshot.agent_id, quantity)
-            )
+        quantity: FractionSeries(
+            tuple(window.compartment_fractions(RecordedSeries(snapshot.agent_id, quantity))),
+            name=COMPARTMENT_FRACTION_NAMES[quantity],
         )
         for quantity in COMPARTMENT_QUANTITIES
     }
@@ -1411,11 +1416,9 @@ def _run_preview(
     window = run.controller.preview_window(request.setting, start_s, stop_s, columns)
     reached_s = run.controller.reached_s
     fractions = {
-        quantity: tuple(
-            Fraction(fraction, name=COMPARTMENT_FRACTION_NAMES[quantity])
-            for fraction in window.compartment_fractions(
-                RecordedSeries(snapshot.agent_id, quantity)
-            )
+        quantity: FractionSeries(
+            tuple(window.compartment_fractions(RecordedSeries(snapshot.agent_id, quantity))),
+            name=COMPARTMENT_FRACTION_NAMES[quantity],
         )
         for quantity in COMPARTMENT_QUANTITIES
     }
@@ -1439,7 +1442,7 @@ def _run_preview(
 
 
 def _ventilation_empties_the_preview(
-    fractions: Mapping[RecordedQuantity, tuple[Fraction, ...]],
+    fractions: Mapping[RecordedQuantity, FractionSeries],
     alveolar_ventilations_l_min: Sequence[AlveolarVentilation],
 ) -> bool:
     """Return whether zero alveolar ventilation is why the F_A/F_I plot draws no predicted ratio.
@@ -1462,10 +1465,14 @@ def _ventilation_empties_the_preview(
     """
 
     readings = [
-        read_wash_in_with_ventilation(alveolar, inspired, ventilation)
+        read_wash_in_with_ventilation(
+            Fraction(alveolar, name=COMPARTMENT_FRACTION_NAMES[RecordedQuantity.ALVEOLAR]),
+            Fraction(inspired, name=COMPARTMENT_FRACTION_NAMES[RecordedQuantity.CIRCUIT]),
+            ventilation,
+        )
         for alveolar, inspired, ventilation in zip(
-            fractions[RecordedQuantity.ALVEOLAR][1:],
-            fractions[RecordedQuantity.CIRCUIT][1:],
+            fractions[RecordedQuantity.ALVEOLAR].values[1:],
+            fractions[RecordedQuantity.CIRCUIT].values[1:],
             alveolar_ventilations_l_min[1:],
             strict=True,
         )
@@ -1790,8 +1797,8 @@ def latest_values_lines(frame: ChartFrame) -> tuple[str, ...]:
         run_named = f", {run.label}," if frame.run_count > 1 else ""
         context = f"{_hover_agent(run)}{run_named} at {_hover_instant(run.times_s[-1])}"
         values = "; ".join(
-            f"{_hover_subject(quantity)} {format_percent(run.fractions[quantity][-1])}, "
-            f"{format_mac_multiple(run.fractions[quantity][-1], run.mac_percent)}"
+            f"{_hover_subject(quantity)} {format_percent(run.fractions[quantity].at(-1))}, "
+            f"{format_mac_multiple(run.fractions[quantity].at(-1), run.mac_percent)}"
             for quantity in frame.visible
         )
         lines.append(f"{context}: {values}.")
@@ -2133,7 +2140,7 @@ def _hover_value(run: RunFrame, quantity: RecordedQuantity, index: int) -> str:
     run's own `mac_percent`, exactly as the MAC axis and the readout row are.
     """
 
-    fraction = run.fractions[quantity][index]
+    fraction = run.fractions[quantity].at(index)
 
     return f"{format_percent(fraction)}   {format_mac_multiple(fraction, run.mac_percent)}"
 
@@ -2349,7 +2356,7 @@ def nearest_trace_point(
                 time_s,
                 percent,
                 run.times_s[column],
-                percent_from_fraction(run.fractions[quantity][column]),
+                percent_from_fraction(run.fractions[quantity].at(column)),
                 seconds_per_pixel,
                 percent_per_pixel,
             )
@@ -2368,7 +2375,7 @@ def nearest_trace_point(
             HoverReading(
                 run=run_index,
                 time_s=run.times_s[column],
-                value=percent_from_fraction(run.fractions[quantity][column]),
+                value=percent_from_fraction(run.fractions[quantity].at(column)),
             )
             for run_index, run, quantity, column in answering
         ),

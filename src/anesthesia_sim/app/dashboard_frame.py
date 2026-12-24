@@ -4855,7 +4855,7 @@ def off_scale_notice(frame: ChartFrame, run_index: int) -> str | None:
         if run.preview is None
         else [
             f"{trace_style(quantity).label} "
-            f"{format_mac_multiple(max(run.preview.fractions[quantity]), frame.mac_percent)}"
+            f"{format_mac_multiple(run.preview.fractions[quantity].highest(), frame.mac_percent)}"
             for quantity in frame.visible
             if _above_the_axis(frame, run.preview.percents(quantity))
         ]
@@ -4896,9 +4896,17 @@ def above_the_axis_top(percent: float, axis_top_percent: float) -> bool:
 
 
 def _above_the_axis(frame: ChartFrame, percents: Sequence[float]) -> bool:
-    """Whether any drawn point exceeds the axis top by more than the readouts resolve."""
+    """Whether any drawn point exceeds the axis top by more than the readouts resolve.
 
-    return any(above_the_axis_top(percent, frame.axis_top_percent) for percent in percents)
+    The top is read once rather than for each point. `ChartFrame.axis_top_percent`
+    builds its `Percent` on every read, and reading it inside the loop built one
+    for each drawn point: 5,912 a frame with two 24-hour runs on the chart
+    (`PL-1GMV`).
+    """
+
+    axis_top_percent = frame.axis_top_percent
+
+    return any(above_the_axis_top(percent, axis_top_percent) for percent in percents)
 
 
 def off_scale_lines(frame: ChartFrame) -> tuple[str | None, ...]:

@@ -99,7 +99,7 @@ from anesthesia_sim.app.theme import (
     ONE_MAC_LINE_DASH_PATTERN,
 )
 from anesthesia_sim.app.wash_in import is_wash_in, read_wash_in, wash_in_ratio
-from anesthesia_sim.core.concentration import Fraction, MacPercent, Percent
+from anesthesia_sim.core.concentration import Fraction, FractionSeries, MacPercent, Percent
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.governing_equations import (
     ALVEOLAR_FRACTION,
@@ -361,7 +361,7 @@ def test_every_trace_of_a_run_draws_the_same_instants_and_ends_at_the_readout() 
         assert len(run.fractions[quantity]) == len(run.times_s)
         # The score's evaluation and the compartment's own canonical state
         # agree only to within the rounding of composed floating-point steps.
-        assert run.fractions[quantity][-1] == pytest.approx(shown, abs=1e-8)
+        assert run.fractions[quantity].at(-1) == pytest.approx(shown, abs=1e-8)
         assert run.percents(quantity)[-1] == pytest.approx(shown * 100.0, abs=1e-6)
 
 
@@ -989,13 +989,13 @@ def test_the_wash_in_hover_withholds_the_ratio_at_an_elimination_terminus() -> N
 
 
 def _run_frame(times_s: tuple[float, ...], **fractions_by_name: tuple[float, ...]) -> RunFrame:
-    # Build the fractions as `assemble_chart_frame` does. A frame holds
-    # `Fraction`s, each named for its compartment, so nothing drawn from the
-    # frame can reject a value.
+    # Build the fractions as `assemble_chart_frame` does. A frame holds one
+    # `FractionSeries` for each compartment, named for it, so nothing drawn
+    # from the frame can reject a value.
     fractions = {
-        quantity: tuple(
-            Fraction(fraction, name=COMPARTMENT_FRACTION_NAMES[quantity])
-            for fraction in fractions_by_name.get(quantity.value, tuple(0.0 for _ in times_s))
+        quantity: FractionSeries(
+            fractions_by_name.get(quantity.value, tuple(0.0 for _ in times_s)),
+            name=COMPARTMENT_FRACTION_NAMES[quantity],
         )
         for quantity in COMPARTMENT_QUANTITIES
     }
@@ -1263,7 +1263,10 @@ def test_a_drawn_fraction_past_one_atmosphere_is_refused_before_any_frame_exists
 
     with pytest.raises(
         SimulationConfigurationError,
-        match=r"^muscle partial_pressure_fraction of 1\.0000000000001568 is outside 0 to 1",
+        match=(
+            r"^muscle partial_pressure_fraction holds 1\.0000000000001568 at position 60, "
+            r"which is outside 0 to 1"
+        ),
     ):
         assemble_chart_frame(
             [run],
@@ -1290,7 +1293,10 @@ def test_a_refused_drawn_value_names_its_compartment_as_a_step_would() -> None:
 
         with pytest.raises(
             SimulationConfigurationError,
-            match=rf"^{COMPARTMENT_FRACTION_NAMES[quantity]} of 1\.0000000000000002 is outside",
+            match=(
+                rf"^{COMPARTMENT_FRACTION_NAMES[quantity]} holds 1\.0000000000000002 at "
+                r"position 60, which is outside"
+            ),
         ):
             assemble_chart_frame(
                 [run],
@@ -1318,7 +1324,10 @@ def test_a_non_finite_drawn_value_is_refused_naming_its_compartment(value: float
 
         with pytest.raises(
             SimulationConfigurationError,
-            match=rf"^{COMPARTMENT_FRACTION_NAMES[quantity]} of {value} is outside 0 to 1",
+            match=(
+                rf"^{COMPARTMENT_FRACTION_NAMES[quantity]} holds {value} at position 60, "
+                r"which is not a finite number"
+            ),
         ):
             assemble_chart_frame(
                 [run],
@@ -1410,9 +1419,15 @@ def test_a_frame_holds_built_fractions_so_nothing_drawn_from_it_builds_one() -> 
 
     for run in frame.runs:
         for quantity in COMPARTMENT_QUANTITIES:
-            assert run.fractions[quantity]
-            assert all(isinstance(fraction, Fraction) for fraction in run.fractions[quantity])
-            assert all(isinstance(percent, Percent) for percent in run.percents(quantity))
+            series = run.fractions[quantity]
+            assert len(series) > 0
+            # The series is the proof that every drawn value is a finite
+            # fraction of one atmosphere, in place of a `Fraction` for each
+            # (`PL-1GMV`). So each percent is inside 0 through 100 without
+            # being built as a `Percent`.
+            assert isinstance(series, FractionSeries)
+            assert all(0.0 <= percent <= 100.0 for percent in run.percents(quantity))
+            assert isinstance(series.at(-1), Fraction)
 
 
 def test_an_axis_top_past_one_atmosphere_is_refused_when_the_frame_is_assembled() -> None:
@@ -2831,7 +2846,7 @@ def test_a_preview_matches_a_twin_run_that_applied_the_setting() -> None:
     assert preview is not None
     truth = applied.drawn_window(frame.start_s, frame.stop_s, frame.columns)
     predicted = dict(
-        zip(preview.times_s, preview.fractions[RecordedQuantity.ALVEOLAR], strict=True)
+        zip(preview.times_s, preview.fractions[RecordedQuantity.ALVEOLAR].values, strict=True)
     )
     common = [
         (time_s, fraction)
@@ -3116,7 +3131,7 @@ def test_a_preview_at_the_run_s_own_setting_coincides_with_what_the_run_then_dra
     assert all(
         fraction == pytest.approx(drawn[t], rel=1e-9, abs=0)
         for t, fraction in zip(
-            preview.times_s, preview.fractions[RecordedQuantity.FAT], strict=True
+            preview.times_s, preview.fractions[RecordedQuantity.FAT].values, strict=True
         )
         if t in drawn
     )
@@ -3215,8 +3230,8 @@ def test_a_preview_is_drawn_only_inside_its_region_and_carries_its_label() -> No
     assert all(t >= start_s for stretch in preview.wash_in for t in stretch.times_s)
     assert preview.label == _PREVIEW_LABEL
     # The prediction meets the run where the run stands.
-    assert preview.fractions[RecordedQuantity.ALVEOLAR][0] == pytest.approx(
-        run.fractions[RecordedQuantity.ALVEOLAR][-1], rel=1e-12, abs=0
+    assert preview.fractions[RecordedQuantity.ALVEOLAR].at(0) == pytest.approx(
+        run.fractions[RecordedQuantity.ALVEOLAR].at(-1), rel=1e-12, abs=0
     )
 
 
@@ -3386,7 +3401,7 @@ def test_a_preview_whose_values_and_ventilations_differ_in_length_is_refused() -
     """
 
     fractions = {
-        quantity: tuple(Fraction(0.01, name="fraction") for _ in range(3))
+        quantity: FractionSeries((0.01,) * 3, name="fraction")
         for quantity in (RecordedQuantity.ALVEOLAR, RecordedQuantity.CIRCUIT)
     }
 
