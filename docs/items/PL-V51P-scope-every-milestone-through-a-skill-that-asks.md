@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: infra
 feature: decision-ownership
+milestone: v0.7.3
 touches: .claude/skills/scope-milestone, .claude/rules/instruction-writing.md, docs/resident-instructions.md, tools/doc_check.py, tests/unit/test_doc_check.py, .claude/skills/docket
 added: 2026-12-11
 closed: 2026-12-11
