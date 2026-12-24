@@ -2339,6 +2339,35 @@ def test_the_overlay_draws_the_split_line_in_primary_and_a_refused_one_in_warnin
     container.corner_cancelled()
 
 
+def test_the_overlay_draws_a_stacked_split_s_line_at_the_height_of_the_pointer(
+    application: QApplication, shown: list[AreaLayout]
+) -> None:
+    """A drag down an Area draws the split line across it where the pointer is.
+
+    The Area is the lower one on the right, so its top edge is not the
+    container's, and a line measured from the wrong edge misses the pointer.
+    The line is 2 px high and centered on the pointer, so it fills the
+    pointer's row of pixels and the row above it.
+    """
+
+    container = _show(application, shown, _LEFT_AND_STACK, size=(800, 600))
+    lower = container.frame_rect(AreaId(3))
+    pointer = lower.center()
+
+    _corner_drag(container, 3, [(lower.left() + 10, pointer.y())])
+    preview = container.preview
+    assert isinstance(preview, SplitPreview)
+    assert preview.orientation is Orientation.COLUMN
+    painted = container.grab().toImage()
+
+    assert [
+        y
+        for y in range(lower.top(), lower.bottom() + 1)
+        if painted.pixelColor(pointer.x(), y).name().upper() == PRIMARY.upper()
+    ] == [pointer.y() - 1, pointer.y()]
+    container.corner_cancelled()
+
+
 # ------------------------------------------- an Area too small for its View
 
 _BIG = ViewKind("big_view")

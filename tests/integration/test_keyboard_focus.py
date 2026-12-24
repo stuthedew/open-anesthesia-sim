@@ -93,8 +93,12 @@ from anesthesia_sim.layout.tree import ViewKind, areas_in
 from anesthesia_sim.layout.workspace import ShippedWorkspaceId
 from tests.integration.simulation_view.simulation_view_support import (
     EVERY_REGISTERED_VIEW_SIZE_PX,
+    _advance,
     _branched_case,
+    _concentration,
+    _select_time_base,
     _settle,
+    _shown_view,
     _take_fork,
     built_view_kinds,
     every_registered_view,
@@ -1528,6 +1532,40 @@ def test_each_run_button_draws_a_pressed_and_a_focused_state(application: QAppli
     view.present(False)
     application.processEvents()
     _assert_three_looks(buttons["Pause"], buttons["Branch"], application)
+    view.close()
+
+
+def test_each_button_that_moves_a_charts_window_shows_the_focus(application: QApplication) -> None:
+    """Both arrows and "Follow the run" look different while they have the keyboard focus.
+
+    `test_every_tab_stop_on_the_dashboard_shows_the_focus` does not reach
+    them, because its run has not started. The arrows work only at a chosen
+    width, and "Follow the run" shows only while the window is held. This
+    run is 50 minutes long, and its chart is at 15 minutes and stepped back
+    once, so a user can Tab to all three.
+    """
+
+    controller = SimulationController(agent_id=_AGENT_ID)
+    controller.start()
+    _advance(controller, 3000)
+    view = _shown_view(application, controller)
+    _select_time_base(view, "900.0")
+    window = _concentration(view)._window
+    window.earlier_button.click()
+    view.activateWindow()
+    _settle(application)
+    QTest.keyClick(view, Qt.Key.Key_Tab)
+    stops = _tab_stops(view)
+
+    for button in (window.earlier_button, window.later_button, window.follow_button):
+        assert button in stops, button.toolTip()
+        _focus(window.selector, application)
+        unfocused = button.grab().toImage()
+        _focus(button, application)
+
+        assert button.hasFocus(), button.toolTip()
+        assert button.grab().toImage() != unfocused, button.toolTip()
+
     view.close()
 
 

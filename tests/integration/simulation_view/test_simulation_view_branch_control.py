@@ -6,6 +6,7 @@ it.
 `simulation_view_support.py` describes the whole suite.
 """
 
+import dataclasses
 from typing import NoReturn
 
 import pytest
@@ -28,7 +29,9 @@ from anesthesia_sim.app.dashboard_frame import (
 from anesthesia_sim.app.formatting import format_elapsed
 from anesthesia_sim.app.qt_widgets import ordinary_spaces
 from anesthesia_sim.app.view_registry import AGENT_ACCOUNTING, BRANCH
+from anesthesia_sim.core.concentration import MacPercent
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
+from anesthesia_sim.core.parameters import load_agent_parameters
 from anesthesia_sim.core.supported_ranges import (
     MAXIMUM_ELAPSED_SIMULATION_TIME_S,
     CaseInstant,
@@ -513,6 +516,46 @@ def test_a_fork_panel_the_case_cannot_restate_on_a_halt_offers_nothing(
     assert view.runs[0]._status_text.text() == STATUS_FAILED_TEXT
     assert _fork_panel(view).here_button.isHidden() is True
     assert _fork_panel(view).point_selector.count() == 0
+
+
+def test_a_refused_branch_keeps_its_reason_through_a_halt_the_case_cannot_restate(
+    application: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The reason a branch was refused stays on the panel when the next frame and the case fail.
+
+    The branch is refused because the agent's file was changed after the run
+    began, so the branch would open on another MAC. The next frame then fails,
+    and so does the case when it is asked what it offers, so the panel offers
+    nothing. It must still say why the user's press opened no branch.
+    """
+
+    case = _branched_case()
+    view = _case_view(application, case)
+    on_file = load_agent_parameters(case.trunk.snapshot().agent_id)
+    edited = dataclasses.replace(
+        on_file, mac_at_age_40_percent=MacPercent(on_file.mac_at_age_40_percent + 0.1)
+    )
+    monkeypatch.setattr(
+        "anesthesia_sim.app.controller.load_agent_parameters", lambda agent_id: edited
+    )
+    panel = _fork_panel(view)
+    panel.point_selector.setCurrentIndex(panel.point_selector.findData(60.0))
+    panel.take_button.click()
+    assert case.branches == ()
+
+    def unanswerable(case: BranchedCase) -> NoReturn:
+        raise RuntimeError("the case could not say where its trunk stands")
+
+    monkeypatch.setattr(simulation_view_module, "assemble_chart_frame", _failing_assembly)
+    monkeypatch.setattr(BranchedCase, "here_fork_point", property(unanswerable))
+
+    view.present(False)
+
+    assert view.runs[0]._status_text.text() == STATUS_FAILED_TEXT
+    assert _fork_panel(view).point_selector.count() == 0
+    notice = _fork_panel(view).notice.notice()
+    assert notice is not None
+    assert notice.startswith("Branch not opened — a branch at 1m would not open on the values")
 
 
 def test_a_failing_frame_withdraws_the_last_frames_bookmark_standings(
