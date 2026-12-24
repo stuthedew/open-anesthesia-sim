@@ -3,7 +3,7 @@ id: PL-C5TS
 title: A Workspace's lesson loses room whenever other content on the page grows with what it shows, and each such state is found by a defect before a test finds it
 priority: P1
 effort: M
-status: needs-decision
+status: ready
 classes: defect, ux
 feature: presentation-safety
 touches: src/anesthesia_sim/app/simulation_view.py, src/anesthesia_sim/app/run_view.py, src/anesthesia_sim/app/dashboard_frame.py, tests/integration/simulation_view/test_simulation_view_page.py, docs/INTERFACE.md
@@ -44,20 +44,44 @@ misread: How much room a Workspace's lesson has while other content on the page 
 2. **Report events as a transient note that takes no room, and keep the banner for states.** A refused setting would appear as a short note over the bottom of the window, as GNOME's toasts and Blender's report messages do, and the banner would show only a halt, a stop or a countdown, held to one line with the full text one click away. The lesson would then move only while the run is stopped or about to stop. This changes where a required output shows, and its one-line height must be measured against the 14 px and 24 px that `PL-11K6` found the two lessons have to spare. It still needs option 1's test, for the banner's states.
 3. **Keep the banner's room while it is hidden.** The page would never move, but `PL-11K6` measured the banner and its spacing at 42 px, and the two lessons have only 14 px and 24 px to spare, so both lessons would scroll at those two sizes all the time, with or without a banner.
 
-**Recommendation, revised 2026-12-24 on the measurement below: option 2, with
-option 1's test.** The measurement that the first recommendation asked for has
-been taken. A one-line banner keeps Induction's wash-in plot whole and leaves
-Maintenance's containers 3 px short, so option 2 removes the loss in one of the
-two Workspaces outright and brings the other within 3 px. It takes the most
-common state, a refused setting, out of the rows above the Areas altogether,
-and it holds the banner to the single short title that GNOME's banner guideline
-asks for. The cost is what the owner is being asked about: the halt banner's
-third sentence, which says that the values on screen are the last completed
-step, would move behind a click. Option 1 alone stays the fallback, because it
-changes nothing a user sees and still stops the next state from being found by
-a defect.
+**Recommendation, 2026-12-24, after measuring both halves of option 2: option
+1, and the banner's shape goes to the interface pass.** Option 2 asked for its
+one-line height to be measured against the room the two lessons have. Both
+halves of that height have now been measured, and together they sink it. The
+text of a one-line banner is 15 px, which leaves Induction 8 px to spare and
+Maintenance 3 px short. The click that option 2 puts the rest of the text
+behind needs a control on that line, and the smallest one this app may draw is
+24 px square: that is `theme.NOTE_BUTTON_SIDE`, the side of the round "i"
+button, which is the minimum target size WCAG 2.2 success criterion 2.5.8 asks
+for, so it cannot be made smaller. The button the halt banner already uses,
+`FailureDetails.toggle`, reports a size hint of 29 px. So option 2's banner is
+24 px at best, which leaves Induction 1 px short and Maintenance 12 px short,
+and 29 px as the app draws such a button today, which leaves them 6 px and
+17 px short. Option 2 therefore does not keep either lesson whole, which is what
+it was recommended for.
 
-**Done when.** The owner's answer is recorded here. Under option 1 or 2, one test builds every state from those types and checks each shipped Workspace's lesson at each listed window size in both fonts, and the three one-state tests are gone. Under option 2, `docs/INTERFACE.md` § "Minimum displayed outputs" and § "Values that must stay reachable" say where events and states are reported.
+Option 2 also carries a cost that was not written down before. It moves the
+refused setting out of the banner and into a transient note, and the sentence
+it moves is the one that tells a user that the value they typed did not take
+effect: "The simulation is unchanged and keeps its previous setting." Today that
+sentence stays in the banner until the next applied setting. GNOME's toasts are
+"always transient", and the box's own note hides with the box
+(`test_a_flow_left_in_its_box_as_text_that_is_not_a_step_is_reported_in_the_banner`
+asserts it), so under option 2 nothing on screen would still say so once the
+note had gone. A user who typed a fresh gas flow, looked away and came back
+would read the setting in force as the one they typed. That is the hazard
+`PL-KCQX` was built to remove, so option 2 cannot take the refusal out of the
+banner unless something persistent keeps that word.
+
+So the room has to come from somewhere other than the banner's own height.
+Option 1 is what to build now: it changes nothing a user sees, and its one test
+makes each state's loss a measured fact instead of the next defect. Where the
+room comes from is the interface pass's question, with two candidates already
+on the queue: `PL-9WDN`'s rule on standing text, which would return the height
+of one of the schematic's six standing caption lines, and `PL-C14T`'s Area
+budget in Maintenance at 1366 by 768. Neither height has been measured here.
+
+**Done when.** One test builds every state from those types and checks each shipped Workspace's lesson at each listed window size in both fonts, and the three one-state tests are gone. Option 1 is what gets built: the measurements of 2026-12-24 leave it the only option standing, and it moves no required value, so it needs no decision of the owner's. Where the room for a whole lesson comes from stays open, under `PL-9WDN` and `PL-C14T`.
 
 **Generator check.** This item is the head. The fact misread is how much room a Workspace's lesson has while other content on the page grows with what it shows. `PL-R0BJ` stated a narrower form of it, the budget at the 1366 by 700 reference window in compare mode, and its fix measured one state per test. Its four members are not repeated here. The four defects above were filed after it closed, so its fix did not hold, and `PL-95TL` is the fifth. No other head's `misread:` states this fact (`bin/docket generators --misread`, read 2026-12-07).
 
@@ -133,3 +157,13 @@ the run rows and the readouts, and uses an inline disclosure instead
 (`PL-029`). A toast for a refused setting would have to sit where it covers
 neither, or take the shape `PL-KCQX` already built, a note raised beside the
 box the user typed in.
+
+**Measured 2026-12-24: the control that option 2's click needs.** The
+measurement above read the text of a one-line banner, 15 px, with no control on
+the line. A throwaway test then built the same page and read the two controls
+the app could put there. `theme.NOTE_BUTTON_SIDE` is 24 px, the side of the
+round "i" button beside the agent selector, and its comment records that this is
+the minimum target size WCAG 2.2 success criterion 2.5.8 asks for, so no
+smaller control is allowed. `FailureDetails.toggle`, the outlined "Show details"
+button the halt banner already carries, reports a size hint and a minimum size
+hint of 29 px. The recommendation above is revised on these two numbers.
