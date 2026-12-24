@@ -387,7 +387,9 @@ class Unlisted(Exception):
     """Git ran in a checkout and did not say which files the repository holds."""
 
 
-def tracked_files(root: Path, *, raise_unlisted: bool = True) -> list[str]:
+def tracked_files(
+    root: Path, *, raise_unlisted: bool = True, runner: Runner | None = None
+) -> list[str]:
     """Every file the repository tracks, as posix paths relative to `root`.
 
     `git ls-files` where `root` is a checkout, because an untracked file - a
@@ -413,9 +415,12 @@ def tracked_files(root: Path, *, raise_unlisted: bool = True) -> list[str]:
     out, because git still lists it and every reader here opens what it is
     given: the list is what the checkout holds, so a session that ran `rm`
     before `make check` is not told a file it removed cannot be read.
+
+    A tool that asks for several subtrees in one run passes its `GitRunner` as
+    `runner`, which then asks git for the list once.
     """
     if (root / ".git").exists():
-        listing = _run_git(["ls-files", "-z"], root)
+        listing = (runner or _run_git)(["ls-files", "-z"], root)
         if answered(listing):
             return sorted(name for name in listed_paths(listing) if (root / name).is_file())
         if raise_unlisted and shutil.which("git") is not None:
@@ -429,7 +434,12 @@ def tracked_files(root: Path, *, raise_unlisted: bool = True) -> list[str]:
 
 
 def tracked_under(
-    root: Path, tree: str | PurePath, suffix: str = "", *, raise_unlisted: bool = True
+    root: Path,
+    tree: str | PurePath,
+    suffix: str = "",
+    *,
+    raise_unlisted: bool = True,
+    runner: Runner | None = None,
 ) -> list[Path]:
     """The files `tracked_files` lists below `tree` whose names end in `suffix`, as paths.
 
@@ -445,7 +455,7 @@ def tracked_under(
         prefix = ""
     return sorted(
         root / name
-        for name in tracked_files(root, raise_unlisted=raise_unlisted)
+        for name in tracked_files(root, raise_unlisted=raise_unlisted, runner=runner)
         if (not prefix or name.startswith(prefix + "/")) and name.endswith(suffix)
     )
 
@@ -822,6 +832,7 @@ _READ_ONLY = frozenset(
         "diff",
         "for-each-ref",
         "log",
+        "ls-files",
         "ls-tree",
         "merge-base",
         "rev-list",

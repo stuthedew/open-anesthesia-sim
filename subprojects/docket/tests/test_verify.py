@@ -14,8 +14,10 @@ from __future__ import annotations
 
 import ast
 import json
+import shlex
 import subprocess
 import sys
+import time
 from datetime import date
 from pathlib import Path
 
@@ -1791,6 +1793,141 @@ def test_the_killed_status_cannot_be_confused_with_one_a_process_returned() -> N
     # negative number, and 1 is what a failing test returns, so a timeout
     # sharing one of those could not be told from an assertion that failed.
     assert not -255 <= TIMED_OUT <= 255
+
+
+def _checking(root: Path, script: str) -> Check:
+    """What the audit says of a project whose check is the Python `script`."""
+    path = root.parent / "check.py"
+    path.write_text(script, encoding="utf-8")
+    command = shlex.join([sys.executable, "-u", str(path)])
+    return verify_module.project_check(root, _config(check_command=command))
+
+
+def test_a_check_that_goes_on_printing_outlasts_the_limit_on_silence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A slow machine is no hang (`PL-RBMY`).
+
+    The audit gave the project's check 1,800 s in all. The suite outgrew that
+    in a project container, so a branch with nothing wrong was refused.
+    """
+    monkeypatch.setattr(verify_module, "SILENCE_LIMIT_S", 1.5)
+
+    check = _checking(
+        tmp_path, "import time\nfor _ in range(6):\n    time.sleep(0.5)\n    print('.', end='')\n"
+    )
+
+    assert check.passed, check.describe()
+
+
+def test_a_check_that_goes_silent_is_stopped_and_shows_the_last_it_printed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The lines say which step hung, and the check does not run on after the audit's answer.
+
+    The shell that starts the check may stay above it, so stopping the shell
+    alone would leave the check running.
+    """
+    monkeypatch.setattr(verify_module, "SILENCE_LIMIT_S", 1.5)
+    beat = tmp_path / "beat"
+    started = time.monotonic()
+
+    check = _checking(
+        tmp_path,
+        "import sys, time\n"
+        "print('uv run mypy')\nprint('Success')\nprint('uv run pytest')\n"
+        "sys.stderr.write('a warning')\n"
+        f"while True:\n    open({str(beat)!r}, 'a').write('.')\n    time.sleep(0.1)\n",
+    )
+
+    assert time.monotonic() - started < 30
+    assert check.blocks
+    assert "no answer" in check.detail
+    assert "printed nothing for" in check.detail
+    assert check.lines == ("uv run mypy", "Success", "uv run pytest", "a warning")
+    beats = beat.stat().st_size
+    time.sleep(0.5)
+    assert beat.stat().st_size == beats > 0
+
+
+def test_a_check_that_closes_its_output_and_goes_on_is_stopped_too(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(verify_module, "SILENCE_LIMIT_S", 1.0)
+
+    check = _checking(tmp_path, "import os, time\nos.close(1)\nos.close(2)\ntime.sleep(60)\n")
+
+    assert check.blocks
+    assert "printed nothing for" in check.detail
+
+
+def test_a_check_that_ended_keeps_its_verdict_where_a_program_it_left_holds_its_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The output stays open and silent, and the check has already passed."""
+    monkeypatch.setattr(verify_module, "SILENCE_LIMIT_S", 1.0)
+
+    check = _checking(
+        tmp_path,
+        "import subprocess, sys\nprint('work done')\n"
+        "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(5)'])\n",
+    )
+
+    assert check.passed, check.describe()
+
+
+@pytest.mark.parametrize("printed", [b"  PID  PPID\n    1     0\n", b"1 0\n2\n"])
+def test_a_process_list_that_cannot_be_read_leaves_the_check_s_own_process_to_stop(
+    monkeypatch: pytest.MonkeyPatch, printed: bytes
+) -> None:
+    listing = subprocess.CompletedProcess(["ps"], 0, stdout=printed)
+    monkeypatch.setattr(subprocess, "run", lambda *_args, **_options: listing)
+
+    assert verify_module._started_by(41) == [41]
+
+
+def test_a_process_is_found_once_however_the_list_places_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Processes start and end while `ps` reads them, so two can name each other as parent."""
+    listing = subprocess.CompletedProcess(["ps"], 0, stdout=b"41 1\n42 41\n43 42\n42 43\n")
+    monkeypatch.setattr(subprocess, "run", lambda *_args, **_options: listing)
+
+    assert verify_module._started_by(41) == [41, 42, 43]
+
+
+def test_a_check_that_ignores_the_request_to_stop_is_killed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(verify_module, "SILENCE_LIMIT_S", 1.0)
+    monkeypatch.setattr(verify_module, "STOP_GRACE_S", 0.5)
+    beat = tmp_path / "beat"
+
+    check = _checking(
+        tmp_path,
+        "import signal, time\nsignal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+        f"while True:\n    open({str(beat)!r}, 'a').write('.')\n    time.sleep(0.1)\n",
+    )
+
+    assert check.blocks
+    beats = beat.stat().st_size
+    time.sleep(0.5)
+    assert beat.stat().st_size == beats > 0
+
+
+@pytest.mark.parametrize("code", [0, 3])
+def test_the_project_s_check_says_how_long_it_took(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, code: int
+) -> None:
+    """So that a suite that grows shows it at each close-out."""
+    clock = iter([100.0, 100.0 + 18 * 60 + 15])
+    monkeypatch.setattr(verify_module, "monotonic", lambda: next(clock))
+
+    check = _checking(tmp_path, f"print('checked')\nraise SystemExit({code})\n")
+
+    assert check.passed is (code == 0)
+    assert check.detail.endswith(", which took 18 min 15 s")
+    assert check.lines == (() if code == 0 else ("checked",))
 
 
 TOUCHES = "diff stayed inside `touches`"

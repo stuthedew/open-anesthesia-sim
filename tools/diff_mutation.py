@@ -1759,11 +1759,12 @@ def compare_tests(root: Path, change: Change, table: Mapping[str, object]) -> Co
 
     A file whose base tests fail on the branch's source with no mutant applied
     is named in a note and not compared, because the branch changed what the
-    test checks. A test outside `tests/unit/` is named in a note too. The
-    project owner chose this check on 2026-10-24 (ratified, over leaving these
-    tests unmeasured, `PL-7FPD`), and its core modules the same day (ratified,
-    over leaving core unit tests unmeasured and over comparing every mutant a
-    changed test reaches, `PL-H57W`).
+    test checks. A changed test that mutmut's table deselects is named in a note
+    and not compared, and so is a test outside `tests/unit/`. The project owner
+    chose this check on 2026-10-24 (ratified, over leaving these tests
+    unmeasured, `PL-7FPD`), and its core modules the same day (ratified, over
+    leaving core unit tests unmeasured and over comparing every mutant a changed
+    test reaches, `PL-H57W`).
     """
     compared = Compared()
     unit_tests = [path for path in change.tests if path.startswith(f"{UNIT_TESTS}/")]
@@ -1799,6 +1800,11 @@ def compare_tests(root: Path, change: Change, table: Mapping[str, object]) -> Co
         imported[path] = named_modules(base[path]) | named_modules(branch or "")
         selection = base_selection(path, base[path], branch)
         selections.append((path, tuple(t for t in selection if t not in skipped)))
+        if left_out := [t for t in selection if t in skipped]:
+            compared.notes.append(
+                f"Not compared: {_listed(left_out)}, which this branch changed, because "
+                "`[tool.mutmut]` in pyproject.toml deselects it, so mutmut never runs it."
+            )
     on_branch = [path for path in unit_tests if (root / path).is_file()]
     mutated = [
         name

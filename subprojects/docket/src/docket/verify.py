@@ -27,9 +27,13 @@ from __future__ import annotations
 
 import ast
 import configparser
+import contextlib
 import json
+import os
 import re
+import selectors
 import shlex
+import signal
 import subprocess
 import tomllib
 import warnings
@@ -37,6 +41,7 @@ from collections import Counter
 from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from time import monotonic, sleep
 from typing import TypeVar
 
 from . import done, vcs
@@ -904,17 +909,17 @@ def _run(
     root: Path,
     *,
     shell: bool = False,
-    timeout: float = 1800,
+    timeout: float,
     env: dict[str, str] | None = None,
 ) -> tuple[int, str, str]:
     """Run a command, returning its exit status, its stdout and its stderr.
 
-    What comes through here is a command recorded in the store - an item's
-    `verify:` field, and the configured check command - run as written and
-    through a shell, because running the recorded command verbatim is the
-    entire job. Both were trusted enough to be committed to the repository, so
-    there is no untrusted input to guard against here; the guard that matters
-    is review of what gets committed.
+    What comes through here, and through `_run_until_silent`, is a command the
+    project configured - its mutation command and its check command - run as
+    written and through a shell, because running the recorded command verbatim
+    is the entire job. Both were trusted enough to be committed to the
+    repository, so there is no untrusted input to guard against here; the
+    guard that matters is review of what gets committed.
 
     **Git does not come through here.** A git read that discarded the status
     had git's complaint arrive as data: that is how a base that did not
@@ -943,6 +948,115 @@ def _run(
     except (OSError, subprocess.SubprocessError) as error:
         return 1, "", str(error)
     return result.returncode, result.stdout or "", result.stderr or ""
+
+
+#: How long the project's own check may print nothing before the audit stops it,
+#: in seconds. It was a limit of 1,800 s on the whole run until `PL-RBMY`. A
+#: suite that grows reaches any such limit in time, and then refuses a branch
+#: with nothing wrong. The limit is there to stop a check that hangs, and a
+#: hung check prints nothing more, however slow the machine is. Ten minutes is
+#: CircleCI's default for the same limit, `no_output_timeout`, and Travis CI's
+#: fixed one. It must stay above the longest silence of a check that works:
+#: here, one test may run for the 300 s that `pyproject.toml` allows it.
+SILENCE_LIMIT_S = 600
+
+#: How long a check that is asked to stop may take over it before it is killed.
+STOP_GRACE_S = 10
+
+
+def _run_until_silent(command: str, root: Path) -> tuple[int, str, str]:
+    """Run a shell command until it ends, or prints nothing for `SILENCE_LIMIT_S`.
+
+    Returns what `_run` returns, and what the command had printed where it was
+    stopped, which shows the step that hung. A command that has ended keeps
+    its own exit status, though a program it left running may still hold its
+    output open.
+    """
+    try:
+        process = subprocess.Popen(
+            command, cwd=root, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+        )
+    except OSError as error:
+        return 1, "", str(error)
+    assert process.stdout is not None and process.stderr is not None
+    printed = {process.stdout: bytearray(), process.stderr: bytearray()}
+    status = TIMED_OUT
+    with process.stdout, process.stderr, selectors.DefaultSelector() as streams:
+        for stream in printed:
+            streams.register(stream, selectors.EVENT_READ)
+        try:
+            while streams.get_map():
+                ready = streams.select(SILENCE_LIMIT_S)
+                if not ready:
+                    ended = process.poll()
+                    status = TIMED_OUT if ended is None else ended
+                    break
+                for key, _ in ready:
+                    piece = os.read(key.fd, 65536)
+                    if piece:
+                        printed[key.fileobj] += piece  # type: ignore[index]
+                    else:
+                        streams.unregister(key.fileobj)
+            else:
+                # Both streams are closed, so the command has ended or is silent for good.
+                status = process.wait(SILENCE_LIMIT_S)
+        except subprocess.TimeoutExpired:
+            pass
+        finally:
+            _stop(process)
+    out, err = (file_text(bytes(held).decode(ENCODING, "replace")) for held in printed.values())
+    return status, out, err
+
+
+def _stop(process: subprocess.Popen[bytes]) -> None:
+    """End `process` and everything it started, unless `process` has ended itself.
+
+    The shell is not the check: `make`, `uv` and the tests run below it, and
+    would go on without it. So each is asked to stop, and any that has not
+    gone within `STOP_GRACE_S` is killed. They are found by asking `ps`,
+    rather than by starting the check in a process group of its own, because a
+    stop sent to the audit's group, as when a session ends, must reach them.
+    """
+    if process.poll() is not None:
+        return
+    running = _started_by(process.pid)
+    for sent in (signal.SIGTERM, signal.SIGKILL):
+        for pid in running:
+            with contextlib.suppress(OSError):
+                os.kill(pid, sent)
+        deadline = monotonic() + STOP_GRACE_S
+        while process.poll() is None or any(_is_running(pid) for pid in running):
+            if monotonic() > deadline:
+                break
+            sleep(0.05)
+
+
+def _is_running(pid: int) -> bool:
+    """Whether a process has the id `pid`, one that has ended and is not yet reaped included."""
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return False
+    return True
+
+
+def _started_by(pid: int) -> list[int]:
+    """`pid` and every process below it, or `pid` alone where `ps` lists nothing readable."""
+    below: dict[int, list[int]] = {}
+    try:
+        listed = subprocess.run(
+            ["ps", "-A", "-o", "pid=", "-o", "ppid="], capture_output=True, check=False
+        ).stdout
+        # Each line is a process's id and its parent's.
+        ids = [int(one) for one in listed.split()]
+        for child, parent in zip(ids[::2], ids[1::2], strict=True):
+            below.setdefault(parent, []).append(child)
+    except (OSError, ValueError):
+        return [pid]
+    found = [pid]
+    for one in found:
+        found += [child for child in below.get(one, ()) if child not in found]
+    return found
 
 
 #: How many lines of each stream `failure_evidence` keeps.
@@ -2325,14 +2439,32 @@ def project_check(root: Path, config: Config) -> Check:
     Shared evidence rather than per-item evidence: it says the tree is sound,
     which is a property of the tree. Every report a batch produces carries the
     same result because it is the same result.
+
+    The report says how long the check took, so that one that grows shows it
+    at each close-out. A check stopped by `_run_until_silent` has given no
+    answer, and the audit refuses.
     """
-    status, out, err = _run([config.check_command], root, shell=True)
+    started = monotonic()
+    status, out, err = _run_until_silent(config.check_command, root)
+    took = _minutes(monotonic() - started)
+    detail = f"{config.check_command}, which took {took}"
+    if status == TIMED_OUT:
+        detail = (
+            f"no answer: `{config.check_command}` was stopped {took} after it started, because "
+            f"it had printed nothing for {_minutes(SILENCE_LIMIT_S)}. The last it printed:"
+        )
     return Check(
         "the project's own checks pass",
         status == 0,
-        config.check_command,
+        detail,
         () if status == 0 else failure_evidence(out, err),
     )
+
+
+def _minutes(seconds: float) -> str:
+    """A length of time as minutes and seconds."""
+    whole = round(seconds)
+    return f"{whole // 60} min {whole % 60} s" if whole >= 60 else f"{whole} s"
 
 
 def verify(
