@@ -351,8 +351,8 @@ written. They replace the nine draft rules above.
   the run's state, and the brown of "Stopped — simulation error" is 1.57:1 to
   2.27:1 on the band's two navies, where text needs 4.5:1. The gray labels there
   are 2.14:1 to 3.09:1. So a navy row needs a second set of text, alert and
-  control colors, and the owner has already declined a second palette
-  (`PL-KRZW`). A band in a row of its own costs about 33 px, one line of 14 px
+  control colors. On 2026-09-20 the owner ratified one palette over adding a
+  second one for dark screens (`PL-KRZW`). A band in a row of its own costs about 33 px, one line of 14 px
   text with 8 px above and below. Maintenance has 24 px to spare at 1366 by 768.
   The rest of that style is kept: the white page, the thin borders, the title
   strips, the 4 px corners and the navy accent.
