@@ -101,14 +101,15 @@ due — it does not say that a planned milestone is worth scoping now, which is
 the judgment this mode exists for.
 
 > "v0.2.4 is out and what is left is four small items. Want to scope the
-> next milestone? I would start by asking what you want it to achieve."
+> next milestone? I would start by grouping the ideas you have on the roadmap
+> into candidate releases for you to choose from."
 
 When the owner says yes, scope it by the `scope-milestone` skill
-(`.claude/skills/scope-milestone/SKILL.md`). The owner chooses the
-milestone's direction in their own words, and the session researches and
-recommends the rest, then writes the section and the items once the owner has
-confirmed every answer. A milestone is scoped before implementation begins,
-not discovered during it.
+(`.claude/skills/scope-milestone/SKILL.md`). The session groups the owner's
+captured ideas into candidate releases, and the owner chooses the milestone's
+direction from them. The session then researches and recommends the rest, and
+writes the section and the items once the owner has confirmed every answer. A
+milestone is scoped before implementation begins, not discovered during it.
 
 **The exception is a session that is about to end with the thread open.** A
 design still under discussion when the session stops is lost like anything
