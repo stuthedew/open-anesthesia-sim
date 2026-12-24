@@ -19,7 +19,6 @@ import sys
 import textwrap
 import tomllib
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from functools import cache
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -396,15 +395,28 @@ def test_clean_repository_reports_nothing(tmp_path: Path) -> None:
     assert _errors(_repo(tmp_path)) == []
 
 
-@cache
-def _this_repository() -> doc_check.Report:
-    """The real tree's report, analyzed once in each process that asks for it.
+@pytest.fixture
+def this_repository(
+    computed_once: Callable[[str, Callable[[], object]], object],
+) -> doc_check.Report:
+    """The real tree's report, analyzed once in a test run.
 
-    Three tests read the real tree, and one analysis of it took 46 to 51 s in
-    an eight-worker run on four cores, so analyzing it for each was about 150
-    test-seconds of CI's pytest step (`PL-H9KW`). Each reads the report and
-    none changes it. It reads the families and the provenance table's document
-    as `tools/doc_check.py` defines them, not as
+    One analysis took 46 to 51 s in an eight-worker run on four cores
+    (`PL-H9KW`), and about 150 s in a project container. Kept for one process
+    alone, it was made twice, because the tests that read it ran in different
+    workers (`PL-52VK`). Each reads the report and none changes it.
+    """
+    report = computed_once("doc_check-this-repository", _analyze_this_repository)
+    assert isinstance(report, doc_check.Report)
+    return report
+
+
+def _analyze_this_repository() -> doc_check.Report:
+    """The real tree's report, without the size of the session-start digest.
+
+    No test here reads that size, and running the digest took 30 s in a
+    project container. It reads the families and the provenance table's
+    document as `tools/doc_check.py` defines them, not as
     `_bound_families_in_one_fixture_document` re-points them.
     """
 
@@ -413,7 +425,8 @@ def _this_repository() -> doc_check.Report:
     doc_check.BOUND_FAMILIES = REPOSITORY_BOUND_FAMILIES
     doc_check.PARAMETERS = REPOSITORY_PARAMETERS
     try:
-        return doc_check.analyze(Path(doc_check.__file__).resolve().parent.parent)
+        root = Path(doc_check.__file__).resolve().parent.parent
+        return doc_check.analyze(root, digest=False)
     finally:
         doc_check.BOUND_FAMILIES = fixture_families
         doc_check.PARAMETERS = fixture_parameters
@@ -441,9 +454,9 @@ def test_the_interface_document_is_one_numeric_family_from_its_first_heading() -
 
 
 @pytest.mark.reads_item_store
-def test_this_repository_is_clean() -> None:
+def test_this_repository_is_clean(this_repository: doc_check.Report) -> None:
     """The real tree must satisfy its own checker, not only a fixture."""
-    assert _this_repository().errors == []
+    assert this_repository.errors == []
 
 
 # --- package map ------------------------------------------------------------
@@ -6064,14 +6077,14 @@ def test_a_one_character_file_is_reported_in_the_singular(tmp_path: Path) -> Non
 
 
 @pytest.mark.reads_item_store
-def test_this_repository_reports_its_own_resident_total() -> None:
+def test_this_repository_reports_its_own_resident_total(this_repository: doc_check.Report) -> None:
     """The real tree, not only a fixture: the number has to be about this file.
 
     `apparatus-standard.md` is the path-scoped exemplar rather than any other:
     `CLAUDE.md` requires it to stay out of the resident set (`PL-6SBB`), so it
     cannot drift into it the way `expert-review.md` did (`PL-WWDT`).
     """
-    resident = _this_repository().resident
+    resident = this_repository.resident
 
     assert resident is not None
     measured = {row.name: row for row in resident.files}
@@ -6223,6 +6236,58 @@ def test_a_digest_that_will_not_run_is_declined_rather_than_dropped(tmp_path: Pa
     assert "1 not checked" in doc_check.format_check(report)
 
 
+def test_no_digest_leaves_the_hook_unrun_and_says_its_size_was_not_measured(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The guard on a push asks for this, because the digest took 30 of its 100 s (`PL-52VK`)."""
+    root = _with_digest(_instructed(_repo(tmp_path)))
+    ran = root / "ran"
+    hook = root / doc_check.DIGEST_HOOK
+    hook.write_text(f'#!/usr/bin/env bash\ntouch "{ran}"\necho "queue: 3 open"\n', encoding="utf-8")
+
+    assert doc_check.main(["check", "--root", str(root), "--no-digest"]) == 0
+
+    printed = capsys.readouterr().out
+    assert not ran.exists()
+    assert (
+        "what .claude/hooks/docket-digest.sh adds to every session: `--no-digest` says not to "
+        "run it, so the resident total below counts the instruction files alone"
+    ) in printed
+
+    assert doc_check.main(["check", "--root", str(root)]) == 0
+    assert ran.exists()
+
+
+def test_a_run_asks_git_once_for_the_tracked_files_and_for_the_default_branch_s_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each git process costs about 55 ms in a project container (`PL-52VK`).
+
+    One process per reader of the tree and one per instruction file came to 97
+    of the 129 this tool started for itself on this repository.
+    """
+    root = _instructed(_repo(tmp_path), scoped=SCOPED_RULE, always=UNSCOPED_RULE)
+    _on_main(root)
+    started: list[list[str]] = []
+    popen = subprocess.Popen
+
+    class Counted(popen):  # type: ignore[type-arg, valid-type, misc]
+        def __init__(self, args: Sequence[str], *rest: Any, **options: Any) -> None:
+            started.append(list(args))
+            super().__init__(args, *rest, **options)
+
+    monkeypatch.setattr(subprocess, "Popen", Counted)
+
+    report = doc_check.analyze(root)
+
+    asked = [args[1] for args in started if args[0] == "git"]
+    assert asked.count("ls-files") == 1
+    assert asked.count("cat-file") == 1
+    assert "show" not in asked
+    assert report.resident is not None
+    assert report.resident.growth == 0
+
+
 def test_a_tree_with_no_digest_hook_claims_nothing_about_one(tmp_path: Path) -> None:
     """Most projects have no such hook; that is not a reading that went missing."""
     report = doc_check.analyze(_instructed(_repo(tmp_path)))
@@ -6342,14 +6407,16 @@ def test_the_two_totals_are_reported_separately_and_never_summed(tmp_path: Path)
 
 
 @pytest.mark.reads_item_store
-def test_this_repository_measures_its_own_skill_on_demand() -> None:
+def test_this_repository_measures_its_own_skill_on_demand(
+    this_repository: doc_check.Report,
+) -> None:
     """Run against the real tree: the `docket` skill is the text this was built for.
 
-    Marked like the other two tests that read `_this_repository()`. The first
-    of them to run in a process does the analysis, which reads the store, and
-    which test that is depends on how the run deals them (`PL-DXD4`).
+    Marked like the other two tests that read `this_repository`. The first of
+    them to run does the analysis, which reads the store, and which test that
+    is depends on how the run deals them (`PL-DXD4`).
     """
-    on_demand = _this_repository().on_demand
+    on_demand = this_repository.on_demand
 
     assert on_demand is not None
     measured = {row.name: row for row in on_demand.files}

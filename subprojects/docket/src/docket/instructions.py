@@ -206,7 +206,9 @@ def _key_spans(block: Sequence[str]) -> list[tuple[int, int]]:
         return []
 
 
-def _markdown_under(root: Path, paths: Sequence[str]) -> list[str]:
+def _markdown_under(
+    root: Path, paths: Sequence[str], runner: vcs.Runner | None = None
+) -> list[str]:
     """Every `.md` at or beneath the named files and directories, once each.
 
     A file entry is taken as it stands; a directory entry is read for the files
@@ -219,7 +221,8 @@ def _markdown_under(root: Path, paths: Sequence[str]) -> list[str]:
     reads that file once and the report comes out in a stable order.
 
     `tools/doc_check.py` measures the on-demand instruction files through this
-    one copy rather than its own (`PL-NNVJ`).
+    one copy rather than its own (`PL-NNVJ`), and passes the `runner` it asks
+    git through.
     """
     names: list[str] = []
     for entry in paths:
@@ -229,7 +232,9 @@ def _markdown_under(root: Path, paths: Sequence[str]) -> list[str]:
         elif path.is_dir():
             names += (
                 found.relative_to(root).as_posix()
-                for found in vcs.tracked_under(root, entry, ".md", raise_unlisted=False)
+                for found in vcs.tracked_under(
+                    root, entry, ".md", raise_unlisted=False, runner=runner
+                )
             )
     return sorted(dict.fromkeys(names))
 
