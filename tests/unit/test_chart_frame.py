@@ -31,6 +31,7 @@ from anesthesia_sim.app.chart_frame import (
     RunFrame,
     RunIndex,
     RunInput,
+    RunPreview,
     WashInStretch,
     _ventilation_empties_the_preview,
     assemble_chart_frame,
@@ -1265,7 +1266,7 @@ def test_a_drawn_fraction_past_one_atmosphere_is_refused_before_any_frame_exists
     with pytest.raises(
         SimulationConfigurationError,
         match=(
-            r"^muscle partial_pressure_fraction at position 60 of 1\.0000000000001568 "
+            r"^muscle partial_pressure_fraction at drawn point 60 of 1\.0000000000001568 "
             r"is outside 0 to 1"
         ),
     ):
@@ -1295,7 +1296,7 @@ def test_a_refused_drawn_value_names_its_compartment_as_a_step_would() -> None:
         with pytest.raises(
             SimulationConfigurationError,
             match=(
-                rf"^{COMPARTMENT_FRACTION_NAMES[quantity]} at position 60 of "
+                rf"^{COMPARTMENT_FRACTION_NAMES[quantity]} at drawn point 60 of "
                 r"1\.0000000000000002 is outside"
             ),
         ):
@@ -1326,7 +1327,7 @@ def test_a_non_finite_drawn_value_is_refused_naming_its_compartment(value: float
         with pytest.raises(
             SimulationConfigurationError,
             match=(
-                rf"^{COMPARTMENT_FRACTION_NAMES[quantity]} at position 60 of {value} "
+                rf"^{COMPARTMENT_FRACTION_NAMES[quantity]} at drawn point 60 of {value} "
                 r"is outside 0 to 1"
             ),
         ):
@@ -1429,6 +1430,52 @@ def test_a_frame_holds_built_fractions_so_nothing_drawn_from_it_builds_one() -> 
             assert isinstance(series, FractionSeries)
             assert all(0.0 <= percent <= 100.0 for percent in run.percents(quantity))
             assert isinstance(drawn_fraction(quantity, series[-1]), Fraction)
+
+
+def test_a_frame_holding_a_trace_that_was_not_checked_is_refused() -> None:
+    """`mypy` checks the field where a run's traces are built; this is the other half.
+
+    A frame holding bare tuples of numbers would reach the chart, and the
+    toolkit draws a curve without checking its points (`app/qt_chart.py`). The
+    refusal names the compartment.
+    """
+
+    run = _run_frame((0.0, 1.0))
+    bare = dict(run.fractions) | {RecordedQuantity.FAT: (0.5, 0.5)}
+    frame = _frame(run)
+
+    with pytest.raises(
+        TypeError, match=r"^fat partial_pressure_fraction is a tuple, not a FractionSeries"
+    ):
+        replace(frame, runs=(replace(run, fractions=MappingProxyType(bare)),))
+
+
+def test_a_frame_whose_preview_holds_a_trace_that_was_not_checked_is_refused() -> None:
+    """A predicted trace is checked the same way the run's own traces are."""
+
+    times_s = (0.0, 1.0)
+    checked = {
+        quantity: FractionSeries((0.5, 0.5), name=COMPARTMENT_FRACTION_NAMES[quantity])
+        for quantity in COMPARTMENT_QUANTITIES
+    }
+    preview = RunPreview(
+        label="Preview",
+        region_s=times_s,
+        times_s=times_s,
+        fractions=MappingProxyType(checked),
+        wash_in=(),
+        ventilation_stopped=False,
+    )
+    bare = dict(checked) | {RecordedQuantity.MUSCLE: (0.5, 0.5)}
+    run = _run_frame(times_s)
+
+    with pytest.raises(
+        TypeError, match=r"^muscle partial_pressure_fraction is a tuple, not a FractionSeries"
+    ):
+        replace(
+            _frame(run),
+            runs=(replace(run, preview=replace(preview, fractions=MappingProxyType(bare))),),
+        )
 
 
 def test_an_axis_top_past_one_atmosphere_is_refused_when_the_frame_is_assembled() -> None:

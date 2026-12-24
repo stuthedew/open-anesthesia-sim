@@ -96,6 +96,7 @@ from anesthesia_sim.core.checked_number import CheckedTuple
 from anesthesia_sim.core.checked_record import restored_through_checks
 from anesthesia_sim.core.concentration import (
     FRACTION_TYPES,
+    MAXIMUM_FRACTION,
     Fraction,
     Percent,
     fraction_from_percent,
@@ -290,7 +291,7 @@ class StateVector(tuple[float, ...], CheckedTuple):
         for index, role in FRACTION_STATE_NAMES:
             value = state[index]
 
-            if type(value) not in FRACTION_TYPES or not 0.0 <= value <= 1.0:
+            if type(value) not in FRACTION_TYPES or not 0.0 <= value <= MAXIMUM_FRACTION:
                 Fraction(value, name=f"state[{index}] ({role})")
 
         for index, role in _ACCUMULATOR_STATE_NAMES:

@@ -127,6 +127,7 @@ from anesthesia_sim.core.concentration import (
     Percent,
     percent_from_fraction,
     percents_from_fraction_series,
+    require_fraction_series,
 )
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.parameters import MacAwakeReference
@@ -788,6 +789,19 @@ class WashInStretch:
                 )
 
 
+def _require_checked_traces(fractions: Mapping[RecordedQuantity, FractionSeries]) -> None:
+    """Require every trace of a frame to have been built as a `FractionSeries`.
+
+    Raises:
+        TypeError: A trace is not a `FractionSeries`, as
+            `require_fraction_series` refuses it. The message names the
+            compartment.
+    """
+
+    for quantity, series in fractions.items():
+        require_fraction_series(COMPARTMENT_FRACTION_NAMES[quantity], series)
+
+
 @dataclass(frozen=True, slots=True)
 class RunPreview:
     """The trajectory one run would take under a setting the user is trying, as drawn.
@@ -874,10 +888,12 @@ class RunFrame:
             draws. Every compartment is present whether or not it is shown,
             because what a trace *draws* does not change with whether it is
             currently on the chart. Each trace was checked as a whole
-            `FractionSeries`, under its compartment's name, when the frame
-            was assembled (`_run_frame`). So nothing that reads a value can
-            reject it after a frame exists: not the conversion to percent,
-            not the hover and not the cursor readouts (`PL-7DJK`).
+            `FractionSeries`, under its compartment's name, when the frame was
+            assembled (`_run_frame`). A reader that quotes one point rebuilds
+            it as a `Fraction` (`drawn_fraction`), which cannot refuse a value
+            the series has already proved. So nothing that reads a value can
+            reject it after a frame exists: not the conversion to percent, not
+            the hover and not the cursor readouts (`PL-7DJK`).
         wash_in: The F_A/F_I stretches drawn, oldest first. They are the most
             recent stretches that fit the pool.
         wash_in_now: The F_A/F_I reading at `elapsed_s`, from the snapshot's
@@ -1031,17 +1047,30 @@ class ChartFrame:
         return RunCount(len(self.runs))
 
     def __post_init__(self) -> None:
-        """Build the axis top once, so that a top past one atmosphere is refused here.
+        """Build the axis top once, and refuse a trace that was not checked.
 
         The top is refused when the frame is built, before any chart draws it
-        (`PL-7DJK`).
+        (`PL-7DJK`). Each trace is refused there too, if it was not built as a
+        `FractionSeries`. `mypy` checks that field's type where a run's part of
+        the frame is built, and this is the runtime half of that check, for the
+        callers it does not reach (`core/concentration.py`'s
+        `require_fraction_series`). A frame holding bare tuples of numbers
+        would reach the chart, and the toolkit draws a curve without checking
+        its points (`app/qt_chart.py`).
 
         Raises:
             SimulationConfigurationError: The top is outside 0 to 100%, as
                 `Percent` refuses it.
+            TypeError: A trace was not built as a `FractionSeries`.
         """
 
         _ = self.axis_top_percent
+
+        for run in self.runs:
+            _require_checked_traces(run.fractions)
+
+            if run.preview is not None:
+                _require_checked_traces(run.preview.fractions)
 
     @property
     def axis_top_percent(self) -> Percent:

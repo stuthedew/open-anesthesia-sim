@@ -4823,10 +4823,12 @@ def off_scale_notice(frame: ChartFrame, run_index: int) -> str | None:
     trace counts as off scale only once it exceeds the ceiling by more than
     the readouts resolve. Desflurane's ceiling is 3 x 6.6, which in binary
     floating point is 19.799999999999997. A comparison with zero tolerance
-    would report that rounding noise as an excursion. This function builds no
-    checked concentration. The percents and the axis top were built when the
-    frame was assembled, so this function cannot reject a value after the
-    chart has drawn it (`PL-7DJK`). The run index is built as a `RunIndex`
+    would report that rounding noise as an excursion. This function cannot
+    reject a value after the chart has drawn it (`PL-7DJK`): the axis top was
+    built when the frame was assembled, and every value it reads comes from a
+    trace that the frame checked as a whole `FractionSeries`, so converting one
+    to a percent and rebuilding a preview's highest value as a `Fraction`
+    cannot refuse anything. The run index is built as a `RunIndex`
     before it is used, so a negative index is rejected rather than treated
     as the last run.
 

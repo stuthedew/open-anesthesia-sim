@@ -161,6 +161,33 @@ and slower again today, so it is slower than the one that measured 45 to 50.
 The figure has to be read from a throwaway workflow on `macos-latest`, as
 `PL-N7CP`'s was.
 
+**The second blind review found five more, and each is answered.** The
+specification's table of ranges still named a checked tuple of percents that
+had been taken out, so it told a reader that a type enforces 0 to 100 on every
+drawn percent when nothing does; the row names `Percent` again. Nothing refused
+a frame built from plain tuples at run time, although `require_state_vector`
+does that for the other checked tuple, so `core/concentration.py` gained
+`require_fraction_series`, and `ChartFrame`, which already refuses an axis top
+past one atmosphere when the frame is built, now refuses every trace of every
+run and preview that was not built as a series. The check sits there rather
+than on the two run records because `tests/unit/test_supported_range_edges.py`
+sweeps the constructor of every record that has a `__post_init__` and takes a
+checked type, and it cannot build a run's part of a frame. The screen wrote the top of the fraction range as a literal beside
+`Fraction`'s own, so the module now names it `MAXIMUM_FRACTION` and the type,
+the screen and `StateVector` all read it. Two docstrings said that nothing can
+reject a value once a frame exists because the values were built at assembly,
+which is no longer the reason: they now say that a reader rebuilding one point
+as a `Fraction` cannot refuse what the series has already proved. A value of
+minus zero stays as the window gave it where `Fraction` would store zero, which
+the type's docstring now records; nothing prints a series value without
+rebuilding it first, so no readout can show a signed zero.
+
+**The halted-run notice says which drawn point failed.** It reads "muscle
+partial_pressure_fraction at drawn point 100 of 1.0000000000001568 is outside
+0 to 1, the range a fraction of one atmosphere takes", where before the change
+it named the compartment and the value alone. A user who reads it learns where
+on the trace the rejected value sits.
+
 **The first blind review found five faults in the version before this one**,
 and each is answered above or below. The series was a frozen dataclass that
 wrote its own copy of the fraction range, the accepted types and both refusal

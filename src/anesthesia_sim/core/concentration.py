@@ -150,6 +150,15 @@ factor is a definition rather than a measured constant, and it carries no
 provenance note.
 """
 
+MAXIMUM_FRACTION: Final = 1.0
+"""The highest fraction of one atmosphere that a `Fraction` holds, 1.
+
+A partial pressure cannot exceed the ambient pressure, so a fraction of it is
+at most 1. Naming the top of the range as a bound lets `FractionSeries` screen
+a whole drawn trace against the same bound that `Fraction` checks one value
+against, and lets a test find it with the module's other bounds (`PL-LHCL`).
+"""
+
 MAXIMUM_PERCENT: Final = PERCENT_PER_UNIT_FRACTION
 """The highest percent of one atmosphere that a `Percent` holds, 100%.
 
@@ -217,7 +226,7 @@ class Fraction(float, CheckedQuantity):
         require_not_another_quantity(name, fraction, cls)
         require_a_number(name, fraction)
 
-        if not 0.0 <= fraction <= 1.0:
+        if not 0.0 <= fraction <= MAXIMUM_FRACTION:
             raise SimulationConfigurationError(
                 f"{name} of {shown(fraction)} is outside 0 to 1, the range a fraction of one "
                 'atmosphere takes (docs/VERIFICATION.md, "Concentrations")'
@@ -237,50 +246,53 @@ message, or accepts an `int` inside the range after comparing it exactly.
 """
 
 
-def _every_value_compares_inside(
-    series: tuple[float, ...], kinds: frozenset[type], highest: float
-) -> bool:
+def _every_value_compares_inside_the_range(series: tuple[float, ...]) -> bool:
     """Return whether three passes over the whole series prove that every value is checked.
 
     Each pass runs in C over the whole series, and the three together cost
-    about 34 ns a value against the 465 ns of building a checked value for each
+    about 34 ns a value against the 465 ns of building a `Fraction` for each
     one (measured 2026-12-24 over a trace of 834 points, `PL-1GMV`). The first
-    pass compares the values' types with `kinds`. The
-    second adds the values up: a sum that is not a number proves that some
-    value is not finite, because one NaN makes the sum NaN, and so do an
-    infinity and its opposite. The third pass compares the lowest and the
-    highest value with the range, which is reliable only once no NaN is left,
-    because `min` and `max` order a NaN by where it falls among the values
-    rather than by its value. An infinity that the sum does not catch is
-    outside every range, so the third pass refuses it.
+    pass compares the values' types with `FRACTION_TYPES`. The second adds the
+    values up: a sum that is not a number proves that some value is not finite,
+    because one NaN makes the sum NaN, and so do an infinity and its opposite.
+    The third pass compares the lowest and the highest value with the range,
+    which is reliable only once no NaN is left, because `min` and `max` order a
+    NaN by where it falls among the values rather than by its value. An
+    infinity that the sum does not catch is outside the range, so the third
+    pass refuses it.
 
-    Where this returns False, the series holds at least one value that its
-    type checks one by one: a value of a refused type, a value outside the
-    range, or an `int`, which the type compares exactly however large it is.
+    The bounds here are the bounds `Fraction` checks one value against, read
+    from `MAXIMUM_FRACTION` and from the zero that a partial pressure cannot
+    fall below. A series that fails any pass is handed to `Fraction` value by
+    value, so this decides only whether to ask that type, never what the answer
+    is.
+
+    Where this returns False, the series holds at least one value that
+    `Fraction` checks one by one: a value of a refused type, a value outside
+    the range, or an `int`, which `Fraction` compares exactly however large it
+    is.
     """
 
     return (
-        set(map(type, series)) <= kinds
+        set(map(type, series)) <= FRACTION_TYPES
         and not math.isnan(sum(series))
-        and (not series or (0.0 <= min(series) and max(series) <= highest))
+        and (not series or (0.0 <= min(series) and max(series) <= MAXIMUM_FRACTION))
     )
 
 
-def _refuse_the_first_value(
-    series: tuple[float, ...], name: str, building: type[Fraction] | type[Percent]
-) -> None:
-    """Build each value in turn, so that the first refused one raises its type's own message.
+def _refuse_the_first_value(series: tuple[float, ...], name: str) -> None:
+    """Build each value as a `Fraction`, so the first refused one raises that type's message.
 
     A pass over the whole series says that some value failed, not which one.
     This finds it, and it runs only where a pass failed. The name it gives each
-    value carries its position in the series, so a user who reads the
-    halted-run notice learns which point of the trace was rejected. It returns
+    value says which drawn point it is, so a user who reads the halted-run
+    notice learns where on the trace the rejected value sits. It returns
     without raising where the only values a pass refused were `int`s inside the
-    range, which `Fraction` and `Percent` accept.
+    range, which `Fraction` accepts.
     """
 
     for index, value in enumerate(series):
-        building(value, name=f"{name} at position {index}")
+        Fraction(value, name=f"{name} at drawn point {index}")
 
 
 class FractionSeries(tuple[float, ...], CheckedTuple):
@@ -305,7 +317,11 @@ class FractionSeries(tuple[float, ...], CheckedTuple):
     **What it does not promise.** It says nothing about which quantity the
     series is, which run it belongs to or which instants it was read at. The
     frame holds those beside it (`app/chart_frame.py`'s `RunFrame`). An empty
-    series is a window that draws nothing, and is allowed.
+    series is a window that draws nothing, and is allowed. A value of minus
+    zero stays as the window gave it, where `Fraction` would store zero: the
+    chart draws it at the same height as zero, and every readout that quotes
+    one value rebuilds it through `Fraction` first
+    (`app/chart_frame.py`'s `drawn_fraction`), which stores zero.
 
     Args:
         values: The series, in the order the chart draws it.
@@ -327,8 +343,8 @@ class FractionSeries(tuple[float, ...], CheckedTuple):
     def __new__(cls, values: Iterable[float], *, name: str = "fraction series") -> Self:
         series = super().__new__(cls, values)
 
-        if not _every_value_compares_inside(series, FRACTION_TYPES, 1.0):
-            _refuse_the_first_value(series, name, Fraction)
+        if not _every_value_compares_inside_the_range(series):
+            _refuse_the_first_value(series, name)
 
         return series
 
@@ -506,6 +522,30 @@ def _fraction_where_a_percent_belongs(name: str, fraction: Fraction) -> TypeErro
         f"{name} of {fraction!r} is a Fraction, not a Percent: convert it with "
         "percent_from_fraction, since a Percent built from a fraction's value holds a "
         "concentration a hundred times too small"
+    )
+
+
+def require_fraction_series(name: str, series: object) -> None:
+    """Require a drawn trace that was built as a `FractionSeries`, and so checked.
+
+    This is the runtime half of the type, for the callers that `mypy` does not
+    check, as `require_state_vector` explains
+    (`core/governing_equations.py`). The chart's frame runs it on each trace it
+    holds, so a frame built from plain tuples is refused where it is built
+    rather than where a trace is drawn (`app/chart_frame.py`, `PL-7DJK`).
+
+    Raises:
+        TypeError: `series` is not a `FractionSeries`, a tuple of the same
+            numbers included.
+    """
+
+    if isinstance(series, FractionSeries):
+        return
+
+    raise TypeError(
+        f"{name} is a {type(series).__name__}, not a FractionSeries: a frame reads each trace "
+        "from the drawn window, and FractionSeries(...) builds one, which checks the whole "
+        "trace once (core/concentration.py)"
     )
 
 

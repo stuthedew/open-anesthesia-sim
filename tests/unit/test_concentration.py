@@ -16,6 +16,7 @@ run time, and has been since `PL-4R3W` (`PL-WVSK`).
 """
 
 import copy
+import math
 import pickle
 import re
 import struct
@@ -32,6 +33,7 @@ import pytest
 from anesthesia_sim.app.formatting import format_percent
 from anesthesia_sim.core.circuit import BreathingCircuit, BreathingCircuitState
 from anesthesia_sim.core.concentration import (
+    MAXIMUM_FRACTION,
     PERCENT_PER_UNIT_FRACTION,
     Fraction,
     FractionSeries,
@@ -41,6 +43,7 @@ from anesthesia_sim.core.concentration import (
     percent_from_fraction,
     percents_from_fraction_series,
     require_fraction,
+    require_fraction_series,
     require_mac_percent,
     require_percent,
 )
@@ -958,11 +961,11 @@ def test_an_empty_series_is_a_window_that_draws_nothing() -> None:
 @pytest.mark.parametrize(
     ("values", "refused"),
     [
-        ((0.5, float("nan")), "at position 1 of nan"),
-        ((0.5, float("inf")), "at position 1 of inf"),
-        ((float("-inf"), 0.5), "at position 0 of -inf"),
-        ((float("inf"), float("-inf")), "at position 0 of inf"),
-        ((1e308, 1e308), "at position 0 of 1e+308"),
+        ((0.5, float("nan")), "at drawn point 1 of nan"),
+        ((0.5, float("inf")), "at drawn point 1 of inf"),
+        ((float("-inf"), 0.5), "at drawn point 0 of -inf"),
+        ((float("inf"), float("-inf")), "at drawn point 0 of inf"),
+        ((1e308, 1e308), "at drawn point 0 of 1e+308"),
     ],
     ids=["a NaN", "an infinity", "a negative infinity", "two infinities", "a sum that overflows"],
 )
@@ -985,7 +988,7 @@ def test_a_series_holding_a_value_that_is_not_finite_is_refused(
 
 @pytest.mark.parametrize(
     ("values", "refused"),
-    [((0.5, 1.5), "at position 1 of 1.5"), ((-0.1, 0.5), "at position 0 of -0.1")],
+    [((0.5, 1.5), "at drawn point 1 of 1.5"), ((-0.1, 0.5), "at drawn point 0 of -0.1")],
     ids=["above one atmosphere", "below zero"],
 )
 def test_a_series_holding_a_value_outside_the_range_is_refused(
@@ -1003,9 +1006,9 @@ def test_a_series_holding_a_value_outside_the_range_is_refused(
 @pytest.mark.parametrize(
     ("values", "refused"),
     [
-        ((0.5, True), "at position 1 of True has type bool, not int or float"),
-        ((0.5, Percent(50.0)), "at position 1 of 50.0 is a Percent, not a Fraction"),
-        ((0.5, CaseInstant(2)), "at position 1 of 2 was built as CaseInstant"),
+        ((0.5, True), "at drawn point 1 of True has type bool, not int or float"),
+        ((0.5, Percent(50.0)), "at drawn point 1 of 50.0 is a Percent, not a Fraction"),
+        ((0.5, CaseInstant(2)), "at drawn point 1 of 2 was built as CaseInstant"),
     ],
     ids=["a bool", "a percent", "another quantity"],
 )
@@ -1042,7 +1045,7 @@ def test_a_series_holding_a_whole_number_too_large_for_a_float_is_refused() -> N
 
     with pytest.raises(
         SimulationConfigurationError,
-        match=r"^alveolar partial_pressure_fraction at position 1 of 1000",
+        match=r"^alveolar partial_pressure_fraction at drawn point 1 of 1000",
     ):
         FractionSeries((0.5, 10**400), name="alveolar partial_pressure_fraction")
 
@@ -1060,3 +1063,25 @@ def test_a_series_converts_to_percents_by_the_one_factor() -> None:
     assert percents_from_fraction_series(series) == tuple(
         percent_from_fraction(Fraction(value)) for value in series
     )
+
+
+def test_the_series_screens_against_the_bound_the_one_value_check_reads() -> None:
+    """One home for the top of the range: the series and `Fraction` read `MAXIMUM_FRACTION`."""
+
+    assert MAXIMUM_FRACTION == 1.0
+    assert Fraction(MAXIMUM_FRACTION) == MAXIMUM_FRACTION
+    assert FractionSeries((MAXIMUM_FRACTION,)) == (MAXIMUM_FRACTION,)
+
+    with pytest.raises(SimulationConfigurationError, match="is outside 0 to 1"):
+        FractionSeries((math.nextafter(MAXIMUM_FRACTION, math.inf),))
+
+
+def test_a_checked_series_is_required_where_a_frame_stores_one() -> None:
+    """The runtime half of the type, for the callers `mypy` does not reach."""
+
+    require_fraction_series("alveolar partial_pressure_fraction", FractionSeries((0.5,)))
+
+    with pytest.raises(
+        TypeError, match=r"^alveolar partial_pressure_fraction is a tuple, not a FractionSeries"
+    ):
+        require_fraction_series("alveolar partial_pressure_fraction", (0.5,))
