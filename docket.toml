@@ -601,6 +601,16 @@ record_dir = "docs/hook-blocks"
 # `uv run --group mutation` because mutmut is installed only with that group.
 mutation_command = "uv run --group mutation python tools/diff_mutation.py --verdict --base"
 
+# What `bin/docket verify` adds to its message when that command does not
+# finish in time. The comparison of a changed test's two versions keeps its two
+# trees and every result mutmut recorded in them, so running the same command
+# again in the same container runs only the mutants that are left, rather than
+# starting over (`PL-1BC0`).
+mutation_timeout_note = """Run the same command again in this container: the \
+comparison of a changed test's two versions keeps what it decided, in \
+mutation-comparison/, and a second run goes on from there. A branch that \
+changes a test which reaches most of the model takes two or three runs."""
+
 version_file = "pyproject.toml"
 
 # ROADMAP.md: "The next release number is chosen for the capability boundary it

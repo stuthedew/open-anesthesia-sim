@@ -26,6 +26,9 @@ from types import ModuleType, SimpleNamespace
 import diff_mutation
 import pytest
 from diff_mutation import (
+    COMPARISON,
+    COMPARISON_KEY,
+    MUTANTS,
     NOTHING_MATCHES,
     TIERS_NOT_RUN,
     Change,
@@ -45,6 +48,7 @@ from diff_mutation import (
     mutated_rows,
     mutmut_table,
     named_modules,
+    not_checked,
     recorded_exit_codes,
     report_all,
     report_branch,
@@ -751,6 +755,8 @@ def _record_runs(
         table: object,
         tests: object = None,
         only: list[str] | None = None,
+        *,
+        keep: bool = False,
     ) -> tuple[int, Path]:
         ran.append((list(patterns), None if only is None else list(only)))
         return 0, log
@@ -1140,6 +1146,24 @@ def test_main_refuses_a_run_that_finds_none_of_the_mutants_the_listing_named(
     assert "found none of the 1 mutants that the listing named" in captured.err
 
 
+def test_a_kept_run_leaves_what_mutmut_recorded_and_an_ordinary_run_empties_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(diff_mutation, "_python", lambda root, *args, log=None: _completed(""))
+    table = {"pytest_add_cli_args_test_selection": ["@selected-tests.txt"]}
+    recorded = tmp_path / MUTANTS / "src/b.py.meta"
+    recorded.parent.mkdir(parents=True)
+    recorded.write_text('{"exit_code_by_key": {}}', encoding="utf-8")
+
+    diff_mutation.run(tmp_path, ["pkg.b.x_f__mutmut_1"], table, ["tests/unit/test_a.py"], keep=True)
+
+    assert recorded.is_file()
+
+    diff_mutation.run(tmp_path, ["pkg.b.x_f__mutmut_1"], table, ["tests/unit/test_a.py"])
+
+    assert not recorded.is_file()
+
+
 def test_run_starts_mutmut_with_the_files_it_may_mutate(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1240,7 +1264,9 @@ def test_a_compare_run_whose_tests_reach_no_mutant_catches_none(
     failed.write_text("failed to run clean test\n", encoding="utf-8")
     logs = iter([stopped, failed])
     monkeypatch.setattr(
-        diff_mutation, "run", lambda root, patterns, table, tests=None, only=None: (1, next(logs))
+        diff_mutation,
+        "run",
+        lambda root, patterns, table, tests=None, only=None, *, keep=False: (1, next(logs)),
     )
     files = ["src/pkg/app/formatting.py"]
 
@@ -1534,6 +1560,10 @@ class Runs:
     clean: int = 0
     #: Each run's tree name, patterns, tests, and the changed test file's text there.
     asked: list[tuple[str, list[str], list[str], str]] = field(default_factory=list)
+    #: Whether each run was told it was resuming into a stopped run's trees.
+    resumed: list[bool] = field(default_factory=list)
+    #: Whether the base run raises, as it does when mutmut exits non-zero.
+    refuse_the_base_run: bool = False
 
 
 @pytest.fixture
@@ -1547,10 +1577,19 @@ def runs(repo: Path, monkeypatch: pytest.MonkeyPatch) -> Runs:
     stubbed = Runs()
 
     def display_statuses(
-        tree: Path, patterns: list[str], tests: list[str], table: object, files: object
+        tree: Path,
+        patterns: list[str],
+        tests: list[str],
+        table: object,
+        files: object,
+        *,
+        resuming: bool = False,
     ) -> dict[str, str]:
         text = (tree / "tests/unit/test_d.py").read_text(encoding="utf-8")
         stubbed.asked.append((tree.name, list(patterns), list(tests), text))
+        stubbed.resumed.append(resuming)
+        if stubbed.refuse_the_base_run and tree.name == "base":
+            raise diff_mutation.Refusal("mutmut exited 1 in the base tree")
         if tree.name == "base":
             return stubbed.base
         whole = stubbed.whole is not None and not any("::" in test for test in tests)
@@ -1811,6 +1850,85 @@ def test_a_base_test_that_fails_on_the_branchs_source_is_not_compared(
             "branch changed what they check."
         ]
     )
+
+
+def test_a_finished_comparison_leaves_no_trees_behind(repo: Path, runs: Runs) -> None:
+    runs.base = {LABEL_MUTANT: "killed"}
+    runs.branch = {LABEL_MUTANT: "killed"}
+    change = _weakened(repo)
+
+    compare_tests(repo, change, mutmut_table(repo))
+
+    assert not (repo / COMPARISON).exists()
+    assert runs.resumed == [False, False]
+
+
+def test_a_stopped_comparison_keeps_its_trees_and_the_next_run_resumes(
+    repo: Path, runs: Runs
+) -> None:
+    runs.base = {LABEL_MUTANT: "killed"}
+    runs.branch = {LABEL_MUTANT: "killed"}
+    runs.refuse_the_base_run = True
+    change = _weakened(repo)
+
+    with pytest.raises(Refusal):
+        compare_tests(repo, change, mutmut_table(repo))
+
+    # The base tree holds the base version of the changed test, which is what
+    # a second run must not build again.
+    assert (repo / COMPARISON / "base/tests/unit/test_d.py").read_text(
+        encoding="utf-8"
+    ) == DISPLAY_TEST
+    runs.refuse_the_base_run = False
+
+    compare_tests(repo, change, mutmut_table(repo))
+
+    assert runs.resumed == [False, True, False]
+    assert not (repo / COMPARISON).exists()
+
+
+def test_a_comparison_whose_source_has_moved_builds_its_trees_again(repo: Path, runs: Runs) -> None:
+    runs.base = {LABEL_MUTANT: "killed"}
+    runs.branch = {LABEL_MUTANT: "killed"}
+    runs.refuse_the_base_run = True
+    change = _weakened(repo)
+    with pytest.raises(Refusal):
+        compare_tests(repo, change, mutmut_table(repo))
+    kept = (repo / COMPARISON / COMPARISON_KEY).read_text(encoding="utf-8")
+    runs.refuse_the_base_run = False
+    _write(repo, "src/pkg/other.py", "def f():\n    return 2\n")
+
+    compare_tests(repo, change, mutmut_table(repo))
+
+    # The second run is not a resume, because a result recorded against the
+    # source as it was decides nothing about the source as it is.
+    assert runs.resumed == [False, False, False]
+    assert kept != _key_written_by(repo, change, runs)
+
+
+def _key_written_by(repo: Path, change: Change, runs: Runs) -> str:
+    """The key a stopped comparison of `repo` as it is now writes beside its trees."""
+
+    runs.refuse_the_base_run = True
+    with pytest.raises(Refusal):
+        compare_tests(repo, change, mutmut_table(repo))
+    runs.refuse_the_base_run = False
+    return (repo / COMPARISON / COMPARISON_KEY).read_text(encoding="utf-8")
+
+
+def test_not_checked_names_the_mutants_the_run_has_not_decided(tmp_path: Path) -> None:
+    meta = tmp_path / MUTANTS / "src/anesthesia_sim/app/formatting.py.meta"
+    meta.parent.mkdir(parents=True)
+    meta.write_text(
+        json.dumps({"exit_code_by_key": {"a.x_one__mutmut_1": 1, "a.x_two__mutmut_1": None}}),
+        encoding="utf-8",
+    )
+
+    assert not_checked(tmp_path, ["src/anesthesia_sim/app/formatting.py"]) == ["a.x_two__mutmut_1"]
+
+
+def test_not_checked_names_nothing_where_the_run_has_written_no_results(tmp_path: Path) -> None:
+    assert not_checked(tmp_path, ["src/anesthesia_sim/app/formatting.py"]) == []
 
 
 def test_a_branch_that_only_adds_a_test_runs_nothing(repo: Path, runs: Runs) -> None:

@@ -183,9 +183,26 @@ it. A change to a helper that 59 of the 161 tests in
 comparison. Before the new rule, `PL-ZR49`'s branch spent 66 minutes on the
 base run alone, and #1864's run stopped at `bin/docket verify`'s 2-hour limit
 (`PL-D59R` has both). A change that reaches every test of that file would still
-cost about what the whole-file comparison did and could pass the limit, so the
-audit would then have no answer. No change to that file in the 200 merges
-before 2026-10-31 reached half of its tests.
+cost about what the whole-file comparison did and could pass the limit. No
+change to that file in the 200 merges before 2026-10-31 reached half of its
+tests.
+
+**A comparison that is stopped before it finishes goes on from where it
+stopped.** `PL-TLKY`'s branch, which widened a floating-point bound and so
+changed `tests/unit/test_numerical_envelope_sweep.py`, is the first branch
+measured past the limit: its base run held results for 8,975 of 9,230 mutants
+when the two hours ran out, and the same command took 2 h 45 min on a hosted
+runner. So the comparison keeps its two trees, in `mutation-comparison/`, with
+everything mutmut recorded in them, and a second run of the same command names
+the mutants that are left and runs only those. mutmut keeps a recorded result
+only while the function's source hash is unchanged, and the directory carries a
+key of the source, the tests and the commit the branch is compared against, so a
+run of any other comparison builds the trees again. The directory goes once the
+comparison has an answer. `bin/docket verify` says so in the message it prints
+when the command runs past its limit, from `mutation_timeout_note` in
+`docket.toml` (`PL-1BC0`). A branch that changes a test reaching most of the
+model takes two or three runs, each inside the two hours, and every one of them
+has to be in the same container, because the trees go with it.
 
 The rule in § "Which modules are mutated" added 16 modules of `app/` to this
 comparison, and `app/controller.py` holds most of their mutants that a display

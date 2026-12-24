@@ -126,17 +126,18 @@ import argparse
 import ast
 import copy
 import fnmatch
+import hashlib
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
-import tempfile
 import tomllib
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import TypeGuard
@@ -164,6 +165,13 @@ from product_paths import LAYOUT_DIR, PACKAGE  # noqa: E402
 #: The directory mutmut copies the tree into and runs the tests in. mutmut
 #: 3.8.0 fixes the name, relative to the directory it runs from.
 MUTANTS = "mutants"
+#: The directory that holds the two trees `compare_tests` runs in, kept
+#: between runs so that a comparison stopped part way resumes into what it
+#: already decided (`PL-1BC0`). It is in `.gitignore`.
+COMPARISON = "mutation-comparison"
+#: The file in `COMPARISON` that names the tree and the selection its trees
+#: were built for. A run whose own key differs builds the trees again.
+COMPARISON_KEY = "key.txt"
 #: The test tree whose simulator tests run against each mutant.
 UNIT_TESTS = "tests/unit"
 #: mutmut's progress output, which this tool keeps out of its own report.
@@ -633,14 +641,20 @@ def branch_change(root: Path, base: str, table: Mapping[str, object]) -> Change:
     return Change(against, changed, outside, changed_by_file, tests, fork)
 
 
-def working_files(root: Path, tree: str) -> list[str]:
-    """The Python files under `tree` in the working tree, tracked or not, but not ignored."""
-    names = {path.relative_to(root).as_posix() for path in tracked_under(root, tree, ".py")}
+def working_files(root: Path, tree: str, suffix: str = ".py") -> list[str]:
+    """The files under `tree` in the working tree whose names end in `suffix`.
+
+    Tracked or not, but not ignored. The default reads the Python files, which
+    is what the callers that choose what to mutate want. `_comparison_key`
+    passes an empty suffix, because the trees it keys are copied whole, data
+    files included.
+    """
+    names = {path.relative_to(root).as_posix() for path in tracked_under(root, tree, suffix)}
     prefix = tree.strip("/") + "/"
     names.update(
         name
         for name in listed_paths(read_git(untracked_path_args(), root))
-        if name.startswith(prefix) and name.endswith(".py")
+        if name.startswith(prefix) and name.endswith(suffix)
     )
     return sorted(names)
 
@@ -748,6 +762,8 @@ def run(
     table: Mapping[str, object],
     tests: Sequence[str] | None = None,
     only: Sequence[str] | None = None,
+    *,
+    keep: bool = False,
 ) -> tuple[int, Path]:
     """Empty `mutants/`, write the test selection into it, and run mutmut on `patterns`.
 
@@ -760,10 +776,18 @@ def run(
     `only_mutate` names must be mutated. mutmut puts a wrapper around each
     function of a file it mutates, and every call through a wrapper is slow.
     A call into any other file then runs at its ordinary speed (`PL-R8HY`).
+
+    With `keep`, `mutants/` is left as it is, so the exit code mutmut recorded
+    for each mutant it already ran stands and only the mutants `patterns` names
+    run again. mutmut keeps a recorded result only for a function whose source
+    hash is unchanged, and resets the rest, so a tree that moved under a kept
+    `mutants/` decides nothing twice. `compare_tests` is the only caller that
+    passes it (`PL-1BC0`).
     """
     mutants = root / MUTANTS
-    shutil.rmtree(mutants, ignore_errors=True)
-    mutants.mkdir()
+    if not keep:
+        shutil.rmtree(mutants, ignore_errors=True)
+    mutants.mkdir(exist_ok=True)
     if tests is None:
         tests = simulator_unit_tests(root)
         what = f"the {len(tests)} simulator test files under {UNIT_TESTS}/"
@@ -1545,6 +1569,59 @@ def copy_tree(root: Path, tree: Path, table: Mapping[str, object]) -> None:
     shutil.copy2(root / "pyproject.toml", tree / "pyproject.toml")
 
 
+def _comparison_key(root: Path, table: Mapping[str, object], parts: Sequence[str]) -> str:
+    """A digest of everything the comparison's trees and its run depend on.
+
+    The trees are kept between runs, so a run that resumes into them has to
+    prove it is the same comparison: the same source and tests copied into
+    them, the same commit the branch is compared against, and the same
+    selection of tests. Any other comparison builds the trees again, because a
+    result recorded against other source decides nothing about this branch.
+    """
+
+    digest = hashlib.sha256()
+    for part in parts:
+        digest.update(part.encode("utf-8"))
+        digest.update(b"\0")
+    names = {
+        *_strings(table, "source_paths"),
+        *_strings(table, "also_copy"),
+        TESTS,
+        "pyproject.toml",
+    }
+    copied: list[str] = []
+    for name in sorted(names):
+        source = root / name
+        copied += [name] if source.is_file() else working_files(root, name, suffix="")
+    for name in sorted(set(copied)):
+        file = root / name
+        if file.is_file():
+            digest.update(name.encode("utf-8"))
+            digest.update(hashlib.sha256(file.read_bytes()).digest())
+    return digest.hexdigest()
+
+
+@contextmanager
+def _kept_trees(root: Path, key: str) -> Iterator[tuple[Path, bool]]:
+    """The directory holding the comparison's two trees, and whether a stopped run left them.
+
+    A comparison that mutmut has not finished keeps every result it recorded in
+    the trees, so the directory outlives the run and the next run with the same
+    key resumes into it. The directory goes once the comparison has an answer,
+    so the next branch starts with trees of its own (`PL-1BC0`).
+    """
+
+    home = root / COMPARISON
+    stamp = home / COMPARISON_KEY
+    resuming = stamp.is_file() and stamp.read_text(encoding="utf-8") == key
+    if not resuming:
+        shutil.rmtree(home, ignore_errors=True)
+        home.mkdir(parents=True)
+        stamp.write_text(key, encoding="utf-8")
+    yield home, resuming
+    shutil.rmtree(home, ignore_errors=True)
+
+
 def _clean_run(tree: Path, tests: Sequence[str]) -> int | None:
     """pytest's exit status for `tests` in `tree`, with no mutant applied; `None` on a timeout."""
     environment = {**os.environ, "PYTHONPATH": "src"}
@@ -1580,20 +1657,58 @@ def named_modules(source: str) -> set[str]:
     }
 
 
+def not_checked(tree: Path, files: Iterable[str]) -> list[str]:
+    """The mutants of `files` in `tree` that mutmut has generated but not yet run.
+
+    mutmut writes `None` for each mutant it has generated and reset, and the
+    exit status for each one it has run, so these are the mutants a stopped run
+    still owes an answer for (`PL-1BC0`).
+    """
+
+    waiting: list[str] = []
+    for path in files:
+        meta = tree / MUTANTS / f"{path}.meta"
+        if meta.is_file():
+            recorded = json.loads(meta.read_text(encoding="utf-8"))["exit_code_by_key"]
+            waiting += [name for name, code in recorded.items() if code is None]
+    return sorted(waiting)
+
+
 def _compared_statuses(
     tree: Path,
     patterns: Sequence[str],
     tests: Sequence[str],
     table: Mapping[str, object],
     files: Sequence[str],
+    *,
+    resuming: bool = False,
 ) -> dict[str, str]:
     """Run mutmut in `tree` on `patterns` against `tests`, and settle the mutants of `files`.
 
     `files` are the compared modules, read from the checkout, since a copied
     tree holds the same source and is not a checkout. A mutant of any other
     module is left out.
+
+    With `resuming`, `tree` holds the `mutants/` of a run that was stopped
+    before it finished, and only the mutants it has not run are run now, named
+    one by one in place of `patterns`. mutmut skips a mutant whose result it
+    recorded only when the command names no mutant at all, so naming the rest
+    is what makes a resumed run cheaper than the first one. Where it has run
+    them all, mutmut is not started and the recorded results are read as they
+    are.
     """
-    code, log = run(tree, patterns, table, tests, only=files)
+    if resuming:
+        waiting = not_checked(tree, files)
+        print(
+            f"Resuming the comparison in {tree}: {len(waiting)} of "
+            f"{len(recorded_exit_codes(tree, files))} mutants still to run.",
+            file=sys.stderr,
+            flush=True,
+        )
+        if not waiting:
+            return _settled_statuses(tree, table, files)
+        patterns = waiting
+    code, log = run(tree, patterns, table, tests, only=files, keep=resuming)
     if code and NO_TEST_REACHES_A_MUTANT in _tail(log):
         # mutmut exits 1 when no selected test calls any mutated function. The
         # tests then catch no mutant, which is an answer and not a failed run
@@ -1601,6 +1716,14 @@ def _compared_statuses(
         return {}
     if code:
         raise Refusal(f"mutmut exited {code} in {tree}. The end of {log}:\n{_tail(log)}")
+    return _settled_statuses(tree, table, files)
+
+
+def _settled_statuses(
+    tree: Path, table: Mapping[str, object], files: Sequence[str]
+) -> dict[str, str]:
+    """What `tree` records for the mutants of `files`, settled as `settle` settles them."""
+
     modules = {module_name(path) for path in files}
     found = {
         name: status
@@ -1684,15 +1807,19 @@ def compare_tests(root: Path, change: Change, table: Mapping[str, object]) -> Co
         if is_mutated(name, table)
     ]
     displays = [name for name in mutated if module_name(name).startswith(f"{DISPLAY_PACKAGE}.")]
-    with tempfile.TemporaryDirectory(prefix="diff_mutation_") as scratch:
+    key = _comparison_key(
+        root, table, [change.fork, *on_branch, *first, *(t for _, s in selections for t in s)]
+    )
+    with _kept_trees(root, key) as (scratch, resuming):
         base_tree, branch_tree = Path(scratch, "base"), Path(scratch, "branch")
-        copy_tree(root, base_tree, table)
-        for path in changed:
-            if path in base:
-                (base_tree / path).parent.mkdir(parents=True, exist_ok=True)
-                (base_tree / path).write_text(base[path], encoding="utf-8")
-            else:
-                (base_tree / path).unlink(missing_ok=True)
+        if not resuming:
+            copy_tree(root, base_tree, table)
+            for path in changed:
+                if path in base:
+                    (base_tree / path).parent.mkdir(parents=True, exist_ok=True)
+                    (base_tree / path).write_text(base[path], encoding="utf-8")
+                else:
+                    (base_tree / path).unlink(missing_ok=True)
         tests: list[str] = []
         files: list[str] = []
         for path, selection in selections:
@@ -1724,7 +1851,7 @@ def compare_tests(root: Path, change: Change, table: Mapping[str, object]) -> Co
         caught = sorted(
             name
             for name, status in _compared_statuses(
-                base_tree, patterns, tests, table, compared_files
+                base_tree, patterns, tests, table, compared_files, resuming=resuming
             ).items()
             if status in CAUGHT
         )

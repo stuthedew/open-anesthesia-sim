@@ -31,6 +31,11 @@ htmlcov/
 # run (`PL-Y1PS`).
 /mutants/
 
+# The two trees the audit compares a changed test's versions in. They are kept
+# between runs, so that a comparison stopped before it finished goes on from
+# what it decided, and they are removed once it has an answer (`PL-1BC0`).
+/mutation-comparison/
+
 # Packaging and build output
 build/
 dist/

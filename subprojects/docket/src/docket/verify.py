@@ -2273,10 +2273,12 @@ def mutation_check(root: Path, config: Config, base: str) -> Check:
     command = f"{config.mutation_command} {shlex.quote(base)}"
     status, out, err = _run([command], root, shell=True, timeout=MUTATION_TIMEOUT_S)
     if status == TIMED_OUT:
+        note = f" {config.mutation_timeout_note}" if config.mutation_timeout_note else ""
         return Check(
             MUTATION_CHECK,
             False,
-            f"no answer: `{command}` did not finish in {MUTATION_TIMEOUT_S / 60:.0f} minutes",
+            f"no answer: `{command}` did not finish in {MUTATION_TIMEOUT_S / 60:.0f} minutes."
+            f"{note}",
         )
     if status != 0:
         return Check(
