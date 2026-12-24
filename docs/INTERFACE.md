@@ -2844,11 +2844,13 @@ lines:
 A run stopped at the supported run length did not fail and has no details.
 "Copy details" puts the lines on the clipboard, and a line under them links the
 project's issue page and asks the user to paste the details into a new issue.
-The link is in the tab order and opens with Enter. The details fold away again
-whenever a new failure replaces them, so one failure's details
-are not read as the next one's. The same guidance hides detailed information
-in an error message behind a "Show/Hide details" button, so that the message is
-simpler for typical use.
+One press of Tab reaches the link, which then shows an outline, and Enter opens
+it. A build that kept no address for the issue page asks the user to send the
+details to the project's maintainers instead, and Tab passes over that line. The
+details fold away again whenever a new failure replaces them, so one failure's
+details are not read as the next one's. The same guidance hides detailed
+information in an error message behind a "Show/Hide details" button, so that the
+message is simpler for typical use.
 
 **A dial moved on a stopped run is refused** before anything is applied, and
 springs back to the run's setting. The model computes no step after a stop, so
@@ -2903,8 +2905,9 @@ in the same file). A real failed step is worded for the user and keeps its
 message in the details
 (`test_a_failed_step_is_worded_for_the_user_and_its_message_kept_in_the_details`
 in `tests/integration/simulation_view/test_simulation_view_failure_details.py`).
-The same file tests the toggle, the copy button, the folding of new details,
-each kind's words on a real halt, the refused Reset's line and the run's name.
+The same file tests the toggle, the copy button, the keyboard focus on the link,
+the folding of new details, each kind's words on a real halt, the refused
+Reset's line and the run's name.
 
 ### Naming the run in a comparison
 

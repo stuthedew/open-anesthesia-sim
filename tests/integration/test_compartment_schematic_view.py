@@ -2366,10 +2366,11 @@ def test_a_canvas_paints_each_part_only_while_its_clear_part_holds_it_whole(
     above them, so a clear part from 12 px down shows them and one from 13 px
     hides them. A clear part from 20 px puts the line that says why they are
     hidden at its top, above the labels. An edge across a label line hides
-    that line in every column. A space too short for the line paints neither
-    the containers nor the line. An edge at a side hides each label line and
-    share bar that it crosses, because a line cut there loses digits, but not
-    the containers, whose fills keep their heights.
+    that line in every column. A space too short for the line, even by 1 px,
+    paints neither the containers nor the line, and a space exactly as tall as
+    the line paints it. An edge at a side hides each label line and share bar
+    that it crosses, because a line cut there loses digits, but not the
+    containers, whose fills keep their heights.
     """
 
     controller = SimulationController()
@@ -2440,6 +2441,11 @@ def test_a_canvas_paints_each_part_only_while_its_clear_part_holds_it_whole(
 
     assert not too_short.containers
     assert too_short.cut_notice is None
+
+    line_px = int(hidden.cut_notice.height())
+
+    assert measured(QRect(0, 20, width, line_px)).cut_notice == QRectF(0, 20, width, line_px)
+    assert measured(QRect(0, 20, width, line_px - 1)).cut_notice is None
     assert measured(QRect()) == CanvasParts(False, frozenset(), frozenset(), None)
 
 

@@ -2180,6 +2180,35 @@ def test_the_wash_in_legend_names_its_three_marks_in_the_plot_s_own_pens(
     assert mark.vertical
 
 
+def test_each_plot_draws_its_reference_as_the_legend_shows_it(application: QApplication) -> None:
+    """A user learns which mark is the MAC-awake band or the equilibrium line from the legend.
+
+    A band filled in another color, or a solid line where the legend shows a
+    dashed one, would leave the mark on the plot without a name. The band is
+    compared by its fill and its two edges, and the line by its pen.
+    """
+
+    frame = _frame(_run_with_a_dial_change())
+    concentration = _shown(application, ConcentrationChart(), 480)
+    concentration.draw(frame)
+    wash_in = _shown(application, WashInChart(), 300)
+    wash_in.draw(frame)
+
+    def looks(pen: QPen) -> tuple[str, float, list[float]]:
+        return pen.color().name(), pen.widthF(), pen.dashPattern()
+
+    key = TraceLegend().band_mark
+    band = concentration._band
+
+    assert band.brush.color() == key.fill.color()
+    assert band.brush.style() == key.fill.style()
+    assert [looks(edge.pen) for edge in band.lines] == [looks(key.edge_pen)] * 2
+
+    _, equilibrium_key, _ = WashInLegend().marks
+
+    assert looks(wash_in._equilibrium_line.pen) == looks(equilibrium_key.pen)
+
+
 def test_each_compartment_box_is_named_by_the_words_it_shows(application: QApplication) -> None:
     """A box's name is the words it shows, and it carries no description.
 
