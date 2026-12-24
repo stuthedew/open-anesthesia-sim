@@ -1,9 +1,13 @@
 ---
 id: PL-Z17C
 title: Cut v0.7.5 from the 2 items finished since v0.7.4
-status: untriaged
+status: done
+feature: release-process
 resource: release-train
 added: 2026-12-24
+closed: 2026-12-24
+pr: 2453
+verify: grep -qF '## Current baseline: v0.7.5' ROADMAP.md
 ---
 
 **Problem.** Cut v0.7.5 from the 2 items finished since v0.7.4
