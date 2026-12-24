@@ -3193,10 +3193,14 @@ shorter by its own height and the page's spacing under it. A refused setting's
 banner is two lines tall at a laptop screen's width, and a halted run's is
 three, with the line that offers its details under it. The banner for a run
 stopped at the supported run length is three lines at those widths, and it
-moves the foot of the Maintenance lesson below its Area's edge at 1366 by 768
-in some fonts. The longest text a setting's box takes, quoted whole in a refused
-setting's banner, leaves that banner as tall as a short refusal does at these
-widths (`PL-YXBZ`, measured 2026-12-24). In the Induction
+moves the foot of the Maintenance lesson below its Area's edge at 1366 by 768.
+In macOS's font those three lines are taller again: at 1366 by 768 they leave
+the Maintenance Area too short for the schematic, which shows the notice that
+the area is too small in place of the lesson, and at 1440 by 900 they move the
+foot of the Induction wash-in plot 19 px below its Area's edge (`PL-C5TS`,
+measured on the macOS runner, 2026-12-24). The longest text a setting's box
+takes, quoted whole in a refused setting's banner, leaves that banner as tall
+as a short refusal does at these widths (`PL-YXBZ`, measured 2026-12-24). In the Induction
 Workspace at 1440 by 900, and in the Maintenance Workspace at 1366 by 768,
 the halted run's banner moves the foot of the lesson, the wash-in plot or the
 row of containers, below the edge of its Area. The refused setting's banner

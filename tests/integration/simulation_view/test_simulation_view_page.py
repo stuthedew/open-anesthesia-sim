@@ -1183,7 +1183,13 @@ _LESSON_LOSES_ROOM: Final[Mapping[tuple[str, str, int, int], str]] = MappingProx
         ("a refused setting", "Maintenance", 1366, 768): _SCROLLS,
         ("the longest refused text", "Induction", 1440, 900): _SCROLLS,
         ("the longest refused text", "Maintenance", 1366, 768): _SCROLLS,
-        ("the supported run length", "Maintenance", 1366, 768): _SCROLLS,
+        # macOS draws the three lines of this banner taller than either Linux
+        # font does, so on a Mac it costs the Induction lesson 19 px more than
+        # it has, and leaves the Maintenance Area too short for the schematic,
+        # which then shows its too-small notice (measured on the macOS runner,
+        # 2026-12-24).
+        ("the supported run length", "Induction", 1440, 900): _SCROLLS,
+        ("the supported run length", "Maintenance", 1366, 768): _NOT_SHOWN,
         ("two runs", "Induction", 1440, 900): _TALLER_THAN_ITS_AREA,
         ("two runs", "Induction", 1920, 1080): _SCROLLS,
         ("two runs", "Maintenance", 1366, 768): _NOT_SHOWN,

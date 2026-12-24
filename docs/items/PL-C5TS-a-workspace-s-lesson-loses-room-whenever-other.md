@@ -327,3 +327,15 @@ open-box test and now names the walk. The other closed items that name a
 deleted test, `PL-11K6`, `PL-KCQX`, `PL-H100`, `PL-GWTR`, `PL-7LZ7` and
 `PL-2Y1L`, name it in prose that records what was true when they closed, so
 they are left as they are.
+
+**A third finding, from the macOS job on pull request #2443.** The walk runs in
+the macOS layout job as well, and two of its cases failed there on the first
+run: in Induction at 1440 by 900 and in Maintenance at 1366 by 768, both with a
+run stopped at the supported run length. macOS's system font draws that
+banner's three lines taller than either Linux font, which costs the Induction
+wash-in plot 19 px, and leaves the Maintenance Area shorter than the
+schematic's minimum, so the Area shows its too-small notice in place of the
+lesson. `_LESSON_LOSES_ROOM` now records the worst of the three fonts for both,
+as its own note says it holds, and `docs/INTERFACE.md` records what the banner
+costs on a Mac. `PL-GB2Z` is the item for giving the Maintenance schematic its
+room back; the Induction case is a scroll the document already allows.
