@@ -258,10 +258,10 @@ def _draw_curve(curve: Any, times_s: Sequence[float], values: Sequence[float]) -
     unpredictable results
     (https://pyqtgraph.readthedocs.io/en/latest/api_reference/graphicsItems/plotcurveitem.html).
     Every point here comes from a `ChartFrame`, which cannot hold a
-    non-finite coordinate. The frame checks each value where it is built
-    and raises an error that names the value. The view then halts the run
-    (`app/chart_frame.py`, `PL-TCNT`). So the scan could never find
-    anything, and it is skipped.
+    non-finite coordinate. The frame checks each trace as a whole series
+    where it is built, and raises an error that names the value and its
+    place in the trace. The view then halts the run (`app/chart_frame.py`,
+    `PL-TCNT`). So the scan could never find anything, and it is skipped.
 
     Args:
         curve: The `pyqtgraph.PlotCurveItem` to move.

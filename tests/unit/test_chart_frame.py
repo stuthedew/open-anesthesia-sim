@@ -16,6 +16,7 @@ from types import MappingProxyType
 import pytest
 from test_numerical_envelope import _squarings
 
+from anesthesia_sim.app import chart_frame
 from anesthesia_sim.app.bookmarks import TimeBookmark
 from anesthesia_sim.app.chart_frame import (
     CHART_COLUMN_BUDGET_PER_SERIES,
@@ -31,11 +32,13 @@ from anesthesia_sim.app.chart_frame import (
     RunFrame,
     RunIndex,
     RunInput,
+    RunPreview,
     WashInStretch,
     _ventilation_empties_the_preview,
     assemble_chart_frame,
     chart_columns,
     compared_compartments,
+    drawn_fraction,
     format_compared_trace_hover,
     format_compared_wash_in_hover,
     format_trace_hover,
@@ -99,7 +102,13 @@ from anesthesia_sim.app.theme import (
     ONE_MAC_LINE_DASH_PATTERN,
 )
 from anesthesia_sim.app.wash_in import is_wash_in, read_wash_in, wash_in_ratio
-from anesthesia_sim.core.concentration import Fraction, MacPercent, Percent
+from anesthesia_sim.core.concentration import (
+    FRACTION_TYPES,
+    Fraction,
+    FractionSeries,
+    MacPercent,
+    Percent,
+)
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.governing_equations import (
     ALVEOLAR_FRACTION,
@@ -989,13 +998,13 @@ def test_the_wash_in_hover_withholds_the_ratio_at_an_elimination_terminus() -> N
 
 
 def _run_frame(times_s: tuple[float, ...], **fractions_by_name: tuple[float, ...]) -> RunFrame:
-    # Build the fractions as `assemble_chart_frame` does. A frame holds
-    # `Fraction`s, each named for its compartment, so nothing drawn from the
-    # frame can reject a value.
+    # Build the fractions as `assemble_chart_frame` does. A frame holds one
+    # `FractionSeries` for each compartment, named for it, so nothing drawn
+    # from the frame can reject a value.
     fractions = {
-        quantity: tuple(
-            Fraction(fraction, name=COMPARTMENT_FRACTION_NAMES[quantity])
-            for fraction in fractions_by_name.get(quantity.value, tuple(0.0 for _ in times_s))
+        quantity: FractionSeries(
+            fractions_by_name.get(quantity.value, tuple(0.0 for _ in times_s)),
+            name=COMPARTMENT_FRACTION_NAMES[quantity],
         )
         for quantity in COMPARTMENT_QUANTITIES
     }
@@ -1013,6 +1022,27 @@ def _run_frame(times_s: tuple[float, ...], **fractions_by_name: tuple[float, ...
         undrawn_wash_in_stretches=0,
         control_marks_s=(),
         undrawn_control_marks=0,
+    )
+
+
+def _drawing_nothing(run: RunFrame) -> RunFrame:
+    """Return the run as an empty window gives it: no instants, and no values beside them.
+
+    `assemble_chart_frame` builds every trace from the window it drew, so a
+    run that draws no instant holds an empty trace for each compartment, and
+    `ChartFrame` refuses a trace of any other length.
+    """
+
+    return replace(
+        run,
+        times_s=(),
+        fractions=MappingProxyType(
+            {
+                quantity: FractionSeries((), name=COMPARTMENT_FRACTION_NAMES[quantity])
+                for quantity in COMPARTMENT_QUANTITIES
+            }
+        ),
+        wash_in=(WashInStretch((), (), False),),
     )
 
 
@@ -1127,7 +1157,7 @@ def test_the_chart_s_text_alternative_names_each_run_and_says_when_nothing_is_dr
         "the readouts and the run itself are unaffected."
     )
     assert concentration_chart_description(
-        _frame(replace(trunk, times_s=()), visible=(RecordedQuantity.ALVEOLAR,))
+        _frame(_drawing_nothing(trunk), visible=(RecordedQuantity.ALVEOLAR,))
     ).splitlines()[:2] == [
         "Line chart.",
         "1 MAC sevoflurane (age 40) = 1.8%, reference adult (alveolar).",
@@ -1263,7 +1293,10 @@ def test_a_drawn_fraction_past_one_atmosphere_is_refused_before_any_frame_exists
 
     with pytest.raises(
         SimulationConfigurationError,
-        match=r"^muscle partial_pressure_fraction of 1\.0000000000001568 is outside 0 to 1",
+        match=(
+            r"^muscle partial_pressure_fraction \(drawn point 60\) of 1\.0000000000001568 "
+            r"is outside 0 to 1"
+        ),
     ):
         assemble_chart_frame(
             [run],
@@ -1290,7 +1323,10 @@ def test_a_refused_drawn_value_names_its_compartment_as_a_step_would() -> None:
 
         with pytest.raises(
             SimulationConfigurationError,
-            match=rf"^{COMPARTMENT_FRACTION_NAMES[quantity]} of 1\.0000000000000002 is outside",
+            match=(
+                rf"^{COMPARTMENT_FRACTION_NAMES[quantity]} \(drawn point 60\) of "
+                r"1\.0000000000000002 is outside"
+            ),
         ):
             assemble_chart_frame(
                 [run],
@@ -1318,7 +1354,10 @@ def test_a_non_finite_drawn_value_is_refused_naming_its_compartment(value: float
 
         with pytest.raises(
             SimulationConfigurationError,
-            match=rf"^{COMPARTMENT_FRACTION_NAMES[quantity]} of {value} is outside 0 to 1",
+            match=(
+                rf"^{COMPARTMENT_FRACTION_NAMES[quantity]} \(drawn point 60\) of {value} "
+                r"is outside 0 to 1"
+            ),
         ):
             assemble_chart_frame(
                 [run],
@@ -1410,9 +1449,145 @@ def test_a_frame_holds_built_fractions_so_nothing_drawn_from_it_builds_one() -> 
 
     for run in frame.runs:
         for quantity in COMPARTMENT_QUANTITIES:
-            assert run.fractions[quantity]
-            assert all(isinstance(fraction, Fraction) for fraction in run.fractions[quantity])
-            assert all(isinstance(percent, Percent) for percent in run.percents(quantity))
+            series = run.fractions[quantity]
+            assert len(series) > 0
+            # The series is the proof that every drawn value is a finite
+            # fraction of one atmosphere, in place of a `Fraction` for each
+            # (`PL-1GMV`). So each percent is inside 0 through 100 without
+            # being built as a `Percent`.
+            assert isinstance(series, FractionSeries)
+            assert all(0.0 <= percent <= 100.0 for percent in run.percents(quantity))
+            assert isinstance(drawn_fraction(quantity, series[-1]), Fraction)
+
+
+def test_a_frame_holding_a_trace_that_was_not_checked_is_refused() -> None:
+    """`mypy` checks the field where a run's traces are built; this is the other half.
+
+    A frame holding bare tuples of numbers would reach the chart, and the
+    toolkit draws a curve without checking its points (`app/qt_chart.py`). The
+    refusal names the compartment.
+    """
+
+    run = _run_frame((0.0, 1.0))
+    bare = dict(run.fractions) | {RecordedQuantity.FAT: (0.5, 0.5)}
+    frame = _frame(run)
+
+    with pytest.raises(
+        TypeError, match=r"^fat partial_pressure_fraction is a tuple, not a FractionSeries"
+    ):
+        replace(frame, runs=(replace(run, fractions=MappingProxyType(bare)),))
+
+
+def test_a_frame_whose_preview_holds_a_trace_that_was_not_checked_is_refused() -> None:
+    """A predicted trace is checked the same way the run's own traces are."""
+
+    times_s = (0.0, 1.0)
+    checked = {
+        quantity: FractionSeries((0.5, 0.5), name=COMPARTMENT_FRACTION_NAMES[quantity])
+        for quantity in COMPARTMENT_QUANTITIES
+    }
+    preview = RunPreview(
+        label="Preview",
+        region_s=times_s,
+        times_s=times_s,
+        fractions=MappingProxyType(checked),
+        wash_in=(),
+        ventilation_stopped=False,
+    )
+    bare = dict(checked) | {RecordedQuantity.MUSCLE: (0.5, 0.5)}
+    run = _run_frame(times_s)
+
+    with pytest.raises(
+        TypeError, match=r"^muscle partial_pressure_fraction is a tuple, not a FractionSeries"
+    ):
+        replace(
+            _frame(run),
+            runs=(replace(run, preview=replace(preview, fractions=MappingProxyType(bare))),),
+        )
+
+
+def test_assembling_a_frame_builds_no_checked_value_for_each_drawn_point(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A trace is checked once as a series, not once for each of its points.
+
+    Before `PL-1GMV` a frame of two compared 24-hour runs built 27,330 checked
+    concentrations here, one for each value of each trace, and the preview's
+    zero-ventilation check built two for each predicted instant. The frame
+    here carries a preview, so a later change that builds one for a drawn or a
+    predicted point in this module fails, whatever the machine. The other way
+    the saving can be lost is inside the series itself, and
+    `test_a_drawn_window_hands_values_the_series_screen_accepts` holds that.
+    """
+
+    built = 0
+
+    def counting(value: float, *, name: str = "fraction") -> Fraction:
+        nonlocal built
+        built += 1
+
+        return Fraction(value, name=name)
+
+    monkeypatch.setattr(chart_frame, "Fraction", counting)
+    frame = assemble_chart_frame(
+        [_previewing(_run(3600), ControlInput.FRESH_GAS_FLOW, 6.0)],
+        None,
+        COMPARTMENT_QUANTITIES,
+        plot_width_px=_PLOT_WIDTH_PX,
+        held_start_s=None,
+        ceiling=ChartCeiling.STANDARD,
+    )
+    preview = frame.runs[0].preview
+
+    assert len(frame.runs[0].times_s) > 100
+    assert preview is not None
+    assert len(preview.times_s) > 100
+    assert built == 0
+
+
+def test_a_drawn_window_hands_values_the_series_screen_accepts() -> None:
+    """The series screens the type of each value, so a float of another type would cost.
+
+    `FractionSeries` compares `type(value)` against `FRACTION_TYPES` in one
+    pass over the whole trace. A value whose type is not in that set, such as
+    a numpy float, passes `Fraction`'s own checks one at a time instead, which
+    is the cost `PL-1GMV` removed and no refusal would report. So what a window
+    hands the frame is what decides whether the saving holds, for the run it
+    has stored and for the dial a user is dragging.
+    """
+
+    controller = _run(600)
+    drawn = controller.drawn_window(0.0, 600.0, 200)
+    predicted = controller.preview_window(
+        SettingPreview(ControlInput.FRESH_GAS_FLOW, 6.0), 0.0, 600.0, 200
+    )
+    values = [
+        value
+        for window in (drawn, predicted)
+        for quantity in COMPARTMENT_QUANTITIES
+        for value in window.compartment_fractions(RecordedSeries("sevoflurane", quantity))
+    ]
+
+    assert len(values) > 100
+    assert {type(value) for value in values} <= FRACTION_TYPES
+
+
+def test_a_frame_missing_a_compartment_is_refused() -> None:
+    """Every compartment is drawn whether or not the chart shows it, so every one is present."""
+
+    run = _run_frame((0.0, 1.0))
+    short = {
+        quantity: series
+        for quantity, series in run.fractions.items()
+        if quantity is not RecordedQuantity.FAT
+    }
+
+    with pytest.raises(
+        TypeError,
+        match=r"^a frame holds one trace for each compartment, and the one for "
+        r"fat partial_pressure_fraction is missing",
+    ):
+        replace(_frame(run), runs=(replace(run, fractions=MappingProxyType(short)),))
 
 
 def test_an_axis_top_past_one_atmosphere_is_refused_when_the_frame_is_assembled() -> None:
@@ -2095,9 +2270,7 @@ def test_a_run_that_draws_no_instant_answers_no_hover_and_silences_no_other() ->
     """
 
     drawn = _run_frame((1208.0,), alveolar=(0.0143,))
-    empty = replace(
-        drawn, label=run_label(SECOND_RUN), times_s=(), wash_in=(WashInStretch((), (), False),)
-    )
+    empty = replace(_drawing_nothing(drawn), label=run_label(SECOND_RUN))
     frame = replace(_frame(drawn), runs=(empty, drawn))
 
     target = nearest_trace_point(frame, 1208.0, 1.43, 4.0, _PERCENT_PER_PIXEL, 12.0)
@@ -3386,7 +3559,7 @@ def test_a_preview_whose_values_and_ventilations_differ_in_length_is_refused() -
     """
 
     fractions = {
-        quantity: tuple(Fraction(0.01, name="fraction") for _ in range(3))
+        quantity: FractionSeries((0.01,) * 3, name="fraction")
         for quantity in (RecordedQuantity.ALVEOLAR, RecordedQuantity.CIRCUIT)
     }
 

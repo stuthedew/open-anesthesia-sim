@@ -41,7 +41,7 @@ from anesthesia_sim.core.checked_record import (
     state_by_name,
 )
 from anesthesia_sim.core.circuit import BreathingCircuit
-from anesthesia_sim.core.concentration import Percent
+from anesthesia_sim.core.concentration import FractionSeries, Percent
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.governing_equations import STATE_SIZE, StateVector, build_system_matrix
 from anesthesia_sim.core.liquid_agent import LiquidDensity
@@ -185,7 +185,12 @@ def test_every_checked_tuple_in_core_is_rebuilt_through_its_constructor(protocol
 
     found = _core_checked_tuples()
 
-    assert {cls.__name__ for cls in found} == {"Propagator", "StateVector", "SystemMatrix"}
+    assert {cls.__name__ for cls in found} == {
+        "FractionSeries",
+        "Propagator",
+        "StateVector",
+        "SystemMatrix",
+    }
 
     for cls in found:
         assert cls.__reduce__ is CheckedTuple.__reduce__, cls
@@ -195,7 +200,10 @@ def test_every_checked_tuple_in_core_is_rebuilt_through_its_constructor(protocol
 
 
 def _a_checked_tuple(cls: type[CheckedTuple]) -> CheckedTuple:
-    """Return a value of one of the three checked tuples, built as a run builds it."""
+    """Return a value of each checked tuple, built as a run or a frame builds it."""
+
+    if cls is FractionSeries:
+        return FractionSeries((0.0, 0.5, 1.0), name="alveolar partial_pressure_fraction")
 
     system = AgentUptakeSystem.default()
 
