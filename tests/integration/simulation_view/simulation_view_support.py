@@ -40,8 +40,8 @@ from typing import Any, Final, NoReturn
 
 import pytest
 from PySide6 import QtWidgets
-from PySide6.QtCore import QEvent
-from PySide6.QtGui import QBrush, QColor
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtGui import QBrush, QColor, QFocusEvent
 from PySide6.QtWidgets import (
     QAbstractButton,
     QAbstractSlider,
@@ -533,6 +533,32 @@ def _settle(application: QApplication) -> None:
 
     application.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     application.processEvents()
+
+
+def _leave_the_box(card: ParameterSlider) -> None:
+    """Send this card's box the focus-out event that Qt delivers on a Tab out of it.
+
+    A test that left the box with `QTest.keyClick(card.entry, Qt.Key.Key_Tab)`
+    depended on which window the platform had made active, because Qt moves the
+    keyboard focus only inside the active window (`QWidget::setFocus`,
+    https://doc.qt.io/qt-6/qwidget.html). So the box never lost the focus, and
+    never applied or refused its text, whenever an earlier test had left
+    another window active. Five runs of CI failed that way, one of them on
+    `main` (`PL-R4W9`, `PL-6FPQ`, `PL-BMC3`). The box applies or refuses its
+    text in `focusOutEvent`, which this event reaches as a real Tab does, so a
+    test that leaves the box this way exercises the same code and no longer
+    rests on which window is active. What it does not reproduce is the focus move
+    itself: a real Tab has already given the focus to the next control, while
+    after this event the box still holds it in an active window and hands it to
+    its own slider. So this helper says nothing about where the keyboard lands.
+    `test_a_focus_move_past_the_open_list_leaves_the_box_as_a_tab_does` in
+    `tests/integration/test_qt_widgets.py` presses the real key, in a window
+    that its own fixture activates.
+    """
+
+    QApplication.sendEvent(
+        card.entry, QFocusEvent(QEvent.Type.FocusOut, Qt.FocusReason.TabFocusReason)
+    )
 
 
 def _widest_chord_px(view: SimulationView) -> int:
