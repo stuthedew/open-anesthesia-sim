@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: planning
 feature: owner-rules-in-repo
+milestone: v0.7.3
 touches: .claude/rules/expert-review.md, .claude/skills/scope-milestone/SKILL.md
 added: 2026-12-12
 closed: 2026-12-12

@@ -27,35 +27,33 @@ explicit out-of-scope list.
   the cause produced point back to it. A head is live while the cause still
   produces items, and spent once it no longer does.
 
-## Current baseline: v0.7.2
+## Current baseline: v0.7.3
 
-v0.7.2 names the agent's ISO 5360 color from a round "i" button after each
-run's agent selector, and after the running agent's chip once a run has
-started (`PL-029`). A click, a tap, Space or Enter shows one line under the
-row, such as "Yellow is the color that ISO 5360:2016 assigns to sevoflurane,
-as on its vaporizers and bottles." The same press again hides it. The line
-moves the values below it down rather than covering them. The concentration
-chart and wash-in plot Views no longer give a 6 px gap to a column of run
-lines that shows nothing, so the concentration plot keeps at least half its
-Area at 1366 by 768 in macOS's font (`PL-57GB`). The layout tests now also run
-on macOS on every pull request, so a layout that cuts a value only in macOS's
-system font fails its pull request (`PL-2Y1L`). The release has 3 items. It is
-a patch, because v0.8.0 is given to a milestone section, so no patch may take
-that number. v0.7.2 finishes one feature, `vaporizer-controls`.
+v0.7.3 records what v0.8.0, the next milestone, will be, and changes nothing a
+user of the simulator sees. The project owner chose its direction: a user will
+set an adult patient's age, sex, height and weight, and the model will build
+the body from them (`PL-VZHT`). Three changes set how later milestones are
+chosen. A session now groups the owner's captured ideas into candidate releases
+and asks the owner to pick one (`PL-R9GW`). It records the owner's answers, and
+`make check` refuses a planned milestone's section that has no complete record
+(`PL-V51P`). The design rules now say to recommend the most realistic model
+that the sources support (`PL-N7N7`). In the tests, a
+`pytest.approx` comparison that gives only a relative limit now fails where
+pytest's own allowance of 1e-12 would decide the result instead (`PL-73TD`).
+The release has 5 items. It is a patch, because v0.8.0 is given to a milestone
+section, so no patch may take that number. v0.7.3 finishes two features,
+`owner-rules-in-repo` and `planning-cadence`.
 
-**No equation, step or stored value changed.** The model's code, its stored
-values and the published-data tests are the trees v0.7.1 shipped, so every
-computed value is the same:
+**No equation, step or stored value changed.** The model's code and its stored
+values are the trees v0.7.2 shipped, so every computed value is the same:
 
-| Tree | v0.7.1 tag | This cut | What moved |
+| Tree | v0.7.2 tag | This cut | What moved |
 | --- | --- | --- | --- |
 | `src/anesthesia_sim/core/` | `513b792` | `513b792` | nothing |
 | `src/anesthesia_sim/data/` | `2c18351` | `2c18351` | nothing |
-| `tests/reference/` | `4fdbf10` | `4fdbf10` | nothing |
+| `tests/reference/` | `4fdbf10` | `77f6d24` | two comparisons, each now held to its relative limit alone |
 
-The interface code changed only by adding the button, its line and the hiding
-of empty columns. No line that formats a readout changed, so every readout
-shows what it showed in v0.7.1.
+No file under `src/` changed, so every readout shows what it showed in v0.7.2.
 
 § "What a tag ships that its notes may not name" says how work ships that
 merges on `main` after a release is cut and before its pull request lands.
@@ -242,7 +240,8 @@ so no release's notes name it (`PL-KRS6`).
 | v0.6.24 | Completed | **The release where the tests catch a wrong legend word and more wrong values in the layout and display code, and where each source on the missing fourth compartment is cited in full in one place.** | 4 items | `PL-KJ9Q` |
 | v0.7.0 | Completed | **The release where the compartment schematic shows where the agent is, each compartment a container filled to its tension and labeled with its amount and its share of the agent, and where the agent cost View gives the agent delivered as liquid and, at a price the user sets, as money, with every amount naming the temperature and pressure it is stated at.** | 163 items | `PL-P21M` |
 | v0.7.1 | Completed | **The release where the chart names the 1 MAC line beside the line itself, and where the model refuses a state or a step's matrix that its checks have not passed.** | 3 items | `PL-5XQ2` |
-| v0.7.2 | Completed / current baseline | **The release where an "i" button beside the agent selector names the agent's ISO 5360 color, where the concentration plot gets back the height that empty rows of run lines took, and where the layout tests also run on macOS.** | 3 items | `PL-R3VK` |
+| v0.7.2 | Completed | **The release where an "i" button beside the agent selector names the agent's ISO 5360 color, where the concentration plot gets back the height that empty rows of run lines took, and where the layout tests also run on macOS.** | 3 items | `PL-R3VK` |
+| v0.7.3 | Completed / current baseline | **The release where v0.8.0 is scoped, on the direction the project owner chose, as a patient whose body the model builds from age, sex, height and weight, and where the simulator itself is unchanged.** | 5 items | `PL-K1Z5` |
 
 There is no active v0.0.3 milestone. Any guide that labels the first patient
 sevoflurane build as v0.0.3 is superseded by this roadmap.
