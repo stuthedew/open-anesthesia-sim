@@ -102,7 +102,13 @@ from anesthesia_sim.app.theme import (
     ONE_MAC_LINE_DASH_PATTERN,
 )
 from anesthesia_sim.app.wash_in import is_wash_in, read_wash_in, wash_in_ratio
-from anesthesia_sim.core.concentration import Fraction, FractionSeries, MacPercent, Percent
+from anesthesia_sim.core.concentration import (
+    FRACTION_TYPES,
+    Fraction,
+    FractionSeries,
+    MacPercent,
+    Percent,
+)
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.governing_equations import (
     ALVEOLAR_FRACTION,
@@ -1485,8 +1491,11 @@ def test_assembling_a_frame_builds_no_checked_value_for_each_drawn_point(
     """A trace is checked once as a series, not once for each of its points.
 
     Before `PL-1GMV` a frame of two compared 24-hour runs built 27,330 checked
-    concentrations, one for each value of each trace. A later change that
-    builds one for each drawn point again fails here, whatever the machine.
+    concentrations here, one for each value of each trace. A later change that
+    builds one for each drawn point in this module fails here, whatever the
+    machine. The other way the saving can be lost is inside the series itself,
+    and `test_a_drawn_window_hands_values_the_series_screen_accepts` holds
+    that.
     """
 
     built = 0
@@ -1509,6 +1518,28 @@ def test_assembling_a_frame_builds_no_checked_value_for_each_drawn_point(
 
     assert len(frame.runs[0].times_s) > 100
     assert built == 0
+
+
+def test_a_drawn_window_hands_values_the_series_screen_accepts() -> None:
+    """The series screens the type of each value, so a float of another type would cost.
+
+    `FractionSeries` compares `type(value)` against `FRACTION_TYPES` in one
+    pass over the whole trace. A value whose type is not in that set, such as
+    a numpy float, passes `Fraction`'s own checks one at a time instead, which
+    is the cost `PL-1GMV` removed and no refusal would report. So what a drawn
+    window hands the frame is what decides whether the saving holds.
+    """
+
+    controller = _run(600)
+    window = controller.drawn_window(0.0, 600.0, 200)
+    values = [
+        value
+        for quantity in COMPARTMENT_QUANTITIES
+        for value in window.compartment_fractions(RecordedSeries("sevoflurane", quantity))
+    ]
+
+    assert len(values) > 100
+    assert {type(value) for value in values} <= FRACTION_TYPES
 
 
 def test_a_frame_missing_a_compartment_is_refused() -> None:

@@ -312,10 +312,14 @@ class FractionSeries(tuple[float, ...], CheckedTuple):
 
     A value of minus zero is stored as zero, as `negative_zero_as_zero`
     stores it for every checked quantity, so a formatter cannot print a drawn
-    value as `-0.00%`. A one-hour run holds eight zeros in its drawn window
-    and no signed zero, and storing them costs 37 us for a trace of 902 points
-    against 2 us for copying it (measured 2026-12-24, `PL-1GMV`). Every other
-    value is stored exactly as the window gave it.
+    value as `-0.00%`. That runs after the passes above, not before them: it
+    returns zero for anything that compares equal to zero, so normalizing
+    first would turn a `False`, a `Percent(0.0)` or a `Decimal(0)` into a
+    plain zero and accept a series that `Fraction` refuses. A one-hour run
+    holds eight zeros in its drawn window and no signed zero, and storing them
+    costs 37 us for a trace of 902 points against 2 us for copying it
+    (measured 2026-12-24, `PL-1GMV`). Every other value is stored exactly as
+    the window gave it.
 
     A pickle or a copy rebuilds the series through this constructor
     (`CheckedTuple`), so the checks run again on what it loads. The rebuilt
@@ -344,12 +348,12 @@ class FractionSeries(tuple[float, ...], CheckedTuple):
     __slots__ = ()
 
     def __new__(cls, values: Iterable[float], *, name: str = "fraction series") -> Self:
-        series = super().__new__(cls, map(negative_zero_as_zero, values))
+        given = tuple(values)
 
-        if not _every_value_compares_inside_the_range(series):
-            _refuse_the_first_value(series, name)
+        if not _every_value_compares_inside_the_range(given):
+            _refuse_the_first_value(given, name)
 
-        return series
+        return super().__new__(cls, map(negative_zero_as_zero, given))
 
 
 class Percent(float, CheckedQuantity):

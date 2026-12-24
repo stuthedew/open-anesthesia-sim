@@ -234,6 +234,23 @@ percent of one atmosphere read as though every drawn percent is refused by
 percents produced; the row now says that a drawn trace is converted from a
 checked series instead.
 
+**The sixth blind review found two things, both in the fix above.** Storing
+minus zero as zero ran before the passes that screen each value's type, and
+the rule that does it returns zero for anything that compares equal to zero,
+so a `False`, a `Percent(0.0)`, a `CaseInstant(0)` or a `Decimal(0)` became a
+plain zero and was accepted, where `Fraction` refuses each of them. A run's
+first drawn window is all zeros, so a caller handing the series the wrong
+quantity would have been accepted at the start of a run and refused minutes
+later at the first value above zero. The series now screens the values as the
+caller gave them and stores zero afterwards, and the three refusals have a
+zero-valued case each. The test that counts checked values built while a frame
+is assembled watches this module's own name for the type, which frame assembly
+no longer reaches at all, so it cannot see the other way the saving could be
+lost: if the screen's comparison of each value's type ever failed, every value
+would be built one at a time and the series would still be accepted. A test
+now reads a drawn window directly and requires every value's type to be one
+the screen accepts, and the counting test says which half it holds.
+
 **One finding is declined: the drawn point in a refusal is numbered from zero.**
 The review read "at drawn point 100" as a point a user would count as the
 hundred-and-first. The number is the index a developer reads in the stored

@@ -1027,8 +1027,18 @@ def test_a_series_holding_a_value_outside_the_range_is_refused(
         ((0.5, True), "at drawn point 1 of True has type bool, not int or float"),
         ((0.5, Percent(50.0)), "at drawn point 1 of 50.0 is a Percent, not a Fraction"),
         ((0.5, CaseInstant(2)), "at drawn point 1 of 2 was built as CaseInstant"),
+        ((0.5, False), "at drawn point 1 of False has type bool, not int or float"),
+        ((0.5, Percent(0.0)), "at drawn point 1 of 0.0 is a Percent, not a Fraction"),
+        ((0.5, CaseInstant(0)), "at drawn point 1 of 0 was built as CaseInstant"),
     ],
-    ids=["a bool", "a percent", "another quantity"],
+    ids=[
+        "a bool",
+        "a percent",
+        "another quantity",
+        "a bool of zero",
+        "a percent of zero",
+        "another quantity of zero",
+    ],
 )
 def test_a_series_holding_a_value_of_the_wrong_kind_is_refused(
     values: tuple[float, ...], refused: str
@@ -1037,7 +1047,10 @@ def test_a_series_holding_a_value_of_the_wrong_kind_is_refused(
 
     A `bool` is not a setting, a percent is a missed conversion, and a value
     built as another checked quantity is a swapped argument
-    (`core/checked_number.py`).
+    (`core/checked_number.py`). The zero of each kind is here because the
+    series stores minus zero as zero, and the rule that does it returns zero
+    for anything that compares equal to zero, so screening the values as the
+    caller gave them is what keeps these refusals (`PL-1GMV`).
     """
 
     with pytest.raises(
