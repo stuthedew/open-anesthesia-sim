@@ -2905,8 +2905,9 @@ in the same file). A real failed step is worded for the user and keeps its
 message in the details
 (`test_a_failed_step_is_worded_for_the_user_and_its_message_kept_in_the_details`
 in `tests/integration/simulation_view/test_simulation_view_failure_details.py`).
-The same file tests the toggle, the copy button, the folding of new details,
-each kind's words on a real halt, the refused Reset's line and the run's name.
+The same file tests the toggle, the copy button, the keyboard focus on the link,
+the folding of new details, each kind's words on a real halt, the refused
+Reset's line and the run's name.
 
 ### Naming the run in a comparison
 
