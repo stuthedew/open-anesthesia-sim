@@ -9,6 +9,7 @@ feature: fewer-red-runs
 touches: tests/integration/simulation_view/test_simulation_view_page.py
 added: 2026-12-10
 closed: 2026-12-24
+pr: 2442
 filed-pr: 2425
 payoff: The long-paste test stops failing on branches that did not touch it, so its red run costs no session a second full check run.
 tests: tests/integration/simulation_view/test_simulation_view_page.py::test_a_long_paste_in_the_flow_box_leaves_the_window_as_wide_as_it_was

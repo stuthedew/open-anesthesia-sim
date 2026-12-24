@@ -9,6 +9,7 @@ feature: fewer-red-runs
 touches: tests/integration/simulation_view/test_simulation_view_page.py, tests/integration/simulation_view/simulation_view_support.py, tests/integration/simulation_view/test_simulation_view_controls.py, tests/integration/test_interface_wording.py
 added: 2026-12-10
 closed: 2026-12-24
+pr: 2442
 payoff: A red check run on a branch means the branch broke something, instead of costing a session a second full run to find out that it did not.
 tests: tests/integration/simulation_view/test_simulation_view_page.py::test_a_flow_left_in_its_box_is_refused_while_another_window_is_active
 ---
