@@ -5,6 +5,7 @@ priority: P2
 effort: S
 status: done
 classes: defect, infra
+milestone: v0.7.5
 touches: .claude/hooks/push_check_guard.py, tests/unit/test_push_check_guard.py, tools/doc_check.py, tests/unit/test_doc_check.py, tools/rules_paths_check.py, tests/unit/test_line_splits.py, subprojects/docket/src/docket/vcs.py, subprojects/docket/src/docket/instructions.py, subprojects/docket/src/docket/python.py
 deferred-from: v0.8.0 - measured and filed 2026-12-24, after the 2026-12-10 freeze
 added: 2026-12-24
