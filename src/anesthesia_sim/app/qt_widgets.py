@@ -3835,7 +3835,7 @@ def _send_announcement(source: QWidget, message: str, *, interrupt: bool) -> Non
 class _LinkLine(NumberKeptWithUnitLabel):
     """A wrapped line of text with one link in it, which one press of Tab reaches.
 
-    Under Qt's own behaviour a line that holds a link takes the keyboard focus
+    Under Qt's own behavior a line that holds a link takes the keyboard focus
     first, with no mark, and only a second press of Tab moves to the link. A
     user who has pressed Tab once cannot see where the focus is, and Enter does
     nothing (WCAG 2.2 SC 2.4.7). This line moves the focus on to its link at
