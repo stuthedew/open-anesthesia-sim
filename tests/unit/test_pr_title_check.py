@@ -32,6 +32,63 @@ from pathlib import Path
 import open_pull_requests
 import pr_title_check
 import pytest
+from docket.vcs import GitSilence, GitUnanswered
+
+
+def test_a_read_is_asked_through_the_batched_runner(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The batch is what keeps a store of 3,443 item files readable in 11 s (`PL-V8LD`)."""
+
+    asked: list[list[str]] = []
+
+    def runner(args: list[str], root: Path) -> str:
+        asked.append(list(args))
+        return "the file's text"
+
+    monkeypatch.setattr(pr_title_check, "_RUNNER", runner)
+
+    assert pr_title_check._git(["show", "main:docs/items/PL-K7QX-a.md"]) == "the file's text"
+    assert asked == [["show", "main:docs/items/PL-K7QX-a.md"]]
+
+
+def test_a_silence_from_the_runner_is_asked_again_so_the_caller_gets_git_s_reason(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The runner reports only that git said nothing; the reason comes from `read_git`."""
+
+    monkeypatch.setattr(pr_title_check, "_RUNNER", lambda args, root: GitSilence())
+
+    def again(args: list[str], root: Path) -> str:
+        raise GitUnanswered("fatal: Not a valid object name no-such-ref")
+
+    monkeypatch.setattr(pr_title_check, "read_git", again)
+
+    with pytest.raises(GitUnanswered, match="Not a valid object name no-such-ref"):
+        pr_title_check._git(["show", "no-such-ref:docs/items/PL-K7QX-a.md"])
+
+
+@pytest.fixture(autouse=True)
+def _no_batch(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Stop the blob batch from reading the repository this suite runs in.
+
+    `_git` asks through a `GitRunner`, which answers a `git show REF:PATH` from
+    one `git cat-file --batch` process it starts with `subprocess.Popen`. The
+    fakes below answer `subprocess.run`, so without this the batch would speak
+    to the real repository instead of to them. A `Popen` of that one command
+    that fails leaves the runner reading through `subprocess.run`, which is the
+    fallback it keeps for every shape the batch cannot answer. Every other
+    `Popen` is the real one, because `subprocess.run` makes one and a test here
+    builds a repository with it (`PL-V8LD`).
+    """
+
+    started = subprocess.Popen
+
+    def refuse(args: object, *rest: object, **kwargs: object) -> object:
+        if list(args) == ["git", "cat-file", "--batch"]:  # type: ignore[call-overload]
+            raise OSError("no batch process in the tests")
+        return started(args, *rest, **kwargs)  # type: ignore[call-overload]
+
+    monkeypatch.setattr(subprocess, "Popen", refuse)
+
 
 CLOSED = "---\nid: {id}\ntitle: T\nstatus: {status}\n---\n"
 

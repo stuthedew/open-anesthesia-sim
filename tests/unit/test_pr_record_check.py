@@ -25,6 +25,31 @@ import pr_record_check
 import pr_title_check
 import pytest
 
+
+@pytest.fixture(autouse=True)
+def _no_batch(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Stop the blob batch from reading the repository this suite runs in.
+
+    `_git` asks through a `GitRunner`, which answers a `git show REF:PATH` from
+    one `git cat-file --batch` process it starts with `subprocess.Popen`. The
+    fakes below answer `subprocess.run`, so without this the batch would speak
+    to the real repository instead of to them. A `Popen` of that one command
+    that fails leaves the runner reading through `subprocess.run`, which is the
+    fallback it keeps for every shape the batch cannot answer. Every other
+    `Popen` is the real one, because `subprocess.run` makes one and a test here
+    builds a repository with it (`PL-V8LD`).
+    """
+
+    started = subprocess.Popen
+
+    def refuse(args: object, *rest: object, **kwargs: object) -> object:
+        if list(args) == ["git", "cat-file", "--batch"]:  # type: ignore[call-overload]
+            raise OSError("no batch process in the tests")
+        return started(args, *rest, **kwargs)  # type: ignore[call-overload]
+
+    monkeypatch.setattr(subprocess, "Popen", refuse)
+
+
 ITEM = "---\nid: {id}\ntitle: T\nstatus: {status}\n{extra}---\n"
 
 

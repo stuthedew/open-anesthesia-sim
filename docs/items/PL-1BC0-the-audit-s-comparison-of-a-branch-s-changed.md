@@ -3,14 +3,17 @@ id: PL-1BC0
 title: The audit's comparison of a branch's changed tests runs past its 2-hour limit when the branch changes a test in the envelope sweep, so the audit has no answer for that branch
 priority: P2
 effort: M
-status: ready
+status: done
 classes: defect, infra
 feature: verify-false-reject
 touches: subprojects/docket/src/docket/verify.py, tools/diff_mutation.py, docs/mutation-testing.md
 deferred-from: v0.7.0 - found after the gate froze; it changes how the close-out audit runs and no simulated or displayed value
 added: 2026-12-08
+closed: 2026-12-24
+pr: 2445
 filed-pr: 2405
 payoff: a branch that changes the envelope sweep's tests can be closed with the audit's own verdict instead of one assembled by hand
+tests: tests/unit/test_diff_mutation.py::test_a_stopped_comparison_keeps_its_trees_and_the_next_run_resumes, tests/unit/test_diff_mutation.py::test_a_comparison_whose_source_has_moved_builds_its_trees_again, tests/unit/test_diff_mutation.py::test_a_finished_comparison_leaves_no_trees_behind, tests/unit/test_diff_mutation.py::test_not_checked_names_the_mutants_the_run_has_not_decided, subprojects/docket/tests/test_verify.py::test_a_run_past_its_limit_carries_the_project_s_note
 recurrences: 2026-12-08 PL-P4F4
 ---
 
