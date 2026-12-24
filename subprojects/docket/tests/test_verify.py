@@ -2665,6 +2665,22 @@ def test_a_run_past_its_limit_is_refused(tmp_path: Path, monkeypatch: pytest.Mon
     assert "did not finish" in check.detail
 
 
+def test_a_run_past_its_limit_carries_the_project_s_note(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(verify_module, "MUTATION_TIMEOUT_S", 0.5)
+    root = _repo(tmp_path)
+    _changed_test(root)
+    config = _config(
+        mutation_command=_mutation(root, ALL_CAUGHT, wait_s=5),
+        mutation_timeout_note="Run it again; it goes on from what it decided.",
+    )
+
+    check = _check(verify(root, _item(), config, "HEAD~1", self_audit=True), MUTATION_CHECK)
+
+    assert check.detail.endswith("Run it again; it goes on from what it decided.")
+
+
 def test_a_project_with_no_mutation_command_is_told_nothing_was_measured(tmp_path: Path) -> None:
     root = _repo(tmp_path)
     _changed_test(root)

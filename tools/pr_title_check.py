@@ -77,6 +77,7 @@ every failure is a skip, rather than two that can drift apart.
 from __future__ import annotations
 
 import argparse
+import atexit
 import os
 import sys
 from pathlib import Path
@@ -87,11 +88,19 @@ sys.path.insert(0, str(ROOT / "subprojects" / "docket" / "src"))
 from docket.config import load as load_config  # noqa: E402
 from docket.model import Item, parse_item  # noqa: E402
 from docket.store import read_items  # noqa: E402
+from docket.vcs import (  # noqa: E402
+    GitRunner,
+    _items_at,
+    answered,
+    default_base,
+    head_branch,
+    leading_ids,
+    read_git,
+)
 
 # `GitUnanswered` is docket's, raised for a ref git did not read and for a
 # `WORKING_TREE` the disk did not, so a reader of either catches one class.
 from docket.vcs import GitUnanswered as GitUnanswered  # noqa: E402
-from docket.vcs import _items_at, default_base, head_branch, leading_ids, read_git  # noqa: E402
 
 from open_pull_requests import open_pull_requests, repo_slug  # noqa: E402
 
@@ -102,6 +111,16 @@ ITEMS_DIR = load_config(ROOT).items_dir
 #: on disk, committed or not. Git refuses a ref name with a space in it, so no
 #: ref can be taken for this.
 WORKING_TREE = "the working tree"
+
+
+#: How this module and `pr_record_check.py`, which reads through
+#: `closed_items_at`, ask git. One runner for the command, closed at exit
+#: because a `cat-file --batch` process must not outlive what opened it. It
+#: remembers nothing: the batch is what this is for, and a memo over a whole
+#: command could answer a moved ref from before it moved, which is the hazard
+#: `GitRunner`'s own documentation names.
+_RUNNER = GitRunner(memoize=False)
+atexit.register(_RUNNER.close)
 
 
 def _git(args: list[str]) -> str:
@@ -117,8 +136,21 @@ def _git(args: list[str]) -> str:
     reads the same question (`PL-S9JK`): a stdout that is not text here is
     unread rather than a `UnicodeDecodeError`, and the one blob read comes
     back translated as `read_text` translates its file (`PL-0R4M`).
+
+    Asked through `_RUNNER` first, whose `git cat-file --batch` answers a
+    `git show REF:PATH` from one process (`PL-0J9K`). `closed_items_at` asks
+    for one blob per item file, and a process for each is 60 ms in a project
+    container, where a wrapper screens every command: the 3,443 item files of
+    2026-12-24 took 215 s in each of the two checks that read the store, and
+    `make check` then ran past the 30-minute limit the close-out audit stops it
+    at. Through the batch the same reads take 11 s (`PL-V8LD`).
+
+    A silence from the runner is asked again through `read_git`, because the
+    runner reports only that git said nothing and the caller is owed the reason
+    git gave. That costs one process on the failing path alone.
     """
-    return read_git(args, ROOT)
+    text = _RUNNER(args, ROOT)
+    return text if answered(text) else read_git(args, ROOT)
 
 
 def closed_items_at(ref: str) -> dict[str, Item]:
@@ -135,9 +167,11 @@ def closed_items_at(ref: str) -> dict[str, Item]:
     # it (`PL-86H3`). Each is keyed by the id its front matter declares, which
     # is the id a title and a `pr:` record name; a file whose name leads with
     # another id is `docket check`'s slug advisory.
+    #
+    # One blob read for each file, which `_git` serves from one batched git
+    # process rather than from a process each (`PL-V8LD`).
     for path in _items_at(ref, ROOT, ITEMS_DIR, lambda args, _root: _git(args)).values():
-        text = _git(["show", f"{ref}:{path}"])
-        item = parse_item(text, path.rsplit("/", 1)[-1])
+        item = parse_item(_git(["show", f"{ref}:{path}"]), path.rsplit("/", 1)[-1])
         if not item.is_open and item.identifier:
             closed[item.identifier] = item
     return closed

@@ -3,14 +3,17 @@ id: PL-1BC0
 title: The audit's comparison of a branch's changed tests runs past its 2-hour limit when the branch changes a test in the envelope sweep, so the audit has no answer for that branch
 priority: P2
 effort: M
-status: ready
+status: done
 classes: defect, infra
 feature: verify-false-reject
 touches: subprojects/docket/src/docket/verify.py, tools/diff_mutation.py, docs/mutation-testing.md
 deferred-from: v0.7.0 - found after the gate froze; it changes how the close-out audit runs and no simulated or displayed value
 added: 2026-12-08
+closed: 2026-12-24
+pr: 2445
 filed-pr: 2405
 payoff: a branch that changes the envelope sweep's tests can be closed with the audit's own verdict instead of one assembled by hand
+tests: tests/unit/test_diff_mutation.py::test_a_stopped_comparison_keeps_its_trees_and_the_next_run_resumes, tests/unit/test_diff_mutation.py::test_a_comparison_whose_source_has_moved_builds_its_trees_again, tests/unit/test_diff_mutation.py::test_a_finished_comparison_leaves_no_trees_behind, tests/unit/test_diff_mutation.py::test_not_checked_names_the_mutants_the_run_has_not_decided, subprojects/docket/tests/test_verify.py::test_a_run_past_its_limit_carries_the_project_s_note
 recurrences: 2026-12-08 PL-P4F4
 ---
 
@@ -72,3 +75,76 @@ assembling it by hand.
 branch measured past the limit since `PL-D59R` narrowed the comparison on
 2026-10-31, and the cause is one test file's reach rather than a rule that
 keeps producing items.
+
+**Route chosen, 2026-12-24: keep the comparison's trees, and resume into them.**
+Route 1 of the two above. What decided it is what mutmut 3.8.1 does with a
+result it has already recorded, read in
+`.venv/lib/python3.15/site-packages/mutmut/__main__.py` in this session:
+
+- Generating the mutants of a file keeps the exit code recorded for every
+  function whose source hash is unchanged, and resets to `None` only the
+  functions that changed (lines 199 to 213). A change to the configuration or
+  to a watched non-Python file resets every result (lines 628 to 660), so
+  mutmut itself refuses a stale resume.
+- The run loop skips a mutant whose result stands, but **only when the command
+  names no mutants**: `if not mutant_names and result is not None: continue`
+  (line 1029). `mutant_names` are the patterns the command carries (line 938),
+  and `tools/diff_mutation.py` always passes patterns, so today a second run
+  repeats the whole comparison.
+- Each result is written to the file's `.meta` as it lands (lines 913 to 918),
+  so a run stopped part way keeps what it decided.
+
+So a resume needs three things, and nothing more: the two trees have to outlive
+the run, `mutants/` must not be emptied at the start of a resumed run, and the
+resumed run must name the mutants whose `.meta` records no result instead of the
+patterns. `recorded_exit_codes` already reads those files.
+
+**Why not route 2, the CI job.** A session cannot start one. The repository's
+own hook, `.claude/hooks/gh_write_guard.py`, lets a `gh api` write through only
+when its endpoint is under this repository's `pulls` (line 298), so
+`workflow_dispatch` is refused, and the job would have to be triggered by a
+marker file and a push, its result read back from an artifact. That is a
+workflow, a trigger convention and an artifact reader, against one tool's own
+scratch directory for route 1. Route 2 stays the fallback if a resumed
+comparison still cannot finish in two sittings, and PL-TLKY's own run shows it
+works: 2 h 45 min on a hosted runner, inside a job's six-hour limit.
+
+**What this does not fix.** `bin/docket verify --self` stops the command at
+`MUTATION_TIMEOUT_S` with `subprocess.run`'s timeout, which kills the tool and
+not mutmut's worker processes. Any worker left behind would compete with the
+next sitting. Measured on neither run so far; `PL-H4PV` records it.
+
+**Built 2026-12-24: the comparison keeps its trees and the next run goes on
+from them.** Five changes:
+
+1. `tools/diff_mutation.py` keeps the two trees in `mutation-comparison/`,
+   which `.gitignore` holds, instead of a temporary directory that goes with
+   the run. `_kept_trees` writes a key beside them, and `_comparison_key`
+   builds that key from the commit the branch is compared against, the
+   selected tests, and a digest of every file the trees are copied from. A run
+   whose key differs builds the trees again. The directory goes once the
+   comparison has an answer, so the next branch starts clean.
+2. `not_checked` reads the mutants that mutmut has generated but not run, from
+   the `.meta` file beside each compared file, where mutmut writes `None` for
+   each one it has not decided.
+3. `_compared_statuses` takes `resuming`. With it, the base run names those
+   mutants in place of its patterns, because mutmut lets a recorded result
+   stand only when the command names no mutant at all. Where none is left it
+   does not start mutmut and reads the recorded results as they are.
+4. `run` takes `keep`, which leaves `mutants/` as it is, so the recorded
+   results survive into the resumed run.
+5. `bin/docket verify` says what to do. docket names no mutation tool, so it
+   cannot know whether a project's own tool can be run again; the project
+   writes that sentence as `mutation_timeout_note` in `docket.toml`, and the
+   message the check prints when the command runs past its limit ends with it.
+
+**What a session sees.** The resumed run prints, to stderr, how many of the
+compared mutants are still to run, so the log of each sitting says how far the
+comparison has got.
+
+**Measured.** `tests/unit/test_diff_mutation.py` and the docket tests pass:
+147 and 61 of them, on 2026-12-24. The resume itself is not measured against
+the envelope sweep, because that run takes two hours a sitting; the first
+branch that changes those tests will measure it, and `PL-1BC0`'s own test
+proves that a stopped comparison keeps its trees, that the next run is told it
+is resuming, and that a comparison of another tree builds its trees again.

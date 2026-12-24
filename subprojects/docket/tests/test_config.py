@@ -28,6 +28,17 @@ def test_settings_override_the_defaults(tmp_path: Path) -> None:
     assert config.process_classes == Config().process_classes
 
 
+def test_the_mutation_timeout_note_is_read_from_the_config_and_is_empty_by_default(
+    tmp_path: Path,
+) -> None:
+    assert load(tmp_path).mutation_timeout_note == ""
+    (tmp_path / "docket.toml").write_text(
+        '[docket]\nmutation_timeout_note = "Run it again."\n', encoding="utf-8"
+    )
+
+    assert load(tmp_path).mutation_timeout_note == "Run it again."
+
+
 def test_version_policy_defaults_to_inferring(tmp_path: Path) -> None:
     assert load(tmp_path).version_policy == "infer"
 

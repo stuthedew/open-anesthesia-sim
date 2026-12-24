@@ -294,6 +294,13 @@ class Config:
     #: leaves the check a note: docket names no mutation tool, so the project
     #: supplies one.
     mutation_command: str = ""
+    #: What `docket verify` adds to its message when `mutation_command` runs
+    #: past `MUTATION_TIMEOUT_S`, which is the moment a session has to decide
+    #: what to do next. Only the project knows whether its own tool can be run
+    #: again to carry on, so the project writes the sentence. Empty by default,
+    #: which leaves the message the bare fact that the command did not finish
+    #: (`PL-1BC0`).
+    mutation_timeout_note: str = ""
     #: Paths a delegated item may never modify, whatever its check proves.
     #: Empty by default, and that default is fail-closed rather than
     #: permissive: with nothing declared protected, no item is delegable at
@@ -721,6 +728,11 @@ def load(root: Path) -> Config:
         record_dir=_store_dir(section.get("record_dir"), defaults.record_dir, "record_dir"),
         mutation_command=_str(
             section.get("mutation_command"), defaults.mutation_command, "mutation_command"
+        ),
+        mutation_timeout_note=_str(
+            section.get("mutation_timeout_note"),
+            defaults.mutation_timeout_note,
+            "mutation_timeout_note",
         ),
         code_paths=_tuple(section.get("code_paths"), defaults.code_paths, "code_paths"),
         product_paths=_tuple(section.get("product_paths"), defaults.product_paths, "product_paths"),
