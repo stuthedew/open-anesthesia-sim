@@ -4,3 +4,7 @@ time	session	guard	rule
 2026-12-24T03:47:18.791968+00:00	7dccb1e8-da3c-5298-a1bf-8c92b9794e25	gate-status-guard	status-swallowed:make docket
 2026-12-24T04:08:51.432410+00:00	7dccb1e8-da3c-5298-a1bf-8c92b9794e25	gate-status-guard	status-swallowed:pytest
 2026-12-24T04:34:32.000023+00:00	7dccb1e8-da3c-5298-a1bf-8c92b9794e25	gh-write-guard	gh-write
+2026-12-24T04:53:46.583396+00:00	7dccb1e8-da3c-5298-a1bf-8c92b9794e25	git-ref-guard	delete-tracking-ref
+2026-12-24T04:55:29.705817+00:00	7dccb1e8-da3c-5298-a1bf-8c92b9794e25	gate-status-guard	status-swallowed:ruff
+2026-12-24T05:39:19.941129+00:00	7dccb1e8-da3c-5298-a1bf-8c92b9794e25	gate-status-guard	status-swallowed:ruff
+2026-12-24T06:02:33.556108+00:00	7dccb1e8-da3c-5298-a1bf-8c92b9794e25	gate-status-guard	arm-piped

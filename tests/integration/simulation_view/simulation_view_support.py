@@ -100,6 +100,11 @@ from anesthesia_sim.app.views import (
     RunDials,
     WashInView,
 )
+from anesthesia_sim.core.agent_amount import AgentAmount
+from anesthesia_sim.core.agent_simulation_validation import (
+    AgentSimulationValidationResult,
+    AgentSimulationValidator,
+)
 from anesthesia_sim.core.alveolar import AlveolarCompartment
 from anesthesia_sim.core.blood_flow import PerfusionFraction
 from anesthesia_sim.core.concentration import Fraction, MacMultiple
@@ -1459,3 +1464,57 @@ def _dial_readings(row: RunDials) -> list[tuple[str, int]]:
         (dial.value_label.text(), dial.slider.sliderPosition())
         for dial in controls.findChildren(ParameterSlider)
     ]
+
+
+def _a_failing_check() -> AgentSimulationValidationResult:
+    """Return a failing accounting check with totals that no run in these tests reaches.
+
+    A run at the default settings has delivered about 0.4 L of agent at 5 minutes.
+    So a panel that pairs this check's verdict with the restored step's amounts shows
+    different numbers from a panel that shows this check's own amounts. The restored
+    step is the one that the run returns to when the core rolls a rejected step back.
+    The validator builds the check from these totals, the same way that it builds the
+    check for a step.
+    """
+
+    validator = AgentSimulationValidator()
+    validator.record_external_agent_transfer(delivered_agent_l=40.0, exhausted_agent_l=20.0)
+
+    return validator.check_agent_accounting(currently_stored_agent_l=AgentAmount(14.0))
+
+
+def _reject_the_next_accounting_check(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Make the next step's accounting check fail, once, with the check from `_a_failing_check`.
+
+    For one call, `require_valid_agent_accounting` evaluates that check instead of the
+    step's own check. So the step raises the real `AgentSimulationValidationError`,
+    built by the real code, and the core rolls the step back. The failure is injected
+    because no supported setting makes the accounting fail. The injected check's totals
+    differ from the restored step's totals by enough to change what the panel shows.
+    Until the test-strength pass of `PL-J5GC`, the injected check used the step's own
+    totals, and one 0.1 s step changed no amount that the panel shows. So a panel that
+    showed the restored step's amounts with the rejected verdict still passed the test.
+    """
+
+    real_require = AgentSimulationValidator.require_valid_agent_accounting
+    rejected = _a_failing_check()
+    armed = [True]
+
+    def failed_check(
+        validator: AgentSimulationValidator, currently_stored_agent_l: float
+    ) -> AgentSimulationValidationResult:
+        return rejected
+
+    def require_once(
+        validator: AgentSimulationValidator, currently_stored_agent_l: float
+    ) -> AgentSimulationValidationResult:
+        if not armed:
+            return real_require(validator, currently_stored_agent_l)
+
+        armed.clear()
+
+        with pytest.MonkeyPatch.context() as once:
+            once.setattr(AgentSimulationValidator, "check_agent_accounting", failed_check)
+            return real_require(validator, currently_stored_agent_l)
+
+    monkeypatch.setattr(AgentSimulationValidator, "require_valid_agent_accounting", require_once)

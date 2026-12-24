@@ -3191,7 +3191,16 @@ accounting view, so the chooser is how a user reaches it.
 empty banner takes no room, so a banner that opens makes the Areas below it
 shorter by its own height and the page's spacing under it. A refused setting's
 banner is two lines tall at a laptop screen's width, and a halted run's is
-three, with the line that offers its details under it. In the Induction
+three, with the line that offers its details under it. The banner for a run
+stopped at the supported run length is three lines at those widths, and it
+moves the foot of the Maintenance lesson below its Area's edge at 1366 by 768.
+In macOS's font those three lines are taller again: at 1366 by 768 they leave
+the Maintenance Area too short for the schematic, which shows the notice that
+the area is too small in place of the lesson, and at 1440 by 900 they move the
+foot of the Induction wash-in plot 19 px below its Area's edge (`PL-C5TS`,
+measured on the macOS runner, 2026-12-24). The longest text a setting's box
+takes, quoted whole in a refused setting's banner, leaves that banner as tall
+as a short refusal does at these widths (`PL-YXBZ`, measured 2026-12-24). In the Induction
 Workspace at 1440 by 900, and in the Maintenance Workspace at 1366 by 768,
 the halted run's banner moves the foot of the lesson, the wash-in plot or the
 row of containers, below the edge of its Area. The refused setting's banner
@@ -3202,7 +3211,7 @@ whole. A container, label line or share bar that the Area's edge cuts is not
 drawn, as at any other scroll (§ "The compartment schematic: what its heights,
 amounts and share bar assert"). At the other screen sizes at which each
 Workspace must show its lesson whole (`PL-D5J4`), the lesson stays whole while
-one run shows either banner (`PL-95TL`). A user who opens a halted run's
+one run shows any of these banners (`PL-95TL`). A user who opens a halted run's
 details with "Show details" makes the banner about 140 to 150 px tall in the
 Linux test fonts, and 172 px in macOS's. The
 lesson then scrolls inside its Area at more of the sizes, by no more than the
@@ -3233,6 +3242,10 @@ leave the lesson whole at one of the two sizes.
 checks each size with the details open, and that a too-small notice then names
 hiding them (`too_small_text` in `app/view_registry.py`,
 `AreaLayout.show_run_details` in `app/area_layout.py`).
+`test_each_shipped_workspace_keeps_its_lesson_in_view_in_every_page_state`
+walks every state the page can show, which the types that decide its content
+give it, and fails where a state takes the lesson's room and this section does
+not record that it does (`PL-C5TS`).
 
 **An area's header and its view's pinned row stay in view while the page
 scrolls the area** (`PL-DKQ5`). The header names the view and any run the
@@ -7412,8 +7425,8 @@ view under each slider made the setting cards 29 px taller, which no shipped
 Workspace had room for at 1366 by 768. Opened under the slider, it pushed
 Induction's wash-in plot and Maintenance's containers out of their Areas at
 the smallest screens. In the slider's place it costs at most 4 px
-(`PL-LS34`,
-`test_each_shipped_workspace_shows_its_lesson_whole_while_a_setting_is_typed`
+(`PL-LS34`, the open-box state of
+`test_each_shipped_workspace_keeps_its_lesson_in_view_in_every_page_state`
 and the flow-box case of
 `test_the_maintenance_schematic_leaves_room_for_macos_text_at_1366_by_768` in
 `tests/integration/simulation_view/test_simulation_view_page.py`).
@@ -7517,7 +7530,7 @@ wording of each refusal
 `test_a_slipped_decimal_point_on_the_vaporizer_offers_no_step`,
 `test_a_typed_step_that_the_program_dropped_is_named_with_its_unit_in_the_banner`
 and `test_a_box_takes_32_characters_and_the_note_for_more_names_the_length_and_the_limit`).
-`test_each_shipped_workspace_shows_its_lesson_whole_and_uncovered_while_a_typed_value_is_refused`
+`test_each_shipped_workspace_keeps_its_lesson_in_view_in_every_page_state`
 in `tests/integration/simulation_view/test_simulation_view_page.py` holds the
 note clear of each shipped Workspace's lesson, and
 `test_a_long_paste_in_the_flow_box_leaves_the_window_as_wide_as_it_was` in the
@@ -8096,10 +8109,11 @@ painted to its share, at one length for all six, in its own container's column.
 `test_the_share_line_adds_no_width_to_a_column` in the same file checks that no
 share line is wider than the widest name or amount, so the share lines leave the
 schematic's width as it was.
-`test_each_shipped_workspace_shows_its_lesson_whole_with_one_run` in
+`test_each_shipped_workspace_keeps_its_lesson_in_view_in_every_page_state` in
 `tests/integration/simulation_view/test_simulation_view_page.py` checks that
 the containers and the share caption are wholly in view in the Maintenance
-Workspace at 1366 by 768 and three larger screen sizes.
+Workspace at 1366 by 768 and three larger screen sizes, with one run and
+nothing else on the page.
 The fit at 1366 by 768 was also checked in macOS's own font and style
 (`.AppleSystemUIFont` at 13 pt, Qt's `macos` style), under Qt's `cocoa`
 platform on a GitHub macOS runner, on 2026-11-28 (`PL-H100`). There the foot of
