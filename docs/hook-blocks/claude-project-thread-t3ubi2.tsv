@@ -8,3 +8,6 @@ time	session	guard	rule
 2026-12-24T04:55:29.705817+00:00	7dccb1e8-da3c-5298-a1bf-8c92b9794e25	gate-status-guard	status-swallowed:ruff
 2026-12-24T05:39:19.941129+00:00	7dccb1e8-da3c-5298-a1bf-8c92b9794e25	gate-status-guard	status-swallowed:ruff
 2026-12-24T06:02:33.556108+00:00	7dccb1e8-da3c-5298-a1bf-8c92b9794e25	gate-status-guard	arm-piped
+2026-12-24T06:51:49.254703+00:00	7dccb1e8-da3c-5298-a1bf-8c92b9794e25	gate-status-guard	status-swallowed:ruff
+2026-12-24T07:16:10.518961+00:00	7dccb1e8-da3c-5298-a1bf-8c92b9794e25	gate-status-guard	status-swallowed:ruff
+2026-12-24T07:50:02.161978+00:00	7dccb1e8-da3c-5298-a1bf-8c92b9794e25	gate-status-guard	status-swallowed:ruff
