@@ -979,11 +979,11 @@ def test_an_empty_series_is_a_window_that_draws_nothing() -> None:
 @pytest.mark.parametrize(
     ("values", "refused"),
     [
-        ((0.5, float("nan")), "at drawn point 1 of nan"),
-        ((0.5, float("inf")), "at drawn point 1 of inf"),
-        ((float("-inf"), 0.5), "at drawn point 0 of -inf"),
-        ((float("inf"), float("-inf")), "at drawn point 0 of inf"),
-        ((1e308, 1e308), "at drawn point 0 of 1e+308"),
+        ((0.5, float("nan")), "(drawn point 1) of nan"),
+        ((0.5, float("inf")), "(drawn point 1) of inf"),
+        ((float("-inf"), 0.5), "(drawn point 0) of -inf"),
+        ((float("inf"), float("-inf")), "(drawn point 0) of inf"),
+        ((1e308, 1e308), "(drawn point 0) of 1e+308"),
     ],
     ids=["a NaN", "an infinity", "a negative infinity", "two infinities", "a sum that overflows"],
 )
@@ -1006,7 +1006,7 @@ def test_a_series_holding_a_value_that_is_not_finite_is_refused(
 
 @pytest.mark.parametrize(
     ("values", "refused"),
-    [((0.5, 1.5), "at drawn point 1 of 1.5"), ((-0.1, 0.5), "at drawn point 0 of -0.1")],
+    [((0.5, 1.5), "(drawn point 1) of 1.5"), ((-0.1, 0.5), "(drawn point 0) of -0.1")],
     ids=["above one atmosphere", "below zero"],
 )
 def test_a_series_holding_a_value_outside_the_range_is_refused(
@@ -1024,12 +1024,12 @@ def test_a_series_holding_a_value_outside_the_range_is_refused(
 @pytest.mark.parametrize(
     ("values", "refused"),
     [
-        ((0.5, True), "at drawn point 1 of True has type bool, not int or float"),
-        ((0.5, Percent(50.0)), "at drawn point 1 of 50.0 is a Percent, not a Fraction"),
-        ((0.5, CaseInstant(2)), "at drawn point 1 of 2 was built as CaseInstant"),
-        ((0.5, False), "at drawn point 1 of False has type bool, not int or float"),
-        ((0.5, Percent(0.0)), "at drawn point 1 of 0.0 is a Percent, not a Fraction"),
-        ((0.5, CaseInstant(0)), "at drawn point 1 of 0 was built as CaseInstant"),
+        ((0.5, True), "(drawn point 1) of True has type bool, not int or float"),
+        ((0.5, Percent(50.0)), "(drawn point 1) of 50.0 is a Percent, not a Fraction"),
+        ((0.5, CaseInstant(2)), "(drawn point 1) of 2 was built as CaseInstant"),
+        ((0.5, False), "(drawn point 1) of False has type bool, not int or float"),
+        ((0.5, Percent(0.0)), "(drawn point 1) of 0.0 is a Percent, not a Fraction"),
+        ((0.5, CaseInstant(0)), "(drawn point 1) of 0 was built as CaseInstant"),
     ],
     ids=[
         "a bool",
@@ -1076,7 +1076,7 @@ def test_a_series_holding_a_whole_number_too_large_for_a_float_is_refused() -> N
 
     with pytest.raises(
         SimulationConfigurationError,
-        match=r"^alveolar partial_pressure_fraction at drawn point 1 of 1000",
+        match=r"^alveolar partial_pressure_fraction \(drawn point 1\) of 1000",
     ):
         FractionSeries((0.5, 10**400), name="alveolar partial_pressure_fraction")
 

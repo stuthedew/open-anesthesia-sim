@@ -251,8 +251,28 @@ would be built one at a time and the series would still be accepted. A test
 now reads a drawn window directly and requires every value's type to be one
 the screen accepts, and the counting test says which half it holds.
 
+**The seventh blind review found three things, and each is answered.** The
+guard that refuses an unchecked trace proved the type and left the length
+alone, which `_require_checked_traces` names as half its contract: the chart
+hands the toolkit the instants and the values as two arrays, so a trace of
+another length would pair each value with another instant's time or fail the
+redraw with some curves already moved. The guard now compares each trace's
+length with the instants beside it, for a run and for a preview, and two
+fixtures that emptied a run's instants without emptying its traces build a
+consistent empty run instead. The test that counts checked values assembled a
+frame from a run with no preview, so neither the preview's own traces nor its
+zero-ventilation check ran inside it, and the saving on a dragged dial, which
+is the case the item exists for, was unpinned; the frame it builds now carries
+a preview, and the test that reads a window's value types reads the predicted
+window too. The refusal a halted run shows read "muscle
+partial_pressure_fraction at drawn point 100 of 1.0000000000001568", where
+"point 100 of 1.000..." reads as a count of points and puts the concentration
+where a reader does not expect it. The position is now its own clause, "muscle
+partial_pressure_fraction (drawn point 100) of 1.0000000000001568 is outside 0
+to 1", so the value sits after "of" as it does in every other refusal.
+
 **One finding is declined: the drawn point in a refusal is numbered from zero.**
-The review read "at drawn point 100" as a point a user would count as the
+The fourth review read "drawn point 100" as a point a user would count as the
 hundred-and-first. The number is the index a developer reads in the stored
 series and in the traceback beside it, and a user reading the halt notice acts
 on the compartment and the value rather than on the count, so the index stays

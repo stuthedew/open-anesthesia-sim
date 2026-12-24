@@ -2382,14 +2382,14 @@ def test_a_frame_that_refuses_a_drawn_value_moves_no_trace(application: QApplica
     assert controller.has_failed is True
     assert status.failure_reason is not None
     assert status.failure_reason.startswith(
-        "SimulationConfigurationError: muscle partial_pressure_fraction at drawn point 100 "
+        "SimulationConfigurationError: muscle partial_pressure_fraction (drawn point 100) "
         "of 1.0000000000001568 is outside 0 to 1"
     )
     assert run._status_text.text() == "Stopped — simulation error"
     notice = run._notice_text.notice()
     assert notice is not None
     assert (
-        "muscle partial_pressure_fraction at drawn point 100 of 1.0000000000001568"
+        "muscle partial_pressure_fraction (drawn point 100) of 1.0000000000001568"
         in _failure_details(run)
     )
     assert "No frame of the stopped run could be drawn" in notice
@@ -2434,13 +2434,13 @@ def test_a_non_finite_drawn_value_halts_the_run_naming_its_compartment(
     assert controller.has_failed is True
     assert status.failure_reason is not None
     assert status.failure_reason.startswith(
-        f"SimulationConfigurationError: fat partial_pressure_fraction at drawn point 100 "
+        f"SimulationConfigurationError: fat partial_pressure_fraction (drawn point 100) "
         f"of {value} is outside 0 to 1"
     )
     assert run._status_text.text() == "Stopped — simulation error"
     notice = run._notice_text.notice()
     assert notice is not None
-    assert f"fat partial_pressure_fraction at drawn point 100 of {value}" in _failure_details(run)
+    assert f"fat partial_pressure_fraction (drawn point 100) of {value}" in _failure_details(run)
     assert {
         quantity: chart.drawn_points(0, quantity) for quantity in COMPARTMENT_QUANTITIES
     } == before

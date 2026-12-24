@@ -1025,6 +1025,27 @@ def _run_frame(times_s: tuple[float, ...], **fractions_by_name: tuple[float, ...
     )
 
 
+def _drawing_nothing(run: RunFrame) -> RunFrame:
+    """Return the run as an empty window gives it: no instants, and no values beside them.
+
+    `assemble_chart_frame` builds every trace from the window it drew, so a
+    run that draws no instant holds an empty trace for each compartment, and
+    `ChartFrame` refuses a trace of any other length.
+    """
+
+    return replace(
+        run,
+        times_s=(),
+        fractions=MappingProxyType(
+            {
+                quantity: FractionSeries((), name=COMPARTMENT_FRACTION_NAMES[quantity])
+                for quantity in COMPARTMENT_QUANTITIES
+            }
+        ),
+        wash_in=(WashInStretch((), (), False),),
+    )
+
+
 def _frame(
     run: RunFrame, visible: tuple[RecordedQuantity, ...] = COMPARTMENT_QUANTITIES
 ) -> ChartFrame:
@@ -1136,7 +1157,7 @@ def test_the_chart_s_text_alternative_names_each_run_and_says_when_nothing_is_dr
         "the readouts and the run itself are unaffected."
     )
     assert concentration_chart_description(
-        _frame(replace(trunk, times_s=()), visible=(RecordedQuantity.ALVEOLAR,))
+        _frame(_drawing_nothing(trunk), visible=(RecordedQuantity.ALVEOLAR,))
     ).splitlines()[:2] == [
         "Line chart.",
         "1 MAC sevoflurane (age 40) = 1.8%, reference adult (alveolar).",
@@ -1273,7 +1294,7 @@ def test_a_drawn_fraction_past_one_atmosphere_is_refused_before_any_frame_exists
     with pytest.raises(
         SimulationConfigurationError,
         match=(
-            r"^muscle partial_pressure_fraction at drawn point 60 of 1\.0000000000001568 "
+            r"^muscle partial_pressure_fraction \(drawn point 60\) of 1\.0000000000001568 "
             r"is outside 0 to 1"
         ),
     ):
@@ -1303,7 +1324,7 @@ def test_a_refused_drawn_value_names_its_compartment_as_a_step_would() -> None:
         with pytest.raises(
             SimulationConfigurationError,
             match=(
-                rf"^{COMPARTMENT_FRACTION_NAMES[quantity]} at drawn point 60 of "
+                rf"^{COMPARTMENT_FRACTION_NAMES[quantity]} \(drawn point 60\) of "
                 r"1\.0000000000000002 is outside"
             ),
         ):
@@ -1334,7 +1355,7 @@ def test_a_non_finite_drawn_value_is_refused_naming_its_compartment(value: float
         with pytest.raises(
             SimulationConfigurationError,
             match=(
-                rf"^{COMPARTMENT_FRACTION_NAMES[quantity]} at drawn point 60 of {value} "
+                rf"^{COMPARTMENT_FRACTION_NAMES[quantity]} \(drawn point 60\) of {value} "
                 r"is outside 0 to 1"
             ),
         ):
@@ -1491,11 +1512,12 @@ def test_assembling_a_frame_builds_no_checked_value_for_each_drawn_point(
     """A trace is checked once as a series, not once for each of its points.
 
     Before `PL-1GMV` a frame of two compared 24-hour runs built 27,330 checked
-    concentrations here, one for each value of each trace. A later change that
-    builds one for each drawn point in this module fails here, whatever the
-    machine. The other way the saving can be lost is inside the series itself,
-    and `test_a_drawn_window_hands_values_the_series_screen_accepts` holds
-    that.
+    concentrations here, one for each value of each trace, and the preview's
+    zero-ventilation check built two for each predicted instant. The frame
+    here carries a preview, so a later change that builds one for a drawn or a
+    predicted point in this module fails, whatever the machine. The other way
+    the saving can be lost is inside the series itself, and
+    `test_a_drawn_window_hands_values_the_series_screen_accepts` holds that.
     """
 
     built = 0
@@ -1508,15 +1530,18 @@ def test_assembling_a_frame_builds_no_checked_value_for_each_drawn_point(
 
     monkeypatch.setattr(chart_frame, "Fraction", counting)
     frame = assemble_chart_frame(
-        [_input(_run(3600))],
+        [_previewing(_run(3600), ControlInput.FRESH_GAS_FLOW, 6.0)],
         None,
         COMPARTMENT_QUANTITIES,
         plot_width_px=_PLOT_WIDTH_PX,
         held_start_s=None,
         ceiling=ChartCeiling.STANDARD,
     )
+    preview = frame.runs[0].preview
 
     assert len(frame.runs[0].times_s) > 100
+    assert preview is not None
+    assert len(preview.times_s) > 100
     assert built == 0
 
 
@@ -1526,14 +1551,19 @@ def test_a_drawn_window_hands_values_the_series_screen_accepts() -> None:
     `FractionSeries` compares `type(value)` against `FRACTION_TYPES` in one
     pass over the whole trace. A value whose type is not in that set, such as
     a numpy float, passes `Fraction`'s own checks one at a time instead, which
-    is the cost `PL-1GMV` removed and no refusal would report. So what a drawn
-    window hands the frame is what decides whether the saving holds.
+    is the cost `PL-1GMV` removed and no refusal would report. So what a window
+    hands the frame is what decides whether the saving holds, for the run it
+    has stored and for the dial a user is dragging.
     """
 
     controller = _run(600)
-    window = controller.drawn_window(0.0, 600.0, 200)
+    drawn = controller.drawn_window(0.0, 600.0, 200)
+    predicted = controller.preview_window(
+        SettingPreview(ControlInput.FRESH_GAS_FLOW, 6.0), 0.0, 600.0, 200
+    )
     values = [
         value
+        for window in (drawn, predicted)
         for quantity in COMPARTMENT_QUANTITIES
         for value in window.compartment_fractions(RecordedSeries("sevoflurane", quantity))
     ]
@@ -2240,9 +2270,7 @@ def test_a_run_that_draws_no_instant_answers_no_hover_and_silences_no_other() ->
     """
 
     drawn = _run_frame((1208.0,), alveolar=(0.0143,))
-    empty = replace(
-        drawn, label=run_label(SECOND_RUN), times_s=(), wash_in=(WashInStretch((), (), False),)
-    )
+    empty = replace(_drawing_nothing(drawn), label=run_label(SECOND_RUN))
     frame = replace(_frame(drawn), runs=(empty, drawn))
 
     target = nearest_trace_point(frame, 1208.0, 1.43, 4.0, _PERCENT_PER_PIXEL, 12.0)

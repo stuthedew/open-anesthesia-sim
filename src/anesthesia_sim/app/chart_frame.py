@@ -791,16 +791,29 @@ class WashInStretch:
                 )
 
 
-def _require_checked_traces(fractions: Mapping[RecordedQuantity, FractionSeries]) -> None:
-    """Require a checked trace for every compartment, whether or not it is shown.
+def _require_checked_traces(
+    fractions: Mapping[RecordedQuantity, FractionSeries], drawn_points: int
+) -> None:
+    """Require a checked trace of the drawn length for every compartment, shown or not.
 
     Everything that reads a frame reads whichever compartments the user has
     turned on, so a frame missing one draws the others and then fails where
-    that trace is read. Both refusals name the compartment.
+    that trace is read. A trace of the wrong length is worse: `app/qt_chart.py`
+    hands pyqtgraph the instants and the values as two arrays, so a curve would
+    pair each value with another instant's time, or the redraw would fail
+    partway with some curves already moved (`PL-7DJK`). Every refusal names
+    the compartment.
+
+    Args:
+        fractions: The traces of one run or of one preview.
+        drawn_points: How many instants the same record draws, which is the
+            length of its `times_s`.
 
     Raises:
         TypeError: A compartment has no trace, or its trace was not built as a
             `FractionSeries`, as `require_fraction_series` refuses it.
+        ValueError: A trace draws a different number of values from the
+            instants beside it.
     """
 
     for quantity in COMPARTMENT_QUANTITIES:
@@ -815,6 +828,13 @@ def _require_checked_traces(fractions: Mapping[RecordedQuantity, FractionSeries]
             )
 
         require_fraction_series(COMPARTMENT_FRACTION_NAMES[quantity], series)
+
+        if len(series) != drawn_points:
+            raise ValueError(
+                f"{COMPARTMENT_FRACTION_NAMES[quantity]} draws {len(series)} values where the "
+                f"frame draws {drawn_points} instants: every trace of a run is read from one "
+                "window, so the two counts are the same (app/chart_frame.py)"
+            )
 
 
 @dataclass(frozen=True, slots=True)
@@ -1082,10 +1102,10 @@ class ChartFrame:
         _ = self.axis_top_percent
 
         for run in self.runs:
-            _require_checked_traces(run.fractions)
+            _require_checked_traces(run.fractions, len(run.times_s))
 
             if run.preview is not None:
-                _require_checked_traces(run.preview.fractions)
+                _require_checked_traces(run.preview.fractions, len(run.preview.times_s))
 
     @property
     def axis_top_percent(self) -> Percent:

@@ -292,7 +292,7 @@ def _refuse_the_first_value(series: tuple[float, ...], name: str) -> None:
     """
 
     for index, value in enumerate(series):
-        Fraction(value, name=f"{name} at drawn point {index}")
+        Fraction(value, name=f"{name} (drawn point {index})")
 
 
 class FractionSeries(tuple[float, ...], CheckedTuple):
