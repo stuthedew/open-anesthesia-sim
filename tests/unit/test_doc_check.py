@@ -6271,7 +6271,7 @@ def test_a_run_asks_git_once_for_the_tracked_files_and_for_the_default_branch_s_
     started: list[list[str]] = []
     popen = subprocess.Popen
 
-    class Counted(popen):  # type: ignore[type-arg, valid-type, misc]
+    class Counted(popen):  # type: ignore[valid-type, misc]
         def __init__(self, args: Sequence[str], *rest: Any, **options: Any) -> None:
             started.append(list(args))
             super().__init__(args, *rest, **options)

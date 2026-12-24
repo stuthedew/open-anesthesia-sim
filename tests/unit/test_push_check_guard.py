@@ -116,7 +116,10 @@ def test_a_push_whose_doc_check_fails_is_refused(project: Path) -> None:
     assert decision is not None
     assert decision["permissionDecision"] == "deny"
     reason = decision["permissionDecisionReason"]
-    assert "`doc_check` failed (`python3 tools/doc_check.py check` re-runs it)" in reason
+    # The re-run names the check as the guard ran it, without the digest it only sizes.
+    assert (
+        "`doc_check` failed (`python3 tools/doc_check.py check --no-digest` re-runs it)" in reason
+    )
     assert DOC_ERROR in reason
     # The bypass is offered for the one push CI never sees, and it leaves the
     # pre-push hook's screens to run (`PL-5R11`).
