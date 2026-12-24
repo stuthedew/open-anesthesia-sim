@@ -101,6 +101,7 @@ from tests.integration.simulation_view.simulation_view_support import (
     _fork_panel,
     _halted_branch_view,
     _hold_thumb,
+    _leave_the_box,
     _mark_editor,
     _real_step_failure,
 )
@@ -466,8 +467,15 @@ def _a_refused_setting(application: QApplication, _patch: pytest.MonkeyPatch) ->
         application.processEvents()
 
 
-def _type_in_the_flow_box(view: SimulationView, keys: tuple[Qt.Key, ...]) -> None:
-    """Type "6,5", which is not a number, in the flow box, then press each of `keys` in turn."""
+def _type_in_the_flow_box(
+    view: SimulationView, keys: tuple[Qt.Key, ...], *, then_leave: bool = False
+) -> None:
+    """Type "6,5", which is not a number, in the flow box, then press each of `keys` in turn.
+
+    With `then_leave`, the box is left afterwards, which is what drops the text
+    and reports it. `_leave_the_box` says why the box is left by its event
+    rather than by a Tab (`PL-R4W9`).
+    """
 
     (flow,) = (
         card
@@ -479,6 +487,9 @@ def _type_in_the_flow_box(view: SimulationView, keys: tuple[Qt.Key, ...]) -> Non
 
     for key in keys:
         QTest.keyClick(flow.entry, key)
+
+    if then_leave:
+        _leave_the_box(flow)
 
     view.present(False)
 
@@ -501,7 +512,7 @@ def _a_typed_value_refused_at_return(
 
 
 def _a_typed_value_left_refused(application: QApplication, _patch: pytest.MonkeyPatch) -> list[str]:
-    """Sevoflurane at 2 min, with "6,5" left in the flow box by a Tab after Return.
+    """Sevoflurane at 2 min, with "6,5" left in the flow box after Return.
 
     The box drops the text, and the run's banner says the setting was refused
     (`PL-KCQX`).
@@ -513,7 +524,7 @@ def _a_typed_value_left_refused(application: QApplication, _patch: pytest.Monkey
     return _strings_shown(
         application,
         controller,
-        act=lambda view: _type_in_the_flow_box(view, (Qt.Key.Key_Return, Qt.Key.Key_Tab)),
+        act=lambda view: _type_in_the_flow_box(view, (Qt.Key.Key_Return,), then_leave=True),
     )
 
 

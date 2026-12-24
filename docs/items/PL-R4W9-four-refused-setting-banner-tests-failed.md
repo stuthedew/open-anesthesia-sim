@@ -6,7 +6,7 @@ effort: S
 status: done
 classes: defect, test
 feature: fewer-red-runs
-touches: tests/integration/simulation_view/test_simulation_view_page.py
+touches: tests/integration/simulation_view/test_simulation_view_page.py, tests/integration/simulation_view/simulation_view_support.py, tests/integration/simulation_view/test_simulation_view_controls.py, tests/integration/test_interface_wording.py
 added: 2026-12-10
 closed: 2026-12-24
 payoff: A red check run on a branch means the branch broke something, instead of costing a session a second full run to find out that it did not.
@@ -95,3 +95,28 @@ say nothing about the active window or the marker. `tests/conftest.py`'s account
 of the marker still holds, because four tests still carry it: the two
 workspace-switch tests of `PL-BMC3` and two in
 `tests/integration/test_compartment_schematic_view.py`.
+
+**The run on `main`, read from the forge on 2026-12-24.** Run 48558062649,
+pushed to `main` at `b8196953` on 2026-12-10, failed its `checks-part-1` job
+(149192583432) on one test:
+`test_the_run_s_banner_moves_each_lesson_no_further_than_its_own_height[Maintenance-1440-900-refused setting]`,
+at `assert False`, with 5,902 other tests passing. That is the refused setting's
+banner again, at a fourth window size, on a commit nobody could blame for it.
+The four runs this mechanism is known to have failed are 48508140224 (#2423),
+48516306981 (#2425, `PL-6FPQ`), 48546045411 (#2427, `PL-BMC3`) and this one.
+
+**Two more tests carried the same fault, found by this branch's review pass on
+2026-12-24.**
+`test_a_flow_left_in_its_box_as_text_that_is_not_a_step_is_reported_in_the_banner`
+in `tests/integration/simulation_view/test_simulation_view_controls.py` and the
+"a typed value left refused" scenario of
+`tests/integration/test_interface_wording.py`, which
+`test_every_string_the_view_shows_is_on_the_approved_list` reads, each typed
+"6,5" and left the box with a Tab, and the helper that shows each window,
+`_shown_view`, calls `show()` and `processEvents()` without activating it. Both
+assert the refusal, so both could have failed the same way on a branch that
+changed nothing they read. The helper now lives in
+`tests/integration/simulation_view/simulation_view_support.py` as
+`_leave_the_box`, which all three files read, so there is one statement of how a
+test leaves a setting box. All 181 tests of the three files pass
+(`uv run pytest -q -p no:randomly`, 2026-12-24).

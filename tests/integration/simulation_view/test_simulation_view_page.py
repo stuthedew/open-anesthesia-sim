@@ -7,7 +7,6 @@ These tests cover the page and its window.
 
 import pytest
 from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt
-from PySide6.QtGui import QFocusEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QScrollArea, QSlider, QWidget
 
@@ -47,6 +46,7 @@ from tests.integration.simulation_view.simulation_view_support import (
     _concentration,
     _delete_shown_views,
     _dials,
+    _leave_the_box,
     _middle_of,
     _page_of,
     _real_step_failure,
@@ -935,7 +935,7 @@ _BANNER_SCROLLS_THE_LESSON_PX: frozenset[tuple[str, int, int]] = frozenset(
 _BANNER_OPENINGS = {"refused setting": "Setting refused", "halted run": "Simulation stopped"}
 
 #: Each banner, as a test parameter. A refused setting is typed and then left
-#: through `_tab_out_of_the_box`, so neither banner depends on which window the
+#: through `_leave_the_box`, so neither banner depends on which window the
 #: platform has made active (`PL-R4W9`).
 _BANNERS = ("halted run", "refused setting")
 
@@ -952,24 +952,10 @@ def _the_flow_box(view: SimulationView) -> ParameterSlider:
     return flow
 
 
-def _tab_out_of_the_box(application: QApplication, card: ParameterSlider) -> None:
-    """Send the box the focus-out event that a Tab gives it, and let the page settle.
+def _leave_the_flow_box(application: QApplication, card: ParameterSlider) -> None:
+    """Leave the box as `_leave_the_box` does, and let the page settle."""
 
-    `QTest.keyClick(card.entry, Qt.Key.Key_Tab)` moves the focus only while the
-    box's window is the active window, which `QWidget.setFocus` states. So a
-    test that sent a Tab saw no refusal at all whenever an earlier test had
-    left another window active, and four runs of CI failed that way, one of
-    them on `main` (`PL-R4W9`, `PL-6FPQ`). Qt sends this same event to the box
-    on a real Tab, so the box applies or refuses its text through the same
-    `focusOutEvent` either way, and nothing here rests on which window the
-    platform has made active. Qt's own handling of the Tab key is tested in
-    `tests/integration/test_qt_widgets.py`, in a window that test activates
-    itself.
-    """
-
-    QApplication.sendEvent(
-        card.entry, QFocusEvent(QEvent.Type.FocusOut, Qt.FocusReason.TabFocusReason)
-    )
+    _leave_the_box(card)
     _settle(application)
 
 
@@ -980,7 +966,7 @@ def _refuse_a_typed_flow(application: QApplication, view: SimulationView) -> Non
     flow.open_entry()
     _settle(application)
     flow.entry.setText("6,5")
-    _tab_out_of_the_box(application, flow)
+    _leave_the_flow_box(application, flow)
 
 
 def _halt_the_run(
@@ -1368,7 +1354,7 @@ def test_a_long_paste_in_the_flow_box_leaves_the_window_as_wide_as_it_was(
     QApplication.clipboard().setText("1" * 400)
     flow.entry.selectAll()
     flow.entry.paste()
-    _tab_out_of_the_box(application, flow)
+    _leave_the_flow_box(application, flow)
     view.present(False)
     _settle(application)
 
@@ -1384,7 +1370,7 @@ def test_a_long_paste_in_the_flow_box_leaves_the_window_as_wide_as_it_was(
     assert flow.entry_note.isVisible()
     assert window.rect().contains(flow.entry_note.geometry())
 
-    _tab_out_of_the_box(application, flow)
+    _leave_the_flow_box(application, flow)
     view.present(False)
     _settle(application)
     banner = view.runs[0]._notice_text
