@@ -167,3 +167,83 @@ the minimum target size WCAG 2.2 success criterion 2.5.8 asks for, so no
 smaller control is allowed. `FailureDetails.toggle`, the outlined "Show details"
 button the halt banner already carries, reports a size hint and a minimum size
 hint of 29 px. The recommendation above is revised on these two numbers.
+
+**Built 2026-12-24: one test walks every state the page can show.**
+`test_each_shipped_workspace_keeps_its_lesson_in_view_in_every_page_state` in
+`tests/integration/simulation_view/test_simulation_view_page.py` replaces the
+three one-state tests that option 1 named. It takes its states from
+`_PAGE_STATES`, which the types that decide what the page shows give it: a halt
+of each `FailureKind`, a run stopped at the supported run length, each refusal
+that `dashboard_frame.notice` reports in the banner, the note a refused typed
+value raises over the window, each setting card's open box, the longest text a
+box takes quoted in a refusal, and one or two runs. A new member of
+`FailureKind` becomes a new case without anybody writing a test for it, because
+the halt states are built by a comprehension over the enum.
+
+Each state is read from the page as one of four outcomes, worst last: the
+lesson is whole on screen, it is whole once its own Area is scrolled, it is
+taller than its Area's view so no scroll shows it whole, or it is not shown and
+the Area's too-small notice stands in its place. `_LESSON_LOSES_ROOM` records
+the worst outcome each state may reach at each window size, and a state that is
+not in that record must show the lesson whole. So a state that comes to take
+the lesson's room fails the test, and the failure names the state, the size,
+how far below the Area's view the lesson's foot sits, and what to do. A state
+that comes out better than its record passes, which is what lets one record
+cover fonts that draw the banner at different heights.
+
+**Measured 2026-12-24 in both Linux test fonts.** Each figure is how far below
+its Area's view the lesson's foot sits, in the container's Inter and then in
+CI's DejaVu Sans. "Whole" means the lesson fits. The window sizes are the ones
+at which a Workspace must show its lesson whole with one run.
+
+| State | Induction 1440 by 900 | Maintenance 1366 by 768 | The other four sizes |
+| --- | --- | --- | --- |
+| Nothing else shown, a box open, or a refused value's note | whole | whole | whole |
+| A refused setting | 7 px, whole | 18 px, 2 px | whole |
+| The longest text a box takes, refused | 7 px, whole | 18 px, 2 px | whole |
+| A run stopped at the supported run length | whole | 12 px, whole | whole |
+| A halt, each of the five kinds | 21 px, 9 px | 32 px, 16 px | whole |
+| Two runs compared | 188 px, 182 px, taller than its Area | not shown | see below |
+
+The banner and the page's spacing under it take 77 px in Inter and 74 px in
+DejaVu Sans for a halt, 57 px for the supported run length, and 42 px and 40 px
+for a refused setting. Every state that loses room is brought whole into view by
+scrolling the lesson's own Area, except Induction with two runs, where the
+wash-in plot is taller than its Area's view. With two runs the Maintenance
+schematic is not shown at 1366 by 768 and at 1536 by 864 in either font, nor at
+1440 by 900 in Inter, where its Area shows the too-small notice instead; in
+DejaVu Sans at 1440 by 900 it is shown and is 385 px taller than its Area's
+view. At 1920 by 1080 two runs leave each lesson whole once its Area is
+scrolled, by 212 px and 177 px in Maintenance and 51 px and 32 px in Induction.
+
+**Two findings the walk turned up.** First, the banner for a run stopped at the
+supported run length takes the lesson's room at 1366 by 768 in Maintenance, and
+`docs/INTERFACE.md` named only the refused setting's banner and the halted
+run's. `PL-95TL` asked the question of the halted run's banner and of two
+compared runs'; this is a third banner, and it is now recorded in that document
+with what it costs. Second, the longest text a setting's box takes, quoted whole
+in a refusal, leaves the banner as tall as a short refusal does at every width
+tested, so `PL-YXBZ`'s fix holds in height as well as in width. That is recorded
+in the document too.
+
+**What the walk leaves out, and why.** A halt whose details the user has opened
+is not in `_PAGE_STATES`. Which sizes then show the lesson whole depends on the
+font, and macOS's own font cannot be measured in a session container, so a
+record of one outcome per size could only be guessed for it.
+`test_a_halted_run_s_open_details_move_each_lesson_no_further_than_the_banner_s_height`
+checks that state in a way that does not depend on the font, and keeps what
+only it checks: that the too-small notice names hiding the details first, and
+that closing them gives the lesson back.
+
+**What it costs to run.** The three tests it replaces ran 18 cases in 14.9 s.
+The walk runs 72 cases in 78.5 s in Inter and 70.8 s in DejaVu Sans, so the
+file's fit tests cost about a minute more each run. The whole suite takes about
+16 minutes, so that is about 6% more, paid in the two Linux jobs and in the
+macOS job.
+
+**Shared helper moved.** `_a_failing_check` and
+`_reject_the_next_accounting_check` moved from
+`tests/integration/simulation_view/test_simulation_view_run_stops_itself.py`
+into `tests/integration/simulation_view/simulation_view_support.py`, with no
+change to either, so that the walk can drive a real accounting halt through the
+core's own guard rather than build a second failing check beside the first.

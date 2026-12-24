@@ -5,6 +5,11 @@ These tests cover the page and its window.
 `simulation_view_support.py` describes the whole suite.
 """
 
+from collections.abc import Callable, Iterator, Mapping
+from dataclasses import dataclass
+from types import MappingProxyType
+from typing import Final
+
 import pytest
 from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt
 from PySide6.QtTest import QTest
@@ -12,7 +17,9 @@ from PySide6.QtWidgets import QApplication, QLabel, QScrollArea, QSlider, QWidge
 
 from anesthesia_sim.app import area_layout, formatting
 from anesthesia_sim.app.controller import SimulationController
-from anesthesia_sim.app.qt_widgets import ParameterSlider
+from anesthesia_sim.app.dashboard_frame import TYPED_SETTING_MOST_CHARACTERS
+from anesthesia_sim.app.failures import FailureKind, failure_kind
+from anesthesia_sim.app.qt_widgets import EntryNote, ParameterSlider
 from anesthesia_sim.app.run_series import RecordedQuantity
 from anesthesia_sim.app.simulation_view import SimulationView
 from anesthesia_sim.app.theme import AREA_HANDLE_WIDTH, PAGE_SPACING, PARAMETER_SLIDER_LEAST_LENGTH
@@ -31,6 +38,9 @@ from anesthesia_sim.app.views import (
     WashInView,
 )
 from anesthesia_sim.app.workspace_tabs import WorkspaceTabs
+from anesthesia_sim.core import supported_ranges as supported_ranges_module
+from anesthesia_sim.core.exceptions import SimulationConfigurationError, SimulationExecutionError
+from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
 from anesthesia_sim.core.supported_ranges import AlveolarVentilation
 from anesthesia_sim.layout.model import MAIN_WINDOW
 from anesthesia_sim.layout.tree import Area, AreaId, Node, Orientation
@@ -51,6 +61,7 @@ from tests.integration.simulation_view.simulation_view_support import (
     _page_of,
     _real_step_failure,
     _record_panels,
+    _reject_the_next_accounting_check,
     _settle,
     _shown_view,
     _steps,
@@ -371,6 +382,14 @@ _COMMON_SCREENS_PX = ((1366, 768), (1920, 1080))
 """A laptop screen and a desktop screen, the two sizes `PL-CBYS` measured."""
 
 
+#: How far the run in `_shipped_view_at` has advanced.
+_SHIPPED_RUN_S: Final = 300
+
+#: The supported run length that `_a_run_at_the_supported_run_length` shortens
+#: the model to, so that `_shipped_view_at`'s own run stops exactly there.
+_SHORTENED_RUN_STEPS: Final = _SHIPPED_RUN_S // SIMULATION_STEP_S
+
+
 def _shipped_view_at(
     application: QApplication,
     workspace: str,
@@ -391,7 +410,7 @@ def _shipped_view_at(
 
     case = _branched_case()
     case.trunk.start()
-    _advance(case.trunk, 300)
+    _advance(case.trunk, _SHIPPED_RUN_S)
     _delete_shown_views(application)
     view = SimulationView((case.trunk,), case=case, workspaces=shipped_workspaces())
     _SHOWN_VIEWS.append(view)
@@ -796,127 +815,6 @@ def _lesson_widgets(view: SimulationView) -> dict[str, QWidget]:
     return found
 
 
-@pytest.mark.parametrize(("workspace", "width_px", "height_px"), _LESSON_WHOLE_SCREENS_PX)
-def test_each_shipped_workspace_shows_its_lesson_whole_with_one_run(
-    application: QApplication, workspace: str, width_px: int, height_px: int
-) -> None:
-    """`PL-D5J4`: a Workspace named for a task shows that task's View whole on a laptop screen.
-
-    Before `PL-D5J4`, Induction's wash-in curve started at its Area's lower
-    edge, and Maintenance's share bar and the lines under it were below the
-    schematic's Area. Each container's share is now in its label, with a bar
-    under it, so the canvas that draws the containers is Maintenance's lesson,
-    with the caption line that says what the shares are of (`PL-8PL4`). That
-    line was the schematic's last row, below the scale caption, and off screen
-    at 1366 by 768, until the review of `PL-8PL4` moved it up. Each widget
-    must be shown, and wholly inside every
-    scroll box around it, without the user scrolling. The set of widgets
-    each Workspace must show is written out, so a Workspace cannot pass by
-    leaving its lesson out.
-
-    Both fitted at 1366 by 768 until the parameter controls moved to the top
-    of the right-hand column in every shipped Workspace, so that they stay in
-    one place when the user switches tabs (project owner, 2026-11-26, over
-    keeping them under the chart, `PL-YS8M`). The owner chose that placement
-    knowing that at 1366 by 768 the wash-in plot then scrolls inside its Area,
-    because the controls and the bookmarks and branch Views each hold their
-    Area at its least height. The schematic's canvas is its first row under
-    the name line, and the share caption comes next, so both are on screen at
-    that size. With a branch open, the
-    controls' Area holds a second row and neither lesson fits whole.
-    """
-
-    view = _shipped_view_at(application, workspace, width_px, height_px)
-    found = _lesson_widgets(view)
-
-    assert set(found) == _LESSONS[workspace]
-
-    for name, widget in found.items():
-        assert _wholly_in_view(view, widget), f"the {name} is not wholly on screen in {workspace}"
-
-
-@pytest.mark.parametrize(("workspace", "width_px", "height_px"), _LESSON_WHOLE_SCREENS_PX)
-def test_each_shipped_workspace_shows_its_lesson_whole_while_a_setting_is_typed(
-    application: QApplication, workspace: str, width_px: int, height_px: int
-) -> None:
-    """`PL-LS34`: opening a setting's box pushes no Workspace's lesson out of view.
-
-    While the box is open, both plots draw its preview, so the lesson must
-    stay whole then too. The box takes its slider's place. Opened under the
-    slider instead, it pushed Induction's wash-in plot 2 px out of its Area at
-    1440 by 900, and Maintenance's containers 1 px out at 1366 by 768. Each
-    card's box is opened in turn.
-    """
-
-    view = _shipped_view_at(application, workspace, width_px, height_px)
-    found = _lesson_widgets(view)
-    cards = [card for card in view.findChildren(ParameterSlider) if card.isVisible()]
-
-    assert cards
-
-    for card in cards:
-        card.open_entry()
-        _settle(application)
-        view.present(False)
-        _settle(application)
-
-        for name, widget in found.items():
-            assert _wholly_in_view(view, widget), (
-                f"the {name} is not wholly on screen in {workspace} "
-                f"with the {card.name_label.text()} box open"
-            )
-
-        QTest.keyClick(card.entry, Qt.Key.Key_Escape)
-        _settle(application)
-
-
-@pytest.mark.parametrize(("workspace", "width_px", "height_px"), _LESSON_WHOLE_SCREENS_PX)
-def test_each_shipped_workspace_shows_its_lesson_whole_and_uncovered_while_a_typed_value_is_refused(
-    application: QApplication, workspace: str, width_px: int, height_px: int
-) -> None:
-    """`PL-KCQX`: the note for a refused typed value pushes and covers none of the lesson.
-
-    A line under the box in the card's layout, naming the range and the step,
-    pushed Induction's wash-in plot 32 px out of its Area at 1440 by 900, and
-    Maintenance's containers 31 px out at 1366 by 768, while it showed. The
-    note shown at Return is drawn over the window instead, so the lesson keeps
-    its place, and the note stands clear of it. Each card's box is given
-    "6,5", whose note is the longest a card shows, in turn.
-    """
-
-    view = _shipped_view_at(application, workspace, width_px, height_px)
-    found = _lesson_widgets(view)
-    window = view.window()
-    cards = [card for card in view.findChildren(ParameterSlider) if card.isVisible()]
-
-    assert cards
-
-    for card in cards:
-        card.open_entry()
-        _settle(application)
-        card.entry.setText("6,5")
-        QTest.keyClick(card.entry, Qt.Key.Key_Return)
-        _settle(application)
-        view.present(False)
-        _settle(application)
-        note = card.entry_note.geometry()
-
-        assert card.entry_note.isVisible()
-
-        for name, widget in found.items():
-            assert _wholly_in_view(view, widget), (
-                f"the {name} is not wholly on screen in {workspace} "
-                f"with the {card.name_label.text()} note showing"
-            )
-            drawn = QRect(widget.mapTo(window, QPoint(0, 0)), widget.size())
-            assert not drawn.intersects(note), (
-                f"the {card.name_label.text()} note covers the {name} in {workspace}"
-            )
-
-        QTest.keyClick(card.entry, Qt.Key.Key_Escape)
-        _settle(application)
-
-
 #: The window sizes at which the run's banner, shown for a refused setting or
 #: a halted run, takes enough height from the Areas that the lesson scrolls
 #: inside its Area (`PL-11K6`, `PL-95TL`). `docs/INTERFACE.md`'s paragraph
@@ -1039,6 +937,381 @@ def _scrolled_to_the_lesson(
     _settle(application)
 
     return below
+
+
+@dataclass(frozen=True)
+class _PageState:
+    """One state the page can be showing, with the dashboard that reaches it.
+
+    Attributes:
+        walk: Puts the page into the state and yields a plain description of
+            each state it reaches. It yields more than once where the page
+            holds several of one kind of state, such as the box that every
+            setting card has.
+        branched: Whether the dashboard shows a second run.
+        at_the_supported_run_length: Whether the run has stopped at the
+            supported run length. A run reaches it only if the length is
+            shortened before the run advances, so this state needs its own
+            dashboard rather than a change to one already built.
+    """
+
+    walk: Callable[[QApplication, SimulationView, pytest.MonkeyPatch], Iterator[str]]
+    branched: bool = False
+    at_the_supported_run_length: bool = False
+
+
+def _shown_cards(view: SimulationView) -> list[ParameterSlider]:
+    """Every setting card the page is showing."""
+
+    return [card for card in view.findChildren(ParameterSlider) if card.isVisible()]
+
+
+def _nothing_else_shown(
+    application: QApplication, view: SimulationView, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[str]:
+    """One run that is advancing, with no banner, no note and no open box."""
+
+    yield "nothing else shown"
+
+
+def _each_setting_box_open(
+    application: QApplication, view: SimulationView, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[str]:
+    """Each shown card's box, opened in turn. The box takes its slider's place."""
+
+    for card in _shown_cards(view):
+        card.open_entry()
+        _settle(application)
+        view.present(False)
+        _settle(application)
+
+        yield f"the {card.name_label.text()} box open"
+
+        QTest.keyClick(card.entry, Qt.Key.Key_Escape)
+        _settle(application)
+
+
+def _each_refused_typed_value(
+    application: QApplication, view: SimulationView, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[str]:
+    """Each shown card's box given "6,5" and a Return, which raises the card's note."""
+
+    for card in _shown_cards(view):
+        card.open_entry()
+        _settle(application)
+        card.entry.setText("6,5")
+        QTest.keyClick(card.entry, Qt.Key.Key_Return)
+        _settle(application)
+        view.present(False)
+        _settle(application)
+
+        assert card.entry_note.isVisible()
+
+        yield f"the {card.name_label.text()} note showing"
+
+        QTest.keyClick(card.entry, Qt.Key.Key_Escape)
+        _settle(application)
+
+
+def _a_refused_setting(
+    application: QApplication, view: SimulationView, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[str]:
+    """A flow left in its box that the box refuses, which the run's banner reports."""
+
+    _refuse_a_typed_flow(application, view)
+    view.present(False)
+    _settle(application)
+
+    assert view.runs[0].build_notice().isVisible()
+
+    yield "a refused setting in the banner"
+
+
+def _the_longest_refused_text(
+    application: QApplication, view: SimulationView, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[str]:
+    """The flow box left holding the longest text it takes, which it refuses.
+
+    The banner and the note both quote the box's text, and digits give the
+    longest quotation of that many characters, because a run of them has no
+    space to break at (`PL-YXBZ`).
+    """
+
+    flow = _the_flow_box(view)
+    flow.open_entry()
+    _settle(application)
+    flow.entry.setText("1" * TYPED_SETTING_MOST_CHARACTERS)
+    _leave_the_flow_box(application, flow)
+    view.present(False)
+    _settle(application)
+
+    assert view.runs[0].build_notice().isVisible()
+
+    yield "the longest text the box takes, refused in the banner"
+
+
+def _a_run_at_the_supported_run_length(
+    application: QApplication, view: SimulationView, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[str]:
+    """A run stopped where the model's supported run length ends."""
+
+    assert view.runs[0].controller.has_reached_supported_limit is True
+
+    yield "a run stopped at the supported run length"
+
+
+def _a_halt_of_kind(kind: FailureKind) -> Callable[..., Iterator[str]]:
+    """Return a walk that halts the run with a failure of `kind`.
+
+    The banner's words for a halt come from the kind alone
+    (`dashboard_frame.FAILURE_CAUSE_TEXTS`) and never from the exception's own
+    message, which the details under the banner give. So a halt of each kind is
+    a state of its own, and the exception only has to be one that
+    `failures.failure_kind` reads as that kind.
+    """
+
+    def walk(
+        application: QApplication, view: SimulationView, monkeypatch: pytest.MonkeyPatch
+    ) -> Iterator[str]:
+        if kind is FailureKind.ACCOUNTING:
+            _reject_the_next_accounting_check(monkeypatch)
+            _steps(view.runs[0], 1)
+        else:
+            error = _HALTING_ERRORS[kind]()
+            assert failure_kind(error) is kind
+
+            def advance() -> None:
+                raise error
+
+            monkeypatch.setattr(view.runs[0].controller, "advance", advance)
+            _steps(view.runs[0], 1)
+
+        _settle(application)
+        view.present(False)
+        _settle(application)
+
+        assert view.runs[0].controller.has_failed is True
+        assert view.runs[0].build_notice().isVisible()
+
+        yield f"a halt of the {kind.value} kind, with its details closed"
+
+    return walk
+
+
+#: One exception for each kind of failure that the simulator tells apart,
+#: other than the accounting check, which `_reject_the_next_accounting_check`
+#: makes fail through the core's own guard. The numerical kind takes the
+#: exception the core itself raises. The others are built here, because the
+#: situations that raise them cannot be reached from any supported setting,
+#: and the banner reads only the kind.
+_HALTING_ERRORS: Final[Mapping[FailureKind, Callable[[], BaseException]]] = MappingProxyType(
+    {
+        FailureKind.NUMERICAL: _real_step_failure,
+        FailureKind.CONFIGURATION: lambda: SimulationConfigurationError(
+            "one part of the simulator gave another a value it does not accept"
+        ),
+        FailureKind.EXECUTION: lambda: SimulationExecutionError(
+            "the run cannot be continued safely"
+        ),
+        FailureKind.UNEXPECTED: lambda: TypeError(
+            "an error the simulator does not raise on purpose"
+        ),
+    }
+)
+
+#: Each state the page can be showing, from the types that decide what it
+#: shows: the three stopped states a `RunStatus` can hold, with a failure of
+#: each `FailureKind`; each refusal that `dashboard_frame.notice` reports in
+#: the run's banner; the note a refused typed value raises over the window; an
+#: open setting box; the longest text a refusal can quote; and one or two
+#: runs. A new member of `FailureKind` is a new state here without anybody
+#: writing a test for it. `_ONE_STATE_SCENARIOS` in
+#: `tests/integration/simulation_view/test_simulation_view_run_stops_itself.py`
+#: lists the paths a run takes to a stopped state, to check that every value
+#: on screen describes one step. This list is of what the page is showing, to
+#: check the room it leaves the Workspace's lesson, so the two lists answer
+#: different questions. A halt whose details the user has opened is left out,
+#: because which sizes then show the lesson whole depends on the font, and
+#: `test_a_halted_run_s_open_details_move_each_lesson_no_further_than_the_banner_s_height`
+#: checks that state in a way that does not depend on the font.
+_PAGE_STATES: Final[Mapping[str, _PageState]] = MappingProxyType(
+    {
+        "nothing else shown": _PageState(_nothing_else_shown),
+        "a setting box open": _PageState(_each_setting_box_open),
+        "a refused typed value": _PageState(_each_refused_typed_value),
+        "a refused setting": _PageState(_a_refused_setting),
+        "the longest refused text": _PageState(_the_longest_refused_text),
+        "the supported run length": _PageState(
+            _a_run_at_the_supported_run_length, at_the_supported_run_length=True
+        ),
+        "two runs": _PageState(_nothing_else_shown, branched=True),
+    }
+    | {
+        f"a halt of the {kind.value} kind": _PageState(_a_halt_of_kind(kind))
+        for kind in FailureKind
+    }
+)
+
+
+#: How much of a Workspace's lesson the user can see, worst last. Each state
+#: below is read from the page as one of these, and must come out no worse
+#: than `_LESSON_LOSES_ROOM` allows it to, so the same state coming out better
+#: in another font always passes.
+_WHOLE: Final = "whole on screen"
+_SCROLLS: Final = "whole once its Area is scrolled"
+_TALLER_THAN_ITS_AREA: Final = "taller than its Area's view, so whole at no scroll position"
+_NOT_SHOWN: Final = "not shown, with its Area's too-small notice in its place"
+_REACH: Final = (_WHOLE, _SCROLLS, _TALLER_THAN_ITS_AREA, _NOT_SHOWN)
+
+#: The worst the user may have to do to see a Workspace's lesson, for each
+#: state in which the page's own content takes the lesson's room at a window
+#: size. `docs/INTERFACE.md` § "Values that must stay reachable" records each
+#: of these. A state that is not written here must show the lesson whole, so a
+#: state that comes to take the lesson's room fails the test below until the
+#: loss has been measured and written both here and in that document. The
+#: measurements of 2026-12-24 are in `PL-C5TS`.
+_LESSON_LOSES_ROOM: Final[Mapping[tuple[str, str, int, int], str]] = MappingProxyType(
+    {
+        ("a refused setting", "Induction", 1440, 900): _SCROLLS,
+        ("a refused setting", "Maintenance", 1366, 768): _SCROLLS,
+        ("the longest refused text", "Induction", 1440, 900): _SCROLLS,
+        ("the longest refused text", "Maintenance", 1366, 768): _SCROLLS,
+        ("the supported run length", "Maintenance", 1366, 768): _SCROLLS,
+        ("two runs", "Induction", 1440, 900): _TALLER_THAN_ITS_AREA,
+        ("two runs", "Induction", 1920, 1080): _SCROLLS,
+        ("two runs", "Maintenance", 1366, 768): _NOT_SHOWN,
+        ("two runs", "Maintenance", 1440, 900): _NOT_SHOWN,
+        ("two runs", "Maintenance", 1536, 864): _NOT_SHOWN,
+        ("two runs", "Maintenance", 1920, 1080): _SCROLLS,
+    }
+    | {
+        (f"a halt of the {kind.value} kind", workspace, width_px, height_px): _SCROLLS
+        for kind in FailureKind
+        for workspace, width_px, height_px in _BANNER_SCROLLS_THE_LESSON_PX
+    }
+)
+
+
+def _notes_over_the_window(view: SimulationView) -> list[EntryNote]:
+    """Every note that is drawn over the window's other widgets."""
+
+    return [note for note in view.findChildren(EntryNote) if note.isVisible()]
+
+
+def _lesson_reach(
+    application: QApplication, view: SimulationView, workspace: str, lesson: dict[str, QWidget]
+) -> tuple[str, int]:
+    """How much of `workspace`'s lesson the user can see, and how far its Area is from its foot.
+
+    The scroll this takes to find out is undone before it returns, so the
+    state that the walk reaches next starts where this one left the page.
+
+    Args:
+        application: The running application.
+        view: The dashboard.
+        workspace: The Workspace the dashboard is showing.
+        lesson: The lesson's widgets, from `_lesson_widgets`.
+
+    Returns:
+        One of `_REACH`, and how far below the Area's view the lesson's foot
+        sits, which is 0 where the lesson is whole or is not shown.
+    """
+
+    if not lesson:
+        return _NOT_SHOWN, 0
+
+    assert set(lesson) == _LESSONS[workspace], f"part of {workspace}'s lesson is missing: {lesson}"
+
+    if all(_wholly_in_view(view, widget) for widget in lesson.values()):
+        return _WHOLE, 0
+
+    bar = _lesson_scroll(view, lesson).verticalScrollBar()
+    held = bar.value()
+    below = _scrolled_to_the_lesson(application, view, lesson)
+    whole = all(_wholly_in_view(view, widget) for widget in lesson.values())
+    bar.setValue(held)
+    _settle(application)
+
+    return (_SCROLLS if whole else _TALLER_THAN_ITS_AREA), below
+
+
+def _the_too_small_notices(view: SimulationView) -> list[str]:
+    """The title of each notice that an Area is showing in place of its View."""
+
+    return [
+        frame.too_small_notice.title_label.text()
+        for frame in view.findChildren(area_layout.AreaFrame)
+        if frame.too_small_notice is not None and frame.too_small_notice.isVisible()
+    ]
+
+
+@pytest.mark.parametrize("state_name", list(_PAGE_STATES))
+@pytest.mark.parametrize(("workspace", "width_px", "height_px"), _LESSON_WHOLE_SCREENS_PX)
+def test_each_shipped_workspace_keeps_its_lesson_in_view_in_every_page_state(
+    application: QApplication,
+    monkeypatch: pytest.MonkeyPatch,
+    workspace: str,
+    width_px: int,
+    height_px: int,
+    state_name: str,
+) -> None:
+    """`PL-C5TS`: a Workspace's lesson keeps its room whatever else the page is showing.
+
+    A Workspace named for a task gets the height that the rest of the page
+    leaves it, and the rest of the page grows with what it shows. Four defects
+    between `PL-2DMD` and `PL-YXBZ` each found one more state in which a
+    lesson lost its room, and each was closed by a test of that one state.
+    This test walks `_PAGE_STATES` instead, which the types that decide what
+    the page shows give it, so a new state is a new entry in that list rather
+    than a test somebody has to think of.
+
+    In every state the lesson must be whole on screen, and no note drawn over
+    the window may cover it, unless `_LESSON_LOSES_ROOM` records that state as
+    one where the page's own content takes the room. Then the lesson must be
+    no harder to reach than that record allows: brought whole into view by
+    scrolling its own Area, shown in part in an Area shorter than itself, or
+    left out with the Area's too-small notice in its place.
+    `test_the_run_s_banner_moves_each_lesson_no_further_than_its_own_height`
+    holds the banner to its own height where the lesson scrolls, and
+    `test_a_halted_run_s_open_details_move_each_lesson_no_further_than_the_banner_s_height`
+    checks what the too-small notice says while a halt's details are open.
+    """
+
+    state = _PAGE_STATES[state_name]
+
+    if state.at_the_supported_run_length:
+        monkeypatch.setattr(supported_ranges_module, "MAXIMUM_STEP_COUNT", _SHORTENED_RUN_STEPS)
+
+    view = _shipped_view_at(application, workspace, width_px, height_px, branched=state.branched)
+
+    for shown in state.walk(application, view, monkeypatch):
+        where = f"{workspace} at {width_px} by {height_px} with {shown}"
+        window = view.window()
+        lesson = _lesson_widgets(view)
+
+        for note in _notes_over_the_window(view):
+            for name, widget in lesson.items():
+                drawn = QRect(widget.mapTo(window, QPoint(0, 0)), widget.size())
+
+                assert not drawn.intersects(note.geometry()), f"a note covers the {name} in {where}"
+
+        reach, below = _lesson_reach(application, view, workspace, lesson)
+        allowed = _LESSON_LOSES_ROOM.get((state_name, workspace, width_px, height_px), _WHOLE)
+
+        assert _REACH.index(reach) <= _REACH.index(allowed), (
+            f"the lesson is {reach} in {where}, {below} px below its Area's view, where it "
+            f"should be at worst {allowed}. Give the lesson its room back, or measure what "
+            "takes it and record that in docs/INTERFACE.md and in _LESSON_LOSES_ROOM"
+        )
+
+        if reach == _NOT_SHOWN:
+            notices = _the_too_small_notices(view)
+            schematic = too_small_title(REGISTERED[COMPARTMENT_SCHEMATIC].title)
+
+            assert schematic in notices, (
+                f"the lesson is not shown in {where}, and no Area says that it is too "
+                f"small for the schematic: {notices}"
+            )
 
 
 @pytest.mark.parametrize("banner", _BANNERS)
