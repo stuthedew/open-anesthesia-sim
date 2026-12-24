@@ -3,14 +3,17 @@ id: PL-1GMV
 title: Two compared 24-hour runs still take 56 to 59 ms a frame on a GitHub macOS runner after PL-N7CP, above the 50 ms that keeps a dragged dial's preview within 0.1 s; the rest of the 24-hour cost is the extra points drawn and each run's fraction series
 priority: P3
 effort: M
-status: ready
+status: done
 classes: perf
 feature: frame-cost-harness
 touches: src/anesthesia_sim/app/controller.py, src/anesthesia_sim/app/chart_frame.py
 deferred-from: v0.7.0 - captured after the freeze, and not safety or science
 added: 2026-12-08
+closed: 2026-12-24
+pr: 2449
 filed-pr: 2411
 payoff: the charts keep up with a dragged dial when two 24-hour runs are compared on a Mac
+verify: grep -qF 'The assembly is 36.53 and 37.60 ms there' docs/items/PL-1GMV-two-compared-24-hour-runs-still-take-56-to-59.md
 ---
 
 **Problem.** Two compared 24-hour runs still take 56 to 59 ms a frame on a GitHub macOS runner after PL-N7CP, above the 50 ms that keeps a dragged dial's preview within 0.1 s; the rest of the 24-hour cost is the extra points drawn and each run's fraction series
