@@ -7,6 +7,7 @@ These tests cover the page and its window.
 
 import pytest
 from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt
+from PySide6.QtGui import QFocusEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QScrollArea, QSlider, QWidget
 
@@ -934,23 +935,52 @@ _BANNER_SCROLLS_THE_LESSON_PX: frozenset[tuple[str, int, int]] = frozenset(
 _BANNER_OPENINGS = {"refused setting": "Setting refused", "halted run": "Simulation stopped"}
 
 #: Each banner, as a test parameter. A refused setting is typed and then left
-#: with Tab, which moves the keyboard focus only in the active window.
-_BANNERS = ("halted run", pytest.param("refused setting", marks=pytest.mark.needs_active_window))
+#: through `_tab_out_of_the_box`, so neither banner depends on which window the
+#: platform has made active (`PL-R4W9`).
+_BANNERS = ("halted run", "refused setting")
 
 
-def _refuse_a_typed_flow(application: QApplication, view: SimulationView) -> None:
-    """Type "6,5" in the flow box and press Tab, which the box refuses."""
+def _the_flow_box(view: SimulationView) -> ParameterSlider:
+    """The shown fresh gas flow card."""
 
     (flow,) = (
         card
         for card in view.findChildren(ParameterSlider)
         if card.isVisible() and card.name_label.text() == "Fresh gas flow"
     )
+
+    return flow
+
+
+def _tab_out_of_the_box(application: QApplication, card: ParameterSlider) -> None:
+    """Send the box the focus-out event that a Tab gives it, and let the page settle.
+
+    `QTest.keyClick(card.entry, Qt.Key.Key_Tab)` moves the focus only while the
+    box's window is the active window, which `QWidget.setFocus` states. So a
+    test that sent a Tab saw no refusal at all whenever an earlier test had
+    left another window active, and four runs of CI failed that way, one of
+    them on `main` (`PL-R4W9`, `PL-6FPQ`). Qt sends this same event to the box
+    on a real Tab, so the box applies or refuses its text through the same
+    `focusOutEvent` either way, and nothing here rests on which window the
+    platform has made active. Qt's own handling of the Tab key is tested in
+    `tests/integration/test_qt_widgets.py`, in a window that test activates
+    itself.
+    """
+
+    QApplication.sendEvent(
+        card.entry, QFocusEvent(QEvent.Type.FocusOut, Qt.FocusReason.TabFocusReason)
+    )
+    _settle(application)
+
+
+def _refuse_a_typed_flow(application: QApplication, view: SimulationView) -> None:
+    """Type "6,5" in the flow box and leave it, which the box refuses."""
+
+    flow = _the_flow_box(view)
     flow.open_entry()
     _settle(application)
     flow.entry.setText("6,5")
-    QTest.keyClick(flow.entry, Qt.Key.Key_Tab)
-    _settle(application)
+    _tab_out_of_the_box(application, flow)
 
 
 def _halt_the_run(
@@ -1277,7 +1307,43 @@ def test_a_workspace_switch_from_the_keyboard_applies_a_flow_typed_in_its_box(
     assert view.runs[0]._notice_text.notice() is None
 
 
-@pytest.mark.needs_active_window
+def test_a_flow_left_in_its_box_is_refused_while_another_window_is_active(
+    application: QApplication,
+) -> None:
+    """`PL-R4W9`: the refusal does not depend on which window the platform has made active.
+
+    Before the fix these tests left the flow box with a Tab. `QWidget.setFocus`
+    gives a widget the focus only while its window is the active window, so a
+    window that an earlier test had left active kept the box from ever losing
+    the focus, and the box then never refused and no banner appeared. Four runs
+    of CI failed that way, one of them on `main`, and each failure on a pull
+    request cost it a second full run of its checks. This test makes another
+    window active first, which fails against the Tab every time and so turns an
+    intermittent failure into one a session can see.
+    """
+
+    other = QWidget()
+    other.show()
+    other.activateWindow()
+    _settle(application)
+
+    view = _shipped_view_at(application, "Induction", 1440, 900)
+    other.activateWindow()
+    _settle(application)
+
+    assert not view.window().isActiveWindow()
+
+    _refuse_a_typed_flow(application, view)
+    view.present(False)
+    _settle(application)
+
+    notice = view.runs[0]._notice_text.notice()
+
+    assert notice is not None
+    assert notice.startswith('Setting refused — the fresh gas flow box held "6,5"')
+    assert not _the_flow_box(view).entry.isVisible()
+
+
 def test_a_long_paste_in_the_flow_box_leaves_the_window_as_wide_as_it_was(
     application: QApplication,
 ) -> None:
@@ -1294,11 +1360,7 @@ def test_a_long_paste_in_the_flow_box_leaves_the_window_as_wide_as_it_was(
 
     view = _shipped_view_at(application, "Induction", 1440, 900)
     window = view.window()
-    (flow,) = (
-        card
-        for card in view.findChildren(ParameterSlider)
-        if card.isVisible() and card.name_label.text() == "Fresh gas flow"
-    )
+    flow = _the_flow_box(view)
 
     flow.open_entry()
     _settle(application)
@@ -1306,8 +1368,7 @@ def test_a_long_paste_in_the_flow_box_leaves_the_window_as_wide_as_it_was(
     QApplication.clipboard().setText("1" * 400)
     flow.entry.selectAll()
     flow.entry.paste()
-    QTest.keyClick(flow.entry, Qt.Key.Key_Tab)
-    _settle(application)
+    _tab_out_of_the_box(application, flow)
     view.present(False)
     _settle(application)
 
@@ -1323,8 +1384,7 @@ def test_a_long_paste_in_the_flow_box_leaves_the_window_as_wide_as_it_was(
     assert flow.entry_note.isVisible()
     assert window.rect().contains(flow.entry_note.geometry())
 
-    QTest.keyClick(flow.entry, Qt.Key.Key_Tab)
-    _settle(application)
+    _tab_out_of_the_box(application, flow)
     view.present(False)
     _settle(application)
     banner = view.runs[0]._notice_text

@@ -1,8 +1,16 @@
 ---
 id: PL-R4W9
 title: Four refused-setting banner tests failed together once on CI and passed on the next run, so their Tab focus-out may depend on which tests ran before them
-status: untriaged
+priority: P2
+effort: S
+status: done
+classes: defect, test
+feature: fewer-red-runs
+touches: tests/integration/simulation_view/test_simulation_view_page.py
 added: 2026-12-10
+closed: 2026-12-24
+payoff: A red check run on a branch means the branch broke something, instead of costing a session a second full run to find out that it did not.
+tests: tests/integration/simulation_view/test_simulation_view_page.py::test_a_flow_left_in_its_box_is_refused_while_another_window_is_active
 ---
 
 **Problem.** Four refused-setting banner tests failed together once on CI and passed on the next run, so their Tab focus-out may depend on which tests ran before them
@@ -24,4 +32,66 @@ The next run, 48509524351 at `3e6b75a9`, passed all four. So did a local run of 
 
 **Seen again, 2026-12-24.** On pull request #2439 (`PL-K1Z5`, the v0.7.3 cut), the `checks-part-1` job 159136723563 of run 51494091921, at head `954fe90b`, failed the banner test's `[Induction-1920-1080-refused setting]` and `[Maintenance-1440-900-refused setting]` cases on worker `gw5`, at `assert shown.isVisible()` in `_show_the_banner`. The other 5,908 tests of that part passed. The branch changes no file under `src/` or `tests/`, and `make check` in a cloud container passed at the same commit. This is the fourth Linux run known to fail this way. The others are the one above, the one `PL-6FPQ` records, and `main`'s own run 48558062649 at `b8196953` on 2026-12-10, whose job 149192583432 failed the `[Maintenance-1440-900-refused setting]` case alone. Each failure on a pull request costs it a second full run of its checks.
 
+**Why it matters.** A test that fails for a reason outside the branch costs the
+branch a second full run of its checks, and five runs have now failed this way,
+one of them on `main`. A session that meets such a failure has to work out
+whether the branch broke anything, which is the cost the failure really
+carries. The four tests are also the only checks of the refused setting's
+banner height, and they are left out on macOS because of this, so the one font
+the project cannot measure any other way goes unchecked for that banner.
+
 **Done when.** The four tests make their refusal without depending on which window is active, or the cause of the one-off failure is found and fixed. A run that makes another window active before them shows that they still pass.
+
+**Found and fixed 2026-12-24.** The lead in this brief is confirmed. A probe
+built the Induction Workspace at 1440 by 900 with a second window made the
+active window, typed "6,5" in the fresh gas flow box and sent the Tab. The run's
+banner read `None`: the box never lost the focus, so it never refused. The same
+probe sent the box a focus-out event with Qt's own Tab reason instead, and the
+banner read "Setting refused — the fresh gas flow box held "6,5", which is not a
+number. Use digits, with a point for decimals. Enter 0.0 L/min to 10.0 L/min, in
+steps of 0.1 L/min. The simulation is unchanged and keeps its previous setting.",
+with the box hidden as a Tab leaves it. So the failure is not an ordering of
+tests at all. It is that `QWidget.setFocus` does nothing while the box's window
+is not the active window, and one earlier test leaving another window active is
+enough.
+
+The fix sends the box the focus-out event that Qt itself delivers on a Tab, so
+the box applies or refuses its text through the same `focusOutEvent` as before,
+with nothing resting on which window the platform has activated. Qt's own
+handling of Tab keeps its test in
+`tests/integration/test_qt_widgets.py::test_a_tab_out_of_the_box_with_text_that_is_not_a_step_drops_it_and_reports_it`,
+which runs in a window it activates itself and covers Tab and Backtab both.
+`PL-6FPQ` records the third of the four runs and closes with this.
+
+**Generator check.** One fact, which this item, `PL-6FPQ` and `PL-BMC3` each
+misread: Qt acts on a key press only in the active window. It gives a widget
+the keyboard focus only while that widget's window is the active window
+(`QWidget::setFocus`, https://doc.qt.io/qt-6/qwidget.html), and a window
+shortcut "is active when its parent widget is a logical subwidget of the active
+top-level window" (`Qt::ShortcutContext`, https://doc.qt.io/qt-6/qt.html, read
+2026-12-24). So a test that drives the interface with a key press depends on
+which window the platform has made active, which no test controls while the
+suite runs many tests in one process. No head states that fact. The head
+belongs on `PL-BMC3`, the one of the three still open, and the session that
+triages it writes the `root-cause-of`, `misread` and `generator` fields there;
+this session recorded the fact here instead of claiming `PL-BMC3`, because a
+claim it left behind would make that session skip the item. The fix here sends the
+box the focus-out event that Qt delivers on a real Tab, which ends the
+dependence for the tests named above and for `PL-6FPQ`'s, while `PL-BMC3`'s two
+workspace-switch tests still press Ctrl+Page Down, whose action is bound with
+`Qt.ShortcutContext.WindowShortcut` in
+`src/anesthesia_sim/app/workspace_tabs.py`, and still carry the
+`needs_active_window` marker.
+
+**Documents checked before closing, 2026-12-24.** `docs/INTERFACE.md` names
+both tests this work changed, in § "The run's notice banner takes its height
+from the Areas while it shows" and in the passage on the flow box's refusals.
+Neither sentence changes: the test names, the banner heights and what each test
+checks are the same, and the document nowhere says that the refused-setting
+cases are left out of the macOS job, so nothing in it has become false now that
+they run there. `docs/VERIFICATION.md`, `docs/MODEL.md`, `docs/ARCHITECTURE.md`,
+`docs/WORKING_NOTES.md`, `README.md`, `docs/apparatus.md` and `docs/worker.md`
+say nothing about the active window or the marker. `tests/conftest.py`'s account
+of the marker still holds, because four tests still carry it: the two
+workspace-switch tests of `PL-BMC3` and two in
+`tests/integration/test_compartment_schematic_view.py`.

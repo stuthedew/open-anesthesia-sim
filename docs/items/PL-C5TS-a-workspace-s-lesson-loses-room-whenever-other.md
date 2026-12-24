@@ -44,7 +44,18 @@ misread: How much room a Workspace's lesson has while other content on the page 
 2. **Report events as a transient note that takes no room, and keep the banner for states.** A refused setting would appear as a short note over the bottom of the window, as GNOME's toasts and Blender's report messages do, and the banner would show only a halt, a stop or a countdown, held to one line with the full text one click away. The lesson would then move only while the run is stopped or about to stop. This changes where a required output shows, and its one-line height must be measured against the 14 px and 24 px that `PL-11K6` found the two lessons have to spare. It still needs option 1's test, for the banner's states.
 3. **Keep the banner's room while it is hidden.** The page would never move, but `PL-11K6` measured the banner and its spacing at 42 px, and the two lessons have only 14 px and 24 px to spare, so both lessons would scroll at those two sizes all the time, with or without a banner.
 
-**Recommendation:** option 2, with option 1's test, measured first. It removes the most common state from the rows above the Areas, follows the platform guidance on events and states, and matches the overlay route `PL-KCQX` already took. If the measurement shows that a one-line banner still does not fit at the two sizes, option 1 alone is the fallback, because it changes nothing a user sees and stops the next state from being found by a defect.
+**Recommendation, revised 2026-12-24 on the measurement below: option 2, with
+option 1's test.** The measurement that the first recommendation asked for has
+been taken. A one-line banner keeps Induction's wash-in plot whole and leaves
+Maintenance's containers 3 px short, so option 2 removes the loss in one of the
+two Workspaces outright and brings the other within 3 px. It takes the most
+common state, a refused setting, out of the rows above the Areas altogether,
+and it holds the banner to the single short title that GNOME's banner guideline
+asks for. The cost is what the owner is being asked about: the halt banner's
+third sentence, which says that the values on screen are the last completed
+step, would move behind a click. Option 1 alone stays the fallback, because it
+changes nothing a user sees and still stops the next state from being found by
+a defect.
 
 **Done when.** The owner's answer is recorded here. Under option 1 or 2, one test builds every state from those types and checks each shipped Workspace's lesson at each listed window size in both fonts, and the three one-state tests are gone. Under option 2, `docs/INTERFACE.md` § "Minimum displayed outputs" and § "Values that must stay reachable" say where events and states are reported.
 
@@ -53,3 +64,72 @@ misread: How much room a Workspace's lesson has while other content on the page 
 **Checked 2026-12-10** (`PL-2Y1L`). The macOS CI job measured the same loss on a Mac. Under Qt's `cocoa` platform on a GitHub macOS runner (run 48529379733 of a throwaway probe), a halted run's banner with its details open is 172 px tall at 1440 by 900, against 144 px in DejaVu Sans and 152 px in Inter. In the Induction Workspace that leaves the wash-in plot's Area a view 92 px tall for a plot 120 px tall, so no scroll position shows the plot whole on a Mac. In the Linux test fonts the view is 125 px (Inter) to 139 px (DejaVu Sans). With two runs compared and no banner, the view is 81 px in Inter and 82 px in DejaVu Sans at 1366 by 768, 1440 by 900 and 1536 by 864, for the same 120 px plot. `docs/INTERFACE.md` now records the macOS case, and the halted-details test accepts it only under `cocoa` at that one size.
 
 **Held until after the v0.7.0 cut**, at the coordinator's word for every change this review recommends (2026-12-07). The lesson cannot be lost meanwhile: `docs/INTERFACE.md` already lets it scroll inside its own Area, and `PL-95TL` measures the banners nobody has measured.
+
+**Measured 2026-12-24: a one-line banner is 15 px tall, which is enough for
+Induction and 3 px short for Maintenance.** v0.7.0 was tagged on 2026-12-10, so
+the hold above has lifted, and option 2 asked for this measurement before it
+could be chosen. The shipped Workspaces were built offscreen in the container's
+font, with one run at 300 s, and the room each lesson has left before its foot
+leaves its Area was read at each step.
+
+| What the banner shows | Its height | Induction at 1440 by 900 | Maintenance at 1366 by 768 |
+| --- | --- | --- | --- |
+| Nothing | 0 px | 14 px to spare, plot whole | 24 px to spare, containers whole |
+| One short line, no details line | 15 px | 8 px to spare, plot whole | 3 px short, containers cut |
+| A halted run, details closed | 65 px | 21 px short, plot cut | 32 px short, containers cut |
+
+A one-line banner therefore keeps Induction's wash-in plot whole, and leaves
+Maintenance's row of containers 3 px short. The two Workspaces lose different
+amounts to the same banner because their Areas divide the lost height
+differently. Three pixels is within the room that dropping one of the
+schematic's six standing caption lines would return, which `PL-9WDN`'s draft
+rule on standing text recommends for its own reasons.
+
+**What the banner says today, read 2026-12-24.** A halted run's banner is one
+paragraph of four sentences: "Simulation stopped — the model produced a value
+it cannot hold, such as a negative amount of agent. This is a fault in the
+simulator, not a change in the patient. The values shown are the last completed
+step. Reset to start a new run." It wraps to two lines at 1440 by 900, 30 px,
+with the details line under it making 65 px. Option 2 would hold that to one
+line and put the rest one click away, so the third sentence, which says that
+the values on screen are the last completed step, would no longer be on screen
+by itself. That is why the choice is the owner's.
+
+**Research re-read 2026-12-24, and one source that could not be read on
+2026-12-07 can be read now.**
+
+1. Gas Man's own source, the closest analog, was unreachable from the session
+   that researched this on 2026-12-07. It can be read now:
+   `rasman/gasmanonline` at commit `d3a2dd3`. Gas Man's main window creates no
+   status bar and shows no strip in its simulation views. Every message it has
+   is a modal dialog: 31 `QMessageBox` calls in `src/gasman_main/gasdoc.cpp`, 5
+   in `gasmainwindow.cpp` and 3 in `gaspanelview.cpp`, covering a file it
+   cannot read, a scenario it cannot parse, and a condition changed during a
+   replay. So the closest analog takes no height from its views for any
+   message, state or event alike. It does that with a modal dialog, which
+   interrupts, rather than with a transient note.
+2. GNOME Human Interface Guidelines, Banners
+   (https://developer.gnome.org/hig/patterns/feedback/banners.html), read in
+   full. "A banner is a strip along the top of a view, which contains a title
+   and an optional button. They are used to communicate persistent states."
+   "Don't use a banner to communicate events, one-time messages, or
+   short-lived states: use notifications or toasts instead." "Banners have a
+   single title, which should be short and to the point ... Try to avoid
+   lengthy explanations, and instead stick to precise factual statements." Our
+   four-sentence halt banner is a lengthy explanation by that guideline, so
+   option 2's one line is what the guideline already asks for.
+3. GNOME Human Interface Guidelines, Toasts
+   (https://developer.gnome.org/hig/patterns/feedback/toasts.html), read in
+   full. "Toasts are popup banners that contain a label and sometimes a
+   button. They are always transient and user dismissible." "Toasts are
+   transient and are therefore best suited to communicating individual events,
+   as opposed to ongoing states." "Toasts should be positioned towards the
+   bottom of their parent window, and should be horizontally centered. They
+   shouldn't be placed over a particular area."
+
+**One conflict the research leaves.** GNOME puts a toast at the bottom of the
+window, over whatever is there. This project refuses anything that floats over
+the run rows and the readouts, and uses an inline disclosure instead
+(`PL-029`). A toast for a refused setting would have to sit where it covers
+neither, or take the shape `PL-KCQX` already built, a note raised beside the
+box the user typed in.
