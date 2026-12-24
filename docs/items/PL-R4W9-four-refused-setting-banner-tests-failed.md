@@ -96,14 +96,15 @@ of the marker still holds, because four tests still carry it: the two
 workspace-switch tests of `PL-BMC3` and two in
 `tests/integration/test_compartment_schematic_view.py`.
 
-**The run on `main`, read from the forge on 2026-12-24.** Run 48558062649,
-pushed to `main` at `b8196953` on 2026-12-10, failed its `checks-part-1` job
-(149192583432) on one test:
+**The run on `main`, read from the forge on 2026-12-24**, which confirms the
+paragraph above from the run's own logs. Run 48558062649, pushed to `main` at
+`b8196953` on 2026-12-10, failed its `checks-part-1` job (149192583432) on one
+test:
 `test_the_run_s_banner_moves_each_lesson_no_further_than_its_own_height[Maintenance-1440-900-refused setting]`,
 at `assert False`, with 5,902 other tests passing. That is the refused setting's
-banner again, at a fourth window size, on a commit nobody could blame for it.
-The four runs this mechanism is known to have failed are 48508140224 (#2423),
-48516306981 (#2425, `PL-6FPQ`), 48546045411 (#2427, `PL-BMC3`) and this one.
+banner again, on a commit nobody could blame for it. Five runs are now known to
+have failed this way: 48508140224 (#2423), 48516306981 (#2425, `PL-6FPQ`),
+48546045411 (#2427, `PL-BMC3`), this one, and 51494091921 (#2439).
 
 **Two more tests carried the same fault, found by this branch's review pass on
 2026-12-24.**

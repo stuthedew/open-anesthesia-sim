@@ -543,11 +543,11 @@ def _leave_the_box(card: ParameterSlider) -> None:
     keyboard focus only inside the active window (`QWidget::setFocus`,
     https://doc.qt.io/qt-6/qwidget.html). So the box never lost the focus, and
     never applied or refused its text, whenever an earlier test had left
-    another window active. Four runs of CI failed that way, one of them on
-    `main` (`PL-R4W9`, `PL-6FPQ`, `PL-BMC3`). The box applies or refuses its text in
-    `focusOutEvent`, which this event reaches as a real Tab does, so a test
-    that leaves the box this way exercises the same code and no longer rests on
-    which window is active. What it does not reproduce is the focus move
+    another window active. Five runs of CI failed that way, one of them on
+    `main` (`PL-R4W9`, `PL-6FPQ`, `PL-BMC3`). The box applies or refuses its
+    text in `focusOutEvent`, which this event reaches as a real Tab does, so a
+    test that leaves the box this way exercises the same code and no longer
+    rests on which window is active. What it does not reproduce is the focus move
     itself: a real Tab has already given the focus to the next control, while
     after this event the box still holds it in an active window and hands it to
     its own slider. So this helper says nothing about where the keyboard lands.
