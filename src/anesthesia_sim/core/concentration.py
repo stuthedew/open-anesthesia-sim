@@ -310,6 +310,13 @@ class FractionSeries(tuple[float, ...], CheckedTuple):
     from that one type, and a value refused at a step and the same value
     refused in a frame read the same but for the position.
 
+    A value of minus zero is stored as zero, as `negative_zero_as_zero`
+    stores it for every checked quantity, so a formatter cannot print a drawn
+    value as `-0.00%`. A one-hour run holds eight zeros in its drawn window
+    and no signed zero, and storing them costs 37 us for a trace of 902 points
+    against 2 us for copying it (measured 2026-12-24, `PL-1GMV`). Every other
+    value is stored exactly as the window gave it.
+
     A pickle or a copy rebuilds the series through this constructor
     (`CheckedTuple`), so the checks run again on what it loads. The rebuilt
     series takes the default name, because a tuple carries only its values.
@@ -317,11 +324,7 @@ class FractionSeries(tuple[float, ...], CheckedTuple):
     **What it does not promise.** It says nothing about which quantity the
     series is, which run it belongs to or which instants it was read at. The
     frame holds those beside it (`app/chart_frame.py`'s `RunFrame`). An empty
-    series is a window that draws nothing, and is allowed. A value of minus
-    zero stays as the window gave it, where `Fraction` would store zero: the
-    chart draws it at the same height as zero, and every readout that quotes
-    one value rebuilds it through `Fraction` first
-    (`app/chart_frame.py`'s `drawn_fraction`), which stores zero.
+    series is a window that draws nothing, and is allowed.
 
     Args:
         values: The series, in the order the chart draws it.
@@ -341,7 +344,7 @@ class FractionSeries(tuple[float, ...], CheckedTuple):
     __slots__ = ()
 
     def __new__(cls, values: Iterable[float], *, name: str = "fraction series") -> Self:
-        series = super().__new__(cls, values)
+        series = super().__new__(cls, map(negative_zero_as_zero, values))
 
         if not _every_value_compares_inside_the_range(series):
             _refuse_the_first_value(series, name)

@@ -46,13 +46,13 @@ built.** `app/qt_chart.py` hands each curve its points as numpy arrays with
 pyqtgraph's own finiteness check switched off (`skipFiniteCheck`). pyqtgraph's
 documentation allows that only for data known to be finite, and leaves the
 result undefined otherwise (`PL-TCNT`). A curve draws three kinds of value, and
-each is checked once, when it is built. A compartment's value is a `Fraction`,
-which rejects NaN and infinity with an error that names the compartment
-(`_run_frame`). An instant comes from a `DrawnWindow`, which rejects a
-non-finite instant. A wash-in ratio is held by a `WashInStretch`, which rejects
-a non-finite ratio. So a non-finite value raises an error before any
-`ChartFrame` exists. The view then halts the run and names the value, rather
-than drawing a broken trace.
+each is checked once, when it is built. A compartment's trace is a
+`FractionSeries`, which rejects a NaN or infinite value in it with an error
+that names the compartment and the point in the trace (`_run_frame`). An
+instant comes from a `DrawnWindow`, which rejects a non-finite instant. A
+wash-in ratio is held by a `WashInStretch`, which rejects a non-finite ratio.
+So a non-finite value raises an error before any `ChartFrame` exists. The view
+then halts the run and names the value, rather than drawing a broken trace.
 
 **The window is a viewport, and the run fills it.** This module chooses the
 time axis for each frame. It uses the selected time base and the newest
@@ -754,10 +754,12 @@ class WashInStretch:
 
     Raises:
         SimulationConfigurationError: If a ratio is NaN or infinite. No
-            supported run produces such a ratio. Each ratio is formed from two
-            compartment values that the frame has already built as
-            `Fraction`s, and its denominator is at least the smallest
-            concentration the display resolves. The check is here anyway, so
+            supported run produces such a ratio. Each ratio is plain
+            arithmetic on two compartment values of the drawn window
+            (`app/run_series.py`'s `wash_in_quotients`), which the frame also
+            checks as a `FractionSeries` under their compartment names, and
+            its denominator is at least the smallest concentration the display
+            resolves. The check is here anyway, so
             that every stretch keeps the guarantee the module docstring states
             by construction. The guarantee then does not depend on the order
             in which a frame is assembled.
@@ -1381,8 +1383,10 @@ def highest_drawn_fraction(preview: RunPreview, quantity: RecordedQuantity) -> F
 
     Raises:
         ValueError: The preview draws no point, as `max` raises for an empty
-            series. A preview that draws nothing is held instead of built
-            (`_held_preview`).
+            series. No caller reaches that: `_run_preview` reads the last
+            instant of the predicted window, so an empty window raises there
+            before a `RunPreview` exists, and `off_scale_notice` asks for a
+            peak only where `_above_the_axis` found a point above the top.
     """
 
     return drawn_fraction(quantity, max(preview.fractions[quantity]))

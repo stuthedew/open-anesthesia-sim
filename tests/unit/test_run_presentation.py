@@ -17,19 +17,25 @@ from collections.abc import Iterator
 from dataclasses import fields, is_dataclass, replace
 from importlib.resources import files
 from pathlib import Path
-from typing import Any, NoReturn, cast
+from typing import NoReturn
 
 import pytest
 
 from anesthesia_sim.app import run_presentation
 from anesthesia_sim.app.agent_cost import WITHHELD_DELIVERED
 from anesthesia_sim.app.bookmarks import TimeBookmark
-from anesthesia_sim.app.chart_frame import ChartFrame, RunInput, assemble_chart_frame
+from anesthesia_sim.app.chart_frame import (
+    ChartFrame,
+    PreviewRequest,
+    RunInput,
+    assemble_chart_frame,
+)
 from anesthesia_sim.app.chart_time_base import TIME_BASE_LADDER, ChartWindow
 from anesthesia_sim.app.compartment_schematic import WITHHELD_SCHEMATIC
 from anesthesia_sim.app.compartment_selection import CompartmentSelection
+from anesthesia_sim.app.control_record import ControlInput
 from anesthesia_sim.app.control_timeline import group_adjustments
-from anesthesia_sim.app.controller import SimulationController
+from anesthesia_sim.app.controller import SettingPreview, SimulationController
 from anesthesia_sim.app.dashboard_frame import (
     READOUT_PANELS,
     WITHHELD_ACCOUNTING,
@@ -596,9 +602,10 @@ def test_a_halt_keeps_the_frames_only_while_none_shows_a_preview() -> None:
     selection = CompartmentSelection(COMPARTMENT_QUANTITIES[:2], 2)
     frame = _frame_of(trunk, "Run 1")
     kept = kept_frames({ChartWindow(None, None): frame}, (_drawn(trunk, _state()),), selection)
-    # Any value stands for a preview here: the rule asks only whether one is drawn.
-    previewing = replace(frame, runs=(replace(frame.runs[0], preview=cast(Any, object())),))
+    previewing = _frame_of(trunk, "Run 1", preview=SettingPreview(ControlInput.DELIVERED, 3.0))
     kept_with_a_preview = replace(kept, frames={None: frame, TIME_BASE_LADDER[0]: previewing})
+
+    assert previewing.runs[0].preview is not None
 
     assert kept_on_a_halt(kept) is kept
     assert kept_on_a_halt(kept_with_a_preview) is None
@@ -915,13 +922,16 @@ def test_a_drawn_run_carries_the_open_reset_question_and_a_halt_carries_none() -
 # --- a chart's frame on a tick that draws none ---------------------------------------
 
 
-def _frame_of(controller: SimulationController, label: str) -> ChartFrame:
+def _frame_of(
+    controller: SimulationController, label: str, preview: SettingPreview | None = None
+) -> ChartFrame:
     """Return the frame one tick would draw for one run, under "Fit run"."""
 
     snapshot = controller.snapshot()
+    request = None if preview is None else PreviewRequest(preview, "3.0%")
 
     return assemble_chart_frame(
-        (RunInput(label, controller, snapshot, ()),),
+        (RunInput(label, controller, snapshot, (), preview=request),),
         None,
         COMPARTMENT_QUANTITIES,
         plot_width_px=400.0,

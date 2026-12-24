@@ -187,10 +187,7 @@ checked type, and it cannot build a run's part of a frame. The screen wrote the 
 the screen and `StateVector` all read it. Two docstrings said that nothing can
 reject a value once a frame exists because the values were built at assembly,
 which is no longer the reason: they now say that a reader rebuilding one point
-as a `Fraction` cannot refuse what the series has already proved. A value of
-minus zero stays as the window gave it where `Fraction` would store zero, which
-the type's docstring now records; nothing prints a series value without
-rebuilding it first, so no readout can show a signed zero.
+as a `Fraction` cannot refuse what the series has already proved.
 
 **The fourth blind review found four things, and each is answered.** Two of
 them were one fault. The zero-ventilation check had been shortened to stop at
@@ -213,6 +210,29 @@ for each trace, and another patches the name `Fraction` in `app/chart_frame.py`
 with a counting wrapper and requires a frame of a one-hour run to build none.
 Both were run against the costs put back and failed, 6 reads for 6 traces
 against 0 expected in the second.
+
+**The fifth blind review found four things, and each is answered.** The
+series stored a value of minus zero as the window gave it, where `Fraction`
+stores zero, so a drawn trace could reach a formatter as `-0.00%`; only the
+habit of rebuilding each quoted value as a `Fraction` kept it off the screen,
+and nothing held that habit. The series now stores either zero as zero,
+through `negative_zero_as_zero`, which is where the repository keeps that rule.
+A one-hour run holds eight zeros in its drawn window and no signed zero, and
+storing them costs 37 us for a trace of 902 points against 2 us for copying it,
+so about 0.45 ms of a frame; a test pins the values and the percents they
+convert to. Three statements of a guarantee named a check that no longer makes
+it. The module docstring's licence for handing pyqtgraph its points with the
+toolkit's own finiteness check switched off still said each compartment value
+is a `Fraction`; `WashInStretch` said each ratio is formed from two values the
+frame built as `Fraction`s, where they are arithmetic on the drawn window's own
+values (`app/run_series.py`'s `wash_in_quotients`); and
+`highest_drawn_fraction` credited `_held_preview` with preventing an empty
+trace, where `_run_preview` reads the predicted window's last instant and so
+refuses an empty window before a preview exists. The specification's row for a
+percent of one atmosphere read as though every drawn percent is refused by
+`Percent`, which is the same wrong reading the withdrawn checked tuple of
+percents produced; the row now says that a drawn trace is converted from a
+checked series instead.
 
 **One finding is declined: the drawn point in a refusal is numbered from zero.**
 The review read "at drawn point 100" as a point a user would count as the

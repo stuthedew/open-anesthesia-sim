@@ -949,6 +949,24 @@ def test_a_series_takes_the_values_in_any_order_the_window_gives_them() -> None:
     assert series == (0.1, 0.2)
 
 
+def test_a_series_stores_a_drawn_minus_zero_as_zero() -> None:
+    """A formatter prints the sign, so a drawn `-0.0` would read as `-0.00%`.
+
+    `Fraction` stores either zero as zero, and the chart built each drawn
+    value as one before `PL-1GMV`, so the series keeps that behavior for the
+    values it stores and for the percents they convert to.
+    """
+
+    series = FractionSeries([-0.0, 0.0, 0.5], name="fat partial_pressure_fraction")
+
+    assert [math.copysign(1.0, value) for value in series] == [1.0, 1.0, 1.0]
+    assert [math.copysign(1.0, value) for value in percents_from_fraction_series(series)] == [
+        1.0,
+        1.0,
+        1.0,
+    ]
+
+
 def test_an_empty_series_is_a_window_that_draws_nothing() -> None:
     """A run and an axis that do not overlap give an empty window (`drawn_window`)."""
 
