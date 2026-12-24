@@ -118,7 +118,8 @@ def test_one_tab_press_reaches_the_issue_page_s_link_and_shows_the_focus_on_it(
     """Tab from "Copy details" marks the link, Enter opens it, and the next Tab leaves it.
 
     The run goes on being redrawn while the link has the focus, and a redraw
-    keeps the mark. Shift+Tab from the control after the link reaches it too.
+    keeps the mark. Shift+Tab from the control after the link reaches it too,
+    and so does a focus given by the program.
     """
 
     controller = _StepFailingController(_real_step_failure())
@@ -155,10 +156,15 @@ def test_one_tab_press_reaches_the_issue_page_s_link_and_shows_the_focus_on_it(
     after = application.focusWidget()
     assert after is not None
     assert after is not details.report_text
+    assert details.report_text.grab().toImage() == unfocused
 
     QTest.keyClick(after, Qt.Key.Key_Backtab, Qt.KeyboardModifier.ShiftModifier)
     _settle(application)
     assert application.focusWidget() is details.report_text
+    assert details.report_text.selectedText() == "project's issue page"
+
+    details.copy_button.setFocus()
+    details.report_text.setFocus(Qt.FocusReason.OtherFocusReason)
     assert details.report_text.selectedText() == "project's issue page"
 
 

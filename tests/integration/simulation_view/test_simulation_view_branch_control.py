@@ -6,6 +6,7 @@ it.
 `simulation_view_support.py` describes the whole suite.
 """
 
+import dataclasses
 from typing import NoReturn
 
 import pytest
@@ -28,7 +29,9 @@ from anesthesia_sim.app.dashboard_frame import (
 from anesthesia_sim.app.formatting import format_elapsed
 from anesthesia_sim.app.qt_widgets import ordinary_spaces
 from anesthesia_sim.app.view_registry import AGENT_ACCOUNTING, BRANCH
+from anesthesia_sim.core.concentration import MacPercent
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
+from anesthesia_sim.core.parameters import load_agent_parameters
 from anesthesia_sim.core.supported_ranges import (
     MAXIMUM_ELAPSED_SIMULATION_TIME_S,
     CaseInstant,
@@ -520,15 +523,25 @@ def test_a_refused_branch_keeps_its_reason_through_a_halt_the_case_cannot_restat
 ) -> None:
     """The reason a branch was refused stays on the panel when the next frame and the case fail.
 
-    The press is refused because the run was started after the button was
-    drawn. The next frame then fails, and so does the case when it is asked
-    what it offers, so the panel offers nothing. It must still say why the
-    user's press opened no branch.
+    The branch is refused because the agent's file was changed after the run
+    began, so the branch would open on another MAC. The next frame then fails,
+    and so does the case when it is asked what it offers, so the panel offers
+    nothing. It must still say why the user's press opened no branch.
     """
 
-    case, view = _halted_trunk_case(application)
-    case.trunk.start()
-    _fork_panel(view).here_button.click()
+    case = _branched_case()
+    view = _case_view(application, case)
+    on_file = load_agent_parameters(case.trunk.snapshot().agent_id)
+    edited = dataclasses.replace(
+        on_file, mac_at_age_40_percent=MacPercent(on_file.mac_at_age_40_percent + 0.1)
+    )
+    monkeypatch.setattr(
+        "anesthesia_sim.app.controller.load_agent_parameters", lambda agent_id: edited
+    )
+    panel = _fork_panel(view)
+    panel.point_selector.setCurrentIndex(panel.point_selector.findData(60.0))
+    panel.take_button.click()
+    assert case.branches == ()
 
     def unanswerable(case: BranchedCase) -> NoReturn:
         raise RuntimeError("the case could not say where its trunk stands")
@@ -542,7 +555,7 @@ def test_a_refused_branch_keeps_its_reason_through_a_halt_the_case_cannot_restat
     assert _fork_panel(view).point_selector.count() == 0
     notice = _fork_panel(view).notice.notice()
     assert notice is not None
-    assert "is still going" in notice
+    assert notice.startswith("Branch not opened — a branch at 1m would not open on the values")
 
 
 def test_a_failing_frame_withdraws_the_last_frames_bookmark_standings(

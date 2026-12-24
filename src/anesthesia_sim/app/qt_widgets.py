@@ -3839,16 +3839,19 @@ class _LinkLine(NumberKeptWithUnitLabel):
     first, with no mark, and only a second press of Tab moves to the link. A
     user who has pressed Tab once cannot see where the focus is, and Enter does
     nothing (WCAG 2.2 SC 2.4.7). This line moves the focus on to its link at
-    once, and Qt then draws a dotted outline around the link.
+    once, and Qt then draws a dotted outline around the link, in the line's own
+    color. The line must hold a link whenever it can take the focus.
     """
 
     def focusInEvent(self, event: QFocusEvent) -> None:  # Qt spells this in camelCase.
         super().focusInEvent(event)
 
-        if event.reason() in (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusReason):
+        # Qt keeps the outline while the window itself is left and come back to,
+        # so the link still has the focus then.
+        if not self.hasSelectedText():
             # `QLabel` moves to its next or previous link here before it
             # gives the focus to another widget.
-            super().focusNextPrevChild(event.reason() == Qt.FocusReason.TabFocusReason)
+            super().focusNextPrevChild(event.reason() != Qt.FocusReason.BacktabFocusReason)
 
 
 class FailureDetails(QWidget):
