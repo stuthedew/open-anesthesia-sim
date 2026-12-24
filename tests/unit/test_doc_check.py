@@ -395,7 +395,7 @@ def test_clean_repository_reports_nothing(tmp_path: Path) -> None:
     assert _errors(_repo(tmp_path)) == []
 
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def this_repository(
     computed_once: Callable[[str, Callable[[], object]], object],
 ) -> doc_check.Report:

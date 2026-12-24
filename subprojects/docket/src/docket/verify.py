@@ -953,11 +953,11 @@ def _run(
 #: How long the project's own check may print nothing before the audit stops it,
 #: in seconds. It was a limit of 1,800 s on the whole run until `PL-RBMY`. A
 #: suite that grows reaches any such limit in time, and then refuses a branch
-#: with nothing wrong. What the limit is for is a check that hangs, and one that
-#: hangs goes silent, however long the machine takes over the rest. Ten minutes
-#: is CircleCI's default for the same limit, `no_output_timeout`, and Travis
-#: CI's fixed one. It must stay above the longest silence of a check that works:
-#: here, one test may run for the 300 s `pyproject.toml` allows it.
+#: with nothing wrong. The limit is there to stop a check that hangs, and a
+#: hung check prints nothing more, however slow the machine is. Ten minutes is
+#: CircleCI's default for the same limit, `no_output_timeout`, and Travis CI's
+#: fixed one. It must stay above the longest silence of a check that works:
+#: here, one test may run for the 300 s that `pyproject.toml` allows it.
 SILENCE_LIMIT_S = 600
 
 #: How long a check that is asked to stop may take over it before it is killed.
@@ -968,7 +968,9 @@ def _run_until_silent(command: str, root: Path) -> tuple[int, str, str]:
     """Run a shell command until it ends, or prints nothing for `SILENCE_LIMIT_S`.
 
     Returns what `_run` returns, and what the command had printed where it was
-    stopped, which shows the step that hung.
+    stopped, which shows the step that hung. A command that has ended keeps
+    its own exit status, though a program it left running may still hold its
+    output open.
     """
     try:
         process = subprocess.Popen(
@@ -986,6 +988,8 @@ def _run_until_silent(command: str, root: Path) -> tuple[int, str, str]:
             while streams.get_map():
                 ready = streams.select(SILENCE_LIMIT_S)
                 if not ready:
+                    ended = process.poll()
+                    status = TIMED_OUT if ended is None else ended
                     break
                 for key, _ in ready:
                     piece = os.read(key.fd, 65536)
@@ -1005,7 +1009,7 @@ def _run_until_silent(command: str, root: Path) -> tuple[int, str, str]:
 
 
 def _stop(process: subprocess.Popen[bytes]) -> None:
-    """End `process`, and everything it started, where it is still running.
+    """End `process` and everything it started, unless `process` has ended itself.
 
     The shell is not the check: `make`, `uv` and the tests run below it, and
     would go on without it. So each is asked to stop, and any that has not
@@ -1037,21 +1041,21 @@ def _is_running(pid: int) -> bool:
 
 
 def _started_by(pid: int) -> list[int]:
-    """`pid` and every process below it, or `pid` alone where `ps` does not answer."""
+    """`pid` and every process below it, or `pid` alone where `ps` lists nothing readable."""
+    below: dict[int, list[int]] = {}
     try:
         listed = subprocess.run(
             ["ps", "-A", "-o", "pid=", "-o", "ppid="], capture_output=True, check=False
         ).stdout
-    except OSError:
+        # Each line is a process's id and its parent's.
+        ids = [int(one) for one in listed.split()]
+        for child, parent in zip(ids[::2], ids[1::2], strict=True):
+            below.setdefault(parent, []).append(child)
+    except (OSError, ValueError):
         return [pid]
-    # Each line is a process's id and its parent's.
-    ids = [int(one) for one in listed.split()]
-    below: dict[int, list[int]] = {}
-    for child, parent in zip(ids[::2], ids[1::2], strict=True):
-        below.setdefault(parent, []).append(child)
     found = [pid]
     for one in found:
-        found += below.get(one, ())
+        found += [child for child in below.get(one, ()) if child not in found]
     return found
 
 

@@ -1861,6 +1861,41 @@ def test_a_check_that_closes_its_output_and_goes_on_is_stopped_too(
     assert "printed nothing for" in check.detail
 
 
+def test_a_check_that_ended_keeps_its_verdict_where_a_program_it_left_holds_its_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The output stays open and silent, and the check has already passed."""
+    monkeypatch.setattr(verify_module, "SILENCE_LIMIT_S", 1.0)
+
+    check = _checking(
+        tmp_path,
+        "import subprocess, sys\nprint('work done')\n"
+        "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(5)'])\n",
+    )
+
+    assert check.passed, check.describe()
+
+
+@pytest.mark.parametrize("printed", [b"  PID  PPID\n    1     0\n", b"1 0\n2\n"])
+def test_a_process_list_that_cannot_be_read_leaves_the_check_s_own_process_to_stop(
+    monkeypatch: pytest.MonkeyPatch, printed: bytes
+) -> None:
+    listing = subprocess.CompletedProcess(["ps"], 0, stdout=printed)
+    monkeypatch.setattr(subprocess, "run", lambda *_args, **_options: listing)
+
+    assert verify_module._started_by(41) == [41]
+
+
+def test_a_process_is_found_once_however_the_list_places_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Processes start and end while `ps` reads them, so two can name each other as parent."""
+    listing = subprocess.CompletedProcess(["ps"], 0, stdout=b"41 1\n42 41\n43 42\n42 43\n")
+    monkeypatch.setattr(subprocess, "run", lambda *_args, **_options: listing)
+
+    assert verify_module._started_by(41) == [41, 42, 43]
+
+
 def test_a_check_that_ignores_the_request_to_stop_is_killed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
