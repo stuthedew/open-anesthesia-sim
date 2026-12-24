@@ -1,9 +1,16 @@
 ---
 id: PL-VZHT
 title: Scope v0.8.0 in ROADMAP.md and file its build items
-status: untriaged
+priority: P2
+effort: L
+status: done
+classes: planning
+feature: patient-model
 touches: ROADMAP.md, docs/items, docs/features.toml
 added: 2026-12-11
+closed: 2026-12-24
+pr: 2437
+verify: grep -qF '**Scoped 2026-12-24** by `PL-VZHT`' ROADMAP.md
 ---
 
 **Problem.** v0.8.0 has a section in ROADMAP.md (PR #2338, scoping item
@@ -14,6 +21,21 @@ rather than just push back"). This item re-scopes v0.8.0 by the
 `patient-model` feature and `/mnt/project-files/v0.8.0/scoping.md` are
 candidate material only. Once the section is rewritten from the confirmed
 record, remove v0.8.0 from `SCOPED_WITHOUT_A_RECORD` in `tools/doc_check.py`.
+
+**Closed 2026-12-24.** The section was written from the confirmed record.
+Files checked for statements the re-scope falsifies: `ROADMAP.md` (the
+timeline's row 11, § "v0.8.0 - the patient, on the five-compartment model",
+§ "Development pathway"'s organizing goal, and § "Planned milestones" item 30,
+whose 2026-09-02 scaling decision this reverses), `docs/features.toml` (the
+`patient-model` description), `tools/doc_check.py` (the exemption that let
+v0.8.0 count as scoped without a record), and the fourteen build items. The
+four documents a reader of the simulator uses - `docs/MODEL.md`,
+`docs/PARAMETERS.md`, `docs/VERIFICATION.md` and `docs/INTERFACE.md` - state
+the model that exists today and are rewritten by the build items, so nothing
+in them was changed here.
+
+**Generator check.** None: one milestone's scoping round. The four items it
+filed come from the owner's confirmed scope, not from a finding.
 
 ## Scoping answers
 
@@ -64,5 +86,5 @@ record, remove v0.8.0 from `SCOPED_WITHOUT_A_RECORD` in `tools/doc_check.py`.
 ### Read-back
 
 - Shown: 2026-12-24, project thread "Re-scope v0.8.0 with Stuart", as read-back.md in the project's shared folder for v0.8.0, with the four decisions, the build items marked keep, change, add and drop, the roadmap lines for the exclusions, and the consequences the rules decide
-- Reply: "<the owner's words, exactly>"
-- When and where: <YYYY-MM-DD HH:MMZ>, <thread or pull request>
+- Reply: "Confirmed"
+- When and where: 2026-12-24 01:30Z, project chat, relayed to the project thread "Re-scope v0.8.0 with Stuart"

@@ -3,7 +3,7 @@ id: PL-J5N2
 title: Point ROADMAP.md's scoping beat and milestone-entry rules at the scope-milestone skill, once the v0.8.0 re-scope lands
 priority: P3
 effort: S
-status: blocked
+status: ready
 classes: infra
 feature: decision-ownership
 touches: ROADMAP.md

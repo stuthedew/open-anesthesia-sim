@@ -5164,12 +5164,10 @@ SCOPING_RECORD = ".claude/skills/scope-milestone/answers-record.md"
 #: Unshipped milestones whose sections were written before the record existed,
 #: each with the reason. The list only shrinks: `check_scoping_records` fails
 #: while an entry here has a complete record or has shipped.
-SCOPED_WITHOUT_A_RECORD: Mapping[tuple[int, int, int], str] = {
-    (0, 8, 0): (
-        "PL-8NDZ wrote its section on 2026-11-27, before the owner's choice of direction "
-        "was recorded, and the owner asked on 2026-12-11 for it to be scoped again"
-    )
-}
+SCOPED_WITHOUT_A_RECORD: Mapping[tuple[int, int, int], str] = {}
+#: v0.8.0 was the only entry. `PL-VZHT` re-scoped it through the skill, and the
+#: owner confirmed the record on 2026-12-24, so the exemption came out with the
+#: rewritten section.
 
 #: The token the record's form writes where a fixed-form field takes a date.
 RECORD_DATE_TOKEN = "YYYY-MM-DD"

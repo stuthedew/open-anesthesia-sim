@@ -438,7 +438,7 @@ to clear the ground that the feature releases are built on:
 | 9 | **v0.7.0 — the schematic** | **Shipped 2026-12-10**, all 19 Required-scope ids closed (`PL-P21M`). Planned-milestone items 27 and 28: a compartment schematic whose containers fill to tension, as Gas Man's Picture does, labelled with their amounts and with a bar showing where the agent *is*, and the agent cost View. **Scoped 2026-10-25** by `PL-LF0P` (project owner, 2026-10-25, ratified, over containers drawn to scale, over Gas Man's Picture as it is, and over leaving item 28 unscheduled), and it has its own section below. (Written `v0.6.0` until 2026-09-16, when item 34 took that number and this moved down two, and `v0.8.0` from then until 2026-09-26, when break-out came off the timeline and this moved up one.) Its Required scope closed in v0.6.16, except entry 13, which the project owner added on 2026-11-10 and which closed in v0.6.19 (`PL-HQPF`, `PL-RJN9`). That entry requires every agent amount on screen to name the condition it is stated at. | 1 L, 9 M, 3 S |
 | — | **v0.7.x — the interface pass** | Planned-milestone item 33: one deliberate visual design pass over the whole interface - palette, type scale, spacing rhythm, density and the visual composition of each surface - rather than the per-defect corrections the queue has been making one at a time. **Arrangement is item 34's and not this row's** (`PL-BNYF`, 2026-09-16); the entry for item 33 carries why. A patch track rather than a numbered milestone, because it crosses no capability boundary. **Restored here 2026-09-16**, having been absorbed into v0.4.26 on 2026-09-10 and un-absorbed when that port turned out not to have redecided the visuals; the row that release's own entry reversed is this one. **Moved here from between MVP and Gate 2 on 2026-09-16** (project owner, 2026-09-16, ratified - chosen over leaving it ahead of item 34, on the argument that item 34 and break-out introduce an area header, a workspace tab strip, a live splitter handle and a drag affordance, none of which exists to be styled today; what the other side bought was a styled interface two releases sooner, and `PL-BNYF`'s separation of arrangement from appearance means the composition of each surface would mostly have survived the move). It renumbers from `v0.5.x` to `v0.7.x` as a consequence: a patch track takes the number of the release it follows, which is mechanical rather than a second decision. `PL-PHKP` carries it. **Renumbered `v0.6.x` on 2026-09-26** by the same rule, when break-out came off the timeline and this row came to follow v0.6.0 (`PL-V1Y7`); the entry for item 33 records why the argument that placed it still holds. It is a design round with the project owner before it is items: the owner framed it as "a decent size overhaul (theme, style, overall polish)" and as not urgent, wanted after the simulator works. **Moved after v0.7.0 and renamed `v0.7.x` on 2026-11-10** (project owner, 2026-11-10, ratified, over keeping it before v0.7.0). The pass styles each surface once, after the surface exists, and v0.7.0 adds the schematic and the agent cost View. A user sees the current look through v0.7.0. | — |
 | 10 | **Gate 4** | **Frozen 2026-12-10**, the day v0.7.0 shipped, and recorded in v0.8.0's own section below (`PL-K5VS`). Its work ships in `v0.7.x` patches as it clears, before v0.8.0's implementation begins. | — |
-| 11 | **v0.8.0 — the patient, on the five-compartment model** | Planned-milestone item 30, narrowed to age and weight for an adult, on Eger's five-compartment body model. **Scoped 2026-11-27** by `PL-8NDZ`, and it has its own section below, which records the three choices the project owner ratified that day. It was the substance generalization and nitrous oxide until 2026-09-26, when those came off the timeline (Beyond row). | 3 L, 5 M, 2 S |
+| 11 | **v0.8.0 — the patient, on the five-compartment model** | Planned-milestone item 30, patient factors for an adult patient, on Eger's five-compartment body model. The patient's age, sex, height and weight build the body, the way drug-modelling software builds an individual. **Scoped 2026-12-24** by `PL-VZHT`, on the direction the project owner chose on 2026-12-12, and it has its own section below, which records the three decisions and what each was chosen over. It replaces the scoping of 2026-11-27 (`PL-8NDZ`), which the owner said had only let him push back on a scope a session had proposed. It was the substance generalization and nitrous oxide until 2026-09-26, when those came off the timeline (Beyond row). | 3 L, 9 M, 2 S |
 | 12+ | **Beyond** | In § "Development pathway" order: the rest of patient factors (item 30), which is children once a source for a child's body proportions has been read in full, and editable compartments; the substance generalization with nitrous oxide and its effects (items 6 and 7); the machine abstraction with interlocks (item 1) and agent switching (item 2); the preferences panel (item 24); end-tidal control, override mode and direct injection (items 5, 3 and 4); item 8's scenario events and accessibility (item 20); save/load and replay (items 9 and 10); then intravenous agents (items 13-15). Item 30 comes first because the project owner placed it ahead of the substance generalization on 2026-09-02, and item 30's entry gives the reason. **The substance generalization and items 6 and 7 came off the timeline on 2026-09-26** (project owner, 2026-09-26: "Add it back once we have a really fleshed out single agent set up with workspaces all working"). Whether that condition is met is the owner's judgment, so a session placing the next row after v0.7.0 asks the owner rather than placing the generalization by pathway order (`PL-5XG1`). **Item 40, the machine-profile framework, is no longer in this row.** The project owner split it out of item 1 on 2026-09-20. It is patch-track work that may ship whenever its items finish, and it takes no version of its own and freezes no gate. What stays here is the interlock baseline, and the machine behaviors that need the solver work that item 40 defers. | — |
 
 **The Size column counts the items that a step was scoped with, by effort
@@ -2005,44 +2005,66 @@ the reason `PL-BQB6` gives: a value seen without its unit can be misread.
 
 ## v0.8.0 - the patient, on the five-compartment model
 
-This milestone is planned-milestone item 30, patient factors, narrowed to age
-and weight for an adult. It also moves the body model from Eger's
-four-compartment form to his five-compartment form. `PL-8NDZ` scoped it on
-2026-11-27. Three choices went to the project owner:
+This milestone is planned-milestone item 30, patient factors, for an adult
+patient. The project owner chose its direction on 2026-12-12 from five
+candidate releases, grouped out of the ideas the owner had been sending: "item
+1.", the patient, on a five-compartment body model (project owner,
+2026-12-12). It replaces the section `PL-8NDZ` wrote on 2026-11-27, because
+the owner said on 2026-12-10 that the November round had only offered a scope
+a session had already proposed. `PL-VZHT` re-scoped the milestone through the
+`scope-milestone` skill, and the owner confirmed the whole record on
+2026-12-24.
 
-1. The model becomes Eger's five-compartment model: the vessel-rich, muscle
-   and fat groups, plus a lung compartment and an intertissue diffusion
-   compartment (Hendrickx and De Wolf 2008, *Modern Anesthetics*, pp. 163-166;
-   Eger and Saidman 2005, *Anesth Analg* 100:1020-33, Table 3, p. 1024). It is
-   built before any user can edit compartment sizes (project owner,
-   2026-11-27, ratified, over editable compartments on the four-compartment
-   model, and over age and weight alone).
-2. The patient inputs are age and weight. Sex, height and body composition are
-   not inputs (project owner, 2026-11-27, ratified, over keeping sex as an
-   input with no sourced effect on anything the model computes).
-3. The patient is an adult, 18 years or older. Children wait for a later
-   release (project owner, 2026-11-27, ratified, over accepting children from
-   1 year on an adult body scaled by weight).
+Three decisions make up the scope.
+
+1. **The goal below** (project owner, 2026-12-12, ratified, over moving the
+   five-compartment model to a later release).
+2. **The patient inputs are age, sex, height and weight, and the model builds
+   the body from them**, the way drug-modelling software builds an individual.
+   The patient is an adult, 18 to 80 years, with a body mass index from 18.5
+   to 60, and anything outside that is refused (project owner, 2026-12-15,
+   ratified, over keeping age and weight as the only inputs and scaling the
+   whole body in proportion).
+3. **The definition of done below**, and the release does not wait for the
+   three measured-patient papers that no route has reached (project owner,
+   2026-12-24, ratified, over waiting for them before the release).
+
+**Decision 2 reverses the decision of 2026-09-02** that weight scales the
+compartments directly and that body composition is not computed, which item
+30's entry in § "Planned milestones" records. The owner asked on 2026-12-12
+for "the most realistic way we can across all body sizes", and the sources for
+that are the body equations rather than a scalar in front of the fat
+compartment. Item 30's entry carries the reversal and the date.
 
 Every source named in this section was read in full, from the private
-reference corpus, except where a sentence says otherwise.
+reference corpus or from PubMed Central, except where a sentence says
+otherwise.
 
 ### Goal
 
-On 2026-11-27 the simulator models one 70 kg, 40-year-old adult, and its body
-model is the four-compartment form. The review chapter calls that form
-intuitive and good for teaching. It also says that the form overestimates
-uptake early and underestimates it after 30 to 45 minutes (Hendrickx and De
-Wolf 2008, p. 164). Human washout needed a fifth compartment in every data set
-Yasuda fitted (Yasuda et al. 1991, *Anesth Analg* 72:316-24, all 14 data sets).
-`docs/MODEL.md` § "Known limitations" says what leaving that compartment out
-costs: fat holds too little agent, and the late washout loses its largest
-measured term.
+On 2026-12-12 the simulator models one patient, a 70 kg 40-year-old adult, on
+the four-compartment body model. A user cannot ask the question a compartment
+model exists to answer, which is how the anesthetic would differ in this
+patient. The review chapter calls the four-compartment form intuitive and good
+for teaching, and also says that it overestimates uptake early and
+underestimates it after 30 to 45 minutes (Hendrickx and De Wolf 2008, *Modern
+Anesthetics*, ch. 8, p. 164). Human washout needed a fifth compartment in
+every data set Yasuda fitted (Yasuda et al. 1991, *Anesth Analg* 72:316-24,
+all 14 data sets). `docs/MODEL.md` § "Known limitations" says what leaving
+that compartment out costs: fat holds too little agent, and the late washout
+loses its largest measured term.
 
-The end state is as follows. A user sets an adult patient's age and weight and
-sees how the anesthetic changes. Every MAC figure on screen is correct for that
-age. The body model is Eger's five-compartment model. Every value in the model
-comes from a source that was read in full.
+The end state is as follows. A user sets an adult patient's age, sex, height
+and weight, and the model builds that patient's body from them, so uptake
+changes with the patient. Every MAC figure on screen is the value for that
+age. The body model is Eger's five-compartment model, whose fifth compartment
+is the slow store at the edge of fat that shows in long cases. A patient
+outside the model's published range is refused rather than given plausible
+numbers. Every value in the model comes from a source that was read in full.
+
+The goal the owner agreed on 2026-12-12 named age and weight. The inputs
+became four on 2026-12-15, with decision 2, and the end state above is the
+one that was agreed.
 
 ### Debt gate: the frozen list
 
@@ -2122,92 +2144,154 @@ list is worked.
 
 ### Required scope
 
-#### The five-compartment model
+#### The model
 
-1. **The specification, before any code** (queue item `PL-5PNY`). `docs/MODEL.md` gains
-   the five-compartment equations, units and assumptions.
+1. **The specification, before any code** (queue item `PL-5PNY`).
+   `docs/MODEL.md` gains the five-compartment equations and the equations that
+   build the body, with their units and assumptions, and `docs/PARAMETERS.md`
+   gives each new value its source and page.
    - The intertissue compartment is a parallel compartment at fat solubility,
-     2.9 L in the reference adult (Eger and Saidman 2005, Table 3, p. 1024).
+     2.9 L in the reference adult (Eger and Saidman 2005, *Anesth Analg*
+     100:1020-33, Table 3, p. 1024), and it grows with the fat compartment
+     (p. 1029).
    - Its blood flow is a share of cardiac output, not flow added on top. That
      is how the fitted five-compartment model accounts for it: in Yasuda's
      Table 5, the five compartments' flows sum to the measured total clearance
      of 3.6 L/min (p. 321).
-   - The split of cardiac output among the compartments is re-derived from the
-     five-compartment sources. Today's 76/18/6 split is Gas Man's.
+   - Each organ's mass and blood flow comes from the patient's age, sex,
+     height and weight (Berton et al. 2022, *Clin Pharmacokinet* 61:1251-70,
+     Table 1, PMC9439993), summed into the vessel-rich group, muscle, fat and
+     the lungs.
+   - Cardiac output falls with age (Schlender et al. 2016, *Clin
+     Pharmacokinet* 55:1573, Table 3, PMC5107207: for men, 3.23 L/min/m2 at 30
+     years and 2.36 at 80).
+   - Alveolar ventilation and functional residual capacity come from the same
+     four characteristics (Lerou and Booij 2001, *Br J Anaesth* 86:12-28,
+     equations 22 to 28, p. 24), including the factor of 0.65 those authors
+     apply for the supine, anaesthetized state.
    - Lung tissue and pulmonary blood join the alveolar gas as one central
      compartment. Today's figures are round numbers with no source. Davis and
      Mapleson's standard man, taken from the ICRP Reference Man report, gives
      464 mL of lung tissue and 506 mL of pulmonary blood at 70 kg (Davis and
      Mapleson 1981, *Br J Anaesth* 53:399-405, Table I, p. 401). The
      specification adopts these or names a better source read in full.
-   - `docs/PARAMETERS.md` gives each new value its source and page.
-2. **The core computes it** (queue item `PL-PTYM`). The new compartment and the larger
-   lung store are in `core/`. The amount of agent is conserved across all
-   compartments, and a test checks that to the precision the conservation
-   tests already use.
-3. **It is checked against measured human data** (queue item `PL-XXWY`). The three
-   existing comparisons are re-run: wash-in at 30 minutes, elimination at five
-   minutes, and the first 24 hours of elimination against Yasuda's mean
+2. **The core computes it** (queue item `PL-PTYM`). The five compartments and
+   the body built from the four patient characteristics are in `core/`. The
+   amount of agent is conserved across all compartments, and a test checks
+   that to the precision the conservation tests already use.
+3. **The model states the patient range it is supported over** (queue item
+   `PL-1NYQ`). The range lives on the body model's own record beside its
+   volumes and flows, with the population the equations were derived from, and
+   the patient's inputs are checked against the record of the model in use.
+   `src/anesthesia_sim/data/patients/reference_adult.json` already carries a
+   schema version, an id and a display name, so a later model for another
+   population is another record with its own range.
+4. **The equations are shown to hold together at every patient the model
+   accepts** (queue item `PL-DH8W`). Under test, the compartment volumes sum
+   to the body, the blood flows sum to cardiac output, and the agent is
+   conserved, at a spread of accepted patients and at each limit of the range.
+   Reporting practice asks for this directly: "The maintenance of mass-balance
+   as well as blood flow balances within the model should be supported"
+   (European Medicines Agency, EMA/CHMP/458101/2016, p. 14).
+5. **It is checked against measured patients** (queue item `PL-XXWY`). The
+   three existing comparisons are re-run: wash-in at 30 minutes, elimination at
+   five minutes, and the first 24 hours of elimination against Yasuda's mean
    curves. Each result is recorded beside the four-compartment result, as
    agreeing or not. An independent reference calculation checks the new
-   equations, not only the published curves.
-4. **The display shows the new compartment the way the published teaching
-   figures draw it** (queue item `PL-Z2L5`). Eger and Saidman draw the intertissue
-   compartment as a distinct layer at the edge of the fat group, filled from
-   the vessel-rich and muscle groups beside it (Eger and Saidman 2005, Figures
-   4 and 5, pp. 1023-1025). The schematic follows that drawing. Its tension and
-   amount are labelled separately from bulk fat, because the two fill at very
-   different rates. How the chart and the readouts show it is decided from the
-   closest published sources, ranked as `.claude/rules/expert-review.md`
-   requires, and recorded with them.
-5. **`docs/MODEL.md` § "Known limitations" is rewritten for the new model**
-   (queue item `PL-8K1F`). The sections on the missing fifth compartment and on the lung
-   store are replaced by what the five-compartment model still leaves out.
+   equations, not only the published curves. The age and obesity studies join
+   the comparison if their texts reach the project before this work starts.
+6. **The sensitivity analysis is recorded** (queue item `PL-SMJV`).
+   `docs/VERIFICATION.md` states, for each uncertain body value, the spread its
+   source publishes and how far a named displayed curve moves at each end of
+   that spread. "Procedures for assessing uncertainty (e.g., using sensitivity
+   analysis) of the PBPK model parameters should be provided" (US Food and
+   Drug Administration, Physiologically Based Pharmacokinetic Analyses -
+   Format and Content, 2018, p. 6).
+7. **`docs/MODEL.md` § "Known limitations" is rewritten for the new model**
+   (queue item `PL-8K1F`). The sections on the missing fifth compartment and on
+   the lung store are replaced by what this model still leaves out, including
+   that the body equations come mostly from White adults aged 20 to 50 (Berton
+   et al. 2022).
 
 #### The patient
 
-6. **Age is an input** for adults, 18 years and older (queue item `PL-R8JK`). Mapleson's
-   equation holds from 1 year, and restricting his data to 18 years and over
-   barely changed the fit (Mapleson 1996, *Br J Anaesth* 76:179-85, pp.
-   180-181). The body model's sizes and flows are an adult's, and young
-   children's differ substantially (Davis and Mapleson 1981, p. 402). An age
-   outside the range is refused, with a notice that names the limit. The upper
-   limit is the oldest age in Mapleson's data. The default is 40 years.
-7. **Every MAC figure is adjusted for age** (queue item `PL-8F9D`): the MAC divisor, the
-   1 MAC line and the dial's 1 MAC start, by Mapleson's equation. The MAC at
-   age 40 already stored is the equation's anchor. `docs/PARAMETERS.md`
-   records that Mapleson 1996 has now been read in full, where until now only
-   its abstract had been checked. `docs/MODEL.md` says that 95% of the
-   published values lie within -18% to +23% of his line for each agent
-   (p. 182), so the age-adjusted MAC is a population estimate.
-8. **Weight is an input** (queue item `PL-C3MQ`). Weight scales the compartment volumes,
-   the blood flows and ventilation together, by one rule chosen from sources
-   read in full. Davis and Mapleson give one: distribute the individual's total
-   mass, cardiac output or blood volume in the standard man's proportions
-   (p. 400). Lerou and Booij scale every volume as a fraction of body mass
-   (*Br J Anaesth* 2001;86:12-28, Tables 6 and 7, p. 26), but only those
-   tables of that paper have been read. The rule and its range are recorded in
-   `docs/MODEL.md`. The limits on cardiac output and ventilation scale with it.
-9. **Each run states the patient it was run for** (queue item `PL-7627`). Age and weight
-   appear with the run, including on both runs in a comparison, so that two
-   curves are never compared without the patient being visible. A test runs
-   patient inputs through to the displayed MAC.
-10. **The guard against a real patient's data is rewritten** (queue item `PL-NPR0`).
-    `docs/VERIFICATION.md` § "What keeps a real patient's data out of a run"
-    loses one of its two safeguards when age and weight become inputs, as
-    item 30 says.
+8. **Age is an input** for adults, 18 to 80 years (queue item `PL-R8JK`).
+   Mapleson's equation holds from 1 year, and restricting his data to 18 years
+   and over barely changed the fit (Mapleson 1996, *Br J Anaesth* 76:179-85,
+   pp. 180-181). The upper limit is 80 years, the oldest age Schlender's
+   cardiac-index table covers; Mapleson's oldest group averages 82.0 years
+   (Table 1, p. 181). An age outside the range is refused, with a notice that
+   names the limit, the value and the model. The default is 40 years.
+9. **Sex and height are inputs** (queue item `PL-B3SZ`). They are what separate
+   lean mass from fat mass at a given weight, through the fat-free-mass
+   equation (Berton et al. 2022) and the lung-volume equations (Lerou and
+   Booij 2001, p. 24). Sex enters the model as a covariate of body
+   composition; MAC does not differ between women and men (Wadhwa et al.
+   2003), and `docs/MODEL.md` keeps saying so.
+10. **Weight is an input** (queue item `PL-C3MQ`). Weight enters the same body
+    equations, within the model's body-mass-index range, so the compartment
+    volumes, the blood flows, cardiac output and ventilation move together
+    rather than by a scalar applied to a stored body. The limits on cardiac
+    output and ventilation move with it.
+11. **Every MAC figure is adjusted for age** (queue item `PL-8F9D`): the MAC
+    divisor, the 1 MAC line and the dial's 1 MAC start, by Mapleson's
+    equation. The MAC at age 40 already stored is the equation's anchor.
+    `docs/PARAMETERS.md` records that Mapleson 1996 has now been read in full,
+    where until now only its abstract had been checked. `docs/MODEL.md` says
+    that 95% of the published values lie within -18% to +23% of his line for
+    each agent (p. 182), so the age-adjusted MAC is a population estimate.
+    MAC-awake moves with MAC (Katoh et al. 1993, *Anesth Analg* 76:348-52,
+    p. 348).
+
+#### What a user sees
+
+12. **The display shows the new compartment the way the published teaching
+    figures draw it** (queue item `PL-Z2L5`). Eger and Saidman draw the
+    intertissue compartment as a distinct layer at the edge of the fat group,
+    filled from the vessel-rich and muscle groups beside it (Figures 4 and 5,
+    pp. 1023-1025). The schematic follows that drawing. Its tension and amount
+    are labelled separately from bulk fat, because the two fill at very
+    different rates. How the chart and the readouts show it is decided from
+    the closest published sources, ranked as `.claude/rules/expert-review.md`
+    requires, and recorded with them.
+13. **Each run states the patient it was run for** (queue item `PL-7627`). Age,
+    sex, height and weight appear with the run, including on both runs in a
+    comparison, so that two curves are never compared without the patient being
+    visible. A test runs patient inputs through to the displayed MAC.
+14. **The guard against a real patient's data is rewritten** (queue item
+    `PL-NPR0`). `docs/VERIFICATION.md` § "What keeps a real patient's data out
+    of a run" loses one of its two safeguards when the patient's
+    characteristics become inputs, as item 30 says.
 
 ### Definition of done
 
-- A user can set an adult's age and weight, within sourced ranges, and every
-  MAC figure on screen is the MAC for that age.
-- An age or weight outside its range is refused, with a notice that names the
-  limit and the value entered.
-- The model is the five-compartment model, and each new value has a source
-  read in full, with its page.
-- The three published comparisons are re-run and recorded, and an
-  end-to-end test runs patient inputs through the model to the displayed
-  value.
+- A user sets an adult patient's age, sex, height and weight, and the run
+  shows that patient's uptake. Every MAC figure on screen is the MAC for that
+  age.
+- An input outside the model's range is refused, with a notice that names the
+  limit, the value entered and the model. The range is stated on the body
+  model's own record, so a later model brings its own.
+- Every system value, which means each organ mass, blood flow, cardiac output,
+  ventilation and lung volume, has a source read in full, with its page, in
+  `docs/PARAMETERS.md`. No value is fitted to the data the model is checked
+  against.
+- The equations hold together, under test: the agent is conserved across every
+  compartment, the compartment volumes sum to the body, and the blood flows sum
+  to cardiac output, at every patient the model accepts.
+- A sensitivity analysis is recorded in `docs/VERIFICATION.md`: how far the
+  displayed curves move when each uncertain body value is varied across its
+  published spread.
+- The model is checked against measured patients and each result recorded as
+  agreeing or not, beside the four-compartment result: Yasuda's wash-in,
+  elimination and 24-hour washout at the reference adult, and the age and
+  obesity studies if their texts are in hand. The release does not wait for
+  those texts. Where they have not arrived, `docs/MODEL.md` records that the
+  age and size behaviour has not been checked against measured patients, and a
+  queue item carries the check.
+- `docs/MODEL.md` states the range the model is claimed over and what it leaves
+  out, including that the body equations come mostly from White adults, that
+  underweight adults are outside the range, and that the extra loss of lung
+  volume in obesity under anaesthesia is not modelled.
 - `docs/MODEL.md`, `docs/PARAMETERS.md`, `docs/VERIFICATION.md`,
   `docs/INTERFACE.md` and `README.md` describe the model and interface that
   exist.
@@ -2215,10 +2299,16 @@ list is worked.
 
 ### Explicitly out of scope for v0.8.0
 
-- **Sex as an input.** MAC does not differ between women and men (Wadhwa et
-  al. 2003). Women wake faster, but the difference comes from how the brain
-  responds, not from uptake (Wasilczuk et al. 2024). The model has no way to
-  show it. `docs/MODEL.md` records it as a known limitation.
+- **Underweight adults, below a body mass index of 18.5.** No source read in
+  full gives body equations below it. The only organ data found for
+  underweight people come from a model built for malnourished children
+  (*Pharmaceutics* 2021;13:204, PMC7913226, read as its index record only).
+  It returns with item 30's remainder in § "Planned milestones".
+- **Obesity's extra loss of lung volume under anaesthesia.** Eger and Saidman
+  say anaesthesia "may exaggerate the decrease in FRC far more in obese
+  patients" (p. 1028), but no equation for it was read in full. It returns
+  with item 30's remainder, and `docs/MODEL.md` records it as a known
+  limitation.
 - **Editing compartment sizes.** That is the next step for item 30, now that
   the five-compartment model is in place.
 - **Children, aged 1 to 17 years.** The body model is an adult's, and young
@@ -2232,7 +2322,7 @@ list is worked.
   infant peak, and sevoflurane is not (Cameron et al. 1984; Taylor and Lerman
   1991; Lerman et al. 1994). An infant also needs an infant body model, which
   no source read so far supplies.
-- **Height, body composition and saved patient profiles.**
+- **Saved patient profiles.**
 - **Spread of ventilation-perfusion ratios, shunt and dead space.** These are
   not part of Eger's model, and the main source has only been read as an
   abstract.
@@ -2247,11 +2337,25 @@ governs (§ "The planning model: a rolling wave"). Phases are groupings of
 intent, not scoped milestones. Each item still has to be specified
 individually before implementation, as the development rules above require.
 
-The organizing goal is a mature inhalational simulator before any intravenous
-work begins. The phases were written as the steps toward that goal: the
-science first, then an interface that can actually drive it, then
-reproducibility, then IV. Since 2026-08-25, the timeline has taken interface
-and comparison work ahead of the science.
+The organizing goal is a mature inhalational simulator before anything that
+makes it more than one (project owner, 2026-12-12): "we are tabling anything
+not related to the pure inhalational anesthesia simulator until we have a
+mature program, gui etc. That should feel like a 'shippable' standalone
+product professional product. Then we build additional features (IV drugs,
+ecmo etc. as major updates down the road)". Interface work, polish, packaging
+and accessibility are inside that goal rather than outside it: "gui work, and
+all that stuff will still be on the table. Just the stuff that moves it into
+not just an inhalational anesthesia simulator anymore". The later major
+updates stay on this roadmap and are not dropped: "but we should still
+understand those will come in one day". They are the intravenous models (items
+13, 14 and 15), the opioid and hypnotic interaction display (item 37), the
+renal and hepatic modifiers (item 16), cardiopulmonary bypass (item 17), ECMO
+(item 18) and other species (item 19).
+
+The phases were written as the steps toward that goal: the science first, then
+an interface that can actually drive it, then reproducibility, then IV. Since
+2026-08-25, the timeline has taken interface and comparison work ahead of the
+science.
 
 **Reordering (project owner, 2026-08-25): the teachable case is taken ahead
 of Phase 1.** `PL-5XG1` quotes the record of that decision and its reasoning.
@@ -2931,13 +3035,16 @@ recall (`PL-212V`).
 
 #### 30. Patient factors
 
-*v0.8.0 takes the adult half of this item (project owner, 2026-11-27,
-ratified).* Its section records the three choices made in scoping: Eger's
-five-compartment model first, age and weight as the only inputs, and adults
-only. Sex is not an input, which supersedes the covariate sentence below. Two
-parts are left here for a later release. Children come once a source for a
-child's body proportions has been read in full. Editable compartments come
-after the five-compartment model ships.
+*v0.8.0 takes the adult half of this item (project owner, 2026-12-15,
+ratified).* Its section records the three decisions of the 2026-12-24
+re-scope: the patient's inputs are age, sex, height and weight, the model
+builds the body from them, and the patient is an adult from 18 to 80 years
+with a body mass index from 18.5 to 60. Four parts are left here for a later
+release. Children come once a source for a child's body proportions has been
+read in full. Underweight adults, below a body mass index of 18.5, come once a
+source for their body proportions has been read in full. Obesity's extra loss
+of lung volume under anaesthesia comes once an equation for it has been read
+in full. Editable compartments come after the five-compartment model ships.
 
 Add patient factors (age, sex and weight as inputs) so that a learner
 can see how patient characteristics change the anesthetic. This is a
@@ -2972,7 +3079,21 @@ The fixed reference adult is one of the two safeguards in `docs/VERIFICATION.md`
 weight are inputs, a run can be built from a real patient's data. So this
 item rewrites that section and its hazard row.
 
-*Scaling: not through body composition (project owner, 2026-09-02).*
+*Scaling: not through body composition (project owner, 2026-09-02), reversed
+on 2026-12-15.* v0.8.0 computes the body from age, sex, height and weight,
+which is the route this paragraph declined (project owner, 2026-12-15,
+ratified, over keeping age and weight as the only inputs). The owner asked on
+2026-12-12 for "the most realistic way we can across all body sizes", and
+drug-modelling software builds an individual that way: PK-Sim creates one from
+age, sex, weight and height (Open Systems Pharmacology documentation,
+"Creating Individuals"), and Berton et al. give each organ's mass and blood
+flow from those four characteristics (*Clin Pharmacokinet* 2022;61:1251-70,
+Table 1, PMC9439993). Sex is now a covariate of body composition rather than
+one in its own right. What the paragraph below says about fat being the
+pivotal compartment is the reason the newer route was taken: a rule keyed on
+total mass cannot express the difference it names. The record of the original
+decision follows.
+
 Weight scales the compartments directly. Another route was proposed and
 declined. In that route, weight, height and sex would first produce a
 body-composition estimate, and that estimate would scale the
