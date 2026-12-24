@@ -26,3 +26,51 @@ payoff: the charts keep up with a dragged dial when two 24-hour runs are compare
 **Generator check.** Not a generator. It is the remainder of `PL-N7CP`'s measurement, one cost on one path, and no head's `misread:` names the cost of a drawn point.
 
 **Done when.** A whole frame with two compared 24-hour runs, chart frame and drawing included, takes less than 50 ms on the macOS runner, and a test holds the change that brought it there.
+
+## The first step, taken 2026-12-24
+
+**Counted 2026-12-24.** The peaks and troughs between columns are not where the
+extra points come from. `_with_extremes` adds **3 points a frame** at a
+one-hour window and 3 at a 24-hour window, out of 1,834 and 2,425 drawn points.
+The count comes from wrapping `SimulationController.drawn_window`,
+`drawn_seconds` and `_with_extremes` while `tests/benchmarks/frame_cost.py`
+drove five frames of two runs, so the windows, the plot widths and the number
+of charts are the shipped ones.
+
+Where the points do come from: a frame asks for three windows, one for each run
+and one for the branch control's own chart, and each window holds about as many
+points as the plot has grid columns, 826 to 834 here. At a one-hour window the
+branch's own window is short, 460 to 475 points, which is why that frame draws
+fewer. So the number of drawn points is set by the plot's width, not by the
+window's span, and the 24-hour frame draws 32% more points rather than 48%.
+
+**Each drawn point costs about 24 us, and about 11 us of that is building
+checked concentrations.** Measured in a project container with four cores on
+`main` at `54748f7c`, with the benchmark at its defaults and two runs:
+
+| | One-hour window | 24-hour window |
+| --- | --- | --- |
+| Drawn points a frame | 1,834 | 2,425 |
+| Assembly (`present`) | 31.72 ms | 47.74 ms |
+| Paint | 10.49 ms | 14.59 ms |
+| Interface, the two together | 42.32 ms | 62.45 ms |
+
+A presentation of two 24-hour runs builds **27,330 checked concentrations a
+frame**, 12,682 `Fraction`s and 14,648 `Percent`s, or about 11 for each drawn
+point: `_run_frame` builds a `Fraction` for each of the six compartment
+fractions and the wash-in ratio at every point, and `percents` converts each of
+them to a checked `Percent` for the axis. One construction costs 0.95 us
+(`PL-07T5`), so the constructions are about 26 ms of the 62 ms interface. A
+profile of `present` alone agrees: `core/concentration.py` holds 15.6% of its
+own time and `core/checked_number.py` 7.0%, with most of the 32.9% in built-in
+calls being the `isinstance` and `float.__new__` calls those two make.
+
+**The route this points to, of the two the brief named.** Making each drawn
+point cheaper, rather than holding a run's window between frames. Every one of
+those values was already checked when the run stored its state, and
+`_run_frame` checks each of them again, one value at a time, on every frame.
+Checking a whole series once, as an array, keeps the guarantee that every drawn
+value is inside 0 to 1 and finite, and keeps a type that proves the check ran,
+which is what `.claude/rules/expert-review.md` asks for under "Parse, don't
+validate". The other route holds a window of drawn clinical values between
+frames, which is the stale-state risk the brief already flagged.
