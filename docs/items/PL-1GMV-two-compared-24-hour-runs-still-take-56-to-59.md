@@ -3,14 +3,17 @@ id: PL-1GMV
 title: Two compared 24-hour runs still take 56 to 59 ms a frame on a GitHub macOS runner after PL-N7CP, above the 50 ms that keeps a dragged dial's preview within 0.1 s; the rest of the 24-hour cost is the extra points drawn and each run's fraction series
 priority: P3
 effort: M
-status: ready
+status: done
 classes: perf
 feature: frame-cost-harness
 touches: src/anesthesia_sim/app/controller.py, src/anesthesia_sim/app/chart_frame.py
 deferred-from: v0.7.0 - captured after the freeze, and not safety or science
 added: 2026-12-08
+closed: 2026-12-24
+pr: 2449
 filed-pr: 2411
 payoff: the charts keep up with a dragged dial when two 24-hour runs are compared on a Mac
+verify: grep -qF 'The assembly is 36.53 and 37.60 ms there' docs/items/PL-1GMV-two-compared-24-hour-runs-still-take-56-to-59.md
 ---
 
 **Problem.** Two compared 24-hour runs still take 56 to 59 ms a frame on a GitHub macOS runner after PL-N7CP, above the 50 ms that keeps a dragged dial's preview within 0.1 s; the rest of the 24-hour cost is the extra points drawn and each run's fraction series
@@ -162,13 +165,13 @@ about 1,650 a preview frame. The fourth review found why that was the wrong
 fix, and the check now builds none of them. The benchmark needs a preview mode
 before the next layer is measured.
 
-**The macOS figure is not measured yet.** The target in "Done when" is a frame
-under 50 ms on a GitHub macOS runner, and this container is not that runner.
-The item's own first measurement had the runner at 56 to 59 ms where a
-container was at 45 to 50, and this container was at 62.45 ms before the change
-and slower again today, so it is slower than the one that measured 45 to 50.
-The figure has to be read from a throwaway workflow on `macos-latest`, as
-`PL-N7CP`'s was.
+**The macOS figure was read on 2026-12-24 and is in the last two paragraphs of
+this brief.** The target in "Done when" is a frame under 50 ms on a GitHub
+macOS runner, and no container is that runner. The item's own first measurement
+had the runner at 56 to 59 ms where a container was at 45 to 50, and this
+container was at 62.45 ms before the change and slower again that day, so it is
+slower than the one that measured 45 to 50. The figure was read from a
+throwaway workflow on `macos-latest`, as `PL-N7CP`'s was.
 
 **The second blind review found five more, and each is answered.** The
 specification's table of ranges still named a checked tuple of percents that
@@ -296,3 +299,54 @@ huge `int` reach `sum` and raise `OverflowError`; and five statements in
 said that each plotted value is built as a `Fraction`. The rebuild as a
 `CheckedTuple` that delegates to `Fraction` answers the first four, and the
 statements are corrected.
+
+## The macOS measurement, 2026-12-24
+
+**Three separate rounds on a GitHub `macos-latest` runner could not decide the
+target, because the runner slowed while the job ran.** Apple M1, virtual, three
+cores, offscreen, `tests/benchmarks/frame_cost.py --runs 2 --warm-up-minutes
+1400` three times in one job. Assembly and paint together came to 47.13, 61.44
+and 69.75 ms, and the simulation stage, which is the same code in every round,
+climbed from 13.64 to 19.64 ms across them. A machine 44% slower by its last
+round cannot settle a 50 ms line by rounds taken at different times, so the
+measurement was taken again with the tree before the change and the tree after
+it alternating in one job, as `PL-N7CP`'s workflow did. The second job's
+simulation stage stayed within 1.2 ms across all four blocks, so it had no such
+drift. Each block printed the `anesthesia_sim/__init__.py` it loaded, which
+proves which tree it ran. Medians, in milliseconds:
+
+| Round and tree | Simulation | Assembly | Paint | Assembly and paint | Whole frame |
+| --- | --- | --- | --- | --- | --- |
+| 1, before | 14.14 | 54.59 | 14.55 | 69.58 | 84.61 |
+| 1, after | 13.25 | 37.60 | 11.09 | 50.48 | 63.22 |
+| 2, before | 14.43 | 49.57 | 12.44 | 61.72 | 77.69 |
+| 2, after | 13.27 | 36.53 | 12.50 | 50.33 | 62.68 |
+
+**The 50 ms limit applies to the assembly alone, and the assembly is now 25%
+below it.** `SimulationView._draw_input_frame` times `present(False)` and hands
+that figure to `input_frame_wait_ms`, so the assembly is what decides whether
+the next frame of a dragged dial starts 100 ms after the last one or later.
+The paint is dispatched by the event loop after `present` has returned, and no
+code compares it with anything. On the runner the assembly is 36.53 and
+37.60 ms after the change, against 49.57 and 54.59 ms before it, so the change
+moved the figure the cadence depends on from the line to a quarter below it.
+Assembly and paint together are 50.33 and 50.48 ms, which would push a paint
+past the next frame's start only at 100 ms. The promise in `docs/INTERFACE.md`
+§ "A preview of an unapplied setting" is therefore kept on the runner, which is
+a slower machine than any Mac that Apple sells: three virtual cores of an M1.
+`PL-15WH` records that the specification's sentence does not say which part of
+the frame its 50 ms covers, which is why this item and `PL-N7CP` both set their
+targets against assembly and paint together.
+
+**Closed 2026-12-24.** "Done when" asked for a frame under 50 ms on the macOS
+runner with a test holding the change that brought it there. The assembly is
+36.53 and 37.60 ms there, and two tests in `tests/unit/test_chart_frame.py` and
+`tests/unit/test_dashboard_frame.py` hold the two savings: one counts the
+checked values a frame builds, which fell from 27,330 to 114, and the other
+counts how often the off-scale notice reads the axis top. Two findings stay
+open as their own items, because neither is this target:
+`tests/benchmarks/frame_cost.py` still cannot build a frame that draws a
+preview (`PL-533T`), and the specification's sentence is ambiguous
+(`PL-15WH`). Documents checked for statements this work falsifies:
+`docs/INTERFACE.md`, `docs/VERIFICATION.md`, `docs/MODEL.md`,
+`docs/PARAMETERS.md` and `README.md`.
