@@ -136,6 +136,8 @@ rule took the run from 5,486 mutants to 11,702.
   the Qt modules, such as `simulation_view.py`, and the check runs no
   integration test.
 - **The apparatus tests**, which import no simulator code (`PL-LBNN`).
+- **A changed test that mutmut never runs**, because `[tool.mutmut]` deselects
+  it (§ "Pitfalls"). The check names each one in a note.
 - **A changed fixture or helper outside a test file**, such as a
   `conftest.py`. The base copy holds its base version, but only the changed
   test files are selected, so a branch that changes only a helper compares

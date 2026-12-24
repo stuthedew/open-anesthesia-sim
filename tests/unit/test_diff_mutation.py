@@ -1958,7 +1958,19 @@ def test_deselected_names_each_test_the_table_deselects() -> None:
     assert deselected(TABLE) == {"tests/unit/test_slow.py::test_walk"}
 
 
-def test_a_changed_test_the_table_deselects_is_not_compared(repo: Path, runs: Runs) -> None:
+def _left_out(test: str) -> Compared:
+    """What a comparison finds where the only changed test is one that mutmut never runs."""
+    return Compared(
+        notes=[
+            f"Not compared: tests/unit/test_d.py::{test}, which this branch changed, because "
+            "`[tool.mutmut]` in pyproject.toml deselects it, so mutmut never runs it."
+        ]
+    )
+
+
+def test_a_changed_test_the_table_deselects_is_named_and_not_compared(
+    repo: Path, runs: Runs
+) -> None:
     change = _weakened(repo)
     table = {
         **mutmut_table(repo),
@@ -1969,7 +1981,7 @@ def test_a_changed_test_the_table_deselects_is_not_compared(repo: Path, runs: Ru
         ],
     }
 
-    assert compare_tests(repo, change, table) == Compared()
+    assert compare_tests(repo, change, table) == _left_out("test_label")
     assert runs.asked == []
 
 
@@ -1992,7 +2004,7 @@ def test_a_deselected_test_that_the_branch_renames_is_not_compared(repo: Path, r
     _write(repo, "pyproject.toml", deselecting.format(test="tests/unit/test_d.py::test_name"))
     change = branch_change(repo, "main", mutmut_table(repo))
 
-    assert compare_tests(repo, change, mutmut_table(repo)) == Compared()
+    assert compare_tests(repo, change, mutmut_table(repo)) == _left_out("test_label")
     assert runs.asked == []
 
 
