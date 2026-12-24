@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: planning
 feature: planning-cadence
+milestone: v0.7.3
 touches: .claude/skills/scope-milestone, .claude/skills/docket/modes/ideas.md
 added: 2026-12-12
 closed: 2026-12-12

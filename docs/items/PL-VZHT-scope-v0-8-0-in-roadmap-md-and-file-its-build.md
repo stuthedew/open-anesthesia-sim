@@ -6,6 +6,7 @@ effort: L
 status: done
 classes: planning
 feature: patient-model
+milestone: v0.7.3
 touches: ROADMAP.md, docs/items, docs/features.toml
 added: 2026-12-11
 closed: 2026-12-24
