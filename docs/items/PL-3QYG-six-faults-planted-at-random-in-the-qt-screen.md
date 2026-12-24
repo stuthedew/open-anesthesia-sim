@@ -1,9 +1,15 @@
 ---
 id: PL-3QYG
 title: Six faults planted at random in the Qt screen modules pass every test: the launch notice about a Workspaces file, the focus mark on the chart's three window buttons, two parts of a refused Workspace rename, a refused branch's reason on a halt, and the split preview's line
-status: untriaged
+priority: P3
+effort: S
+status: ready
+classes: test
 feature: tests-detect-wrong-values
+touches: docs/mutation-testing.md, tests/integration/test_workspace_saving.py, tests/integration/test_keyboard_focus.py, tests/integration/test_workspace_tabs.py, tests/integration/simulation_view/test_simulation_view_branch_control.py, tests/integration/test_layout_adapter.py
 added: 2026-12-24
+filed-pr: 2440
+payoff: A change that hides the launch notice, a refusal's reason, the keyboard focus or the split preview fails a test instead of reaching a user.
 ---
 
 **Problem.** Six faults planted at random in the Qt screen modules pass every test: the launch notice about a Workspaces file, the focus mark on the chart's three window buttons, two parts of a refused Workspace rename, a refused branch's reason on a halt, and the split preview's line
@@ -50,6 +56,15 @@ a wrong clinical value, unit or name. Neither happened. None of 150 leaves room
 for a true rate of up to 2.4%, so this is a sample and not proof. Adding them
 would lengthen the close-out of a typical branch that changes a Qt module by
 roughly 40 minutes, and 123 of the 213 merges since 2026-10-24 did.
+
+**Why it matters.** Each of the six is something the interface already does and
+a later change could break with every check green. A user would then lose a
+message, or the place of the keyboard focus, with nothing on screen to say so.
+
+**Generator check.** One-off: the six have no common mechanism. They came from
+one deliberate sample of modules that mutation testing leaves out, and the
+sample found real gaps at 4%, which does not clearly exceed the 2.5% found
+elsewhere.
 
 **Done when** a test catches each of the six, and `docs/mutation-testing.md`
 records this sample beside its other baselines and gives the reason the Qt
