@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: defect, infra
 feature: verify-false-reject
+milestone: v0.7.5
 touches: subprojects/docket/src/docket/verify.py, subprojects/docket/tests/test_verify.py, subprojects/docket/README.md, .claude/skills/docket/modes/picking.md, tests/unit/test_supported_range_edges.py, tests/integration/test_area_header_page_scroll.py
 deferred-from: v0.8.0 - measured and filed 2026-12-24, after the 2026-12-10 freeze
 added: 2026-12-24
