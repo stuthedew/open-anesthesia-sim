@@ -135,9 +135,10 @@ SKIP_CHECKS = "PUSH_CHECKS=skip"
 # that the `uv run` steps of `make check` run under (`PL-3JG7`).
 PROJECT_PYTHON = ".venv/bin/python"
 # How long the checks may run, in seconds, before the guard stops them and lets
-# the push go with a note naming them. `doc_check` alone took 38 to 101 s on
-# 2026-11-03 (`PL-DST3`). The limit is kept short because the session waits on
-# it at every push. A test shortens it through `PUSH_CHECK_GUARD_DEADLINE`.
+# the push go with a note naming them. All six together took 50 to 55 s in a
+# project container on 2026-12-24, nearly all of it `doc_check` (`PL-52VK`). The
+# limit is kept short because the session waits on it at every push. A test
+# shortens it through `PUSH_CHECK_GUARD_DEADLINE`.
 DEADLINE = 100
 SKILL_NOTE = (
     "This was a push of this repository. Opening, arming, updating or merging "
