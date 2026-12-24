@@ -55,6 +55,7 @@ from anesthesia_sim.app.chart_frame import (
     RunCount,
     RunIndex,
     TraceStyle,
+    highest_drawn_fraction,
     latest_values_lines,
     latest_wash_in_lines,
     plain_text,
@@ -4850,14 +4851,15 @@ def off_scale_notice(frame: ChartFrame, run_index: int) -> str | None:
         for quantity in frame.visible
         if _above_the_axis(frame, run.percents(quantity))
     ]
+    preview = run.preview
     preview_peaks = (
         []
-        if run.preview is None
+        if preview is None
         else [
             f"{trace_style(quantity).label} "
-            f"{format_mac_multiple(run.preview.fractions[quantity].highest(), frame.mac_percent)}"
+            f"{format_mac_multiple(highest_drawn_fraction(preview, quantity), frame.mac_percent)}"
             for quantity in frame.visible
-            if _above_the_axis(frame, run.preview.percents(quantity))
+            if _above_the_axis(frame, preview.percents(quantity))
         ]
     )
     # The top is named in both of the axis's units, so a user working from

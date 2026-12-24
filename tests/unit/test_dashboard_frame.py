@@ -52,6 +52,7 @@ from anesthesia_sim.app.chart_frame import (
     PreviewRequest,
     RunInput,
     assemble_chart_frame,
+    highest_drawn_fraction,
     trace_style,
 )
 from anesthesia_sim.app.chart_time_base import ChartTimeBase, time_base_for_span
@@ -5796,7 +5797,7 @@ def test_a_preview_above_the_axis_is_named_with_its_highest_predicted_value() ->
     )
     preview = frame.runs[0].preview
     assert preview is not None
-    circuit_peak = preview.fractions[RecordedQuantity.CIRCUIT].highest()
+    circuit_peak = highest_drawn_fraction(preview, RecordedQuantity.CIRCUIT)
     notice = off_scale_notice(frame, 0)
 
     assert notice is not None
@@ -5845,7 +5846,7 @@ def test_a_run_and_its_preview_both_above_the_axis_are_named_in_two_sentences() 
     ]
     peaks = [
         f"{trace_style(quantity).label} "
-        f"{format_mac_multiple(preview.fractions[quantity].highest(), frame.mac_percent)}"
+        f"{format_mac_multiple(highest_drawn_fraction(preview, quantity), frame.mac_percent)}"
         for quantity in frame.visible
         if max(preview.percents(quantity)) > ceiling
     ]

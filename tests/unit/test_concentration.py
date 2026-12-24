@@ -925,18 +925,25 @@ def test_a_run_opens_with_its_dial_built_as_a_setting_not_as_the_mac(
 # ------------------------------------------------- a whole series of fractions
 
 
-def test_a_series_of_fractions_holds_its_values_and_gives_one_back_as_a_fraction() -> None:
-    """A drawn trace is checked once for the whole series, and a readout takes one value."""
+def test_a_series_of_fractions_is_the_tuple_of_its_values() -> None:
+    """A drawn trace is checked once for the whole series, and read as the tuple it is."""
 
     series = FractionSeries((0.0, 0.5, 1.0), name="alveolar partial_pressure_fraction")
 
+    assert isinstance(series, tuple)
+    assert series == (0.0, 0.5, 1.0)
     assert len(series) == 3
-    assert series.values == (0.0, 0.5, 1.0)
-    assert type(series.at(1)) is Fraction
-    assert series.at(1) == 0.5
-    assert series.at(-1) == 1.0
-    assert type(series.highest()) is Fraction
-    assert series.highest() == 1.0
+    assert series[1] == 0.5
+    assert series[-1] == 1.0
+    assert max(series) == 1.0
+
+
+def test_a_series_takes_the_values_in_any_order_the_window_gives_them() -> None:
+    """A window hands its values over as an iterator, which the series reads once."""
+
+    series = FractionSeries(iter([0.1, 0.2]), name="fat partial_pressure_fraction")
+
+    assert series == (0.1, 0.2)
 
 
 def test_an_empty_series_is_a_window_that_draws_nothing() -> None:
@@ -951,64 +958,93 @@ def test_an_empty_series_is_a_window_that_draws_nothing() -> None:
 @pytest.mark.parametrize(
     ("values", "refused"),
     [
-        ((0.5, float("nan")), "nan at position 1"),
-        ((0.5, float("inf")), "inf at position 1"),
-        ((float("-inf"), 0.5), "-inf at position 0"),
-        ((float("inf"), float("-inf")), "inf at position 0"),
+        ((0.5, float("nan")), "at position 1 of nan"),
+        ((0.5, float("inf")), "at position 1 of inf"),
+        ((float("-inf"), 0.5), "at position 0 of -inf"),
+        ((float("inf"), float("-inf")), "at position 0 of inf"),
+        ((1e308, 1e308), "at position 0 of 1e+308"),
     ],
-    ids=["a NaN", "an infinity", "a negative infinity", "two infinities"],
+    ids=["a NaN", "an infinity", "a negative infinity", "two infinities", "a sum that overflows"],
 )
 def test_a_series_holding_a_value_that_is_not_finite_is_refused(
     values: tuple[float, ...], refused: str
 ) -> None:
-    """Two infinities of opposite sign sum to a NaN, so the one pass catches that pair too."""
+    """Two infinities of opposite sign sum to a NaN, so the one pass catches that pair too.
+
+    Two values just under the largest `float` sum to an infinity although each
+    of them is finite. The series is refused for the reason that is true of it,
+    that the values are outside the range, and it names the first one.
+    """
 
     with pytest.raises(
         SimulationConfigurationError,
-        match=rf"^fat partial_pressure_fraction holds {re.escape(refused)}, "
-        r"which is not a finite number",
+        match=rf"^fat partial_pressure_fraction {re.escape(refused)} is outside 0 to 1, ",
     ):
         FractionSeries(values, name="fat partial_pressure_fraction")
 
 
 @pytest.mark.parametrize(
     ("values", "refused"),
-    [((0.5, 1.5), "1.5 at position 1"), ((-0.1, 0.5), "-0.1 at position 0")],
+    [((0.5, 1.5), "at position 1 of 1.5"), ((-0.1, 0.5), "at position 0 of -0.1")],
     ids=["above one atmosphere", "below zero"],
 )
 def test_a_series_holding_a_value_outside_the_range_is_refused(
     values: tuple[float, ...], refused: str
 ) -> None:
-    """The series makes `Fraction`'s guarantee for every value in it."""
+    """The series makes `Fraction`'s guarantee for every value in it, in that type's own words."""
 
     with pytest.raises(
         SimulationConfigurationError,
-        match=rf"^venous partial_pressure_fraction holds {re.escape(refused)}, which is outside "
-        r"0 to 1",
+        match=rf"^venous partial_pressure_fraction {re.escape(refused)} is outside 0 to 1, ",
     ):
         FractionSeries(values, name="venous partial_pressure_fraction")
 
 
 @pytest.mark.parametrize(
-    ("values", "kind"),
+    ("values", "refused"),
     [
-        ((0.5, True), "bool"),
-        ((0.5, Percent(50.0)), "Percent"),
-        ((0.5, CaseInstant(2)), "CaseInstant"),
+        ((0.5, True), "at position 1 of True has type bool, not int or float"),
+        ((0.5, Percent(50.0)), "at position 1 of 50.0 is a Percent, not a Fraction"),
+        ((0.5, CaseInstant(2)), "at position 1 of 2 was built as CaseInstant"),
     ],
     ids=["a bool", "a percent", "another quantity"],
 )
 def test_a_series_holding_a_value_of_the_wrong_kind_is_refused(
-    values: tuple[float, ...], kind: str
+    values: tuple[float, ...], refused: str
 ) -> None:
-    """A series refuses what `Fraction` refuses for one value, by comparing the types once.
+    """A series refuses what `Fraction` refuses for one value, and for the same reason.
 
-    A `bool` is not a setting, and a value built as another checked quantity
-    is a swapped argument (`core/checked_number.py`).
+    A `bool` is not a setting, a percent is a missed conversion, and a value
+    built as another checked quantity is a swapped argument
+    (`core/checked_number.py`).
     """
 
-    with pytest.raises(TypeError, match=rf"of type {kind}: every value of a drawn series"):
+    with pytest.raises(
+        TypeError, match=rf"^circuit partial_pressure_fraction {re.escape(refused)}"
+    ):
         FractionSeries(values, name="circuit partial_pressure_fraction")
+
+
+def test_a_series_of_whole_numbers_is_checked_value_by_value_and_accepted() -> None:
+    """An `int` is not compared with the range by the fast pass, and `Fraction` accepts it.
+
+    The pass over the types holds for a `float` and a `Fraction` alone, because
+    those are the values a window gives. A whole number inside the range is
+    still a fraction that the model can draw, so the loop that checks the
+    values one by one accepts it, as `Fraction` does.
+    """
+
+    assert FractionSeries((0, 1), name="alveolar partial_pressure_fraction") == (0, 1)
+
+
+def test_a_series_holding_a_whole_number_too_large_for_a_float_is_refused() -> None:
+    """A huge `int` is compared exactly rather than converted, so no overflow escapes the check."""
+
+    with pytest.raises(
+        SimulationConfigurationError,
+        match=r"^alveolar partial_pressure_fraction at position 1 of 1000",
+    ):
+        FractionSeries((0.5, 10**400), name="alveolar partial_pressure_fraction")
 
 
 def test_a_series_converts_to_percents_by_the_one_factor() -> None:
@@ -1022,5 +1058,5 @@ def test_a_series_converts_to_percents_by_the_one_factor() -> None:
         PERCENT_PER_UNIT_FRACTION,
     )
     assert percents_from_fraction_series(series) == tuple(
-        percent_from_fraction(Fraction(value)) for value in series.values
+        percent_from_fraction(Fraction(value)) for value in series
     )

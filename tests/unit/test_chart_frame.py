@@ -36,6 +36,7 @@ from anesthesia_sim.app.chart_frame import (
     assemble_chart_frame,
     chart_columns,
     compared_compartments,
+    drawn_fraction,
     format_compared_trace_hover,
     format_compared_wash_in_hover,
     format_trace_hover,
@@ -361,7 +362,7 @@ def test_every_trace_of_a_run_draws_the_same_instants_and_ends_at_the_readout() 
         assert len(run.fractions[quantity]) == len(run.times_s)
         # The score's evaluation and the compartment's own canonical state
         # agree only to within the rounding of composed floating-point steps.
-        assert run.fractions[quantity].at(-1) == pytest.approx(shown, abs=1e-8)
+        assert run.fractions[quantity][-1] == pytest.approx(shown, abs=1e-8)
         assert run.percents(quantity)[-1] == pytest.approx(shown * 100.0, abs=1e-6)
 
 
@@ -1264,8 +1265,8 @@ def test_a_drawn_fraction_past_one_atmosphere_is_refused_before_any_frame_exists
     with pytest.raises(
         SimulationConfigurationError,
         match=(
-            r"^muscle partial_pressure_fraction holds 1\.0000000000001568 at position 60, "
-            r"which is outside 0 to 1"
+            r"^muscle partial_pressure_fraction at position 60 of 1\.0000000000001568 "
+            r"is outside 0 to 1"
         ),
     ):
         assemble_chart_frame(
@@ -1294,8 +1295,8 @@ def test_a_refused_drawn_value_names_its_compartment_as_a_step_would() -> None:
         with pytest.raises(
             SimulationConfigurationError,
             match=(
-                rf"^{COMPARTMENT_FRACTION_NAMES[quantity]} holds 1\.0000000000000002 at "
-                r"position 60, which is outside"
+                rf"^{COMPARTMENT_FRACTION_NAMES[quantity]} at position 60 of "
+                r"1\.0000000000000002 is outside"
             ),
         ):
             assemble_chart_frame(
@@ -1325,8 +1326,8 @@ def test_a_non_finite_drawn_value_is_refused_naming_its_compartment(value: float
         with pytest.raises(
             SimulationConfigurationError,
             match=(
-                rf"^{COMPARTMENT_FRACTION_NAMES[quantity]} holds {value} at position 60, "
-                r"which is not a finite number"
+                rf"^{COMPARTMENT_FRACTION_NAMES[quantity]} at position 60 of {value} "
+                r"is outside 0 to 1"
             ),
         ):
             assemble_chart_frame(
@@ -1427,7 +1428,7 @@ def test_a_frame_holds_built_fractions_so_nothing_drawn_from_it_builds_one() -> 
             # being built as a `Percent`.
             assert isinstance(series, FractionSeries)
             assert all(0.0 <= percent <= 100.0 for percent in run.percents(quantity))
-            assert isinstance(series.at(-1), Fraction)
+            assert isinstance(drawn_fraction(quantity, series[-1]), Fraction)
 
 
 def test_an_axis_top_past_one_atmosphere_is_refused_when_the_frame_is_assembled() -> None:
@@ -2846,7 +2847,7 @@ def test_a_preview_matches_a_twin_run_that_applied_the_setting() -> None:
     assert preview is not None
     truth = applied.drawn_window(frame.start_s, frame.stop_s, frame.columns)
     predicted = dict(
-        zip(preview.times_s, preview.fractions[RecordedQuantity.ALVEOLAR].values, strict=True)
+        zip(preview.times_s, preview.fractions[RecordedQuantity.ALVEOLAR], strict=True)
     )
     common = [
         (time_s, fraction)
@@ -3131,7 +3132,7 @@ def test_a_preview_at_the_run_s_own_setting_coincides_with_what_the_run_then_dra
     assert all(
         fraction == pytest.approx(drawn[t], rel=1e-9, abs=0)
         for t, fraction in zip(
-            preview.times_s, preview.fractions[RecordedQuantity.FAT].values, strict=True
+            preview.times_s, preview.fractions[RecordedQuantity.FAT], strict=True
         )
         if t in drawn
     )
@@ -3230,8 +3231,8 @@ def test_a_preview_is_drawn_only_inside_its_region_and_carries_its_label() -> No
     assert all(t >= start_s for stretch in preview.wash_in for t in stretch.times_s)
     assert preview.label == _PREVIEW_LABEL
     # The prediction meets the run where the run stands.
-    assert preview.fractions[RecordedQuantity.ALVEOLAR].at(0) == pytest.approx(
-        run.fractions[RecordedQuantity.ALVEOLAR].at(-1), rel=1e-12, abs=0
+    assert preview.fractions[RecordedQuantity.ALVEOLAR][0] == pytest.approx(
+        run.fractions[RecordedQuantity.ALVEOLAR][-1], rel=1e-12, abs=0
     )
 
 

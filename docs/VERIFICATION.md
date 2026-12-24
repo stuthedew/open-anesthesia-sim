@@ -780,8 +780,8 @@ outside it.
 | The time step of a compartment stepped on its own, and the interval the whole model's propagator is formed over | 0.001 s to 86 400 s | `TimeStep` |
 | A time in the case | a whole number of seconds from 0 to 86 400 s (24 hours) | `CaseInstant` |
 | A run's step count | 0 to 86 400, one step for each second | `require_supported_step_count` |
-| A partial pressure, as a fraction of one atmosphere | 0 to 1 | `Fraction` |
-| The same, as a percent of one atmosphere | 0 to 100 | `Percent` |
+| A partial pressure, as a fraction of one atmosphere | 0 to 1 | `Fraction` for one value, `FractionSeries` for a whole drawn trace |
+| The same, as a percent of one atmosphere | 0 to 100 | `Percent` for one value, `PercentSeries` for a whole drawn trace |
 | An agent's MAC, as a percent of one atmosphere | from 100% divided by the largest `float`, about 5.6e-307%, to 100 | `MacPercent` |
 | The delivered concentration in the whole model | 0 to 99% | `UptakeEquationSettings` and `AgentUptakeSystem.set_delivered_concentration_percent` |
 | Each fraction the whole model is built with | 0 to 0.99 | `AgentUptakeSystem` |

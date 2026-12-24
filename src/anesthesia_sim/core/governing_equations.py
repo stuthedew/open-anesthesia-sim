@@ -95,6 +95,7 @@ from anesthesia_sim.core.blood_flow import BloodFlow, require_blood_flow
 from anesthesia_sim.core.checked_number import CheckedTuple
 from anesthesia_sim.core.checked_record import restored_through_checks
 from anesthesia_sim.core.concentration import (
+    FRACTION_TYPES,
     Fraction,
     Percent,
     fraction_from_percent,
@@ -213,17 +214,10 @@ and nine above the noise (`PL-M4M0`).
 """
 
 
-_FRACTION_TYPES = frozenset({float, Fraction})
-"""The types of a fraction entry that `StateVector` checks by comparison alone.
-
-For a plain `float` or a `Fraction` from 0 to 1, building a `Fraction` would
-pass and change nothing, so the constructor compares the value with its bounds
-instead. Any other entry is built as a `Fraction`, which refuses it with that
-type's own message.
-"""
-
 _AMOUNT_TYPES = frozenset({float, AgentAmount})
 """The types of an amount entry that `StateVector` checks by comparison alone.
+
+This is `concentration.FRACTION_TYPES` for the other quantity a state holds.
 
 For a plain `float` or an `AgentAmount` from 0 to `MAXIMUM_CUMULATIVE_AGENT_L`,
 the full check would pass, so the constructor compares the value with its
@@ -296,7 +290,7 @@ class StateVector(tuple[float, ...], CheckedTuple):
         for index, role in FRACTION_STATE_NAMES:
             value = state[index]
 
-            if type(value) not in _FRACTION_TYPES or not 0.0 <= value <= 1.0:
+            if type(value) not in FRACTION_TYPES or not 0.0 <= value <= 1.0:
                 Fraction(value, name=f"state[{index}] ({role})")
 
         for index, role in _ACCUMULATOR_STATE_NAMES:

@@ -124,6 +124,14 @@ STORED_SERIES = (
     "was checked, as part of a StateVector, when the record stored it or loaded it from "
     "a pickle."
 )
+CONVERTED_SERIES = (
+    "One drawn trace in percent, converted from a FractionSeries by multiplying each value by "
+    "100. Every value of that series is inside 0 through 1, multiplication rounds monotonically, "
+    "and 1 gives exactly 100, so the argument's type proves for the whole trace what a Percent "
+    "would check for each value. A checked tuple of percents would add a check that cannot "
+    "refuse anything, paid for each of the 12 traces a frame converts, at about 31 us a trace "
+    "(PL-1GMV)."
+)
 COPY_PROTOCOL = (
     "The memo that copy.deepcopy passes to __deepcopy__, a dictionary keyed by each "
     "copied object's identity. It belongs to Python's copy protocol and is not a quantity."
@@ -147,6 +155,7 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
         "governing_equations": ("StateVector.__new__(values)",),
         "concentration": (
             "Fraction.__new__(fraction)",
+            "FractionSeries.__new__(values)",
             "MacPercent.__new__(percent)",
             "Percent.__new__(percent)",
         ),
@@ -269,6 +278,7 @@ LISTED: dict[str, dict[str, tuple[str, ...]]] = {
     },
     ARITHMETIC: {"matrix_exponential": ("propagate -> return", "propagate(state)")},
     STORED_SERIES: {"stored_states": ("StoredStates.fraction_series -> return",)},
+    CONVERTED_SERIES: {"concentration": ("percents_from_fraction_series -> return",)},
     COPY_PROTOCOL: {"stored_states": ("StoredStates.__deepcopy__(memo)",)},
     PATIENT_AGE: {"mac": ("PatientMac.age_years",)},
 }
@@ -322,8 +332,9 @@ BARE_NUMBERS: dict[str, str] = {
 # checked types, took out eight and added three constructors (`PL-LHCL` step
 # (e)). The state vectors, the system matrix and the propagator, built as
 # checked types, took out twenty-one and added their three constructors
-# (`PL-LHCL` step (e)).
-MOST_BARE_NUMBERS = 81
+# (`PL-LHCL` step (e)). The drawn series, built as a checked tuple, added its
+# constructor and the conversion that reads it (`PL-1GMV`).
+MOST_BARE_NUMBERS = 83
 
 
 def _names_a_bare_number(

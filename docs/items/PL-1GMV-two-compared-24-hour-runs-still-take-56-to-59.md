@@ -77,53 +77,99 @@ frames, which is the stale-state risk the brief already flagged.
 
 ## A trace is checked once for the whole series, 2026-12-24
 
-**Built 2026-12-24.** `core/concentration.py` gained `FractionSeries`, a
-checked series of fractions, and `percents_from_fraction_series`, the series
-form of `percent_from_fraction`. A frame now holds one `FractionSeries` for
-each compartment of each run, in place of a `Fraction` for each drawn value,
-and converts a whole trace to percents in one pass. Having a `FractionSeries`
+**Built 2026-12-24.** `core/concentration.py` gained `FractionSeries`, every
+value of one drawn trace, and `percents_from_fraction_series`, the series form
+of `percent_from_fraction`. A frame now holds one `FractionSeries` for each
+compartment of each run, in place of a `Fraction` for each drawn value, and
+converts a whole trace to percents in one pass. Holding a `FractionSeries`
 proves what a `Fraction` proves, for every value in it: each is finite and
-inside 0 through 1. The check is three passes in C over the values rather than
-one check for each, so it costs about 60 ns a value against 950 ns. The series
-refuses what `Fraction` refuses, including a `bool`, a value built as another
-checked quantity and a value the chart could not draw.
+inside 0 through 1.
 
-A readout that quotes one drawn point takes a `Fraction`, so `at(index)` builds
-the one value it needs, and `highest()` the largest. The preview's
-zero-ventilation check builds the two it reads for each predicted instant.
+`FractionSeries` is a `CheckedTuple`, the base `StateVector`, `SystemMatrix`
+and `Propagator` already use, so a pickle or a copy rebuilds it through its own
+constructor and the checks run again on what it loads. It is checked by three
+passes in C over the values, which cost about 34 ns a value against the 465 ns
+of building a `Fraction` for each one, measured over a trace of 834 points. A
+series that does not pass those three is handed to `Fraction` value by value,
+so the range, the types it accepts and the wording of every refusal come from
+that one type, and the refusal names the position in the trace.
+`_FRACTION_TYPES`, which `StateVector` compared its entries against, moved to
+`core/concentration.py` as `FRACTION_TYPES` and is read from there, so the
+types a holder checks by comparison have one home.
+
+A readout that quotes one drawn point takes a `Fraction`, so
+`chart_frame.drawn_fraction` builds the one value it needs under its
+compartment's name, and `highest_drawn_fraction` the largest of a preview. The
+preview's zero-ventilation check builds the two it reads for each predicted
+instant.
 
 **`ChartFrame.axis_top_percent` was read once for each drawn point.** It is a
 property that builds a `Percent` on every read, and `_above_the_axis` read it
 inside its loop, so a frame built 5,912 of them. It is now read once before the
 loop.
 
-**Measured in this container, four cores, two compared 24-hour runs**, with
-`tests/benchmarks/frame_cost.py --runs 2 --warm-up-minutes 1400`:
+**What a frame builds, counted rather than timed.** Checked concentrations
+built a frame fell from 27,330 to 5,026 with the series alone, and to 114 with
+the axis top read once. A frame converts 12 traces to percent, of about 810
+points each. These counts are the same on any machine.
 
-| | Before | Checked by series | And the axis top read once |
-| --- | --- | --- | --- |
-| Assembly (`present`) | 47.74 ms | 40.08 ms | 36.36 ms |
-| Paint | 14.59 ms | 14.67 ms | 14.72 ms |
-| Interface, the two together | 62.45 ms | 56.35 ms | 51.15 ms |
+**Timed in this container, four cores, two compared 24-hour runs**, with
+`tests/benchmarks/frame_cost.py --runs 2 --warm-up-minutes 1400`. The container
+is noisy: `advance`, which is the same simulation code in every run here,
+varied from 16.31 ms to 25.52 ms between the runs below, so only the pairs
+measured minutes apart can be compared with each other.
 
-Checked concentrations built a frame fell from 27,330 to 5,026 and then to 114.
-`present`'s own Python work fell by 60% under the profiler, and its calls a
-frame from 601,341 to 272,055. Every value the two trees compute is unchanged:
+| Run | Simulation | Assembly | Paint | Interface |
+| --- | --- | --- | --- | --- |
+| `main`, 09:58 UTC | 24.95 ms | 77.04 ms | 20.60 ms | 98.41 ms |
+| `main`, 10:06 UTC | 19.71 ms | 65.69 ms | 18.02 ms | 86.12 ms |
+| This branch, 09:57 UTC | 16.31 ms | 38.02 ms | 15.65 ms | 54.54 ms |
+| This branch, 10:09 UTC | 25.52 ms | 56.78 ms | 20.56 ms | 77.02 ms |
+
+Assembly against the simulation stage in the same run, which is the only figure
+the noise does not reach, fell from 3.09 and 3.33 to 2.33 and 2.22. An earlier
+pair of runs, before the container slowed, read 62.45 ms of interface on `main`
+against 51.15 ms on the branch. Every value the two trees compute is unchanged:
 the frame's values come from the same windows, and the conversion reads the
 same factor.
 
+**A checked tuple of percents was built and then taken out.** The conversion
+returned a `PercentSeries` at first, so that nothing in `core/` returned a bare
+tuple of numbers. Its check cannot refuse anything, because multiplying a value
+inside 0 through 1 by exactly 100 gives a value inside 0 through 100, and the
+chart pays it 12 times a frame at about 31 us a trace. A whole-frame
+measurement appeared to put that at 16 ms, which the container's spread
+explains and a direct timing refutes. The conversion returns a plain tuple
+again, listed in `tests/unit/test_bare_numbers.py` with that proof as its
+reason.
+
 **What is left, measured.** Two things, in the order they are worth taking.
-Each drawn instant is built as a checked `CaseInstant`, 6,350 a frame, and
-each state read for a point is built as a `StateVector`, 2,100 a frame. The two
-are about 6 ms of the 51 ms, and the same treatment applies: check a window's
-instants once rather than one at a time. After that the remaining cost is Qt's
-own layout of the readouts (`app/qt_widgets.py`'s `_lines` and `_lay_out`,
-3,360 calls a frame) and the fraction series that `core/stored_states.py` reads
-through numpy.
+Each drawn instant is built as a checked `CaseInstant`, 6,350 a frame, and each
+state read for a point is built as a `StateVector`, 2,100 a frame. The two are
+about 6 ms of a 51 ms interface, and the same treatment applies: check a
+window's instants once rather than one at a time. `RunFrame.percents` converts
+the same trace again on each call, 12 calls a frame, which a frame-lifetime
+cache would answer once. After that the remaining cost is Qt's own layout of the
+readouts (`app/qt_widgets.py`'s `_lines` and `_lay_out`, 3,360 calls a frame)
+and the fraction series that `core/stored_states.py` reads through numpy.
 
 **The macOS figure is not measured yet.** The target in "Done when" is a frame
 under 50 ms on a GitHub macOS runner, and this container is not that runner.
 The item's own first measurement had the runner at 56 to 59 ms where a
-container was at 45 to 50, and this container was at 62.45 ms before the change,
-so it is slower than the one that measured 45 to 50. The figure has to be read
-from a throwaway workflow on `macos-latest`, as `PL-N7CP`'s was.
+container was at 45 to 50, and this container was at 62.45 ms before the change
+and slower again today, so it is slower than the one that measured 45 to 50.
+The figure has to be read from a throwaway workflow on `macos-latest`, as
+`PL-N7CP`'s was.
+
+**The first blind review found five faults in the version before this one**,
+and each is answered above or below. The series was a frozen dataclass that
+wrote its own copy of the fraction range, the accepted types and both refusal
+messages, so one bad drawn value was described two different ways depending on
+which check caught it; it reported a sum that overflowed as "no value that the
+check can name"; it kept whatever sequence the caller passed, so a list could
+be mutated afterwards and a generator was consumed by the first pass; it let a
+huge `int` reach `sum` and raise `OverflowError`; and five statements in
+`app/chart_frame.py`, `core/concentration.py` and `docs/VERIFICATION.md` still
+said that each plotted value is built as a `Fraction`. The rebuild as a
+`CheckedTuple` that delegates to `Fraction` answers the first four, and the
+statements are corrected.

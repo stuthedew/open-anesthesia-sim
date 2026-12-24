@@ -813,8 +813,9 @@ class RunPreview:
         times_s: The predicted instants, ascending, in simulated seconds. The
             first is the run's reach, where the prediction meets the run.
         fractions: Each compartment's predicted value at every instant, as a
-            fraction of one atmosphere. Each value is built as a `Fraction`
-            labeled with its compartment's name, as in `RunFrame.fractions`.
+            fraction of one atmosphere. Each trace is checked as a whole
+            `FractionSeries` under its compartment's name, as in
+            `RunFrame.fractions`.
         wash_in: The predicted F_A/F_I stretches, oldest first. They are the
             most recent stretches that fit the pool.
         ventilation_stopped: Whether zero alveolar ventilation is why the
@@ -872,11 +873,11 @@ class RunFrame:
             fraction of one atmosphere, keyed by the quantity the trace
             draws. Every compartment is present whether or not it is shown,
             because what a trace *draws* does not change with whether it is
-            currently on the chart. Each value was built as a `Fraction`
-            under its compartment's name when the frame was assembled
-            (`_run_frame`). So nothing that reads a value can reject it after
-            a frame exists: not the conversion to percent, not the hover and
-            not the cursor readouts (`PL-7DJK`).
+            currently on the chart. Each trace was checked as a whole
+            `FractionSeries`, under its compartment's name, when the frame
+            was assembled (`_run_frame`). So nothing that reads a value can
+            reject it after a frame exists: not the conversion to percent,
+            not the hover and not the cursor readouts (`PL-7DJK`).
         wash_in: The F_A/F_I stretches drawn, oldest first. They are the most
             recent stretches that fit the pool.
         wash_in_now: The F_A/F_I reading at `elapsed_s`, from the snapshot's
@@ -1312,18 +1313,49 @@ def assemble_chart_frame(
     )
 
 
+def drawn_fraction(quantity: RecordedQuantity, value: float) -> Fraction:
+    """Return one value of a drawn trace as a `Fraction`, under its compartment's name.
+
+    A readout that quotes one point takes a `Fraction`, because
+    `format_percent` and `format_mac_multiple` refuse a bare number. The trace
+    was checked as a whole series when the frame was assembled, so this
+    rebuilds only the one value a readout needs rather than all of them
+    (`PL-1GMV`). The name is read from the same table the frame checked the
+    series under, so a readout and a step call the same compartment the same
+    thing.
+    """
+
+    return Fraction(value, name=COMPARTMENT_FRACTION_NAMES[quantity])
+
+
+def highest_drawn_fraction(preview: RunPreview, quantity: RecordedQuantity) -> Fraction:
+    """Return the largest value a predicted trace draws, as a `Fraction` under its name.
+
+    A preview peak is quoted as a MAC multiple where the prediction leaves the
+    top of the plot, so it takes a `Fraction` (`drawn_fraction`).
+
+    Raises:
+        ValueError: The preview draws no point, as `max` raises for an empty
+            series. A preview that draws nothing is held instead of built
+            (`_held_preview`).
+    """
+
+    return drawn_fraction(quantity, max(preview.fractions[quantity]))
+
+
 def _run_frame(run: RunInput, start_s: float, stop_s: float, columns: int) -> RunFrame:
     """Read one run's stored states into the window that every run shares.
 
     Raises:
         SimulationConfigurationError: If a drawn value is outside 0 to 1,
-            and the error names its compartment. Each value is built as a
-            `Fraction` here, under the name a step would give it
+            and the error names its compartment and the point in the trace.
+            Each trace is checked here as a `FractionSeries`, under the name
+            a step would give its values
             (`run_series.COMPARTMENT_FRACTION_NAMES`). So a rejection comes
             before any `RunFrame` exists (`PL-7DJK`). The run's own values
             are fractions that the run checked when it stored each state, so
             none of them is refused. A preview's values are computed by
-            formula, and `_run_preview` builds each of them the same way.
+            formula, and `_run_preview` checks them the same way.
     """
 
     snapshot = run.snapshot
@@ -1336,7 +1368,7 @@ def _run_frame(run: RunInput, start_s: float, stop_s: float, columns: int) -> Ru
     held = _held_preview(run)
     fractions = {
         quantity: FractionSeries(
-            tuple(window.compartment_fractions(RecordedSeries(snapshot.agent_id, quantity))),
+            window.compartment_fractions(RecordedSeries(snapshot.agent_id, quantity)),
             name=COMPARTMENT_FRACTION_NAMES[quantity],
         )
         for quantity in COMPARTMENT_QUANTITIES
@@ -1401,8 +1433,8 @@ def _run_preview(
 
     The prediction comes from `SimulationController.preview_window`. That
     method reads the run without changing it, at the run's own model and
-    version. The prediction's values are built as `Fraction`s labeled with
-    each compartment's name, as the run's own values are (`_run_frame`). Its
+    version. The prediction's traces are checked as `FractionSeries` under
+    each compartment's name, as the run's own traces are (`_run_frame`). Its
     wash-in stretches come from `_drawn_wash_in`, the same function that
     produces the run's own stretches. So the two plots cannot disagree about
     the prediction, just as they cannot disagree about the run.
@@ -1417,7 +1449,7 @@ def _run_preview(
     reached_s = run.controller.reached_s
     fractions = {
         quantity: FractionSeries(
-            tuple(window.compartment_fractions(RecordedSeries(snapshot.agent_id, quantity))),
+            window.compartment_fractions(RecordedSeries(snapshot.agent_id, quantity)),
             name=COMPARTMENT_FRACTION_NAMES[quantity],
         )
         for quantity in COMPARTMENT_QUANTITIES
@@ -1471,8 +1503,8 @@ def _ventilation_empties_the_preview(
             ventilation,
         )
         for alveolar, inspired, ventilation in zip(
-            fractions[RecordedQuantity.ALVEOLAR].values[1:],
-            fractions[RecordedQuantity.CIRCUIT].values[1:],
+            fractions[RecordedQuantity.ALVEOLAR][1:],
+            fractions[RecordedQuantity.CIRCUIT][1:],
             alveolar_ventilations_l_min[1:],
             strict=True,
         )
@@ -1764,6 +1796,18 @@ def format_trace_hover(
     )
 
 
+def _latest_value_phrase(run: RunFrame, quantity: RecordedQuantity) -> str:
+    """Return one trace's last drawn value in both units, as a long description reads it.
+
+    The sentence a screen reader hears separates the two units with a comma,
+    where the hover separates them with spaces (`_hover_value`).
+    """
+
+    fraction = drawn_fraction(quantity, run.fractions[quantity][-1])
+
+    return f"{format_percent(fraction)}, {format_mac_multiple(fraction, run.mac_percent)}"
+
+
 def latest_values_lines(frame: ChartFrame) -> tuple[str, ...]:
     """Return one sentence per run with the latest drawn value of each trace the chart shows.
 
@@ -1797,8 +1841,7 @@ def latest_values_lines(frame: ChartFrame) -> tuple[str, ...]:
         run_named = f", {run.label}," if frame.run_count > 1 else ""
         context = f"{_hover_agent(run)}{run_named} at {_hover_instant(run.times_s[-1])}"
         values = "; ".join(
-            f"{_hover_subject(quantity)} {format_percent(run.fractions[quantity].at(-1))}, "
-            f"{format_mac_multiple(run.fractions[quantity].at(-1), run.mac_percent)}"
+            f"{_hover_subject(quantity)} {_latest_value_phrase(run, quantity)}"
             for quantity in frame.visible
         )
         lines.append(f"{context}: {values}.")
@@ -2140,7 +2183,7 @@ def _hover_value(run: RunFrame, quantity: RecordedQuantity, index: int) -> str:
     run's own `mac_percent`, exactly as the MAC axis and the readout row are.
     """
 
-    fraction = run.fractions[quantity].at(index)
+    fraction = drawn_fraction(quantity, run.fractions[quantity][index])
 
     return f"{format_percent(fraction)}   {format_mac_multiple(fraction, run.mac_percent)}"
 
@@ -2356,7 +2399,7 @@ def nearest_trace_point(
                 time_s,
                 percent,
                 run.times_s[column],
-                percent_from_fraction(run.fractions[quantity].at(column)),
+                percent_from_fraction(drawn_fraction(quantity, run.fractions[quantity][column])),
                 seconds_per_pixel,
                 percent_per_pixel,
             )
@@ -2375,7 +2418,9 @@ def nearest_trace_point(
             HoverReading(
                 run=run_index,
                 time_s=run.times_s[column],
-                value=percent_from_fraction(run.fractions[quantity].at(column)),
+                value=percent_from_fraction(
+                    drawn_fraction(quantity, run.fractions[quantity][column])
+                ),
             )
             for run_index, run, quantity, column in answering
         ),

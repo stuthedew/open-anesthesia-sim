@@ -14,7 +14,12 @@ from PySide6.QtWidgets import QApplication, QLabel, QWidget
 
 from anesthesia_sim.app import control_timeline as control_timeline_module
 from anesthesia_sim.app import simulation_view as simulation_view_module
-from anesthesia_sim.app.chart_frame import COMPARED_COMPARTMENT_CAP, format_trace_hover, trace_style
+from anesthesia_sim.app.chart_frame import (
+    COMPARED_COMPARTMENT_CAP,
+    drawn_fraction,
+    format_trace_hover,
+    trace_style,
+)
 from anesthesia_sim.app.control_record import ControlChange
 from anesthesia_sim.app.control_timeline import ControlAdjustment
 from anesthesia_sim.app.controller import SimulationController
@@ -304,7 +309,9 @@ def test_the_hover_readout_states_the_agent_compartment_and_both_units(
     run = frame.runs[0]
     index = len(run.times_s) // 2
     time_s = run.times_s[index]
-    fraction = run.fractions[RecordedQuantity.ALVEOLAR].at(index)
+    fraction = drawn_fraction(
+        RecordedQuantity.ALVEOLAR, run.fractions[RecordedQuantity.ALVEOLAR][index]
+    )
 
     readout = chart.readout_at(time_s, run.percents(RecordedQuantity.ALVEOLAR)[index])
 
