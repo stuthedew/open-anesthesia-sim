@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: test
 feature: tests-detect-wrong-values
+milestone: v0.7.4
 touches: docs/mutation-testing.md, tests/integration/test_workspace_saving.py, tests/integration/test_keyboard_focus.py, tests/integration/test_workspace_tabs.py, tests/integration/simulation_view/test_simulation_view_branch_control.py, tests/integration/test_layout_adapter.py, tests/integration/test_compartment_schematic_view.py, tests/integration/test_qt_chart.py
 added: 2026-12-24
 closed: 2026-12-24

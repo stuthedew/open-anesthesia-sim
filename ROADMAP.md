@@ -27,33 +27,57 @@ explicit out-of-scope list.
   the cause produced point back to it. A head is live while the cause still
   produces items, and spent once it no longer does.
 
-## Current baseline: v0.7.3
+## Current baseline: v0.7.4
 
-v0.7.3 records what v0.8.0, the next milestone, will be, and changes nothing a
-user of the simulator sees. The project owner chose its direction: a user will
-set an adult patient's age, sex, height and weight, and the model will build
-the body from them (`PL-VZHT`). Three changes set how later milestones are
-chosen. A session now groups the owner's captured ideas into candidate releases
-and asks the owner to pick one (`PL-R9GW`). It records the owner's answers, and
-`make check` refuses a planned milestone's section that has no complete record
-(`PL-V51P`). The design rules now say to recommend the most realistic model
-that the sources support (`PL-N7N7`). In the tests, a
-`pytest.approx` comparison that gives only a relative limit now fails where
-pytest's own allowance of 1e-12 would decide the result instead (`PL-73TD`).
-The release has 5 items. It is a patch, because v0.8.0 is given to a milestone
-section, so no patch may take that number. v0.7.3 finishes two features,
-`owner-rules-in-repo` and `planning-cadence`.
+v0.7.4 makes the charts redraw faster when two long runs are compared. The
+concentration chart now checks each trace once as a whole series, not value by
+value, so a frame that compares two 24-hour runs builds 114 checked values
+instead of 27,330 (`PL-1GMV`). On GitHub's macOS runner, assembling that frame
+took 36.5 and 37.6 ms, against 49.6 and 54.6 ms before. A dragged setting's
+preview keeps up within 0.1 s while that time is below 50 ms. The measured
+frames came from a playing run, because the benchmark cannot yet draw a preview
+(`PL-533T`). If a value outside 0 to 1 ever stops a run, the notice now says
+which drawn point held it. No supported setting reaches that refusal.
 
-**No equation, step or stored value changed.** The model's code and its stored
-values are the trees v0.7.2 shipped, so every computed value is the same:
+After a run fails, one press of Tab now reaches the link to the project's issue
+page, which then shows an outline, and Enter opens it (`PL-KW8W`). Before, the
+first press of Tab showed nothing and Enter did nothing.
 
-| Tree | v0.7.2 tag | This cut | What moved |
+The rest of the release is tests and tooling. Nine faults that were planted in
+the screen code, and that no test caught, each now fail a test (`PL-3QYG`). One
+test now checks whether each Workspace's main plot or picture stays in view in
+every state the page can show, such as a refused setting, a halted run or two
+compared runs (`PL-C5TS`). The tests of a refused fresh gas flow no longer fail
+when another window is active (`PL-R4W9`, `PL-6FPQ`). The check that closes an
+item now resumes a mutation comparison that ran past its time limit
+(`PL-1BC0`), and reads the item files in about 20 seconds instead of 7 minutes
+(`PL-V8LD`). The instructions for sessions now say what an update does to a
+pull request's body (`PL-1RB0`). A one-second step costs about 1.8 times what
+it did at v0.6.24, 120.6 µs against 68.3 µs in one container. Most of the added
+time checks values where they are formed, and the project accepts that cost
+(`PL-07T5`).
+
+The release has 10 items, seven of them from v0.8.0's debt gate. It is a patch,
+because v0.8.0 is given to a milestone section, so no patch may take that
+number. v0.7.4 finishes one feature, `verify-false-reject`.
+
+**No equation, step or stored value changed, and no compared run or drawn trace
+differs.** The model's code changed, so the claim rests on comparing the two
+versions:
+
+| Tree | v0.7.3 tag | This cut | What moved |
 | --- | --- | --- | --- |
-| `src/anesthesia_sim/core/` | `513b792` | `513b792` | nothing |
+| `src/anesthesia_sim/core/` | `513b792` | `794efd5` | a checked type for a whole drawn trace, and its conversion to percent |
 | `src/anesthesia_sim/data/` | `2c18351` | `2c18351` | nothing |
-| `tests/reference/` | `4fdbf10` | `77f6d24` | two comparisons, each now held to its relative limit alone |
+| `tests/reference/` | `77f6d24` | `77f6d24` | nothing |
 
-No file under `src/` changed, so every readout shows what it showed in v0.7.2.
+**How far a run or a chart moved.** Both trees ran the same 81 cases and three
+runs of 24 hours, one for each agent. Every compartment fraction, every agent
+total and all 176,112 formatted readouts are identical, and all 271 stops on a
+marked crossing or a MAC target are at the same instant. Both trees also drew
+the same 648 chart frames, with one run and with two, and with and without a
+dragged setting. Every drawn value, hover text and chart sentence compared is
+identical. `PL-H8HQ` names the scripts.
 
 § "What a tag ships that its notes may not name" says how work ships that
 merges on `main` after a release is cut and before its pull request lands.
@@ -241,7 +265,8 @@ so no release's notes name it (`PL-KRS6`).
 | v0.7.0 | Completed | **The release where the compartment schematic shows where the agent is, each compartment a container filled to its tension and labeled with its amount and its share of the agent, and where the agent cost View gives the agent delivered as liquid and, at a price the user sets, as money, with every amount naming the temperature and pressure it is stated at.** | 163 items | `PL-P21M` |
 | v0.7.1 | Completed | **The release where the chart names the 1 MAC line beside the line itself, and where the model refuses a state or a step's matrix that its checks have not passed.** | 3 items | `PL-5XQ2` |
 | v0.7.2 | Completed | **The release where an "i" button beside the agent selector names the agent's ISO 5360 color, where the concentration plot gets back the height that empty rows of run lines took, and where the layout tests also run on macOS.** | 3 items | `PL-R3VK` |
-| v0.7.3 | Completed / current baseline | **The release where v0.8.0 is scoped, on the direction the project owner chose, as a patient whose body the model builds from age, sex, height and weight, and where the simulator itself is unchanged.** | 5 items | `PL-K1Z5` |
+| v0.7.3 | Completed | **The release where v0.8.0 is scoped, on the direction the project owner chose, as a patient whose body the model builds from age, sex, height and weight, and where the simulator itself is unchanged.** | 5 items | `PL-K1Z5` |
+| v0.7.4 | Completed / current baseline | **The release where the charts redraw faster when two long runs are compared, where one press of Tab reaches the issue-page link after a run fails, and where the tests catch nine screen faults that no test caught before.** | 10 items | `PL-H8HQ` |
 
 There is no active v0.0.3 milestone. Any guide that labels the first patient
 sevoflurane build as v0.0.3 is superseded by this roadmap.
