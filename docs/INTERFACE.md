@@ -2844,11 +2844,11 @@ lines:
 A run stopped at the supported run length did not fail and has no details.
 "Copy details" puts the lines on the clipboard, and a line under them links the
 project's issue page and asks the user to paste the details into a new issue.
-The link is in the tab order and opens with Enter. The details fold away again
-whenever a new failure replaces them, so one failure's details
-are not read as the next one's. The same guidance hides detailed information
-in an error message behind a "Show/Hide details" button, so that the message is
-simpler for typical use.
+One press of Tab reaches the link, which then shows an outline, and Enter opens
+it. The details fold away again whenever a new failure replaces them, so one
+failure's details are not read as the next one's. The same guidance hides
+detailed information in an error message behind a "Show/Hide details" button, so
+that the message is simpler for typical use.
 
 **A dial moved on a stopped run is refused** before anything is applied, and
 springs back to the run's setting. The model computes no step after a stop, so

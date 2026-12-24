@@ -392,6 +392,32 @@ def test_a_taken_name_is_refused_and_the_editor_stays_open(owner: _Owner) -> Non
     assert owner.names[-1] == "Default (copy)"
 
 
+def test_a_taken_name_left_with_tab_is_refused_in_words_and_the_focus_goes_to_its_tab(
+    owner: _Owner, application: QApplication
+) -> None:
+    """Tab closes the editor on a refused name, keeps the reason shown and focuses the tab.
+
+    The editor is gone, so the message is the only sign that the name was not
+    taken, and the tab is where a keyboard user goes on from.
+    """
+
+    owner.strip.activateWindow()
+    owner.strip.rename(1)
+    editor = owner.strip.editor
+    assert editor is not None
+    application.processEvents()
+    assert editor.hasFocus()
+    editor.setText("Induction")
+    QTest.keyClick(editor, Qt.Key.Key_Tab)
+
+    assert owner.strip.editor is None
+    assert owner.changes == []
+    assert owner.names[-1] == "Default (copy)"
+    assert owner.strip.refusal_label.isVisible()
+    assert "Induction" in owner.strip.refusal_label.text()
+    assert application.focusWidget() is owner.strip.tab_at(1)
+
+
 def test_f2_renames_the_focused_tab(owner: _Owner) -> None:
     tab = owner.strip.tab_at(3)
     tab.setFocus()

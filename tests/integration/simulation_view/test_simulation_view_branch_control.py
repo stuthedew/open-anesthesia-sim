@@ -515,6 +515,36 @@ def test_a_fork_panel_the_case_cannot_restate_on_a_halt_offers_nothing(
     assert _fork_panel(view).point_selector.count() == 0
 
 
+def test_a_refused_branch_keeps_its_reason_through_a_halt_the_case_cannot_restate(
+    application: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The reason a branch was refused stays on the panel when the next frame and the case fail.
+
+    The press is refused because the run was started after the button was
+    drawn. The next frame then fails, and so does the case when it is asked
+    what it offers, so the panel offers nothing. It must still say why the
+    user's press opened no branch.
+    """
+
+    case, view = _halted_trunk_case(application)
+    case.trunk.start()
+    _fork_panel(view).here_button.click()
+
+    def unanswerable(case: BranchedCase) -> NoReturn:
+        raise RuntimeError("the case could not say where its trunk stands")
+
+    monkeypatch.setattr(simulation_view_module, "assemble_chart_frame", _failing_assembly)
+    monkeypatch.setattr(BranchedCase, "here_fork_point", property(unanswerable))
+
+    view.present(False)
+
+    assert view.runs[0]._status_text.text() == STATUS_FAILED_TEXT
+    assert _fork_panel(view).point_selector.count() == 0
+    notice = _fork_panel(view).notice.notice()
+    assert notice is not None
+    assert "is still going" in notice
+
+
 def test_a_failing_frame_withdraws_the_last_frames_bookmark_standings(
     application: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:

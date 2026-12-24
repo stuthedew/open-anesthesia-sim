@@ -7,11 +7,13 @@ line under them links the project's issue page.
 """
 
 import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from anesthesia_sim.app.controller import SimulationController
 from anesthesia_sim.app.failures import FailureKind
-from anesthesia_sim.app.qt_widgets import ordinary_spaces
+from anesthesia_sim.app.qt_widgets import FailureDetails, ordinary_spaces
 from anesthesia_sim.app.theme import INK
 from anesthesia_sim.app_metadata import APP_BUILD_VERSION
 from anesthesia_sim.core.exceptions import SimulationConfigurationError, SimulationExecutionError
@@ -108,6 +110,73 @@ def test_show_details_reveals_the_details_copy_and_the_report_line(
 
     assert details.toggle.text() == "Show details"
     assert details.details_text.isHidden()
+
+
+def test_one_tab_press_reaches_the_issue_page_s_link_and_shows_the_focus_on_it(
+    application: QApplication,
+) -> None:
+    """Tab from "Copy details" marks the link, Enter opens it, and the next Tab leaves it.
+
+    The run goes on being redrawn while the link has the focus, and a redraw
+    keeps the mark. Shift+Tab from the control after the link reaches it too.
+    """
+
+    controller = _StepFailingController(_real_step_failure())
+    view = _shown_view(application, controller)
+    run = view.runs[0]
+    controller.start()
+    _steps(run, 3)
+    details = run._failure_details
+    details.toggle.click()
+    view.activateWindow()
+    details.copy_button.setFocus()
+    _settle(application)
+    opened: list[str] = []
+    details.report_text.setOpenExternalLinks(False)
+    details.report_text.linkActivated.connect(opened.append)
+    unfocused = details.report_text.grab().toImage()
+
+    QTest.keyClick(details.copy_button, Qt.Key.Key_Tab)
+    _settle(application)
+
+    assert application.focusWidget() is details.report_text
+    assert details.report_text.selectedText() == "project's issue page"
+    focused = details.report_text.grab().toImage()
+    assert focused != unfocused
+
+    view.present(False)
+    assert details.report_text.grab().toImage() == focused
+
+    QTest.keyClick(details.report_text, Qt.Key.Key_Return)
+    assert opened == ["https://github.com/stuthedew/open-anesthesia-sim/issues"]
+
+    QTest.keyClick(details.report_text, Qt.Key.Key_Tab)
+    _settle(application)
+    after = application.focusWidget()
+    assert after is not None
+    assert after is not details.report_text
+
+    QTest.keyClick(after, Qt.Key.Key_Backtab, Qt.KeyboardModifier.ShiftModifier)
+    _settle(application)
+    assert application.focusWidget() is details.report_text
+    assert details.report_text.selectedText() == "project's issue page"
+
+
+def test_tab_passes_over_the_report_line_when_there_is_no_issue_page_to_link(
+    application: QApplication,
+) -> None:
+    """A build that kept no issue page's address has no link in the line, so nothing to reach."""
+
+    details = FailureDetails()
+    details.set_details("What stopped the run", None, run_name=None)
+
+    assert "<a " not in details.report_text.text()
+    assert details.report_text.focusPolicy() == Qt.FocusPolicy.NoFocus
+
+    details.set_details("What stopped the run", "https://example.org/issues", run_name=None)
+
+    assert details.report_text.focusPolicy() == Qt.FocusPolicy.TabFocus
+    details.deleteLater()
 
 
 def test_copy_details_puts_the_details_on_the_clipboard_as_plain_text(

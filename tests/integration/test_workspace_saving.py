@@ -343,6 +343,37 @@ def test_a_shipped_set_that_does_not_read_shows_both_entries_unavailable() -> No
         )
 
 
+def test_the_dashboard_shows_the_notice_from_the_launch(application: QApplication) -> None:
+    """The dashboard shows what the launch says about the saved Workspaces, under its tabs.
+
+    With no directory to save in, the launch opens the shipped Workspaces and
+    says that nothing will be saved. The dashboard has to pass that message to
+    its tab strip, or a user learns it only when their layout is gone.
+    """
+
+    launch = open_workspaces("", {})
+    view = SimulationView(
+        (SimulationController(),),
+        workspaces=launch.workspaces,
+        store=launch.store,
+        notice=launch.notice,
+    )
+    view.resize(1400, 1000)
+    view.show()
+    view.present(False)
+
+    try:
+        shown = view.tab_strip.notice_label
+
+        assert shown.isVisible()
+        assert "nothing will be saved" in ordinary_spaces(shown.text())
+    finally:
+        view.stop_timers()
+        view.close()
+        view.deleteLater()
+        application.processEvents()
+
+
 def test_the_dashboard_saves_what_the_areas_draw(application: QApplication, tmp_path: Path) -> None:
     """A dragged layout is saved to the file, because the strip saves the dashboard's live set."""
 

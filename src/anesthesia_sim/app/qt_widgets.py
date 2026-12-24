@@ -3832,6 +3832,25 @@ def _send_announcement(source: QWidget, message: str, *, interrupt: bool) -> Non
     QAccessible.updateAccessibility(announcement)
 
 
+class _LinkLine(NumberKeptWithUnitLabel):
+    """A wrapped line of text with one link in it, which one press of Tab reaches.
+
+    Under Qt's own behaviour a line that holds a link takes the keyboard focus
+    first, with no mark, and only a second press of Tab moves to the link. A
+    user who has pressed Tab once cannot see where the focus is, and Enter does
+    nothing (WCAG 2.2 SC 2.4.7). This line moves the focus on to its link at
+    once, and Qt then draws a dotted outline around the link.
+    """
+
+    def focusInEvent(self, event: QFocusEvent) -> None:  # Qt spells this in camelCase.
+        super().focusInEvent(event)
+
+        if event.reason() in (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusReason):
+            # `QLabel` moves to its next or previous link here before it
+            # gives the focus to another widget.
+            super().focusNextPrevChild(event.reason() == Qt.FocusReason.TabFocusReason)
+
+
 class FailureDetails(QWidget):
     """The details under a failed run's banner, for a report of the fault, and nothing otherwise.
 
@@ -3863,7 +3882,8 @@ class FailureDetails(QWidget):
         )
         self.copy_button = QPushButton(COPY_FAILURE_DETAILS_LABEL)
         self.copy_button.setStyleSheet(outlined_button_stylesheet())
-        self.report_text = styled_label("", color=INK, wrap=True)
+        self.report_text = _LinkLine()
+        style_label(self.report_text, color=INK, wrap=True)
         self.report_text.setTextFormat(Qt.TextFormat.RichText)
         self.report_text.setOpenExternalLinks(True)
         # A label lets only the mouse follow a link by default, so the link is
@@ -3872,7 +3892,6 @@ class FailureDetails(QWidget):
             Qt.TextInteractionFlag.LinksAccessibleByMouse
             | Qt.TextInteractionFlag.LinksAccessibleByKeyboard
         )
-        self.report_text.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self._details: str | None = None
         self._run_name: str | None = None
 
@@ -3920,6 +3939,10 @@ class FailureDetails(QWidget):
         self.copy_button.setAccessibleName(self._named(COPY_FAILURE_DETAILS_LABEL))
         self.details_text.setText(details or "")
         self.report_text.setText(report)
+        # Without an issue page the line holds no link, so Tab passes over it.
+        self.report_text.setFocusPolicy(
+            Qt.FocusPolicy.NoFocus if issues_url is None else Qt.FocusPolicy.TabFocus
+        )
         self.setHidden(details is None)
         self._show_details(self.toggle.isChecked())
 
