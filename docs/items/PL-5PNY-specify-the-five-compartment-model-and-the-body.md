@@ -3,12 +3,14 @@ id: PL-5PNY
 title: Specify the five-compartment model and the body built from age, sex, height and weight, before any code changes
 priority: P1
 effort: L
-status: ready
+status: done
 classes: science, docs
 feature: patient-model
 touches: docs/MODEL.md, docs/PARAMETERS.md
 deferred-from: v0.7.0 - filed 2026-11-27 as v0.8.0's Required scope (PL-8NDZ), after Gate 3 froze. Not live: checked 2026-11-27 at 009da829, the tree has no patient age or weight input and no fifth compartment, so no displayed value is wrong until this work starts
 added: 2026-11-27
+closed: 2026-12-26
+pr: 2501
 payoff: the five-compartment model and the body built from the patient's characteristics are specified from sources read in full before any code changes
 ---
 
