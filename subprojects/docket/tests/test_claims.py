@@ -398,6 +398,88 @@ def test_the_branch_s_own_copy_reaching_a_releasing_status_releases_the_claim(
     assert hold.released_by == (BY_STATUS if state == RELEASED else "")
 
 
+@pytest.mark.parametrize("ended_at", ["done", "blocked"])
+def test_a_claim_ended_by_the_item_s_status_stays_ended_when_the_item_is_reopened(
+    tmp_path: Path, ended_at: str
+) -> None:
+    """`PL-LQ6H`: reopening gave the item back to the session that had closed it.
+
+    The second branch claimed the item while nothing held it, so it goes on
+    holding it. The first branch holds it again only by a new claim, which
+    orders behind the second's.
+    """
+    path = "docs/items/PL-B1B1-held.md"
+    repo = _Repo(tmp_path / "repo")
+    repo.branch("claude/first")
+    repo.claim("PL-B1B1", when=T0)
+    repo.commit("PL-B1B1: end", when=T0 + HOUR, files={path: _item("PL-B1B1", ended_at)})
+    repo.branch("claude/second", start="main")
+    second = repo.claim("PL-B1B1", when=T0 + 2 * HOUR)
+    repo.git("checkout", "-q", "claude/first")
+    repo.commit("PL-B1B1: reopen", when=T0 + 3 * HOUR, files={path: _item("PL-B1B1")})
+    reopened = holdings(repo.root, now=T0 + 4 * HOUR)
+    again = repo.claim("PL-B1B1", when=T0 + 5 * HOUR)
+    claimed = holdings(repo.root, now=T0 + 6 * HOUR)
+
+    states = {hold.ref: (hold.state, hold.released_by, hold.status) for hold in reopened.holds}
+    assert states["claude/first"] == (RELEASED, BY_STATUS, "ready")
+    assert [hold.commit for hold in reopened.order("PL-B1B1")] == [second]
+    assert [hold.commit for hold in claimed.order("PL-B1B1")] == [second, again]
+
+
+def test_a_block_the_base_takes_later_does_not_bring_the_claim_back(tmp_path: Path) -> None:
+    """The commit's own change decides it, not what the base's copy says today."""
+    path = "docs/items/PL-B1B1-held.md"
+    repo = _Repo(tmp_path / "repo")
+    repo.branch("claude/held")
+    repo.claim("PL-B1B1", when=T0)
+    repo.commit("PL-B1B1: block", when=T0 + HOUR, files={path: _item("PL-B1B1", "blocked")})
+    repo.commit("notes", when=T0 + HOUR, files={"docs/notes.md": "x\n"})
+    repo.git("checkout", "-q", "main")
+    repo.commit("block it here too", when=T0 + 2 * HOUR, files={path: _item("PL-B1B1", "blocked")})
+
+    [hold] = holdings(repo.root, now=T0 + 3 * HOUR).holds
+
+    assert (hold.state, hold.released_by) == (RELEASED, BY_STATUS)
+
+
+def test_an_edit_to_an_item_the_base_blocked_ends_no_claim(tmp_path: Path) -> None:
+    """A design round that edits an item somebody else blocked keeps its claim (`PL-0JDP`)."""
+    path = "docs/items/PL-B1B1-held.md"
+    repo = _Repo(tmp_path / "repo")
+    repo.commit("block it", when=T0 - DAY, files={path: _item("PL-B1B1", "blocked")})
+    repo.branch("claude/design")
+    claimed = repo.claim("PL-B1B1", when=T0)
+    noted = _item("PL-B1B1", "blocked") + "\n**Design.** a note\n"
+    repo.commit("PL-B1B1: design", when=T0 + HOUR, files={path: noted})
+    repo.commit(
+        "PL-B1B1: ready",
+        when=T0 + 2 * HOUR,
+        files={path: noted.replace("status: blocked", "status: ready")},
+    )
+
+    [hold] = holdings(repo.root, now=T0 + 3 * HOUR).holds
+
+    assert (hold.state, hold.commit) == (LIVE, claimed)
+
+
+def test_a_commit_that_renames_the_item_s_file_as_it_closes_it_ends_the_claim(
+    tmp_path: Path,
+) -> None:
+    """The renaming commit deletes one path and adds another, and both carry the item's id."""
+    repo = _Repo(tmp_path / "repo")
+    repo.branch("claude/held")
+    repo.claim("PL-B1B1", when=T0)
+    (repo.root / "docs/items/PL-B1B1-held.md").unlink()
+    renamed = "docs/items/PL-B1B1-renamed.md"
+    repo.commit("PL-B1B1: close", when=T0 + HOUR, files={renamed: _item("PL-B1B1", "done")})
+    repo.commit("PL-B1B1: reopen", when=T0 + 2 * HOUR, files={renamed: _item("PL-B1B1")})
+
+    [hold] = holdings(repo.root, now=T0 + 3 * HOUR).holds
+
+    assert (hold.state, hold.released_by) == (RELEASED, BY_STATUS)
+
+
 def test_a_takeover_takes_the_place_of_the_claim_it_names_and_releases_it(tmp_path: Path) -> None:
     """The successor orders ahead of a claim made while the dead one stood, not behind it.
 
