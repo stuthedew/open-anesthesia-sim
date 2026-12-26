@@ -10911,7 +10911,7 @@ def test_arm_says_behind_when_the_base_has_moved_past_the_branch(
     assert _arm(root) == 1
     out = capsys.readouterr().out
     assert out.startswith("behind 1 - origin/main has 1 commit")
-    assert "update_pull_request_branch" in out
+    assert "`git fetch`, `git merge origin/main`, `git push`" in out
 
 
 def test_arm_answers_unknown_rather_than_arm_from_a_read_it_could_not_complete(
@@ -11009,7 +11009,7 @@ def test_arm_reads_the_pull_requests_branch_on_the_remote_not_head(
     assert out.startswith(f"unknown - origin's copy of {ARM_BRANCH} has {lacks} {ARM_BRANCH} lacks")
     assert pull in out
     assert (f"and {ARM_BRANCH} has 1 commit that copy lacks" in out) == (pushed == "diverged")
-    assert "update_pull_request_branch" not in out
+    assert "git merge" not in out
 
     assert _arm(root, "--no-fetch") == 2
     out = capsys.readouterr().out
@@ -12860,16 +12860,22 @@ def _open_pull(root: Path) -> Callable[[str, str], vcs.PullRequestLookup]:
     ("switch", "record", "answer"),
     [
         (arming.AutoMerge("off", "2026-09-01T12:00:30Z"), "", arming.HOLD),
-        (arming.AutoMerge("off", "2026-09-01T12:00:30Z"), "2026-09-01T12:00:10+00:00", arming.HOLD),
-        (arming.AutoMerge("off", "2026-09-01T12:00:30Z"), "2026-09-01T12:00:40+00:00", arming.ARM),
+        (arming.AutoMerge("off", "2026-09-01T12:00:30Z"), "2026-09-01T12:00:10Z", arming.HOLD),
+        (arming.AutoMerge("off", "2026-09-01T12:00:30Z"), "2026-09-01T12:00:30Z", arming.ARM),
+        (arming.AutoMerge("off", "2026-09-01T12:00:30Z"), "2026-09-01T12:00:30+00:00", arming.ARM),
+        (arming.AutoMerge("off", "2026-09-01T12:00:30Z"), "today", arming.HOLD),
+        (arming.AutoMerge("off", "2026-09-01T12:00:30Z"), "no time", arming.HOLD),
         (arming.AutoMerge("on", "2026-09-01T12:00:30Z"), "", arming.ARM),
         (arming.AutoMerge(), "", arming.ARM),
         (arming.AutoMerge(declined="`false` exited 1"), "", arming.UNKNOWN),
     ],
     ids=[
         "owner-off",
-        "record-before-the-switch",
-        "record-after-the-switch",
+        "record-of-an-earlier-switch",
+        "record-of-this-switch",
+        "record-of-this-switch-with-an-offset",
+        "record-whose-time-is-no-time",
+        "record-with-no-time",
         "armed",
         "never-armed",
         "could-not-ask",
@@ -12882,21 +12888,23 @@ def test_an_owner_disarm_is_not_rearmed(
 
     GitHub names the owner's account for every switch, a session's included,
     so on 2026-10-17 sessions armed again five pull requests the owner had
-    switched off to merge others first (`PL-8TPV`). A session's own switch is
-    the one it records after making it. A record made before the switch cannot
-    be for it.
+    switched off to merge others first (`PL-8TPV`). A record is for the switch
+    whose time it carries. Each record here is committed after the switch, so
+    one that a session makes late, of its own earlier switch, does not cover the
+    owner's (`PL-G65L`).
     """
     root, git = _arm_repo(tmp_path)
     _commit_file(git, root, "docs/items/PL-F4F4-new.md", _item_document("PL-F4F4"), ARM_T0)
     if record:
+        said = "off" if record == "no time" else f"off {record}"
         git(
             "commit",
             "-q",
             "--allow-empty",
             "-m",
-            "PL-F4F4: note the switch\n\nAuto-merge: off - a claim rides the next push\n"
+            f"PL-F4F4: note the switch\n\nAuto-merge: {said} - a claim rides the next push\n"
             "Co-authored-by: Claude <noreply@anthropic.com>",
-            when=record,
+            when="2026-09-01T12:00:40+00:00",
         )
     asked: list[int] = []
 
@@ -12917,9 +12925,12 @@ def test_an_owner_disarm_is_not_rearmed(
     if answer == arming.HOLD:
         assert verdict.lines[0] == (
             f"hold - {ARM_BRANCH}: auto-merge was switched off at 2026-09-01T12:00:30Z, after "
-            "it was armed, and no commit since records this session doing it"
+            "it was armed, and no commit records this session making that switch"
         )
-        assert arming.OWNER_OFF in verdict.lines
+        assert any(
+            "put `Auto-merge: off 2026-09-01T12:00:30Z - <why>` in the last paragraph" in line
+            for line in verdict.lines
+        )
         assert arming.READ_ASK not in verdict.lines
     if answer == arming.UNKNOWN:
         assert "could not be asked - `false` exited 1" in verdict.lines[0]
