@@ -13664,6 +13664,96 @@ def test_claim_opens_the_branch_s_pull_request_as_a_draft_once_the_claim_is_push
     assert git("ls-remote", "--heads", "origin", ARM_BRANCH).strip()
 
 
+def _held_item_with(
+    root: Path, git: Callable[..., str], *, status: str = "ready", added: str = "2026-08-20"
+) -> None:
+    """Give the held item these fields on `main` and on the branch."""
+    path = root / "docs" / "items" / "PL-B1B1-held.md"
+    fields = f"status: {status}\nadded: {added}\ntouches: src/shared.py\n"
+    text = path.read_text(encoding="utf-8").replace("status: ready\n", fields)
+    path.write_text(text, encoding="utf-8")
+    git("commit", "-qam", "PL-B1B1: as it stood")
+    git("push", "-q", "origin", "HEAD:main")
+    git("fetch", "-q", "origin")
+
+
+def test_claim_says_nothing_more_of_an_item_ready_to_start(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Every line of the brief prints only where it applies (`PL-Z5WB`)."""
+    root, git = _arm_repo(tmp_path)
+    _held_item_with(root, git)
+
+    assert _claim(root) == 0
+
+    out = capsys.readouterr().out
+    assert "before you start" not in out
+    assert "not read" not in out
+
+
+@pytest.mark.parametrize(
+    ("status", "said"),
+    [("untriaged", "triage it first"), ("needs-decision", "take the design round first")],
+)
+def test_claim_says_what_the_item_s_status_asks_for_first(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], status: str, said: str
+) -> None:
+    root, git = _arm_repo(tmp_path)
+    _held_item_with(root, git, status=status)
+
+    assert _claim(root) == 0
+
+    out = capsys.readouterr().out
+    assert "claim: before you start PL-B1B1:" in out
+    assert f"  {status} - {said}" in out
+
+
+def test_claim_prints_the_re_confirm_reading_of_an_old_item(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root, git = _arm_repo(tmp_path)
+    _held_item_with(root, git, added="2026-01-01")
+
+    assert _claim(root) == 0
+
+    assert "RE-CONFIRM before starting" in capsys.readouterr().out
+
+
+def test_claim_names_what_another_live_branch_has_done_to_the_item(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Two facts a session had to run `show` and `concurrent` for.
+
+    One branch moved this item's status. The other works a different item and
+    has changed a file that this one declares.
+    """
+    root, git = _arm_repo(tmp_path)
+    _held_item_with(root, git)
+    when = "2026-09-01T11:00:00+00:00"
+    git("checkout", "-qb", "claude/triage", "origin/main")
+    path = root / "docs" / "items" / "PL-B1B1-held.md"
+    path.write_text(
+        path.read_text(encoding="utf-8").replace("status: ready", "status: blocked"),
+        encoding="utf-8",
+    )
+    git("commit", "-qam", "PL-B1B1: block", when=when)
+    git("push", "-q", "-u", "origin", "claude/triage")
+    git("checkout", "-qb", "claude/pl-c2c2-other", "origin/main")
+    (root / "src").mkdir(exist_ok=True)
+    (root / "src" / "shared.py").write_text("x = 1\n", encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-qm", "PL-C2C2: work", when=when)
+    git("push", "-q", "-u", "origin", "claude/pl-c2c2-other")
+    git("checkout", "-q", ARM_BRANCH)
+
+    assert _claim(root) == 0
+
+    out = capsys.readouterr().out
+    assert "STATUS HELD on claude/triage" in out
+    assert "claude/pl-c2c2-other (PL-C2C2) has changed files this item declares:" in out
+    assert "    src/shared.py" in out
+
+
 def test_claim_opens_no_draft_where_a_pull_request_is_open_on_the_branch(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
