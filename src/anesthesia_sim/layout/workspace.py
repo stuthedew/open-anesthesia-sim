@@ -83,7 +83,7 @@ from anesthesia_sim.layout.exceptions import (
     LayoutRefused,
     NotInWorkspaceSet,
 )
-from anesthesia_sim.layout.model import LayoutModel
+from anesthesia_sim.layout.model import LayoutModel, require_one_window
 from anesthesia_sim.layout.run_identity import RunId
 from anesthesia_sim.layout.tree import AreaId, ViewKind, is_tag
 
@@ -293,6 +293,10 @@ class Workspace:
         InvalidLayout: `view_state` names an Area that the layout does not
             contain. Or it contains a state that is not JSON: a value that
             `json` cannot write, or `NaN` or infinity, which the file rejects.
+            Or the layout holds more than one window, which this build cannot
+            draw (`require_one_window`). Refusing it here means that a file
+            holding such a Workspace is refused when it is read, before a tab
+            offers a Workspace that cannot be opened (`PL-MWKD`).
     """
 
     name: WorkspaceName
@@ -314,6 +318,8 @@ class Workspace:
             raise TypeError(
                 f"a Workspace's layout is a LayoutModel, not {type(self.layout).__name__}"
             )
+
+        require_one_window(self.layout)
 
         if self.pinned_run is not None and not isinstance(self.pinned_run, RunId):
             raise TypeError(

@@ -53,7 +53,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from html import escape
 from math import ceil
-from typing import Any, Final, cast
+from typing import Any, Final
 
 import numpy as np
 import pyqtgraph as pg
@@ -80,15 +80,7 @@ from PySide6.QtGui import (
     QPaintEvent,
     QPen,
 )
-from PySide6.QtWidgets import (
-    QCheckBox,
-    QGraphicsView,
-    QHBoxLayout,
-    QLabel,
-    QSizePolicy,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 from anesthesia_sim.app.chart_frame import (
     COMPARED_COMPARTMENT_CAP,
@@ -146,6 +138,7 @@ from anesthesia_sim.app.dashboard_frame import (
 )
 from anesthesia_sim.app.display_units import DisplayUnit
 from anesthesia_sim.app.formatting import ChartCeiling, format_chart_time_label, format_time_base
+from anesthesia_sim.app.pinned_heading import in_view
 from anesthesia_sim.app.qt_widgets import (
     ClauseWrappingLabel,
     DescribedGraphic,
@@ -780,7 +773,7 @@ class _GridLines:
 
 
 class _PointerMoves(QObject):
-    """Where the pointer moves over one plot, in scene coordinates, at most sixty times a second.
+    """Where the pointer moves over one plot, in screen coordinates, at most sixty times a second.
 
     The moves are read from the plot's viewport, before pyqtgraph's scene sees
     them. The scene passes a move on only when 10 ms have passed since the
@@ -807,8 +800,7 @@ class _PointerMoves(QObject):
 
     # The payload is `object` because it is a `QPointF` or `None`. A signal
     # declared as `QPointF` does not reject `None`. Instead it delivers the
-    # scene's origin in its place, with nothing but a line on standard error
-    # to say so.
+    # origin in its place, with nothing but a line on standard error to say so.
     moved = Signal(object)
 
     def __init__(self, plot: Any) -> None:
@@ -822,8 +814,7 @@ class _PointerMoves(QObject):
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # Qt spells this in camelCase.
         if isinstance(event, QMouseEvent) and event.type() == QEvent.Type.MouseMove:
-            view = cast(QGraphicsView, self.parent())
-            self._newest = QPointF(view.mapToScene(event.position().toPoint()))
+            self._newest = event.globalPosition()
 
             if not self._cooldown.isActive():
                 self._deliver()
@@ -852,8 +843,14 @@ class _HoverReadout:
     pointer shows a fresh readout rather than going blank. At high playback
     speed the reported value moves as the run does. `docs/INTERFACE.md` § "When
     the hover readout appears" says that this is correct, not a defect to
-    design around. It keeps `None` once the pointer has left the plot, so a frame drawn after
-    that shows no readout (`PL-LTKL`).
+    design around. It keeps `None` once the pointer has left the plot, so a
+    frame drawn after that shows no readout (`PL-LTKL`).
+
+    The position is kept in screen coordinates, and `scene_position` works out
+    what lies under it each time. Scrolling the page moves the plot under a
+    resting pointer, and Qt sends the plot no event for that. A place kept on
+    the plot would then be one that the pointer is no longer over
+    (`PL-386P`).
     """
 
     def __init__(self, plot: Any, pens: _ScreenPens, least_height_px: int, most_lines: int) -> None:
@@ -869,7 +866,7 @@ class _HoverReadout:
         # came for (`PL-HXSD`). In the scene the box may lie over the axes,
         # and `show` keeps it whole inside the widget.
         plot.scene().addItem(self._text)
-        self._scene_position: QPointF | None = None
+        self._screen_position: QPointF | None = None
         # A child of the plot, so Qt keeps it for as long as the plot lives.
         self._moves = _PointerMoves(plot)
         self.hold_the_tallest_box()
@@ -900,7 +897,7 @@ class _HoverReadout:
 
     @property
     def moved(self) -> SignalInstance:
-        """Each new pointer position over the plot, in scene coordinates, or `None` once it leaves.
+        """Each new pointer position over the plot, in screen coordinates, or `None` on leaving.
 
         The plot connects a slot of its own to this signal. The slot stores
         the position and then shows the readout for it. With only one slot,
@@ -915,15 +912,31 @@ class _HoverReadout:
 
         return self._moves.moved
 
-    def move_to(self, scene_position: QPointF | None) -> None:
-        """Take the pointer's new position, in scene coordinates, or `None` once it has left."""
+    def move_to(self, screen_position: QPointF | None) -> None:
+        """Take the pointer's new position, in screen coordinates, or `None` once it has left."""
 
-        self._scene_position = scene_position
+        self._screen_position = screen_position
 
     def scene_position(self) -> QPointF | None:
-        """Where the pointer last was, in scene coordinates, if it is over the widget."""
+        """What the pointer is over now, in scene coordinates, or `None` if that is not the plot.
 
-        return self._scene_position
+        The plot counts only where it can be seen. A part of it that the page
+        has scrolled out of view, or under a pinned heading, is still at some
+        position on the screen, and something else is drawn there. `in_view`
+        leaves out both. Qt's `visibleRegion` would leave in the part under a
+        heading, because Qt does not know that the heading is opaque.
+        """
+
+        if self._screen_position is None:
+            return None
+
+        viewport = self._plot.viewport()
+        pixel = viewport.mapFromGlobal(self._screen_position).toPoint()
+
+        if not in_view(viewport).contains(pixel):
+            return None
+
+        return QPointF(self._plot.mapToScene(pixel))
 
     def show(self, target: HoverTarget, x_range: tuple[float, float]) -> None:
         """Put a dot on every point in the readout, and put the text beside them.
@@ -937,6 +950,10 @@ class _HoverReadout:
         So a user whose pointer is between two closely packed traces sees
         both marked, rather than being told which one the arithmetic
         preferred.
+
+        The box is placed inside the part of the plot's widget that is in view.
+        A box that a scroll box or a pinned heading cut off could lose the end
+        of a value with nothing to say so (`PL-386P`).
         """
 
         self._dot.setData(
@@ -964,7 +981,8 @@ class _HoverReadout:
         # the anchor.
         anchor = self._pixel(target.anchor.time_s, target.anchor.value)
         past_middle = target.anchor.time_s > (x_range[0] + x_range[1]) / 2.0
-        plot = _plot_area(self._plot)
+        seen = QRectF(in_view(self._plot.viewport()))
+        plot = _plot_area(self._plot).intersected(seen)
         height_px = self._box_height_px()
         # Which of the box's sides is at `x_px`: its left side (0) or its
         # right side (1). The box is placed by that side rather than by a
@@ -982,6 +1000,7 @@ class _HoverReadout:
             # the left edge, and the other way round.
             far_side = 0 if past_middle else 1
             far_edge = self._pixel(x_range[far_side], 0.0).x()
+            far_edge = max(seen.left(), min(far_edge, seen.right()))
 
             if self._box_width_px() <= abs(anchor.x() - far_edge):
                 side = far_side
@@ -989,29 +1008,28 @@ class _HoverReadout:
 
         # A box taller than the plot, as a narrow plot whose time-axis title
         # wraps or a larger desktop font can make it, is moved up until all of
-        # it is inside the widget, over the time axis if need be. This is the
+        # it is in view inside the widget, over the time axis if need be. This is the
         # shift that tooltip libraries make at a window's edge (Floating UI's
         # `shift`). The widget is never shorter than the tallest box
-        # (`hold_the_tallest_box`), so no line of the box is cut off.
-        bottom_px = float(self._plot.viewport().height())
-        top_px = max(0.0, min(top_px, bottom_px - height_px))
+        # (`hold_the_tallest_box`), so no line of the box is cut off while the
+        # whole widget is in view.
+        top_px = max(seen.top(), min(top_px, seen.bottom() - height_px))
         # On a narrow plot a box can be wider than the room beside its point.
         # It then goes to the other side of the point, as tooltip libraries
         # flip one (Floating UI's `flip`). Where it fits on neither side, it is
-        # moved across until all of it is inside the widget, even though it
+        # moved across until all of it is in view, even though it
         # then covers the point, because a value cut off at the widget's edge
         # can be misread and a covered point cannot (`PL-HXSD`).
         width_px = self._box_width_px()
-        right_px = float(self._plot.viewport().width())
         left_px = x_px - side * width_px
 
-        if left_px < 0.0 or left_px + width_px > right_px:
+        if left_px < seen.left() or left_px + width_px > seen.right():
             flipped_px = x_px - (1 - side) * width_px
 
-            if 0.0 <= flipped_px and flipped_px + width_px <= right_px:
+            if seen.left() <= flipped_px and flipped_px + width_px <= seen.right():
                 side = 1 - side
             else:
-                x_px = max(0.0, min(left_px, right_px - width_px)) + side * width_px
+                x_px = max(seen.left(), min(left_px, seen.right() - width_px)) + side * width_px
 
         self._text.setAnchor((side, 0))
         self._text.setPos(self._plot.viewportTransform().inverted()[0].map(QPointF(x_px, top_px)))
@@ -1762,8 +1780,8 @@ class ConcentrationChart(DescribedGraphic):
             self._frame, time_s, percent, seconds_per_pixel, percent_per_pixel, HOVER_RADIUS_PIXELS
         )
 
-    def _on_pointer(self, scene_position: QPointF | None) -> None:
-        self._hover.move_to(scene_position)
+    def _on_pointer(self, screen_position: QPointF | None) -> None:
+        self._hover.move_to(screen_position)
         self._refresh_hover()
 
     def _refresh_hover(self) -> None:
@@ -2240,8 +2258,8 @@ class WashInChart(DescribedGraphic):
             self._frame, time_s, ratio, seconds_per_pixel, ratio_per_pixel, HOVER_RADIUS_PIXELS
         )
 
-    def _on_pointer(self, scene_position: QPointF | None) -> None:
-        self._hover.move_to(scene_position)
+    def _on_pointer(self, screen_position: QPointF | None) -> None:
+        self._hover.move_to(screen_position)
         self._refresh_hover()
 
     def _refresh_hover(self) -> None:
