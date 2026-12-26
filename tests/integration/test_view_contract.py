@@ -392,6 +392,24 @@ def test_a_chart_whose_saved_window_cannot_be_read_fits_the_run_and_says_so(
         view.deleteLater()
 
 
+@pytest.mark.parametrize("kind", _CHARTS)
+def test_a_window_the_user_picks_ends_the_notice_that_the_default_is_shown(
+    application: QApplication, kind: str
+) -> None:
+    """`PL-C8FY`: once the user has picked a window, the chart no longer shows its default one."""
+
+    view = _chart(kind, {STATE_VERSION_KEY: 3})
+
+    try:
+        assert not view.state_notice.isHidden()
+
+        _pick(view, "900.0")
+
+        assert view.state_notice.isHidden()
+    finally:
+        view.deleteLater()
+
+
 def _pick_ceiling(
     view: ConcentrationView | CompartmentSchematicView, ceiling: ChartCeiling
 ) -> None:
