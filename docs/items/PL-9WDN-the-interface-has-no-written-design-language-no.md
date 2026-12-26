@@ -416,3 +416,45 @@ overrule: the navy band is left out, and Inter is shipped with the app.
 **What is still his to judge** is the annotated screen, which comes before any
 token is written. This item stays claimed, and its pull request stays a draft,
 until he has seen it.
+
+**The annotated screen, 2026-12-26.** It is
+`/mnt/project-files/v0.8.0/design-language/new-screen-annotated.png`, with the
+plain version beside it (`new-screen.png`) and the page that draws both in
+`source/`. It is an HTML mock-up of Maintenance with one run, and its lines and
+values come from the simulator (sevoflurane at 2%, 15 minutes).
+
+A script read every piece of text on the mock-up. It found the three sizes, the
+two weights and no italics, and no two texts overlapped at 1440 by 900 or at
+1366 by 768. Every line of text on today's screen is still there except the
+key's three row captions, the line-style words and the build number after the
+version.
+
+**What drawing it settled.** Each point narrows a rule above and changes none.
+
+1. **Line names need a column of their own (rule 5).** The names sit between
+   the end of the run and the ×MAC axis, 130 px wide. At 1440 by 900 the lines'
+   area is 440 px wide, down from 578 px, and 373 px high, up from 334 px. The
+   time axis has no tick in that column, and the 1 MAC line and the MAC-awake
+   band end where the run ends, so the column is not taken for time that has
+   not been simulated.
+2. **The control-change mark stays named in the key (rule 5).** The chart can
+   draw 24 of these marks (`MAX_CHART_CONTROL_MARKS`), and a name at each would
+   collide. NUREG-0700 guideline 1.2.5-2 makes the same exception for curves
+   that are too close together. The branch mark keeps its own name on the plot,
+   which is one of the two cues that tell it from a control change.
+3. **Tabular digits are for values only (rule 1).** Inter's tabular setting
+   also widens the hyphen, so "Vessel-rich group" is drawn with gaps around it.
+4. **The schematic's five caption lines become three (rule 6)**, because two
+   pairs fit on one line each at 14 px. The words are the same. At 1366 by 768
+   the containers are then 63 px high and every caption is in view. Today they
+   are 72 px high, and four caption lines are below the edge of the View.
+5. **The filled button is Pause while the run plays and Start while it does
+   not (rule 4)**, because that is the one action the state is waiting for.
+6. **`docs/INTERFACE.md` § "Color as a cue" says that the header carries the
+   agent's color.** The item that restyles the version label changes that
+   sentence. ISO 5360 asks that a color be the right one where it is used, so
+   leaving it off the label breaks nothing the section relies on.
+
+The mock-up does not show two runs, the Default and Induction Workspaces, a
+stopped run or the other two agents. Each restyling item draws its own surface
+in those states.
