@@ -234,12 +234,12 @@ class Config:
     #: from the branch's content alone, and say so.
     newest_pull_request_command: str = ""
     #: A command naming each open pull request armed to merge whose required
-    #: check failed on its head, which `docket flight` and the digest read so
+    #: check failed or was cancelled on its head, which `docket flight` and the digest read so
     #: that such a pull request is named as failing rather than open
     #: (`PL-0T8L`). Auto-merge waits on that check, so the work will not merge
     #: until somebody fixes it. The command owes exit 0 and one line per such
     #: pull request, `BRANCH NUMBER CHECKS`, CHECKS being the rest of the line
-    #: and naming the failed checks, or exit 0 and nothing where none has; and
+    #: and naming those checks, or exit 0 and nothing where none has; and
     #: non-zero where it could not ask. A command of its own rather than more
     #: fields in `open_pull_requests_command`'s listing, because it reads more
     #: of the forge and `claim` should not wait on that. Empty by default, for

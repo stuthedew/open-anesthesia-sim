@@ -173,6 +173,20 @@ def test_branch_guard_asks_once_per_session_not_once_per_edit(tmp_path: Path) ->
     assert other_session.stdout, "a different session gets its own answer"
 
 
+def test_branch_guard_speaks_when_its_marker_cannot_be_written(tmp_path: Path) -> None:
+    """`PL-QLM3`: a marker that could not be written was read as one already there.
+
+    There is no `markers` directory here, so nothing can be created in it. The
+    warning was then never given, where giving it at each edit does no harm.
+    """
+    work = _clone_of_a_moved_remote(tmp_path)
+
+    for _ in range(2):
+        result = _run_guard(work, tmp_path)
+        assert result.returncode == 0
+        assert "behind origin/main" in result.stdout
+
+
 def test_a_spent_marker_starts_python_once(tmp_path: Path) -> None:
     """Once the question is spent, an edit costs one Python start (`PL-J22P`).
 

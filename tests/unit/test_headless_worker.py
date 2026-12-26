@@ -195,12 +195,17 @@ def test_a_pushed_run_removes_its_clone_and_a_failed_run_keeps_it(
     assert ("clone removed, log in" in line, kept in line) == (removed, not removed)
 
 
-def test_a_run_that_left_a_commit_unpushed_keeps_its_clone(
+def test_a_run_that_left_a_commit_unpushed_is_not_reported_as_pushed(
     origin: Path, fake_claude: Path, tmp_path: Path
 ) -> None:
-    """The unpushed commit exists only in the clone, so removing it would lose it."""
+    """The unpushed commit exists only in the clone, so removing it would lose it.
+
+    `PL-QLM3`: the remote had a branch of that name, so the run was reported as
+    pushed.
+    """
     run = _work(origin, fake_claude, tmp_path, no_push=False, output="unpushed")
-    assert run.pushed
+    assert not run.pushed
+    assert "not pushed" in headless_worker.describe(run)
     assert not run.removed
     assert Path(run.clone).is_dir()
 

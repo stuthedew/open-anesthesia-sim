@@ -1031,8 +1031,8 @@ prints `on TIME` or `off TIME` for the latest switch of its auto-merge, nothing
 where it was never switched on, or exits non-zero where it could not ask.
 `armed_failing_command` is the same boundary for `flight` and `digest`
 (`PL-0T8L`): the command prints `BRANCH NUMBER CHECKS` for each open pull
-request armed to merge whose required check failed on its head, nothing where
-none has, or exits non-zero where it could not ask. Auto-merge waits on that
+request armed to merge whose required check failed or was cancelled on its head,
+nothing where none was, or exits non-zero where it could not ask. Auto-merge waits on that
 check, so `flight` names such a pull request as failing rather than open, and
 the digest gives it a line of its own. The digest asks the forge nothing else.
 `flight` also lists each open pull request whose branch waits on the

@@ -1230,18 +1230,18 @@ def _review(
 
 
 def _failing_clause(failing: FailingPullRequest) -> str:
-    """`pull request #1845 armed, required check failed: 'checks'`, for a row or a line."""
+    """`pull request #1845 armed, required check not passed: 'checks'`, for a row or a line."""
     number = "pull request" if failing.number is None else f"pull request #{failing.number}"
     checks = f": {failing.checks}" if failing.checks else ""
-    return f"{number} armed, required check failed{checks}"
+    return f"{number} armed, required check not passed{checks}"
 
 
 #: What a failing armed pull request means, said once wherever one is named.
 FAILING_MEANS = (
-    "An armed pull request whose required check failed will not merge on its own: "
-    "auto-merge waits on that check, and the workflow that brings main into an armed "
-    "pull request skips it. Nothing else reports it, so its session fixes it or the "
-    "owner is told."
+    "An armed pull request whose required check failed or was cancelled will not merge on "
+    "its own: auto-merge waits on that check, and the workflow that brings main into an "
+    "armed pull request skips a failed one. Nothing else reports it, so its session fixes "
+    "it, or runs a cancelled check again, or the owner is told."
 )
 
 #: What a reader is told where the forge could not be asked about failed checks.
@@ -1563,8 +1563,8 @@ def _digest_failing(failures: FailingPullRequests | None, flight: FlightReport) 
         number = "Pull request" if entry.number is None else f"Pull request #{entry.number}"
         checks = f": {entry.checks}" if entry.checks else ""
         lines.append(
-            f"{number} on {entry.branch}{items} is armed, but a required check failed{checks}. "
-            "It will not merge until the check passes."
+            f"{number} on {entry.branch}{items} is armed, but a required check has not passed"
+            f"{checks}. It will not merge until the check passes."
         )
     return lines
 
