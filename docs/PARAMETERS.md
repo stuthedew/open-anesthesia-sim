@@ -242,9 +242,11 @@ than Gas Man. Recompute all of them with `python3 tools/source_tier_counts.py` r
 script counts the stored values that each source is the authority for (the
 `authority_for` list of each `sources` entry), per data file and in total, and
 names the source behind every row. Each data file gives the tier of every source
-it lists. No check compares the counts in either place with the text, so they
-can go stale silently. Whoever changes a count must check that the sentence
-around it is still true.
+it lists. `tests/reference/test_source_tier_count_figures.py` compares both of those
+places with the counts the script works out, so a count left behind fails the
+test suite. Nothing checks the counts inside the seven kinds, such as the nine
+liquid-density rows, so whoever changes one of those must check that the
+sentence around it is still true.
 
 #### The stored values, by data file and key
 
