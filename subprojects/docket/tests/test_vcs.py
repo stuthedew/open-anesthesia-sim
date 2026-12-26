@@ -2213,7 +2213,7 @@ def _files_runner(diffs: dict[str, list[str]], counts: dict[str, int] | None = N
             ref = args[-1].split("...")[-1]
             return _name_only(tuple(diffs.get(ref, [])), args)
         if args[0] == "rev-list":
-            ref = args[-1].split("..")[-1]
+            ref = args[2].split("..")[-1]
             return f"{(counts or {}).get(ref, 0)}\n"
         raise AssertionError(f"unexpected git call: {args}")
 
@@ -2276,7 +2276,8 @@ def test_an_empty_diff_on_a_branch_holding_commits_is_named_unread() -> None:
     assert files.unreadable == ("origin/feature",)
 
 
-def test_an_empty_diff_on_a_branch_holding_no_commits_is_reported_as_empty() -> None:
+def test_an_empty_diff_on_a_branch_whose_commits_change_no_file_is_reported_as_empty() -> None:
+    """A branch that has only been claimed: a claim is an empty commit (`PL-Z5WB`)."""
     run = _files_runner({}, counts={"origin/feature": 0})
 
     files = files_in_flight(ROOT, _flight(("origin/feature", "PL-K7QX")), runner=run)

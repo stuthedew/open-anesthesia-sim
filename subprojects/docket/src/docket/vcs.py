@@ -2529,10 +2529,12 @@ def files_in_flight(
             )
         )
         # An empty diff is either a branch whose commits cancel out or a git
-        # that failed, and the two must not be conflated. A ref carrying
-        # commits the base does not have owes a non-empty file list, so when it
-        # does not, the read is named as unread rather than reported as clean.
-        if not paths and _has_own_commits(name, base, root, run):
+        # that failed, and the two must not be conflated. A ref with a commit
+        # of its own that changes a file owes a non-empty file list, so when it
+        # has none, the read is named as unread rather than reported as clean.
+        # A branch that has only been claimed owes none, since a claim is an
+        # empty commit (`PL-Z5WB`).
+        if not paths and _changes_a_file(name, base, root, run):
             unread.add(name)
             continue
         found.append(BranchFiles(branch=name, item_ids=tuple(sorted(item_ids)), paths=paths))
@@ -2548,13 +2550,14 @@ def files_in_flight(
     )
 
 
-def _has_own_commits(name: str, base: str, root: Path, run: Runner) -> bool:
-    """Whether the ref holds commits the default branch does not.
+def _changes_a_file(name: str, base: str, root: Path, run: Runner) -> bool:
+    """Whether the ref holds a commit the default branch does not, and that changes a file.
 
     Only asked to disambiguate an empty diff, so the cost is paid on the rare
     branch rather than on every one.
     """
-    count = run(["rev-list", "--count", f"{base}..{name}"], root).strip()
+    # The path limit is what leaves an empty commit out of the count.
+    count = run(["rev-list", "--count", f"{base}..{name}", "--", ":/"], root).strip()
     return (whole_number(count) or 0) > 0
 
 
