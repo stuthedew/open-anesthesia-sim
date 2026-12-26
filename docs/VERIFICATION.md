@@ -2117,14 +2117,16 @@ continuous protocol rather than two separate ones.
 All eight figures in the two tables are mean ± SD. They were read from the two
 abstracts and checked against PubMed on 2026-09-06.
 
-`tests/reference/test_published_comparison_tables.py` reads every figure of
-the two tables in this section, the ratios this section prints beside them, and
-the three tables in `docs/MODEL.md` that compare the same model runs with the
-same volunteers. It compares each figure with the value
+`tests/reference/test_published_comparison_tables.py` reads every published
+measurement and every model result that this section prints: the figures of its
+five tables, the distances its prose restates, and the three tables in
+`docs/MODEL.md` that compare the same model runs with the same volunteers. It
+compares each figure with the value
 `tests/reference/test_published_wash_in_and_elimination.py` holds, at the
-number of decimal places the document prints. So an edit to a printed figure
-fails even when the model has not changed, and so does a change to the model
-that moves a ratio while a table still prints the old one (`PL-0VBB`).
+number of decimal places printed, and derives each distance again from the mean
+and spread printed beside it. So an edit to a printed figure fails even when
+the model has not changed, and so does a change to the model that moves a ratio
+while a table still prints the old one (`PL-0VBB`).
 
 **For wash-in**, the model must land inside the published standard deviation
 for every row. It must also reproduce the ordering by solubility that the two

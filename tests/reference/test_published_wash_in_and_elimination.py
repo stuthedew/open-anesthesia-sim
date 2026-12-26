@@ -1814,30 +1814,20 @@ def test_early_wash_in_matches_published_human_measurement(point: PublishedTimeP
     Figure 2 of each paper (`PublishedTimePoint` says how), and none of them
     came from this model.
 
-    Measured 2026-11-21 at the shipped defaults, as distance from each
-    point's mean in that point's SD:
+    The distance of each point from its published mean, in that point's SD,
+    was measured on 2026-11-21 at the shipped defaults. `docs/MODEL.md` §
+    "The first 25 minutes of wash-in" and `docs/VERIFICATION.md` § "The early
+    wash-in curve against the published figures" print the four cohorts'
+    distances, and `tests/reference/test_published_comparison_tables.py` holds
+    every figure of both tables to the runs this test makes. They are not
+    copied here, because a copy here would be read by nothing.
 
-    | Cohort | 1 to 3 min | 5 min | 7.5 to 25 min |
-    | --- | --- | --- | --- |
-    | Sevoflurane, n=7 | -0.54 to -0.69 SD | -0.22 SD | +0.48 to +0.77 SD |
-    | Isoflurane, n=7 | -0.69 to -0.83 SD | -0.18 SD | +0.34 to +0.76 SD |
-    | Isoflurane, n=8 | -0.59 to -0.67 SD | +0.08 SD | +0.32 to +1.06 SD |
-    | Desflurane, n=8 | +1.80 to +1.83 SD | +1.83 SD | +0.28 to +2.10 SD |
+    They were first measured on 2026-10-18, when the driver kept the shipped
+    circuit and set it back every 0.1 s. Seven figures were then 0.01 SD
+    lower. They were -0.70 and -0.19 for the first isoflurane cohort, -0.60
+    for the second, and +1.79 to +1.82, +1.82 and +0.94 for desflurane.
 
-    Desflurane's last window does not move in one direction. It is +1.71 SD
-    at 7.5 minutes and +2.10 SD at 10 minutes, then falls to +0.95 SD at 12.5
-    minutes and +0.28 SD at 25 minutes. `docs/MODEL.md` § "The first 25
-    minutes of wash-in" prints the same four cohorts, and
-    `tests/reference/test_published_comparison_tables.py` holds every figure
-    it prints to the same runs this test makes.
-
-    The table was first measured on 2026-10-18, when the driver kept the
-    shipped circuit and set it back every 0.1 s. Seven of its figures were
-    then 0.01 SD lower. They were -0.70 and -0.19 for the first isoflurane
-    cohort, -0.60 for the second, and +1.79 to +1.82, +1.82 and +0.94 for
-    desflurane.
-
-    So sevoflurane and isoflurane follow the published curves within one SD,
+    Sevoflurane and isoflurane follow the published curves within one SD,
     a little slow in the first 3 minutes and a little fast after 7.5. The
     one isoflurane point past one SD, +1.06 SD at 12.5 minutes, is within
     the figure's reading error of the band.

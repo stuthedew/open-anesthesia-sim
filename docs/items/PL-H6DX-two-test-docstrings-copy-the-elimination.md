@@ -38,8 +38,9 @@ check reads the docstring copies.
 The same file carried a third copy, of the early wash-in table, and it had
 already drifted: its desflurane row omitted the +1.71 SD at 7.5 minutes that
 `docs/MODEL.md` prints, because the complete row does not fit in 100 columns.
-`PL-0VBB` replaced that row with the window's range and put the four figures
-in a sentence under it.
+`PL-0VBB` removed that table from the docstring and left a sentence pointing to
+the two documents, whose copies a test now reads. That is the first of the two
+routes below, taken for one of the three copies.
 
 **Generator check.** None. It is a missing comparison, of the same kind the
 audit of `PL-DNNK` found, and this one turned up while `PL-0VBB` was being
