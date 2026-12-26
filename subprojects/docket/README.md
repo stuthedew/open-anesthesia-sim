@@ -31,7 +31,7 @@ docket next                  # what to work on, and why, in the lane `focus` dec
 docket show PL-K7QX          # one item's brief
 docket claim PL-K7QX         # record that this branch holds the item
 docket set PL-K7QX --status done --closed 2026-12-26 --tests tests/test_run.py::test_curve
-docket verify PL-K7QX --self # audit this branch before its pull request merges
+docket verify                # audit every item this branch closes, before it merges
 docket arm                   # whether the pull request may be armed for auto-merge
 docket release               # cut a release from everything finished and unshipped
 docket check                 # validate the store; exits non-zero on errors
@@ -3863,6 +3863,11 @@ what the item records shows its work, the unit tests catch a mutation of each
 changed line, the project's own checks pass.
 A session may re-scope its own commission; it may not weaken what measures it,
 and it may not skip the test (`PL-69JZ`, `PL-B5YN`, `PL-4LT9`).
+
+`docket verify` with no id is that audit, over every item the branch closes
+(`PL-XNJ5`). The branch records both answers a session used to type: which items
+it closes, and whose claim holds them. It refuses, and says what to type, where
+the branch closes nothing or where another session made the claim.
 
 A bare run says so when it was asked the wrong question. Where `--self` is
 absent, a commission check refused, and the item's live claim carries this

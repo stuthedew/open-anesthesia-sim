@@ -38,3 +38,8 @@ payoff: a drug or flow setting changes only while the user is changing it
 **Done when.** The slider's hold and the open box are each one named value, none of the seven replaced flags remains, and tests cover: Return during a track press opens no box and the setting stops at the release; a Reset and an agent change during a track press stop the stepping; and both routes in `PL-QYCN`. The existing tests of the slider, the box and the preview pass unedited.
 
 **How it was found.** The search under `PL-Q370` (implicit state machines, 2026-12-26) ran this at commit `3f332290` (v0.7.5), with the real dashboard on Qt's offscreen platform under the Fusion style. It was not tried on a Mac.
+
+**Two more cases to cover, found 2026-12-26 by the adversarial reviews of `PL-DV2W`.** Both are on `main` too.
+
+1. A press held on the track goes on stepping after a Reset has dropped the branch it belongs to, where the Workspace is pinned to that branch. The next step asks for a change to a run that is gone, which halts the trunk. `cancel_holds` reaches the dial, but `cancel_hold` ends a hold on the handle alone until step 4 is built.
+2. A question or a menu opened with the keyboard during a hold takes the mouse button's release. The slider never gets it, so the handle stays held, and the preview stays on the charts after the question is closed.

@@ -464,6 +464,10 @@ class AreaLayout(QWidget):
             is chosen or a layout of another shape is set. A newly built View
             has drawn nothing yet, so the caller draws a frame at once rather
             than leave its Area blank until the next tick.
+        gestures_ended: Emitted by `end_gestures`, before the Areas are
+            replaced. A View may hold a gesture of its own, such as a held
+            dial, and the View may be deleted before the mouse button is
+            released, so the caller ends that gesture now.
 
     Args:
         model: The layout to draw.
@@ -489,6 +493,7 @@ class AreaLayout(QWidget):
 
     layout_changed = Signal(object)
     views_changed = Signal()
+    gestures_ended = Signal()
 
     def __init__(
         self,
@@ -934,9 +939,9 @@ class AreaLayout(QWidget):
         if moved == self._model:
             return
 
+        self._end_before_replacing()
         self._copy_split_state(moved)
         kept = self._unmoved(moved)
-        self._end_drag_and_resize()
         self._model = moved
         self._build(kept)
         self.layout_changed.emit(moved)
@@ -1070,30 +1075,41 @@ class AreaLayout(QWidget):
             self._drag = None
             self._overlay.update()
 
-    def end_drag(self) -> None:
-        """End the pointer's drag, if there is one, and leave the layout as it is drawn now.
+    def end_gestures(self) -> None:
+        """End the pointer's drag, the keyboard's resize and any gesture inside a View.
 
-        The dashboard calls this when the current Workspace changes, so that
-        a drag begun in one Workspace never changes another.
+        The layout stays as it is drawn now. Every method that replaces the
+        layout calls this first (`_end_before_replacing`), and so does the
+        dashboard when the user switches Workspace, so that a gesture begun in
+        one Workspace never goes on in another. `gestures_ended` tells the
+        dashboard to end the gestures inside the Views while the Areas are
+        still whole, because ending one draws a frame (`PL-DV2W`).
+
+        A border that has the keyboard focus keeps it, and stays lit, because
+        a switch to an unchanged copy of the Workspace keeps the drawn Areas.
+        Only its resize ends: Escape then returns to the layout as it is now.
         """
+
+        if self._keyed is not None:
+            self._keyed = _KeyedBorder(self._keyed.handle, self._model)
 
         self._drag = None
         self._overlay.update()
         self._relight()
+        self.gestures_ended.emit()
 
-    def _end_drag_and_resize(self) -> None:
-        """End the pointer's drag and the keyboard's resize, and leave the layout as it is.
+    def _end_before_replacing(self) -> None:
+        """End every gesture before the layout is replaced, and forget the border with the focus.
 
-        Every method that replaces the layout calls this first. A drag names
-        an Area or a border of the layout it started in, and the new layout
-        may hold neither. A drag that went on would draw its preview over
-        Areas it says nothing about, or ask for an Area that is not there
-        while the overlay is being painted, which ends the process
-        (`PL-P9SG`).
+        A drag names an Area or a border of the layout it started in, and so
+        does the border with the focus. The new layout may hold neither. A
+        drag that went on would draw its preview over Areas it says nothing
+        about, or ask for an Area that is not there while the overlay is being
+        painted, which ends the process (`PL-P9SG`).
         """
 
         self._keyed = None
-        self.end_drag()
+        self.end_gestures()
 
     def frame_rect(self, area_id: AreaId) -> QRect:
         """Where the Area `area_id` is drawn, in this widget's coordinates."""
@@ -1294,11 +1310,11 @@ class AreaLayout(QWidget):
         """
 
         model = _drawable(model)
+        self._end_before_replacing()
         same_shape = _shape(model.windows[MAIN_WINDOW].tree) == _shape(
             self._model.windows[MAIN_WINDOW].tree
         )
         kept = self._unmoved(model)
-        self._end_drag_and_resize()
         self._model = model
 
         if same_shape:
@@ -1386,7 +1402,7 @@ class AreaLayout(QWidget):
         """
 
         model = _drawable(model)
-        self._end_drag_and_resize()
+        self._end_before_replacing()
         self._model = model
         self._saved = _flattened(states)
         # The Views are deleted with the splitters that `_build` replaces, and
