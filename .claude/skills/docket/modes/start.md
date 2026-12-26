@@ -232,22 +232,15 @@ owner and keep the work; do not yield into silence. That test is one-sided
 deliberately: applying it can leave two sessions working, which is where the
 world already was, and can never leave neither.
 
-**Then ask the other question: *is another session in these files?*** Every
-step above answers "is another session on this item?", and that is not what
-collides. Two sessions on different items are the normal case and neither
-should yield — but they meet at merge if both edit the same file, which is
-what `bin/docket concurrent <id>` exists to say. Run it. It needs no argument
-the session does not already have.
+**Then act on what `claim` printed under "before you start"** (`PL-Z5WB`). It
+prints a line only where one applies: triage the item or take its design round
+first, read a copy whose status another branch moved, re-confirm an old item
+against the tree, or expect to meet a live branch that has changed a file this
+item declares. The rest of this section says how to do each one.
 
-It answers in two parts, and they are different kinds of evidence:
-
-- **Declared overlap** — other items whose `touches` name a path this one
-  names. A prediction written before either was started, so it fires on work
-  nobody has begun and goes stale the moment a branch wanders outside its
-  declaration.
-- **Already changed on a branch in flight** — the files a live branch has
-  *actually* changed, read from the branch itself. This one means the
-  collision has already happened.
+**Two sessions on different items that edit one file are the normal case, and
+neither yields.** `bin/docket concurrent <id>` adds the items whose `touches`
+name the same path, which is a prediction written before either was started.
 
 **Usually the answer is "proceed, and expect to resolve", not "pick something
 else".** Two unrelated items legitimately touch one file; the point is that
@@ -257,17 +250,17 @@ the yield rule above that decides which session stops, not this answer. What a n
 sequencing: land the smaller change first, and say in the reply which branch
 you expect to resolve against.
 
-Read a clean result the way `concurrent` states it: it rules work out and never
-certifies it. Silence means no branch has touched these files *yet*, and says
+Silence from `claim` rules nothing out. It means that no branch has touched these
+files *yet*, and says
 nothing at all about a file this item touches without having declared it —
 which is why filling `touches` in as work begins, below, is what makes the next
 session's answer true.
 
-**Then, where `show` printed `RE-CONFIRM`, re-confirm the item before writing
+**Where `claim` printed `RE-CONFIRM`, re-confirm the item before writing
 any code** (`PL-TQN2`). An item describes the tree as it stood on its `added:`
 date, and this tree moves fast. The interface moved from Flet to Qt at
-v0.4.26, and an item filed before that can describe code that is gone. `show`
-has already printed the facts: for each declared path, whether it is in the
+v0.4.26, and an item filed before that can describe code that is gone. The
+lines above it are the facts: for each declared path, whether it is in the
 tree and how many commits changed it since filing. Read the brief against the
 tree as it is now, and take one of three outcomes:
 
