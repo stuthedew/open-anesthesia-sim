@@ -196,14 +196,14 @@ QUOTATIONS = {
         "Calculation of volatile anaesthetics consumption",
         "The amount of volatile agent vapour deriving",
     ),
-    "docs/MODEL.md": (
+    product_paths.MODEL_DOC: (
         "distribution of injected agents and inhaled anaesthetics",
         "Accuracy of ten isoflurane vaporisers",
         "*Anaesthesia*",
         "Vaporisers for Anaesthetic Agents",
         "Model-based administration of inhalation anaesthesia",
     ),
-    "docs/INTERFACE.md": (
+    product_paths.INTERFACE_DOC: (
         "Dimensions and colours of agent-specific bottle collars and connectors",
         "if a colour is used on a vaporizer, bottle, or package label to facilitate correct"
         " identification, it is important that only the colour for the appropriate"
@@ -212,8 +212,8 @@ QUOTATIONS = {
         "show the nearest available colour sample",
         "Digital video colourmaps",
     ),
-    "docs/VERIFICATION.md": ("Model-based administration of inhalation anaesthesia",),
-    "docs/PARAMETERS.md": (
+    product_paths.VERIFICATION_DOC: ("Model-based administration of inhalation anaesthesia",),
+    product_paths.PARAMETER_DOC: (
         "'low flow anaesthesia'",
         "Calculation of volatile anaesthetics consumption",
     ),

@@ -360,6 +360,7 @@ from product_paths import (
     PACKAGE_DIR,
     PARAMETER_DOC,
     SPECIFICATION_DOCS,
+    TESTS,
     VERIFICATION_DOC,
 )
 
@@ -4037,7 +4038,7 @@ TEST_NAME_RE = re.compile(r"test_[A-Za-z0-9_]+")
 # reads them.
 SPAN_BREAK_RE = re.compile(SOFT_BREAK)
 #: Where test functions are defined: the product suite and the apparatus one.
-TEST_ROOTS = (Path("tests"), Path("subprojects/docket/tests"))
+TEST_ROOTS = (Path(TESTS), Path("subprojects/docket/tests"))
 
 
 def _parser_refusal(text: str) -> str | None:
@@ -4623,7 +4624,7 @@ def _paragraph_members(text: str, family: BoundFamily) -> Iterator[tuple[int, st
 CODE_PATH_SUFFIXES = frozenset({".py", ".json", ".toml", ".yml", ".yaml"})
 
 #: Where the code that the two bound documents describe is defined.
-CODE_ROOTS = (Path(PACKAGE_ROOT), Path("tests"))
+CODE_ROOTS = (Path(PACKAGE_ROOT), Path(TESTS))
 
 
 @dataclass(frozen=True)

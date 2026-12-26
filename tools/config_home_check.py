@@ -194,10 +194,7 @@ FACTS: tuple[Fact, ...] = (
     Fact(
         "the test trees pytest collects",
         Place("pyproject.toml", r"^testpaths = \[([^\]]*)\]$", _quoted),
-        (
-            Place("docket.toml", r"^collected_test_paths = \[([^\]]*)\]$", _quoted),
-            Place("tools/type_ignore_check.py", r"^TREES = \(([^)]*)\)$", _quoted),
-        ),
+        (Place("docket.toml", r"^collected_test_paths = \[([^\]]*)\]$", _quoted),),
     ),
     Fact(
         "the clinical floor: the paths that produce clinical values",
