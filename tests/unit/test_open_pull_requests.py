@@ -512,7 +512,10 @@ def _armed(number: int, head: str, sha: str, *, armed: bool = True) -> dict:
 
 
 def _runs(*runs: tuple[str, str | None], total: int | None = None) -> dict:
-    listed = [{"name": name, "status": "completed", "conclusion": end} for name, end in runs]
+    listed = [
+        {"id": 100 + row, "name": name, "status": "completed", "conclusion": end}
+        for row, (name, end) in enumerate(runs)
+    ]
     return {"total_count": len(listed) if total is None else total, "check_runs": listed}
 
 
@@ -574,6 +577,36 @@ def test_the_command_prints_branch_number_and_quoted_checks(
 
     assert open_pull_requests.main(["--armed-failing"]) == 0
     assert capsys.readouterr().out == "claude/stuck 1845 'checks', 'pr-title'\n"
+
+
+def test_the_command_names_a_cancelled_required_check_apart_from_a_failed_one(
+    _routed, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """`PL-QLM3`: a canceled check blocks the merge, and nothing named the pull request.
+
+    A check whose newest run is going or has passed is not named, whatever an
+    older run of it says, and neither is a canceled check that is not required.
+    """
+    _routed(
+        {
+            "/pulls?": [
+                _armed(1845, "claude/stuck", "aaa"),
+                _armed(1846, "claude/rerun", "bbb"),
+                _armed(1847, "claude/both", "ccc"),
+            ],
+            "/commits/aaa/check-runs": _runs(("checks", "cancelled"), ("pr-title", "success")),
+            "/commits/bbb/check-runs": _runs(
+                ("checks", "cancelled"), ("checks", None), ("lint", "cancelled")
+            ),
+            "/commits/ccc/check-runs": _runs(("checks", "cancelled"), ("pr-title", "failure")),
+        }
+    )
+
+    assert open_pull_requests.main(["--armed-failing"]) == 0
+    assert capsys.readouterr().out == (
+        "claude/stuck 1845 'checks' (cancelled, so it needs another run)\n"
+        "claude/both 1847 'pr-title', 'checks' (cancelled, so it needs another run)\n"
+    )
 
 
 def test_an_entry_without_auto_merge_is_refused_rather_than_read_as_unarmed(_routed) -> None:

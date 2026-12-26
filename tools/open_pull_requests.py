@@ -41,9 +41,10 @@ carry it. This is the one question here that writes. It exits 1 where it could
 not open one, and prints the reason on stderr for `claim` to pass on.
 
 **`--armed-failing` names each armed pull request whose required check failed
-on its head**, for `docket flight` and the session-start digest through
+or was cancelled on its head**, for `docket flight` and the session-start digest through
 `armed_failing_command` (`PL-0T8L`). It prints `BRANCH NUMBER CHECKS`, CHECKS
-naming the failed checks in quotes, or nothing where none has. Auto-merge waits on a
+naming the checks in quotes and saying which were cancelled, or nothing where none was.
+Auto-merge waits on a
 required check, so such a pull request will not merge until its session fixes
 it, and `#1845` waited about 24 hours that way while `flight` called it open.
 It is a question of its own because it reads each base's required checks and
@@ -90,7 +91,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Callable, Collection, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -396,11 +397,26 @@ def newest_pull_request(slug: str, branch: str, base: str) -> tuple[NewestPullRe
 
 @dataclass(frozen=True)
 class ArmedFailure:
-    """An open pull request armed to merge, and the required checks that failed on its head."""
+    """An open pull request armed to merge, and the required checks that hold it back.
+
+    `checks` failed on its head. `cancelled` were stopped before they gave an
+    answer, which says nothing about the change, so each needs only another run.
+    """
 
     number: int
     head: str
     checks: tuple[str, ...]
+    cancelled: tuple[str, ...] = ()
+
+    @property
+    def named(self) -> str:
+        """The checks as the command prints them, with what a cancelled one needs."""
+        return ", ".join(
+            [
+                *map(repr, self.checks),
+                *(f"{name!r} (cancelled, so it needs another run)" for name in self.cancelled),
+            ]
+        )
 
 
 def failed_required(payload: object, required: Collection[str]) -> tuple[str, ...]:
@@ -420,6 +436,47 @@ def failed_required(payload: object, required: Collection[str]) -> tuple[str, ..
     # Imported here, because `main_ci_status` imports this module.
     from main_ci_status import FAILED
 
+    return tuple(
+        sorted(
+            {
+                str(run["name"])
+                for run in _required_runs(payload, required)
+                if run.get("conclusion") in FAILED
+            }
+        )
+    )
+
+
+def cancelled_required(payload: object, required: Collection[str]) -> tuple[str, ...]:
+    """The checks in `required` whose newest run was cancelled, read as `failed_required` reads.
+
+    GitHub passes a required check only on `success`, `skipped` or `neutral`
+    (https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks),
+    so a cancelled one holds the merge until it runs again (`PL-QLM3`). It is
+    not a failure, because the run says nothing about the change. A commit can
+    list two runs of one check, one cancelled by the push or event that started
+    the other, so only the newest by GitHub's id counts.
+    """
+    newest: dict[str, Mapping[str, object]] = {}
+    for run in _required_runs(payload, required):
+        name = str(run["name"])
+        if name not in newest or _run_id(run) > _run_id(newest[name]):
+            newest[name] = run
+    return tuple(
+        sorted(name for name, run in newest.items() if run.get("conclusion") == "cancelled")
+    )
+
+
+def _run_id(run: Mapping[str, object]) -> int:
+    """GitHub's id for a check run, which grows with each one it creates."""
+    found = run.get("id")
+    if not isinstance(found, int):
+        raise ListingFailed(UNREADABLE_ANSWER, "a check run in GitHub's answer has no id")
+    return found
+
+
+def _required_runs(payload: object, required: Collection[str]) -> list[Mapping[str, object]]:
+    """The runs of the checks in `required`, from GitHub's answer for one commit."""
     runs = payload.get("check_runs") if isinstance(payload, dict) else None
     total = payload.get("total_count") if isinstance(payload, dict) else None
     if not isinstance(runs, list) or not isinstance(total, int):
@@ -428,21 +485,11 @@ def failed_required(payload: object, required: Collection[str]) -> tuple[str, ..
         raise ListingFailed(
             UNREADABLE_ANSWER, "the commit has more check runs than one page of the answer holds"
         )
-    return tuple(
-        sorted(
-            {
-                run["name"]
-                for run in runs
-                if isinstance(run, dict)
-                and run.get("name") in required
-                and run.get("conclusion") in FAILED
-            }
-        )
-    )
+    return [run for run in runs if isinstance(run, dict) and run.get("name") in required]
 
 
 def armed_failing(slug: str) -> tuple[ArmedFailure, ...]:
-    """Every open pull request armed to merge whose required check failed on its head.
+    """Every open pull request armed to merge whose required check did not pass on its head.
 
     **Armed is a promise that the work will merge with nobody acting, and a
     failed required check breaks it silently** (`PL-0T8L`). Auto-merge waits on
@@ -495,8 +542,12 @@ def armed_failing(slug: str) -> tuple[ArmedFailure, ...]:
                 )
             required[target] = names
         runs = _answer(slug, f"commits/{sha}/check-runs", {"per_page": PAGE})
-        if failed := failed_required(runs, required[target]):
-            found.append(ArmedFailure(number=number, head=branch, checks=failed))
+        failed = failed_required(runs, required[target])
+        cancelled = cancelled_required(runs, required[target])
+        if failed or cancelled:
+            found.append(
+                ArmedFailure(number=number, head=branch, checks=failed, cancelled=cancelled)
+            )
     return tuple(found)
 
 
@@ -624,7 +675,8 @@ def main(argv: Sequence[str] = ()) -> int:
         "--armed-failing",
         action="store_true",
         help="print `BRANCH NUMBER CHECKS` for each open pull request armed to merge whose "
-        "required check failed on its head instead, CHECKS naming them; nothing where none has",
+        "required check failed or was cancelled on its head instead, CHECKS naming them; nothing "
+        "where none was",
     )
     args = parser.parse_args(list(argv))
     slug = repo_slug()
@@ -636,7 +688,7 @@ def main(argv: Sequence[str] = ()) -> int:
         except ListingFailed:
             return 1
         for failure in failures:
-            print(f"{failure.head} {failure.number} {', '.join(map(repr, failure.checks))}")
+            print(f"{failure.head} {failure.number} {failure.named}")
         return 0
     if args.open_draft is not None:
         if not slug:

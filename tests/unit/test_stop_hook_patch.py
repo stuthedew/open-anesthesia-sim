@@ -327,6 +327,32 @@ def test_a_genuinely_unpushed_commit_still_counts_after_the_refspec_is_widened(
     assert run("rev-list", "HEAD", "--not", "--remotes", "--count").strip() == "1"
 
 
+def test_a_repair_that_is_cut_short_leaves_the_clone_with_a_refspec(tmp_path: Path) -> None:
+    """`PL-QLM3`: the old value was removed in one command and the wide one added in another.
+
+    A repair whose second write failed left no refspec, which the next start
+    read as a clone with no remote, so nothing repaired it again. Here every
+    write after the first fails.
+    """
+    work, run = _single_branch_clone(tmp_path)
+    writes: list[list[str]] = []
+
+    def repair(args: list[str]) -> tuple[int, str]:
+        if "--get-all" not in args:
+            writes.append(args)
+            if len(writes) > 1:
+                return 255, ""
+        result = subprocess.run(
+            ["git", "-C", str(work), *args], capture_output=True, text=True, check=False
+        )
+        return result.returncode, result.stdout
+
+    stop_hook_patch.widen_fetch_refspec(repair)
+
+    kept = run("config", "--get-all", "remote.origin.fetch").split()
+    assert kept == [stop_hook_patch.WIDE_REFSPEC]
+
+
 def test_a_refspec_that_is_already_wide_is_left_alone(tmp_path: Path) -> None:
     """Only ever widens: a full clone's config is not rewritten every session."""
     calls: list[list[str]] = []
