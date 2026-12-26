@@ -25,24 +25,19 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked --dev
-      - name: the check after every test, in the second part's order
+      - name: the second part, as the quality workflow runs it
         env:
           PYTHONUNBUFFERED: "1"
           PYTHONPATH: .github/x54b
-          X54B_REPS: "3"
           X54B_OUT: ${{ runner.temp }}/x54b
-        run: uv run pytest -q -p x54b_probe -n 8 --dist worksteal --part 2/2 tests/integration || true
-      - name: the check alone, many times under load
-        env:
-          QT_QPA_PLATFORM: offscreen
-          X54B_OUT: ${{ runner.temp }}/x54b-loop
         run: |
           mkdir -p "$X54B_OUT"
-          seq 12 | xargs -P 12 -I '{}' sh -c 'PYTEST_XDIST_WORKER=loop{} uv run --no-sync python .github/x54b/loop.py 2>/dev/null'
-          cat "$X54B_OUT"/*.json || true
+          for round in 1 2; do
+            uv run pytest -q -p x54b_leak -n 8 --dist worksteal --cov=anesthesia_sim.core --cov-branch --cov-report= --part 2/2 | tail -15 || true
+          done
       - name: what it found
         if: always()
-        run: cat "$RUNNER_TEMP"/x54b/*.json
+        run: grep -r "" "$RUNNER_TEMP"/x54b || true
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
