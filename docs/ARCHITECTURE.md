@@ -460,7 +460,8 @@ that they apply is a module of its own: `app/formatting.py`,
 `app/wash_in.py`. Each is separate because it decides presentation
 *correctness* rather than layout. All but `app/qt_chart.py` and
 `app/qt_widgets.py`, which draw with Qt, can be read and tested with no toolkit
-loaded. § "Package map" gives each one's role. `app/formatting.py`
+loaded (`tests/unit/test_toolkit_free_modules.py`). § "Package map" gives each
+one's role. `app/formatting.py`
 uses the resolutions that `docs/INTERFACE.md` § "Displayed precision" derives.
 
 `app/control_timeline.py` reads a control record that is faithful to the run,
