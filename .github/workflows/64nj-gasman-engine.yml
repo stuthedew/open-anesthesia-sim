@@ -1,0 +1,33 @@
+# Throwaway: builds Gas Man's own engine from `rasman/gasmanonline` and runs the
+# scenarios of `PL-64NJ`, so that this repository can store its output as test
+# values. Gas Man is GPL-3.0 and this tree is Apache-2.0, so the clone and the
+# build stay in the runner's temporary directory and nothing of it is copied
+# here. The job is removed again before the pull request merges.
+name: PL-64NJ Gas Man engine
+on:
+  push:
+    branches: [claude/project-thread-t3ubi2]
+    paths: [.github/workflows/64nj-gasman-engine.yml, tools/gasman_scenarios.py]
+permissions:
+  contents: read
+jobs:
+  run-gasman:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Clone Gas Man outside this repository
+        run: |
+          git clone --quiet https://github.com/rasman/gasmanonline.git "$RUNNER_TEMP/gasman"
+          cd "$RUNNER_TEMP/gasman"
+          git checkout --quiet d3a2dd3
+          git log --oneline -1
+      - name: Build the command-line runner
+        run: |
+          cmake --fresh -S "$RUNNER_TEMP/gasman/gasman_api" -B "$RUNNER_TEMP/gasman-build" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/gasman-build" --target gasman_run --parallel
+          find "$RUNNER_TEMP/gasman" "$RUNNER_TEMP/gasman-build" -name 'gasman_run' -type f
+      - name: Run its own minimal example, as a smoke test
+        run: |
+          cd "$RUNNER_TEMP/gasman/gasman_api"
+          ls compiled/
+          compiled/gasman_run examples/simulation_minimal.csv --end 120 --every 10
