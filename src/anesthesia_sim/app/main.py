@@ -114,6 +114,9 @@ from anesthesia_sim.layout.shipped import shipped_workspaces
 from anesthesia_sim.layout.store import WorkspaceStore, user_data_directory
 from anesthesia_sim.layout.workspace import WorkspaceSet
 
+_SIGNAL_READ_BYTES = 4096
+"""The most signal numbers that one read takes from the socket, at one byte each."""
+
 
 @dataclass(frozen=True, slots=True)
 class LaunchWorkspaces:
@@ -324,10 +327,10 @@ def closing_on_interrupt(application: QCoreApplication) -> Iterator[None]:
             # numbers are taken out of the socket only after `quit()`, so a
             # second press that stops this function here loses nothing: the
             # event loop calls it again while there is something to read.
-            if signal.SIGINT in receiver.recv(4096, socket.MSG_PEEK):
+            if signal.SIGINT in receiver.recv(_SIGNAL_READ_BYTES, socket.MSG_PEEK):
                 application.quit()
 
-            receiver.recv(4096)
+            receiver.recv(_SIGNAL_READ_BYTES)
 
         notifier = QSocketNotifier(receiver.fileno(), QSocketNotifier.Type.Read)
         notifier.activated.connect(quit_if_interrupted)
