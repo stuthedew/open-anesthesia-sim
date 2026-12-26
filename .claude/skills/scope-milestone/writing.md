@@ -48,9 +48,7 @@ it. Then ask the owner that one point, as rule 10 of
    is not frozen yet, by `.claude/skills/docket/modes/release.md` § "Mode:
    freeze a milestone's debt gate". If the milestone before has not shipped,
    the frozen-list heading stays empty until it does.
-6. **Close the scoping item in the same pull request.** Once the section is
-   written, the item's verify line passes, and CI fails while the item stays
-   open. Run `bin/docket set ID --status done --closed YYYY-MM-DD`, run `make
+6. **Close the scoping item in the same pull request.** Run `bin/docket set ID --status done --closed YYYY-MM-DD`, run `make
    check`, and open the pull request by the `pull-request` skill. Then run
    `bin/docket record N` with its number and push.
 7. **Report to the owner.** Give the pull request's link, what the milestone

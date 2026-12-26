@@ -122,11 +122,9 @@ triage pass meeting such an item escalates it rather than banding it.
 ending, after the product item** (project owner, 2026-09-25, ratified, over
 holding the ending for heads found in product work, `PL-2866`): finish the item
 unless the head blocks it, record the head, and end the reply with the prompt.
-While the Projects trial runs (`PL-NZC0`), the owner does not paste that prompt
-into a new session: the trial's Goal line keeps new heads out of scope, so the
-head waits for the trial's coordinator until the owner adds it to that line or
-the trial ends. The closing block's line for it is that choice, put with a
-recommendation. A head that blocks the product item takes either ending, as
+In a Project, the thread
+reports the head to its coordinator instead, which puts it to the owner at once
+with a recommendation (`.claude/skills/docket/modes/coordinator.md`). A head that blocks the product item takes either ending, as
 above.
 
 A suggestion the step has not reached stays in the list, marked with
@@ -193,8 +191,8 @@ and not only this one (`PL-J790`, `PL-B1R4`). An item offered without its
 relation reads as *what the project should do next* even when it sits outside
 what the project said it was doing.
 
-There are four relations, and `docket next` prints all but the last in its
-reason line under each item:
+There are four relations, and `docket next` prints each one in its reason line
+under the item:
 
 - **On the gate** — "On the debt gate recorded under v0.5.0; v0.4.x — the code
   is the model clears it."
@@ -204,19 +202,18 @@ reason line under each item:
   so the roadmap has taken a decision rather than not reached one. It sorts
   below out-of-scope work (`PL-6P9Y`).
 - **Placed nowhere** — neither preferred nor excluded. It ranks on its band
-  alone, and nothing prints it.
+  alone.
 
-The last is the one that goes wrong, and in two ways. Nothing states it, so
-silence is indistinguishable from not having looked; and it means *no milestone
-section places it*, which is narrower than it sounds. `Scope` reads three
+The last is the one that goes wrong. It means *no milestone section places it*,
+which is narrower than it sounds. `Scope` reads three
 structures — a section's frozen list, the `(queue item …)` slots its `Required
 scope` entries declare in, and the anchor's own exclusion heading — so a
 milestone recording scope in a sentence that declares nothing records it
 invisibly, and a **timeline row** places nothing at all. A row that *bears* a section places through it,
 numbered or not - the Qt port's `—` row anchors the beat while its scope is
 open (`PL-FWJF`) - but the `v0.4.x` row bears none. `PL-FZ6T` is the worked
-example: `docket next` gives it no gate sentence, while `ROADMAP.md`'s
-`v0.4.x` row names it outright. So
+example: no section placed it, while `ROADMAP.md`'s
+`v0.4.x` row named it outright. So
 "placed nowhere" is a fact about those structures and never a claim that the
 roadmap is silent — read the row for the step before saying either.
 
@@ -303,8 +300,8 @@ licenses raising nothing else.
 
 `docket next` states which model the work warrants. That is not a suggestion
 to weigh: safety- or science-classed work, and any item whose next step is an
-unresolved decision, wants the strongest available model at high effort, for
-both the change and the review of it. Say so before work starts — a model
+unresolved decision, wants the strongest available model, for
+both the change and the review of it, at the effort `docket next` prints. Say so before work starts — a model
 switch mid-session costs a cold cache.
 
 When this one is only long, the reset is in place: push, then ask for
@@ -351,9 +348,9 @@ another model's prose, a session still mid-turn has not written its line yet,
 and two closing in the same minute still collide. Finding nothing means
 nothing; finding something is decisive. `list_sessions` lists no Projects
 thread (measured 2026-09-25): those, tagged `hearth-thread`, are left out with
-or without `mine`, and the `tags` filter is refused inside a session. So while
-`PL-NZC0`'s Projects trial runs, triage and start nothing its Order list
-reserves (`PL-DR3G`).
+or without `mine`, and the `tags` filter is refused inside a session. So a
+session outside the Project triages and starts nothing that the Project's Order
+list reserves (`PL-DR3G`).
 
 ## Mode: work several items at once
 

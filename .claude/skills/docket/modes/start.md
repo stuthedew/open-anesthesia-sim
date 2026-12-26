@@ -177,7 +177,7 @@ from the `claude-code-remote` MCP server (`mine: true`) returns every session's
 title and its branch but a Projects thread's, including a session that has
 committed nothing at all — the window the two rules above leave open. For a
 thread, `.claude/skills/docket/modes/picking.md` § "Check the other sessions
-before recommending work" says where the trial records what it will take. Scan the live ones for the id
+before recommending work" says where the Project records what it will take. Scan the live ones for the id
 (`session_status` `RUNNING` or `IDLE`; archived and completed ones are finished
 work), in the title and in `external_metadata.current_branches` both, because
 either can carry it and neither reliably does.
@@ -210,7 +210,7 @@ checkout holds - wants the `claim` it names run before any work.
 **Yielding costs a session's work only if the session throws it away**, so hand
 it over instead:
 
-1. Stop implementing, and open no pull request.
+1. Stop implementing, and leave the pull request a draft.
 2. Commit what you have, run `bin/docket yield <id>` with the same `--trailer`
    lines as the claim, and push your branch. The container is ephemeral, and a
    diagnosis nobody receives is a session spent for nothing. Pushing cannot flip
@@ -323,13 +323,13 @@ otherwise:
 **A `P0` is a hotfix.** Before feature work, on its own branch, with a patch
 version bump and a regression test. It joins no milestone list.
 
-**Never start an `L` item straight from a queue entry.** An `L` is aspirational
-scope that reached the queue rather than `ROADMAP.md`. Promote it into a scoped
-milestone first, per the development rules there, and start the items that
-milestone produces.
+**An `L` item classed `feature` that no milestone names is scoped before it is
+started.** It is a new capability that reached the queue rather than
+`ROADMAP.md`. Promote it into a scoped milestone first, per the development
+rules there, and start the items that milestone produces. An `L` item that is
+debt or workflow work starts as any other does.
 
-Set the item's `status` and `feature` as work begins, and add `touches` if it
-is missing — that is what makes the next concurrency answer correct. One more
+Set the item's `feature` as work begins, and add `touches` if it is missing — that is what makes the next concurrency answer correct. One more
 field is repaired at this moment, and the rule for it lives in another mode.
 Write a `payoff:` if the item has none, as `picking.md`'s paragraph on
 `payoff:` says. The item records what shows its work when it closes, as

@@ -8,6 +8,11 @@ page and decides which file a session reads.
 
 ## Mode: close out an item
 
+Other files cite these steps by number, so the numbers are not the order. Do the
+work in this order: step 9 (blind passes), step 6 (adversarial review), step 2
+(documents), step 3 (capture), step 8 (check the text), step 1 (close the item),
+step 5 (audit), step 7 (survivors), step 4 (gate progress).
+
 1. Set `status: done` and `closed` - `bin/docket set <id> --status done
    --closed DATE` - and commit that **with the work, in one commit**, whose
    subject leads with **every** id it closes, comma-separated -
@@ -207,8 +212,8 @@ page and decides which file a session reads.
    Name an id, as `bin/docket verify <id>`, only when reviewing a branch somebody
    else was commissioned to write.
 
-6. **Review the diff adversarially before the pull request opens, where the
-   change earns it** (project owner, 2026-09-20, ratified, over leaving it to
+6. **Review the diff adversarially before the pull request is marked ready, where
+   the change earns it** (project owner, 2026-09-20, ratified, over leaving it to
    a session's judgment case by case). The trigger is size and location, so
    that it is decidable rather than a mood: the diff touches
    `src/anesthesia_sim/` and changes roughly **200 lines or more**. Below
@@ -272,7 +277,7 @@ page and decides which file a session reads.
    `PL-Y1PS`).
 
 8. **Check every sentence of the text that the branch changed, before step
-   5's audit.** Point 8 of `.claude/rules/plain-writing.md` says what the
+   5's audit.** Point 12 of `.claude/rules/plain-writing.md` says what the
    check covers. Do it on every branch, for each docstring, comment, message,
    document paragraph and item brief that the branch adds or rewords. The
    writing session does this check itself (project owner, 2026-11-11,
