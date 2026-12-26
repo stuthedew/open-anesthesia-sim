@@ -1,9 +1,18 @@
 ---
 id: PL-X54B
-title: A test of the dark appearance fails now and then on GitHub because part of the page's scroll bar is still drawn dark after the app sets its own colors
-status: untriaged
+title: A test of the dark appearance fails now and then on GitHub because a speed test leaves the app's own style on the application that the tests share
+priority: P1
+effort: S
+status: done
+classes: defect, infra
+touches: tests/conftest.py, tests/benchmarks/frame_cost.py, tests/unit/test_shared_application_look.py
+deferred-from: v0.8.0 - filed 2026-12-26, after the 2026-12-10 freeze
 added: 2026-12-26
+closed: 2026-12-26
+pr: 2465
 filed-pr: 2457
+payoff: a pull request is no longer stopped at random by a test that has nothing to do with it
+tests: tests/unit/test_shared_application_look.py::test_the_interface_s_own_style_left_behind_is_refused
 ---
 
 **Problem.** A test of the dark appearance fails now and then on GitHub because part of the page's scroll bar is still drawn dark after the app sets its own colors
@@ -46,3 +55,18 @@ whose computer is set to Dark can see it.
 
 **Done when.** The cause is named, and the test passes every time or the app is
 fixed. A first step is to make the test save the image it measured when it fails.
+
+**Cause, found 2026-12-26.** The app is right, and the bar's palette was fully light. When `tests/benchmarks/test_frame_cost.py` was the first test in its worker to need a `QApplication`, the harness it runs started one and called the app's own `style_application` on it. `InterfaceStyle` then stayed on the application for every later test in that worker. That style fills a scroll bar's handle in `MUTED`, `#59728A`, on purpose (`PL-NVT4`). Its lightness is 113 of 255, so `_dark_share` counts the handle as dark. `--dist worksteal` decides which worker runs which tests, so the two met only now and then.
+
+**How it was shown.**
+
+- With `InterfaceStyle` installed, the test measures 0.09324065196548419, which is every failure's value to the last digit.
+- `pytest tests/benchmarks/test_frame_cost.py tests/integration/test_dark_appearance.py` failed with that value before the fix, and passes after it.
+
+**What was ruled out.** A race while Qt draws: the check passed about 60,000 times on this container's x86 processor under load, and about 115,000 times on one of GitHub's ARM runners. A dark slider left over from the host's palette, which the paragraph above inferred from the pixel count: with any set of the ten declared roles left dark, the count is never 389. The earlier search ran the other files under `tests/integration/` before the test, and the cause is under `tests/benchmarks/`.
+
+**Fixed 2026-12-26.** `tests/conftest.py` now starts a plain application before a worker's first test, so the harness always finds one running and leaves its style alone. The conftest also compares the application's style and palette before a module's first test with those after its last, and fails that last test when they differ, naming the module. It compares modules and not single tests, because `test_qt_rendering.py` declares the light palette for all of its tests on purpose. A first version compared single tests and failed there. `_dark_share` and its limit are unchanged. The step of saving the image is dropped, because the check names the cause directly.
+
+**Blind review, 2026-12-26 (one pass).** It found that the check compared nothing but the style's name for a module that started the application itself, so a palette left behind there passed. Starting the plain application first closes that gap, and it replaced an earlier fix that started one inside `test_frame_cost.py` alone. The optional finding, to compare the application's font too, is not taken: the three test files that call `setFont` on the application each put the old font back, and no failure has come from it.
+
+**Generator check.** Not a generator: one test left one shared object changed, and the new check refuses the next one.
