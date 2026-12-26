@@ -27,52 +27,42 @@ explicit out-of-scope list.
   the cause produced point back to it. A head is live while the cause still
   produces items, and spent once it no longer does.
 
-## Current baseline: v0.7.7
+## Current baseline: v0.7.8
 
-v0.7.7 fixes three faults in the sliders that set a drug or a flow. In each one,
-what the user saw or set was no longer what they were choosing:
+v0.7.8 fixes one fault that could put the wrong drug's name on the screen.
+Choosing another agent reads that agent's data file and then the patient's. If
+reading the patient's file failed, the screen named the new agent while the old
+one went on being simulated. In the run that found it, the screen said
+desflurane over a sevoflurane simulation, and Reset did not repair it. That run
+made the read fail on purpose. An agent change now happens completely or not at
+all. If it fails, the old run keeps its name and its values, and it goes on
+playing if it was playing (`PL-SZ8Y`).
 
-- **A setting went on changing after the button was released.** A user who
-  pressed beside a slider's handle, held the button and pressed Return could let
-  go and find the setting still climbing. In the run that found it, the
-  vaporizer rose from 1.80% to 2.99% in 9 seconds. The steps now end when the
-  button is released (`PL-0VY7`).
-- **A preview stayed on the charts after its drag.** Switching Workspace or
-  choosing another View during a drag left the dotted curve for a setting that
-  nobody was choosing. The preview now ends with the drag (`PL-DV2W`).
-- **The box for typing offered old steps.** After a refused entry, the list of
-  nearest steps could be the one from an earlier entry. It now holds steps near
-  the value just typed, or nothing (`PL-QYCN`).
+Each source in the data files now states how much of it the project's reader
+had, in a field that the simulator checks when it loads the file. Of the 56
+entries, 28 rest on the full text, 2 on part of it, 23 on the abstract alone and
+3 on a database record. The interface does not show this field (`PL-Q4B2`).
 
-All three were found with Qt's Fusion style, and none was tried on a Mac.
+The other 13 items change how the project is worked on. Five are about the
+instructions that sessions read, and one of these halves the largest set of them
+(`PL-FW2H`). Seven correct tools that reported a wrong state, gave wrong advice
+or passed work that they had not checked. The last ends the trial that compared
+two effort levels (`PL-8BP3`).
 
-Two new tests check figures that a reader of the documents relies on. One
-compares each figure in the tables that set this model beside Yasuda and
-others' volunteer measurements with the values the model's own tests hold
-(`PL-0VBB`). The other compares the stated count of values that rest on each kind
-of source with the data files (`PL-WLBJ`). Every figure was right when the
-tests were written. A refusal of tissue perfusion fractions that do not sum to 1
-now says what they summed to (`PL-MGNK`).
-
-Three more items change only tests. The last 11 change how the project is
-worked on. The main one halves the rules that load when a session opens certain
-files, and a test on fresh agents found no loss from the shorter text
-(`PL-L2BN`).
-
-The release has 20 items. It is a patch, because v0.8.0 is given to a milestone
-section, so no patch may take that number. Two of the items, `PL-0VY7` and
-`PL-DV2W`, were on the list of work to clear before v0.8.0. v0.7.7 finishes one
-feature, `pr-body-integrity`.
+The release has 15 items. It is a patch, because v0.8.0 is given to a milestone
+section, so no patch may take that number. One of the items, `PL-SZ8Y`, was on
+the list of work to clear before v0.8.0. v0.7.8 finishes one feature,
+`one-source-of-truth`.
 
 **No equation, step or stored value changed, and no compared run or drawn trace
-differs.** One line of the model's code changed, the wording of the refusal
-above, so the claim rests on comparing the two versions:
+differs.** Code that builds a run changed, so the claim rests on comparing the
+two versions:
 
-| Tree | v0.7.6 tag | This cut | What moved |
+| Tree | v0.7.7 tag | This cut | What moved |
 | --- | --- | --- | --- |
-| `src/anesthesia_sim/core/` | `8c89cfb` | `f1fefe6` | one refusal's wording, and docstrings in two modules |
-| `src/anesthesia_sim/data/` | `61d68fe` | `61d68fe` | nothing |
-| `tests/reference/` | `7d1483e` | `6539564` | the two new tests of printed figures, and the docstring of the test that one of them reads |
+| `src/anesthesia_sim/core/` | `f1fefe6` | `08599f3` | how a run is built from its data files, the check on the new source field, and docstrings |
+| `src/anesthesia_sim/data/` | `61d68fe` | `b0804b8` | the new field, the notes on some sources, and each file's version number |
+| `tests/reference/` | `6539564` | `6539564` | nothing |
 
 **How far a run or a chart moved.** Both versions ran the same 81 cases and three
 runs of 24 hours, one for each agent. Every compartment fraction, every agent
@@ -80,7 +70,9 @@ total and all 176,112 formatted readouts are identical, and all 271 stops on a
 marked crossing or a MAC target are at the same instant. Both also drew the same
 648 chart frames, with one run and with two, and with and without a dragged
 setting. Every drawn value, hover text and chart sentence compared is identical.
-`PL-HMCH` names the scripts.
+Both versions then changed the agent of a run that had played for five minutes,
+from each agent to each agent, and every recorded value of the next 30 minutes
+is identical. `PL-HMT7` names the scripts.
 
 § "What a tag ships that its notes may not name" says how work ships that
 merges on `main` after a release is cut and before its pull request lands.
@@ -272,7 +264,8 @@ so no release's notes name it (`PL-KRS6`).
 | v0.7.4 | Completed | **The release where the charts redraw faster when two long runs are compared, where one press of Tab reaches the issue-page link after a run fails, and where the tests catch nine screen faults that no test caught before.** | 10 items | `PL-H8HQ` |
 | v0.7.5 | Completed | **The release where the checks before each push and the audit that closes an item no longer run out of time in a session's cloud container, and where the simulator itself is unchanged.** | 2 items | `PL-Z17C` |
 | v0.7.6 | Completed | **The release where switching Workspace during a drag no longer crashes the app or leaves a line across a chart, and where the model document says how far this simulator's curves differ from Gas Man's own program, and why.** | 11 items | `PL-PSMP` |
-| v0.7.7 | Completed / current baseline | **The release where a setting stops changing when the user lets go of its slider, where a setting's preview leaves the charts when its drag ends, and where tests check the printed comparison with volunteer measurements.** | 20 items | `PL-HMCH` |
+| v0.7.7 | Completed | **The release where a setting stops changing when the user lets go of its slider, where a setting's preview leaves the charts when its drag ends, and where tests check the printed comparison with volunteer measurements.** | 20 items | `PL-HMCH` |
+| v0.7.8 | Completed / current baseline | **The release where an agent change that fails leaves the old agent's name, values and run as they were, and where each source in the data files says how much of it was read.** | 15 items | `PL-HMT7` |
 
 There is no active v0.0.3 milestone. Any guide that labels the first patient
 sevoflurane build as v0.0.3 is superseded by this roadmap.

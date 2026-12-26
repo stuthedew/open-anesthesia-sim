@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: defect, infra
 feature: effort-trial
+milestone: v0.7.8
 touches: .claude/hooks/docket-digest.sh, .claude/hooks/hook_input.py, .claude/hooks/thread_hooks.py, tools/effort_trial.py, tools/model_review.py, tests/unit/test_effort_trial.py, tests/unit/test_model_review.py, docs/maintainer.md, docs/apparatus.md, docs/model-review.md, .claude/skills/model-review/SKILL.md, .claude/skills/docket/modes/start.md, .claude/skills/docket/modes/triage.md, .claude/skills/docket/modes/coordinator.md
 added: 2026-12-26
 closed: 2026-12-26

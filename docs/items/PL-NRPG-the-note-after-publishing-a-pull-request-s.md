@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: infra, session-cost
 feature: executable-instructions
+milestone: v0.7.8
 touches: .claude/hooks/gh_write_guard.py, tests/unit/test_gh_write_guard.py, .claude/skills/pull-request/SKILL.md
 added: 2026-12-26
 closed: 2026-12-26

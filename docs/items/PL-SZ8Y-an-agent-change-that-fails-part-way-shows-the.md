@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: defect, safety
 feature: implicit-state-machines
+milestone: v0.7.8
 touches: src/anesthesia_sim/app/controller.py, src/anesthesia_sim/core/uptake_system.py, src/anesthesia_sim/core/circuit.py, src/anesthesia_sim/core/alveolar.py, src/anesthesia_sim/core/parameters.py, docs/ARCHITECTURE.md, docs/INTERFACE.md, docs/VERIFICATION.md, docs/PARAMETERS.md, docs/machine-abstraction.md, tests/integration/test_failed_start_over.py, tests/integration/controller/test_controller_branching.py, tests/integration/simulation_view, tests/unit/test_controller_branch_refusal.py, tests/unit/test_controller_new_run.py
 added: 2026-12-26
 closed: 2026-12-26
