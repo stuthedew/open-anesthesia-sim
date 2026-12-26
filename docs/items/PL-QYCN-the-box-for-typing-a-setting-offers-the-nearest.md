@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect
 feature: implicit-state-machines
+milestone: v0.7.7
 touches: src/anesthesia_sim/app/qt_widgets.py, tests/integration/test_qt_widgets.py
 blocked-by: PL-0VY7
 deferred-from: v0.8.0 - found on 2026-12-26 by the search for implicit state machines; not safety or science, and connected to no entry on this gate's list, so it does not refill the gate
