@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: housekeeping
 feature: implicit-state-machines
+milestone: v0.7.6
 touches: docs/items
 added: 2026-12-26
 closed: 2026-12-26

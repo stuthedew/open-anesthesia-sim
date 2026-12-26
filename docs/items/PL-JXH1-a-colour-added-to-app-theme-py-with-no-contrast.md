@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: infra
 feature: executable-instructions
+milestone: v0.7.6
 touches: tools/contrast_check.py, tests/unit/test_contrast_check.py, .claude/rules/ui-color.md, docs/apparatus.md
 added: 2026-12-26
 closed: 2026-12-26
