@@ -135,7 +135,7 @@ import subprocess
 import sys
 import tomllib
 from collections import Counter
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -1602,8 +1602,12 @@ def _comparison_key(root: Path, table: Mapping[str, object], parts: Sequence[str
 
 
 @contextmanager
-def _kept_trees(root: Path, key: str) -> Iterator[tuple[Path, bool]]:
+def _kept_trees(root: Path, key: str, build: Callable[[Path], None]) -> Iterator[tuple[Path, bool]]:
     """The directory holding the comparison's two trees, and whether a stopped run left them.
+
+    `build` puts the base tree into the directory. The key is written after it,
+    so a directory with a key always holds a whole base tree, and a run that was
+    stopped while the tree was being copied starts from nothing (`PL-XMTB`).
 
     A comparison that mutmut has not finished keeps every result it recorded in
     the trees, so the directory outlives the run and the next run with the same
@@ -1617,6 +1621,7 @@ def _kept_trees(root: Path, key: str) -> Iterator[tuple[Path, bool]]:
     if not resuming:
         shutil.rmtree(home, ignore_errors=True)
         home.mkdir(parents=True)
+        build(home)
         stamp.write_text(key, encoding="utf-8")
     yield home, resuming
     shutil.rmtree(home, ignore_errors=True)
@@ -1674,6 +1679,22 @@ def not_checked(tree: Path, files: Iterable[str]) -> list[str]:
     return sorted(waiting)
 
 
+def _all_generated(tree: Path, files: Iterable[str]) -> bool:
+    """Whether mutmut finished generating the mutants of every one of `files` in `tree`.
+
+    mutmut 3.8.1 writes a `.meta` file for each file it mutates, one with no
+    mutant included, and it runs no mutant until every one is written
+    (`create_mutants_for_file` and `_run` in `mutmut/__main__.py`). A stopped
+    write leaves a file that is not whole JSON.
+    """
+    for path in files:
+        try:
+            json.loads((tree / MUTANTS / f"{path}.meta").read_text(encoding="utf-8"))
+        except (FileNotFoundError, ValueError):
+            return False
+    return True
+
+
 def _compared_statuses(
     tree: Path,
     patterns: Sequence[str],
@@ -1689,14 +1710,25 @@ def _compared_statuses(
     tree holds the same source and is not a checkout. A mutant of any other
     module is left out.
 
-    With `resuming`, `tree` holds the `mutants/` of a run that was stopped
-    before it finished, and only the mutants it has not run are run now, named
+    With `resuming`, `tree` was left by a run that was stopped before it
+    finished. Where that run was still generating mutants, it had run none, so
+    this one starts from an empty `mutants/`. It has to, because mutmut takes a
+    file whose mutants were half written as unchanged and generates none for
+    it. Otherwise only the mutants it has not run are run now, named
     one by one in place of `patterns`. mutmut skips a mutant whose result it
     recorded only when the command names no mutant at all, so naming the rest
     is what makes a resumed run cheaper than the first one. Where it has run
     them all, mutmut is not started and the recorded results are read as they
     are.
     """
+    if resuming and not _all_generated(tree, files):
+        print(
+            f"Starting the comparison in {tree} again: the last run stopped before it had "
+            "generated every mutant.",
+            file=sys.stderr,
+            flush=True,
+        )
+        resuming = False
     if resuming:
         waiting = not_checked(tree, files)
         print(
@@ -1716,21 +1748,42 @@ def _compared_statuses(
         return {}
     if code:
         raise Refusal(f"mutmut exited {code} in {tree}. The end of {log}:\n{_tail(log)}")
+    # mutmut exits 0 when it is interrupted, with the rest of its mutants not run.
+    left = [
+        name
+        for name in not_checked(tree, files)
+        if any(fnmatch.fnmatch(name, pattern) for pattern in patterns)
+    ]
+    if left:
+        raise Refusal(
+            f"mutmut stopped in {tree} before it had run {len(left)} of the mutants it was "
+            f"asked for: {_listed(left)}. Run the same command again to go on from there."
+        )
     return _settled_statuses(tree, table, files)
 
 
 def _settled_statuses(
     tree: Path, table: Mapping[str, object], files: Sequence[str]
 ) -> dict[str, str]:
-    """What `tree` records for the mutants of `files`, settled as `settle` settles them."""
+    """What `tree` records for the mutants of `files`, settled as `settle` settles them.
 
+    `Refusal` where no mutant is recorded, because a comparison that ran nothing
+    says nothing about the tests (`PL-XMTB`).
+    """
+
+    codes = recorded_exit_codes(tree, files)
+    if not codes:
+        raise Refusal(
+            f"mutmut recorded no mutant of {_listed(files)} in {tree}, so the changed tests "
+            "were compared on nothing."
+        )
     modules = {module_name(path) for path in files}
     found = {
         name: status
         for name, status in statuses(tree).items()
         if name.rpartition(".")[0] in modules
     }
-    return settle(tree, found, recorded_exit_codes(tree, files), deselected(table))
+    return settle(tree, found, codes, deselected(table))
 
 
 def compare_tests(root: Path, change: Change, table: Mapping[str, object]) -> Compared:
@@ -1816,16 +1869,19 @@ def compare_tests(root: Path, change: Change, table: Mapping[str, object]) -> Co
     key = _comparison_key(
         root, table, [change.fork, *on_branch, *first, *(t for _, s in selections for t in s)]
     )
-    with _kept_trees(root, key) as (scratch, resuming):
+
+    def build(home: Path) -> None:
+        tree = home / "base"
+        copy_tree(root, tree, table)
+        for path in changed:
+            if path in base:
+                (tree / path).parent.mkdir(parents=True, exist_ok=True)
+                (tree / path).write_text(base[path], encoding="utf-8")
+            else:
+                (tree / path).unlink(missing_ok=True)
+
+    with _kept_trees(root, key, build) as (scratch, resuming):
         base_tree, branch_tree = Path(scratch, "base"), Path(scratch, "branch")
-        if not resuming:
-            copy_tree(root, base_tree, table)
-            for path in changed:
-                if path in base:
-                    (base_tree / path).parent.mkdir(parents=True, exist_ok=True)
-                    (base_tree / path).write_text(base[path], encoding="utf-8")
-                else:
-                    (base_tree / path).unlink(missing_ok=True)
         tests: list[str] = []
         files: list[str] = []
         for path, selection in selections:

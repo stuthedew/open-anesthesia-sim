@@ -47,14 +47,10 @@ closing.** A rider is a second item picked up mid-session, such as one filed as
 housekeeping. A session is invisible to the others under every item that it has
 not claimed.
 
-**Safety- and science-classed work runs at `xhigh`, whatever arm the effort
-trial drew** (project owner, 2026-11-24, `PL-RZMZ`). Where `bin/docket show`
-names `xhigh` and the session's start digest put it in the `high` arm, run
-`python3 tools/effort_trial.py move --to xhigh --reason "safety-critical work"`
-after the claim and before any other work. A cap cannot raise a Projects thread
-above the level it was started at (`PL-C38D`). So a thread whose
-`CLAUDE_EFFORT` still reads below `xhigh` after the move says in its first reply
-that it is doing safety work below `xhigh`.
+**Safety- and science-classed work runs at `xhigh`** (project owner,
+2026-11-24, `PL-RZMZ`). `bin/docket show` prints the level on its `model:` line.
+A session cannot raise its own level (`PL-C38D`). So where `CLAUDE_EFFORT` reads
+below `xhigh`, say in the first reply that this is safety work below `xhigh`.
 
 **Several items go in one pull request by default, where it makes sense**
 (project owner, 2026-09-30, `PL-PDVF`). Each keeps its own claim and its own

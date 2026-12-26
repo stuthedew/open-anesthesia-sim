@@ -433,21 +433,26 @@ def remote_tip(clone: Path, branch: str) -> str | None:
     return fields[0] if fields else None
 
 
-def only_on_remote(clone: Path, tip: str | None) -> bool:
-    """Whether removing `clone` loses nothing: its `HEAD` is `tip` and nothing is uncommitted.
+def is_pushed(clone: Path, branch: str) -> bool:
+    """Whether the remote's `branch` is at the clone's own last commit.
 
-    Untracked files count as uncommitted, and a git call that fails answers
-    False, so a clone is kept whenever this cannot be shown.
+    A branch of that name on the remote does not show it, because a push that
+    was refused leaves the branch as somebody else made it (`PL-QLM3`). A git
+    call that fails answers False.
     """
+    tip = remote_tip(clone, branch)
     head = call_git(["rev-parse", "HEAD"], clone)
+    return tip is not None and head.code == 0 and head.answer.strip() == tip
+
+
+def is_clean(clone: Path) -> bool:
+    """Whether `clone` holds nothing uncommitted. Untracked files count as uncommitted.
+
+    A git call that fails answers False, so a clone is kept whenever this cannot
+    be shown.
+    """
     status = call_git(["status", "--porcelain"], clone)
-    return (
-        tip is not None
-        and head.code == 0
-        and head.answer.strip() == tip
-        and status.code == 0
-        and not status.answer.strip()
-    )
+    return status.code == 0 and not status.answer.strip()
 
 
 def read_result(stdout: bytes) -> dict[str, object] | None:
@@ -504,7 +509,7 @@ def work(
     reason = failure_reason(result, exit_code, stderr)
     usage = result.get("usage")
     usage = usage if isinstance(usage, dict) else {}
-    tip = None if no_push else remote_tip(clone, branch)
+    pushed = not no_push and is_pushed(clone, branch)
     run = Run(
         item=item,
         model=model,
@@ -512,7 +517,7 @@ def work(
         clone=str(clone),
         started=started.isoformat(),
         finished=now().isoformat(),
-        pushed=tip is not None,
+        pushed=pushed,
         exit_code=exit_code,
         cost_usd=number(result.get("total_cost_usd")),
         is_error=is_error if isinstance(is_error, bool) else None,
@@ -526,7 +531,8 @@ def work(
         cache_write_tokens=whole(usage.get("cache_creation_input_tokens")),
         output_tokens=whole(usage.get("output_tokens")),
     )
-    removed = reason is None and only_on_remote(clone, tip)
+    # Removing a clone loses nothing once its commits are on the remote and it is clean.
+    removed = reason is None and pushed and is_clean(clone)
     if removed:
         shutil.rmtree(clone)
     return replace(run, removed=removed)

@@ -104,11 +104,11 @@ conclusion" that a new drug is equivalent to the one it is compared with
 III.F). So the rule now asks what medicine asks of a cheaper treatment: is it
 worse by no more than a margin set in advance? The guidance calls that margin
 "the largest clinically acceptable difference" and says its choice "is a matter
-of clinical judgment" (section III.C). In the effort trial the margin is a
-hazard ratio of 1.5 on a fix that did not hold within 30 days (project owner,
-2026-11-24, ratified, over 2.0 and 1.25). At the failure rate seen before the
-trial, that lets `high` fail on up to about 9 items in 100 where `xhigh` fails
-on 6. `docs/model-review.md` holds the analysis plan.
+of clinical judgment" (section III.C). In the effort trial, which you ended on
+2026-12-26, the margin was a hazard ratio of 1.5 on a fix that did not hold
+within 30 days (project owner, 2026-11-24, ratified, over 2.0 and 1.25).
+`docs/model-review.md` holds its analysis plan. A later trial needs a margin of
+its own.
 
 ### Which model each flag means
 
@@ -314,8 +314,9 @@ gain from `xhigh` over `high` is small.
 
 **Safety- and science-classed work runs at `xhigh`** (project owner,
 2026-11-24, `PL-RZMZ`). A rule in the same table gives that work `xhigh`, so
-`bin/docket show` prints it. A session that starts such work moves to it, as
-the paragraph below on moving a cloud session says.
+`bin/docket show` prints it. A session cannot raise its own
+level, so choose `xhigh` when you open a session for such work. The coordinator
+of a Project does this for the threads it starts.
 
 The decision replaces two ratified records whose stated reason was cost. One
 set `high` for apparatus sessions (2026-10-17, `PL-SW0B`). The other set `max`
@@ -340,76 +341,20 @@ difference, it tells the owner about it, with the size of the effect and its
 uncertainty.
 `PL-63CB` describes the method.
 
-**Half of the sessions run at `xhigh` as a randomized comparison group,
-assigned automatically** (project owner, 2026-10-19, over `high` for every
-session and an observational comparison only). The owner asked not to have to
-set the level by hand. The split was one session in four until 2026-10-24.
-The owner then moved it to 50/50, because an equal split needs about a quarter
-fewer sessions for the same statistical power (project owner, 2026-10-24,
-ratified, over keeping 1 in 4 to spend less of the usage allowance on `xhigh`,
-`PL-TN18`). The effort trial starts on Friday 2026-10-23 at 11 pm CDT
-(2026-10-24 04:00 UTC). Until then, every session runs at `high`.
+**The effort trial has ended** (project owner, 2026-12-26: "Stop test
+actually", over a commoner measure and over running it to 2027-04-24,
+`PL-8BP3`). From 2026-10-24 a session-start hook drew `high` or `xhigh` for each
+new session and capped the session at that level. By 2026-12-26 the trial had 8
+of the 200 failed fixes that its plan needed, so it does not say whether `high`
+is worse. Work outside the safety and science classes runs at `high`, on your
+judgment of 2026-10-19 above.
 
-This is how the trial works (`PL-HYRM`, `PL-8MZ9`). The session-start hook runs
-`tools/effort_trial.py session-start` in every cloud session, including a
-resumed one and a Projects thread. The script picks the session's arm from a
-hash of its session id, so a resumed session keeps the same arm. The script
-writes the arm as both `effortLevel` and `maxEffortLevel` in
-`.claude/settings.local.json`, or in a thread's user settings, as below. It then prints a line that names the arm. The
-`maxEffortLevel` cap applies from the session's first request, and it outranks
-the app's effort picker. A cap only lowers a level, though. A session in the
-`xhigh` arm whose picker sent `high` runs at `high`. So keep the picker at
-`xhigh` for the length of the trial.
-
-Each session's start-of-session digest names its arm. The digest line stays in
-the session's transcript. The model review reads each session's line once, or
-works the arm out from the session's id for a Projects thread, whose line is
-not among its recorded events (`PL-3H3M`). It keeps the arm in
-`docs/effort-trial-arms.tsv`, so a later review reads only the sessions that
-are new since, and an arm survives the harness dropping the session
-(`PL-JYC2`). A session no longer repeats the arm in its first reply, because
-you do not act on it (`PL-J1ZM`). Sessions on your own computer are not in the
-trial, and the script writes nothing there.
-
-The trial runs whatever model you start a session on, and changing the model
-does not end it (project owner, 2026-11-11, `PL-7KF5`). The review compares
-`high` with `xhigh` only between sessions on the same model.
-
-Projects threads joined the trial on 2026-11-24, at your request (`PL-C38D`).
-A thread does not read `.claude/settings.local.json`, but it does read its user
-settings, `~/.claude/settings.json`, and a cap written there applies from its
-next request. So in a thread the script writes the cap there, and the digest
-names the arm. A cap only lowers a level, so a thread drawn `xhigh` runs at
-`xhigh` only when it starts at `xhigh`. Set the thread effort level in Project
-settings, under General, Threads, to `xhigh` for the length of the trial. A
-thread that starts lower runs at its start level, and the review still counts
-it in the arm it drew. Threads created before 2026-11-24 are in neither arm,
-because the cap they were given was never read (`PL-6LVZ`).
-A thread changes its level after it starts only through the `move` command
-below. The Projects tool that sets a thread's level may be used only when you
-ask for a level in your own words, so nothing else may call it (the tool's
-description, read 2026-11-24, `PL-RZMZ`).
-
-To move a cloud session or a thread to another level, ask the session to run `python3
-tools/effort_trial.py move --to xhigh --reason "<why>"`. The app's effort
-picker cannot raise a session above its cap, so the picker alone does not
-move it. The command writes the new cap and records the move. The level then
-holds through a compaction. The model review still counts the session in
-the arm it drew, because the draw is what was randomized, and reports it apart
-as well (your decision of 2026-11-24, `PL-JT1C`). A session that starts work on a generator's cause runs the same
-command, under your rule of 2026-11-02 that such work runs at `xhigh`
-(`PL-WBW3`). So does a session that starts safety- or science-classed work
-(`PL-RZMZ`). Sessions read the first rule in
-`.claude/skills/docket/modes/triage.md` § "Generators, and how they rank", and
-the second in `.claude/skills/docket/modes/start.md`.
-
-Until 2026-10-24, the cloud environment's setup script drew the arm, but it
-put no session in either arm (`PL-8MZ9`). § "Give Projects threads the
-repository's hooks with one setup script" says how to remove its old line.
-
-The trial runs until the owner ends it. The model review asks the owner whether
-to end it once both arms have adequate data. It also asks at its run on
-2027-04-24, six months in, whatever the data (`PL-63CB` § "Effort monitoring").
+No hook sets a session's level now. A session runs at the level it is started
+with. For a Projects thread, that is the level its coordinator gives it, or the
+thread effort level in Project settings, under General, Threads. Keep that
+setting and the app's effort picker at `high`, and choose `xhigh` only for
+safety or science work. The model review prints the trial's closing counts once
+every item has been followed for 30 days, at its first run after 2027-01-25.
 
 **Until 2026-10-19, apparatus sessions ran at `high` and simulator sessions at
 `max`** (project owner, 2026-09-19, ratified, over running every session at

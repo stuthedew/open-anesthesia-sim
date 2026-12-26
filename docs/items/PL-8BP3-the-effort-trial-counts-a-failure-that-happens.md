@@ -1,11 +1,18 @@
 ---
 id: PL-8BP3
 title: The effort trial counts a failure that happens too rarely to settle its question, so choose a commoner one before anyone compares its two arms
-status: untriaged
-feature: model-review
-touches: docs/model-review.md, .claude/skills/model-review/SKILL.md, .claude/skills/docket/modes/close-out.md, tools/model_review.py
+priority: P2
+effort: M
+status: done
+classes: defect, infra
+feature: effort-trial
+touches: .claude/hooks/docket-digest.sh, .claude/hooks/hook_input.py, .claude/hooks/thread_hooks.py, tools/effort_trial.py, tools/model_review.py, tests/unit/test_effort_trial.py, tests/unit/test_model_review.py, docs/maintainer.md, docs/apparatus.md, docs/model-review.md, .claude/skills/model-review/SKILL.md, .claude/skills/docket/modes/start.md, .claude/skills/docket/modes/triage.md, .claude/skills/docket/modes/coordinator.md
 added: 2026-12-26
+closed: 2026-12-26
+pr: 2492
 filed-pr: 2476
+payoff: sessions outside safety and science work run at high again, and no session is spent on a trial that could not answer its question
+tests: tests/unit/test_model_review.py::test_the_ended_trial_reports_each_arm_and_leaves_out_later_items, tests/unit/test_effort_trial.py::test_pending_lists_trial_sessions_with_no_recorded_arm
 ---
 
 **Problem.** The effort trial asks whether `high` is worse than `xhigh`. It counts a fix that did not hold within 30 days of its merge. The trial's plan needs 200 such failures and it has 8 after two months, so at the present rate it ends in about 45 months. Six of those 8 are faults that the item's own pull request found and filed before it merged. Without them the trial has 2 failures, and it would run for about 15 years. A measure of a commoner fault has to be chosen before anyone compares the two arms.
@@ -36,6 +43,19 @@ So the measure can still be changed, because no arm's outcomes have been read, a
 
 A red CI run is as common (61 of 176 trial pull requests, 35%), but most of those runs failed a test, the title check or the formatter while the work was still being done, so it says little about the finished work.
 
-**Decision needed.** Which option, and for option 1 the largest rise the owner accepts, in percentage points. Both are the owner's, because the owner set the trial's present measure and margin (2026-11-24, `PL-JT1C`, `PL-1WTY`).
+**Decided 2026-12-26: end the trial** (project owner, 2026-12-26: "Stop test actually"). The owner was asked on a card with four options: option 1 with a limit of 15 points or of 10 points, option 2, and option 3. The owner picked option 1 with a limit of 15 points at 14:04:14 UTC, and wrote those words 19 seconds later. That is option 3, and it replaces the pick. No result by arm had been read.
+
+**What changed.**
+
+- The session-start hook no longer draws an arm or caps a session, so a session runs at the level it was started with. The `move` command went with the cap it moved.
+- A session cannot raise its own level, so the coordinator starts a thread at the level that `bin/docket show` prints, and safety- and science-classed work still runs at `xhigh`.
+- `tools/effort_trial.py` keeps only the record of each session's arm. `tools/model_review.py` leaves out sessions and items from after the end, and prints the closing counts by arm for any day after 2026-12-26. For 2026-12-26 and earlier it still prints the blinded report, so those runs can be repeated.
+- The script's log of the whole history gave up at git's 10-second limit once on 2026-12-26, because that log took 9.6 seconds. It now uses the limit that the other reads of the whole history use.
+
+**Not changed.** A thread that was already running keeps the cap it was given until its container is replaced. A thread drawn `high` cannot then be raised to `xhigh`, so safety work goes to a new thread.
+
+**Done when.** No hook sets a session's effort level, the documents say that work outside the safety and science classes runs at `high`, and `docs/model-review.md` records the end of the trial and its reason. Met on 2026-12-26.
+
+**Docs swept 2026-12-26.** `docs/maintainer.md`, `docs/model-review.md`, `docs/apparatus.md`, `.claude/skills/model-review/SKILL.md`, and `start.md`, `triage.md` and `coordinator.md` in `.claude/skills/docket/modes/`, each changed. `ROADMAP.md`, `docs/features.toml` and the release notes name the trial only as history.
 
 **Generator check.** None is claimed. One trial has one measure.

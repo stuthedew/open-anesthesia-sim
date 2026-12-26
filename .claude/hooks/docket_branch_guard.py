@@ -34,7 +34,7 @@ question is asked at the next call that leaves a change. Speaking just after
 the edit rather than just before it costs nothing, because the hook adds
 context and blocks nothing.
 
-**Only the run that creates the marker speaks.** The hooks for parallel tool
+**Only the run that finds no marker speaks**, and it creates one. The hooks for parallel tool
 calls run at the same time, so the marker is created with `O_EXCL`, which
 refuses a file that already exists. Without it, two parallel calls could both
 fetch and both print. `GIT_OPTIONAL_LOCKS=0` keeps the hook's reads of the
@@ -81,11 +81,18 @@ def _safe(value: object) -> str:
 
 
 def _create(marker: Path) -> bool:
-    """Create `marker`, and say whether this run made it rather than finding it there."""
+    """Create `marker`, and say whether this run should speak: whether it found none there.
+
+    Only a marker that already exists says that the session was told. Where the
+    marker could not be written for any other reason, this run speaks, and the
+    next may say the same thing again (`PL-QLM3`).
+    """
     try:
         os.close(os.open(marker, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644))
-    except OSError:
+    except FileExistsError:
         return False
+    except OSError:
+        return True
     return True
 
 

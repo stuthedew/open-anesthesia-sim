@@ -121,8 +121,7 @@ This clone fetches one branch only and the refspec could not be widened
 stop hook may demand a push for work already pushed. `git ls-remote --heads
 origin <branch>` is what settles it. To repair by hand:
 
-    git config --unset-all remote.origin.fetch
-    git config --add remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
+    git config --replace-all remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
     git fetch origin <branch>
 
 Do not use `git fetch --prune`, which can destroy the only copy of an item
@@ -170,10 +169,9 @@ def widen_fetch_refspec(run: Callable[[list[str]], tuple[int, str]]) -> str:
         return "this checkout has no origin remote"
     if any(line.strip() == WIDE_REFSPEC for line in output.split("\n")):
         return ""
-    status, _ = run(["config", "--unset-all", "remote.origin.fetch"])
-    if status not in (0, 5):  # 5 is "nothing to unset", which is not a failure
-        return "its fetch refspec could not be cleared"
-    status, _ = run(["config", "--add", "remote.origin.fetch", WIDE_REFSPEC])
+    # One command, so that no stopped or failed write leaves the clone with no
+    # refspec at all, which the next start would read as having no remote.
+    status, _ = run(["config", "--replace-all", "remote.origin.fetch", WIDE_REFSPEC])
     return "" if status == 0 else "its fetch refspec could not be widened"
 
 

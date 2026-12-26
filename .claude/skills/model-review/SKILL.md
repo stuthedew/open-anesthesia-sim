@@ -100,20 +100,16 @@ self-assessment by each session).
    3. Rewrite the file, sorted by creation time. Keep every row whose session
       the harness no longer returns, because the ledger exists so that this
       record outlives the harness's.
-3. **The effort trial's arms.** `docs/effort-trial-arms.tsv` keeps each trial
-   session's arm once it has been read (`PL-JYC2`). Run `python3
-   tools/effort_trial.py pending` after the ledger, which prints the sessions
-   that still need reading. The script appends each row; never type an arm by
-   hand. A row once written is never changed.
+3. **The effort trial's arms, until the trial's last sessions are recorded.**
+   Run `python3 tools/effort_trial.py pending` after the ledger. It prints each
+   session of the ended trial with no row in `docs/effort-trial-arms.tsv`.
    - **A cloud session.** Save its `list_events` pages with `kinds: ["system",
      "user"]`, oldest first, then run `python3 tools/effort_trial.py record
      SESSION FILE...`. Where it finds no line, check that every page was saved
      before recording the session with `--none`.
-   - **A Projects thread.** Its session-start line is not among its events.
-     Save a page with `kinds: ["result"]` and `limit: 100`, going back a page
-     until one holds a `result` event, and run `record --derive`. It works
-     the arm out from the hook's session id. A thread that is still in its first
-     turn has no `result` event yet, so leave it for the next review.
+   - **A Projects thread.** Save a page with `kinds: ["result"]` and `limit:
+     100`, going back a page until one holds a `result` event, and run `record
+     --derive`.
 
 ## Run the script
 
@@ -184,13 +180,9 @@ monthly run does this:
    worked only at `xhigh` or `max` form the other, within one model at a
    time. Two models' items never share a group (project owner, 2026-11-11,
    `PL-7KF5`). The script makes this comparison for the items outside the
-   randomized trial, within week, origin, lane and size.
-2. **Adequate data first.** Until a look can cross its boundary, report the
-   counts and "not yet adequate", not a result. The script computes the
-   failures needed, the look's boundary and whether any split of the failures
-   between the arms could cross it. It prints no outcome by arm, and you do
-   not look for one. When it says that a comparison is due, build the model in
-   the trial's plan before reading the arms.
+   ended trial, within week, origin, lane and size.
+2. **Report the interval, not only the test.** Give the odds ratio with its 95%
+   confidence interval, and say what size of difference it leaves open.
 3. **Say what it cannot show.** From 2026-09-22 to 2026-10-19 the ledger holds
    Opus 5.5 sessions at `high` (189), `max` (242) and `xhigh` (59). But 174 of
    the 189 at `high` are Projects threads, a different way of working, and
@@ -199,24 +191,13 @@ monthly run does this:
    and the apparatus around them. A significant difference is therefore an
    association that points at a cause, not proof of one, and the report says
    so.
-4. **The randomized trial, from 2026-10-24 04:00 UTC.** Each new session is
-   assigned `xhigh` or `high` by a hash of its id (`docs/maintainer.md`,
-   `PL-HYRM`). The trial's record in `docs/model-review.md` is its analysis
-   plan: who is in it, the strata, the margin and the boundaries. The script
-   carries out the plan, and reports the sessions by the level they ran at
-   as well as by the arm they drew. When a model first appears in the
-   ledger, check that it accepts both levels, and report a model that does
-   not apart.
-5. **When to stop.** Once the trial has the failures its plan needs, put
-   ending it to the owner with the result. Put it to them at the run on
-   2027-04-24 in any case, six months in, with the counts and what more data
-   would buy. The trial ends only on the owner's word. This is a placeholder
-   rule, set by `PL-HYRM` on 2026-10-19, for the owner to change.
-6. **Report.** When a corrected test crosses its boundary, put it to the
-   owner: the effect with its 95% confidence interval, the counts, the
-   confounders, and a recommendation. For the randomized trial there are two
-   such tests, whether `high` is within the margin and whether it fails more
-   often, and the trial's record says how each is read.
+4. **The randomized trial has ended** (project owner, 2026-12-26, `PL-8BP3`).
+   It ran from 2026-10-24 and had 8 of the 200 failures its plan needed. At a
+   run after 2027-01-25, when every item has been followed for 30 days, copy
+   the closing counts that the script prints into the run's entry. They do not
+   show that either level is better, or that the two are alike.
+5. **Report.** Put a significant difference to the owner with its confidence
+   interval, the counts, the confounders and a recommendation.
 
 ## Check that each blind review pass still finds faults
 
@@ -285,7 +266,7 @@ newest first, and keep earlier runs as they were written. A run's entry holds:
 - what was refreshed, with row counts for the ledger and the CI history;
 - the script's own numbers, with each difference from the last run's published
   numbers and its reason;
-- the effort monitoring result, or "not yet adequate" with the counts;
+- the effort monitoring result, with the counts;
 - the blind review report's two tables, and the result against its bar;
 - each finding, with its evidence, its n and its confidence interval, marked
   either "trial this" or "change the default", each a decision for the owner;
