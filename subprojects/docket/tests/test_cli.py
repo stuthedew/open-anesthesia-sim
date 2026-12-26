@@ -7406,7 +7406,7 @@ def test_a_lane_names_the_work_it_set_aside_rather_than_dropping_it(
     out = capsys.readouterr().out
 
     assert "Set aside, reaching both halves (1): PL-B0TH" in out
-    assert "`docket next` without a lane offers these" in out
+    assert "`docket next all` offers these" in out
 
 
 def test_a_lane_is_refused_when_no_boundary_is_declared(
@@ -7451,7 +7451,9 @@ def test_next_oldest_hands_out_the_longest_waiting_and_names_the_plans_pick_last
 
     assert out.index("1. P3 PL-C2C2") < out.index("2. P1 PL-B1B1")
     assert "Added 2026-07-01, 54 days waiting." in out
-    assert out.rstrip().splitlines()[-1] == "The plan's own pick is PL-B1B1 (P1): `docket next`."
+    assert (
+        out.rstrip().splitlines()[-1] == "The plan's own pick is PL-B1B1 (P1): `docket next all`."
+    )
 
 
 def test_next_oldest_composes_with_a_lane_and_an_effort(
@@ -7959,6 +7961,96 @@ def test_the_digest_says_when_the_focus_lane_has_nothing_to_start(
 
     assert "  Top, product focus: nothing in the product lane can start" in out
     assert "Top, product focus: PL-W0RK" not in out
+
+
+def test_next_with_no_lane_ranks_the_lane_the_focus_declares(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """`PL-2X23`. The focus is in the file, so a session need not remember it.
+
+    The workflow item outranks the product one, so a run that ignored the focus
+    would lead with it.
+    """
+    store = _laned_store(tmp_path)
+    _raise_to_p1(store / "PL-W0RK-x.md")
+    _focus(store, "product")
+
+    assert _run("next", "--items", str(store)) == 0
+    out = capsys.readouterr().out
+
+    first = out.splitlines()[0]
+    assert "in the product lane" in first
+    assert "`docket next all`" in first
+    assert "1. P2 PL-PR0D" in out
+    assert "PL-W0RK" not in out
+
+
+def test_next_all_ranks_the_whole_queue_whatever_the_focus(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """With `all`, a focus changes nothing, and with no focus a bare `next` is the same as `all`."""
+    store = _laned_store(tmp_path)
+    _raise_to_p1(store / "PL-W0RK-x.md")
+
+    assert _run("next", "--items", str(store)) == 0
+    unfocused = capsys.readouterr().out
+    _focus(store, "product")
+    assert _run("next", "all", "--items", str(store)) == 0
+
+    assert capsys.readouterr().out == unfocused
+    assert "1. P1 PL-W0RK" in unfocused
+
+
+def test_a_named_lane_outranks_the_focus(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    store = _laned_store(tmp_path)
+    _focus(store, "product")
+
+    assert _run("next", "workflow", "--items", str(store)) == 0
+    out = capsys.readouterr().out
+
+    assert "1. P2 PL-W0RK" in out
+    assert "`focus`" not in out
+
+
+def test_next_says_when_the_focus_lane_has_nothing_to_start(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    store = _laned_store(tmp_path)
+    (store / "PL-PR0D-x.md").unlink()
+    _focus(store, "product")
+
+    assert _run("next", "--items", str(store)) == 0
+    first = capsys.readouterr().out.splitlines()[0]
+
+    assert first.startswith("Nothing is ready to start in the product lane")
+    assert "`docket next all`" in first
+
+
+def test_next_oldest_reads_the_whole_queue_whatever_the_focus(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """What a focus leaves out is part of what has been forgotten."""
+    store = _laned_store(tmp_path)
+    _focus(store, "product")
+
+    assert _run("next", "--oldest", "--items", str(store)) == 0
+    out = capsys.readouterr().out
+
+    assert "PL-W0RK" in out
+    assert "PL-PR0D" in out
+    assert "`docket next all`" in out
+
+
+def test_a_focus_with_no_boundary_declared_is_refused_rather_than_ignored(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    store = _laned_store(tmp_path)
+    (store.parent / "docket.toml").write_text('[docket]\nfocus = "product"\n', encoding="utf-8")
+
+    assert _run("next", "--items", str(store)) == 1
+    assert "`docket next all`" in capsys.readouterr().out
 
 
 # --- reading a closed item's recorded `verify:` from real git ----------------

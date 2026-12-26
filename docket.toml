@@ -763,9 +763,9 @@ instruction_paths = [
 
 # The lane a session given no particular work takes. This is product focus,
 # declared in CLAUDE.md § "What this project is" (project owner, 2026-09-25,
-# ratified, `PL-2866`). The digest's `Top:` line reads it and ranks the
-# product lane alone, because a session reads that line at launch, before the
-# docket skill that routes it has loaded (`PL-2CPD`). Ending the focus removes
+# ratified, `PL-2866`). The digest's `Top:` line (`PL-2CPD`) and a
+# `bin/docket next` given no lane (`PL-2X23`) read it and rank the product lane
+# alone, so no session has to know of the focus. Ending the focus removes
 # this key and the CLAUDE.md paragraph together.
 focus = "product"
 

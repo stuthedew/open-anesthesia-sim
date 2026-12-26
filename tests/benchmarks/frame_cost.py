@@ -285,6 +285,10 @@ def _application() -> QApplication:
     The function uses `setdefault`, so that a developer on a desktop who wants to
     watch the frames keeps the platform they chose, and so that a pytest run
     keeps the platform that conftest set.
+
+    An application that is already running keeps the style and the palette it
+    has. Only one that this function starts gets the interface's own, because
+    they stay on it for the rest of the process (`PL-X54B`).
     """
 
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")

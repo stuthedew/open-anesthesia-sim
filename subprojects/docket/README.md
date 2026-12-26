@@ -27,7 +27,7 @@ options. These are the ones that take an item from an idea to a merge:
 docket new "The induction curve looks wrong" "Colour-blind palette check"
 docket triage                # what is untriaged, and the rules the answers must satisfy
 docket set PL-K7QX --priority P2 --effort S --classes defect   # write triage's answers
-docket next                  # what to work on, and why
+docket next                  # what to work on, and why, in the lane `focus` declares
 docket show PL-K7QX          # one item's brief
 docket claim PL-K7QX         # record that this branch holds the item
 docket set PL-K7QX --status done --closed 2026-12-26 --tests tests/test_run.py::test_curve
@@ -1580,9 +1580,13 @@ coverage. So nothing in `check` reads `recheck_after_days`.
 `docket next product` and `docket next workflow` answer the same question
 confined to one half of the project — the thing being built, or the apparatus
 building it — so a session on each can rank at the same moment and never be
-handed the same item. `docket next` with no lane is unchanged and remains the
-default: the split is a way of running two sessions at once, not a new way of
-reading the queue.
+handed the same item.
+
+With no lane named, `docket next` ranks the lane that the project's `focus` key
+declares, and its first line says so. `docket next all` ranks the whole queue. A
+project that declares no `focus` gets the whole queue either way. `docket next
+--oldest` keeps to the whole queue unless a lane is named, because the work a
+focus leaves out is part of what has been forgotten (`PL-2X23`).
 
 The side an item falls on is read from its `touches`, against the
 `workflow_paths` a project declares. Every declared path inside them is
