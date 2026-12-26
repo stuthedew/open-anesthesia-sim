@@ -466,9 +466,7 @@ def test_a_branch_rebuilt_under_another_mac_is_refused(monkeypatch: pytest.Monke
     edited = dataclasses.replace(
         on_file, mac_at_age_40_percent=MacPercent(on_file.mac_at_age_40_percent + 0.1)
     )
-    monkeypatch.setattr(
-        "anesthesia_sim.app.controller.load_agent_parameters", lambda agent_id: edited
-    )
+    monkeypatch.setattr(uptake_system, "load_agent_parameters", lambda agent_id: edited)
 
     with pytest.raises(SimulationConfigurationError) as refusal:
         trunk.resumed_at(trunk.run_segments[-1].opened_at_s)
@@ -502,9 +500,6 @@ def test_a_vaporizer_maximum_edited_before_a_branch_is_named_once(
         ),
     )
     monkeypatch.setattr(uptake_system, "load_agent_parameters", lambda agent_id: edited)
-    monkeypatch.setattr(
-        "anesthesia_sim.app.controller.load_agent_parameters", lambda agent_id: edited
-    )
 
     with pytest.raises(SimulationConfigurationError) as refusal:
         trunk.resumed_at(trunk.run_segments[-1].opened_at_s)

@@ -1503,7 +1503,7 @@ is not a lung. This model's few compartments, its fixed tissue volumes and its c
 partition coefficients are claimed to represent a patient only near the shipped values.
 <!-- not-restated: 10000 L -->
 
-**For developers.** `AgentUptakeSystem.for_agent()` reads both volumes from the
+**For developers.** `AgentUptakeSystem.from_parameters()` takes both volumes from the
 files, and the controller then writes the circuit volume it was built with, if it was
 given one. `SimulationController` has no setter for either.
 
@@ -1527,16 +1527,16 @@ reaches the circuit, and it holds the checks for agent conservation and capacity
 **Each parameter file is the only source of its own values, and `core/` keeps no copy of
 them.** `AlveolarCompartment` has no default for its gas volume or its ventilation, and
 `BreathingCircuit` has none for its volume or its vaporizer maximum. Every shipped run is
-built by `AgentUptakeSystem.for_agent()`, which reads the values from the agent, patient
+built by `AgentUptakeSystem.from_parameters()`, which takes the values from the agent, patient
 and machine files and passes them on. The fresh gas flow keeps a default for a machine
 profile that states no startup flow (`docs/PARAMETERS.md` § "The circuit volume and the default fresh gas flow" gives its
 reason, its constant and its tests).
 `test_for_agent_builds_the_circuit_at_the_machine_file_s_values` in `tests/unit/test_circuit.py`
 and `test_for_agent_builds_the_alveoli_at_the_patient_file_s_values` in
-`tests/unit/test_alveolar.py` check that a shipped run gets the file's values. The serious failure would be a change that stopped `for_agent()`
-reading a file. Every row of the provenance table in `docs/PARAMETERS.md` for those values would
+`tests/unit/test_alveolar.py` check that a shipped run gets the file's values. The serious failure would be a change that stopped `from_parameters()`
+using a file's value. Every row of the provenance table in `docs/PARAMETERS.md` for those values would
 then silently describe a file that the model no longer uses. So each of the four values is also checked with a file that
-states a different value, and that run fails if `for_agent()` stops passing the value on.
+states a different value, and that run fails if `from_parameters()` stops passing the value on.
 For the machine file the tests are
 `test_for_agent_builds_the_circuit_at_a_changed_machine_file_volume` (3.3 L) and
 `test_a_profile_stating_its_startup_flow_opens_the_run_at_that_flow` (2.0 L/min), both in

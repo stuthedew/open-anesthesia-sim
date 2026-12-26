@@ -214,7 +214,7 @@ Filing a machine parameter in a file under `data/patients/` would misstate where
 it comes from (`PL-4YY1`).
 
 When the code builds the compartments for an agent from the data files
-(`AgentUptakeSystem.for_agent()`), it passes each value explicitly. Each value
+(`AgentUptakeSystem.from_parameters()`), it passes each value explicitly. Each value
 that a data file states is a required argument of its compartment, with no
 default, so `core/` holds no second copy of it (`PL-M85T`). One default is left.
 When a machine file states no fresh gas flow, a run opens at the flow that
@@ -294,7 +294,7 @@ data/machines/reference_circle_system.json  ──┴─> core/parameters.py
                                         (parse + validate schema, units, ranges)
                                         │
                                         ▼
-                      AgentUptakeSystem.for_agent(agent_id)
+                      AgentUptakeSystem.from_parameters(...)
                           (circuit + alveoli + patient compartments)
                                         │
                                         ▼
@@ -308,11 +308,14 @@ data/machines/reference_circle_system.json  ──┴─> core/parameters.py
 does through `importlib.resources`. It checks each file before it constructs
 `AgentParameters` / `ReferenceAdultParameters` /
 `BreathingCircuitParameters`, and § "Data files (`data/`)" lists what the check
-rejects. `app/controller.py`, `app/dashboard_frame.py` and `app/run_view.py`
-also call `load_agent_parameters`, for values such as the agent's name. They
-take the agent's 1 MAC from `mac_for_patient` in `core/mac.py`, which builds it
-from the agent and the patient. Each call reads and checks the file again. Nothing downstream derives
-these values again.
+rejects. The controller reads the three files once for each new run, with
+`load_uptake_system_parameters`. It takes the agent's name and 1 MAC from that
+read too, so they always belong to the system that it simulates (`PL-SZ8Y`).
+`app/dashboard_frame.py` and `app/run_view.py` also call
+`load_agent_parameters`, for values such as the agent's name, and each call
+reads and checks the file again. Every 1 MAC comes from `mac_for_patient` in
+`core/mac.py`, which builds it from the agent and the patient. Nothing
+downstream derives these values again.
 
 **Each simulation step**, `AgentUptakeSystem.advance()` advances the whole
 coupled system at once. It does so by one exact propagation, rather than by
@@ -349,7 +352,7 @@ between the interface and the core.** It owns a `SimulationState`. It exposes
 immutable `SimulationSnapshot` on request. Its one default is the agent,
 sevoflurane. It has no default setting and no bounds of its own. Every
 unspecified setting comes from what
-`AgentUptakeSystem.for_agent()` built from the data files. When the core
+`AgentUptakeSystem.from_parameters()` built from the data files. When the core
 rejects a setting, such as a delivered concentration above the agent's
 vaporizer maximum, the error is raised out of the core. At this boundary, the
 controller neither clamps the setting nor replaces it with a default.

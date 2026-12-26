@@ -200,7 +200,7 @@ A machine could instead contain or configure the circuit, and both fail:
 - **A machine that *configures* the circuit** sets the circuit's volume and
   fresh gas flow (`circuit_volume_l`, `fresh_gas_flow_l_min`) at construction
   and then plays no further part. Today's code does this implicitly: when the
-  uptake model is built for an agent (`AgentUptakeSystem.for_agent()`), it
+  uptake model is built for an agent (`load_uptake_system_parameters()`), it
   reads the profile of the machine its caller names, and
   `data/machines/reference_circle_system.json` when the caller names none
   (`PL-2FZ9`). This arrangement cannot express
@@ -456,7 +456,7 @@ when the profile states none.
   separate item decides the value (`PL-NM7X`).
 - **Opening dial position** is the same kind of condition, and the code already
   treats it so: building the uptake model for an agent
-  (`AgentUptakeSystem.for_agent()`) starts the vaporizer at that agent's 1 MAC.
+  (`AgentUptakeSystem.from_parameters()`) starts the vaporizer at that agent's 1 MAC.
   That is a convention about where a run opens, not a property of the agent or
   of any device.
 - **Patient circuit volume.** The reason comes from the survey's section on

@@ -93,11 +93,7 @@ from anesthesia_sim.core.governing_equations import (
 from anesthesia_sim.core.liquid_agent import VapourPerLiquid
 from anesthesia_sim.core.mac import PatientMac, mac_for_patient
 from anesthesia_sim.core.numerical_envelope import CompartmentVolume
-from anesthesia_sim.core.parameters import (
-    MacAwakeReference,
-    load_agent_parameters,
-    load_reference_adult_parameters,
-)
+from anesthesia_sim.core.parameters import MacAwakeReference
 from anesthesia_sim.core.prediction import predicted_states, predicted_states_at
 from anesthesia_sim.core.run_definition import RunDefinition, RunSegment
 from anesthesia_sim.core.simulation import SimulationState
@@ -113,7 +109,7 @@ from anesthesia_sim.core.supported_ranges import (
     require_supported_run_length,
 )
 from anesthesia_sim.core.units import SECONDS_PER_HOUR
-from anesthesia_sim.core.uptake_system import AgentUptakeSystem
+from anesthesia_sim.core.uptake_system import AgentUptakeSystem, load_uptake_system_parameters
 from anesthesia_sim.core.validation import require_nonnegative_finite
 
 _PredictionKey = tuple[str, UptakeEquationSettings, int, StateVector, int, int]
@@ -751,6 +747,32 @@ class SimulationSnapshot(RunRecord):
 
 
 @dataclass(frozen=True, slots=True)
+class _RunAgent:
+    """The agent that a run simulates, with the facts about it that are shown and never simulated.
+
+    A run holds these facts as one record, and an agent change replaces the
+    record in one assignment. So one agent's name can never stand beside
+    another agent's MAC. The vaporizer's maximum is not here, because the
+    circuit holds it.
+
+    Attributes:
+        agent_id: The id that the agent's data file declares.
+        display_name: The agent's name as the interface shows it.
+        mac: The agent's 1 MAC for the patient, which every MAC multiple on
+            screen divides by.
+        mac_awake: The agent's MAC-awake, as its data file gives it.
+        vapour_per_liquid: The volume of vapor that one volume of the liquid
+            agent becomes. The agent cost View converts with it.
+    """
+
+    agent_id: str
+    display_name: str
+    mac: PatientMac
+    mac_awake: MacAwakeReference
+    vapour_per_liquid: VapourPerLiquid
+
+
+@dataclass(frozen=True, slots=True)
 class ResumePoint:
     """Everything a branch needs in order to open at the instant where it was taken.
 
@@ -1060,15 +1082,25 @@ class SimulationController:
         """(Re)build dynamic state from scratch for a chosen agent.
 
         Every argument is an override applied on top of the state that
-        `AgentUptakeSystem.for_agent()` already built from the data files.
+        `AgentUptakeSystem.from_parameters()` already built from the data files.
         A `None` leaves that data-file value in place, including the
         agent's own 1 MAC delivered concentration. A requested delivered
         concentration above the agent's real vaporizer maximum is rejected
         by the core rather than clamped here.
+
+        **The new run is built whole before any of it replaces the old one.**
+        Reading a data file, building a compartment and carrying a setting
+        over can each raise an exception. All of them happen first, on values
+        that this controller does not hold yet. The statements that write to
+        the controller come last and only assign values that are already
+        built, so none of them can be refused. An agent change that raises
+        therefore leaves the run exactly as it was.
         """
 
-        agent_parameters = load_agent_parameters(agent_id)
-        uptake_system = AgentUptakeSystem.for_agent(agent_id)
+        # The files are read once. So the agent facts shown on screen and the
+        # system that is simulated come from the same read.
+        parameters = load_uptake_system_parameters(agent_id)
+        uptake_system = AgentUptakeSystem.from_parameters(parameters)
 
         if circuit_volume_l is not None:
             uptake_system.circuit.set_circuit_volume(circuit_volume_l)
@@ -1085,26 +1117,32 @@ class SimulationController:
         if cardiac_output_l_min is not None:
             uptake_system.set_cardiac_output(cardiac_output_l_min)
 
-        # Nothing above has written to this controller, so a refusal there,
-        # such as a carried-over setting that the new agent's system refuses,
-        # leaves the run as it was. From here on the run is replaced
-        # (`runs_discarded`, blind review of `PL-MVCF`).
-        self._runs_discarded += 1
-        self._agent_id = agent_id
-        self._agent_display_name = agent_parameters.display_name
-        self._agent_mac: PatientMac = mac_for_patient(
-            agent_parameters, load_reference_adult_parameters()
+        agent = _RunAgent(
+            agent_id=agent_id,
+            display_name=parameters.agent.display_name,
+            mac=mac_for_patient(parameters.agent, parameters.patient),
+            mac_awake=parameters.agent.mac_awake,
+            vapour_per_liquid=parameters.agent.vapour_volume_per_liquid_volume,
         )
-        self._agent_mac_awake = agent_parameters.mac_awake
-        self._agent_vapour_per_liquid = agent_parameters.vapour_volume_per_liquid_volume
-        self._state = SimulationState(uptake_system=uptake_system)
-        # The run records one substance, which is this run's agent. `set_agent`
-        # calls this method and builds a new history under the new agent's id.
-        # So a run's recorded substance is always the one that produced its states.
-        self._run_definition = RunDefinition(
+        state = SimulationState(uptake_system=uptake_system)
+        run_definition = RunDefinition(
             uptake_system.equation_settings(), opened_at_s=CaseInstant(0)
         )
-        self._note_recorded_settings()
+        recorded_settings_key = uptake_system.settings_key()
+
+        # Nothing above has written to this controller, so an exception there
+        # leaves the run as it was. From here on the run is replaced, and every
+        # statement assigns a value that is already built or an empty one. Put
+        # anything that can raise an exception above this line.
+        self._runs_discarded += 1
+        # The old run's play state and the marks it reached go with it. A
+        # refused change never gets here, so it leaves a playing run playing.
+        self._is_running = False
+        self._agent = agent
+        self._state = state
+        self._run_definition = run_definition
+        self._recorded_settings_key = recorded_settings_key
+        self._forget_reached_marks()
         # A run built here is a trunk, so it opens at the case's own zero.
         # `resumed_at()` sets this field, and a branch built there opens its
         # run definition at the fork instead. Both are on the same time axis,
@@ -1146,14 +1184,15 @@ class SimulationController:
         """How many times this controller has begun to replace its run's state.
 
         The count goes up once when the controller is built, and again at each
-        Reset or agent change, just before the state is cleared or replaced.
-        So it has gone up even when `reset` or `set_agent` raises part-way
-        through.
+        Reset or agent change, as the first write that clears or replaces the
+        state. So it has gone up if `reset` raises after it began to clear the
+        run.
         `RunView` compares the count before and after either call. A change
         means that the values on screen may describe a run that is gone, so
         they must be withheld until a frame draws, even when the call raised
-        (`PL-MVCF`). A refusal raised before anything is cleared leaves the
-        count unchanged, because the run is exactly as it was.
+        (`PL-MVCF`). An exception raised before the first write leaves the
+        count unchanged, because the run is exactly as it was. An agent change
+        reads every file and builds the whole new run before that write.
         """
 
         return self._runs_discarded
@@ -1168,7 +1207,7 @@ class SimulationController:
         (`PL-V2HC`, `PL-HJKN`).
         """
 
-        return self._agent_id
+        return self._agent.agent_id
 
     def fail(
         self,
@@ -1407,8 +1446,10 @@ class SimulationController:
         Raises:
             SimulationConfigurationError: This run is a branch. Or the
                 snapshot that the settings are carried over from rejects a
-                value (`snapshot`). The snapshot is read before the run is
-                paused, so the rejection changes nothing (`PL-V2HC`).
+                value (`snapshot`, `PL-V2HC`). Or a data file cannot be read
+                or fails its checks, or the new agent's system refuses a
+                setting that is carried over. The run is then exactly as it
+                was, and it is still playing if it was (`_build_state`).
         """
 
         if self._opened_from is not None:
@@ -1420,9 +1461,6 @@ class SimulationController:
             )
 
         current = self.snapshot()
-        self.pause()
-
-        self._forget_reached_marks()
         self._build_state(
             agent_id=agent_id,
             circuit_volume_l=current.circuit_volume_l,
@@ -1474,11 +1512,11 @@ class SimulationController:
             failure_reason=self._failure_reason,
             failure_kind=self._failure_kind,
             rejected_accounting=self._rejected_accounting,
-            agent_id=self._agent_id,
-            agent_display_name=self._agent_display_name,
+            agent_id=self._agent.agent_id,
+            agent_display_name=self._agent.display_name,
             max_delivered_concentration_percent=circuit.max_delivered_concentration_percent,
-            agent_mac_percent=self._agent_mac.percent,
-            agent_mac_age_years=self._agent_mac.age_years,
+            agent_mac_percent=self._agent.mac.percent,
+            agent_mac_age_years=self._agent.mac.age_years,
             fresh_gas_flow_l_min=circuit.fresh_gas_flow_l_min,
             accepted_fresh_gas_flow_range_l_min=circuit.accepted_fresh_gas_flow_range_l_min,
             delivered_concentration_percent=circuit.delivered_concentration_percent,
@@ -1530,12 +1568,12 @@ class SimulationController:
             elapsed_s=self._state.elapsed_s,
             began_at_s=self.began_at_s,
             opened_with=self._opened_with,
-            agent_id=self._agent_id,
-            agent_display_name=self._agent_display_name,
+            agent_id=self._agent.agent_id,
+            agent_display_name=self._agent.display_name,
             max_delivered_concentration_percent=circuit.max_delivered_concentration_percent,
-            agent_mac_percent=self._agent_mac.percent,
-            agent_mac_age_years=self._agent_mac.age_years,
-            agent_mac_awake=self._agent_mac_awake,
+            agent_mac_percent=self._agent.mac.percent,
+            agent_mac_age_years=self._agent.mac.age_years,
+            agent_mac_awake=self._agent.mac_awake,
             circuit_volume_l=circuit.circuit_volume_l,
             fresh_gas_flow_l_min=circuit.fresh_gas_flow_l_min,
             accepted_fresh_gas_flow_range_l_min=circuit.accepted_fresh_gas_flow_range_l_min,
@@ -1552,7 +1590,7 @@ class SimulationController:
                 self._state.elapsed_s
             ),
             delivered_agent_l=accounting.delivered_agent_l,
-            agent_vapour_per_liquid=self._agent_vapour_per_liquid,
+            agent_vapour_per_liquid=self._agent.vapour_per_liquid,
             exhausted_agent_l=accounting.exhausted_agent_l,
             # This pairs each compartment's key with the `core/` object that its
             # amount is read from. It is a second pairing beside
@@ -2176,7 +2214,7 @@ class SimulationController:
         # Each value is read from the settings record, which holds it exactly
         # as it was set and already as its checked type (`PL-SM5V`, `PL-0YYV`).
         branch = SimulationController(
-            agent_id=self._agent_id,
+            agent_id=self._agent.agent_id,
             circuit_volume_l=settings.circuit_volume_l,
             fresh_gas_flow_l_min=settings.fresh_gas_flow_l_min,
             delivered_concentration_percent=settings.delivered_concentration_percent,
@@ -2273,7 +2311,9 @@ class SimulationController:
         of each tissue group. The comparison covers every field that the two classes' equality
         compares, so a setting added to either class is compared here with no edit to this
         method. The second is the agent's four displayed references, which no equation reads:
-        its name, its MAC, its MAC-awake and its vapor-to-liquid ratio. The MAC is the
+        its name, its MAC, its MAC-awake and its vapor-to-liquid ratio. They are the fields
+        of `_RunAgent`, with its id, which both runs were built from. MAC-awake is compared
+        field by field, so a refusal names the part that differs. The MAC is the
         divisor of every MAC multiple on screen. A branch rebuilt under another MAC would show
         one concentration as two different multiples beside its parent. The ratio converts
         the delivered agent to liquid on the agent cost View, so the same holds for it
@@ -2306,18 +2346,20 @@ class SimulationController:
                 )
                 for field in fields(TissueGroupEquationSettings)
             ),
-            ("agent_display_name", self._agent_display_name, rebuilt._agent_display_name),
-            ("agent_mac", self._agent_mac, rebuilt._agent_mac),
-            (
-                "agent_vapour_per_liquid",
-                self._agent_vapour_per_liquid,
-                rebuilt._agent_vapour_per_liquid,
+            *(
+                (
+                    f"agent_{field.name}",
+                    getattr(self._agent, field.name),
+                    getattr(rebuilt._agent, field.name),
+                )
+                for field in fields(_RunAgent)
+                if field.name != "mac_awake"
             ),
             *(
                 (
                     f"agent_mac_awake {field.name}",
-                    getattr(self._agent_mac_awake, field.name),
-                    getattr(rebuilt._agent_mac_awake, field.name),
+                    getattr(self._agent.mac_awake, field.name),
+                    getattr(rebuilt._agent.mac_awake, field.name),
                 )
                 for field in fields(MacAwakeReference)
             ),
@@ -2912,7 +2954,10 @@ class SimulationController:
             # branch point scrolls into view. An empty window draws nothing,
             # which is not the same as drawing a zero.
             return DrawnWindow(
-                substance_id=self._agent_id, times_s=(), states=(), alveolar_ventilations_l_min=()
+                substance_id=self._agent.agent_id,
+                times_s=(),
+                states=(),
+                alveolar_ventilations_l_min=(),
             )
 
         times_s = drawn_seconds(
@@ -2935,7 +2980,7 @@ class SimulationController:
             )
 
         return DrawnWindow(
-            substance_id=self._agent_id,
+            substance_id=self._agent.agent_id,
             times_s=times_s,
             states=tuple(stored_states.state_at(instant_s) for instant_s in times_s),
             alveolar_ventilations_l_min=tuple(
@@ -3087,8 +3132,8 @@ class SimulationController:
         # cleared system would give afterwards (`PL-M4M0`).
         settings = self._state.uptake_system.equation_settings()
 
-        self.pause()
         self._runs_discarded += 1
+        self.pause()
         self._failure_reason = None
         self._failure_kind = None
         self._rejected_accounting = None
@@ -3306,13 +3351,13 @@ class SimulationController:
         self._refuse_a_setting_on_a_stopped_run(preview.control)
         self._refuse_a_setting_after_an_unrecorded_one()
         in_force = self._run_definition.segments[-1].settings
-        key = (self._agent_id, in_force, preview)
+        key = (self._agent.agent_id, in_force, preview)
 
         if self._preview_memo is not None and self._preview_memo[0] == key:
             return self._preview_memo[1]
 
         trial = SimulationController(
-            agent_id=self._agent_id,
+            agent_id=self._agent.agent_id,
             circuit_volume_l=in_force.circuit_volume_l,
             fresh_gas_flow_l_min=in_force.fresh_gas_flow_l_min,
             delivered_concentration_percent=in_force.delivered_concentration_percent,
@@ -3422,12 +3467,15 @@ class SimulationController:
 
         if horizon_s <= reached_s:
             return DrawnWindow(
-                substance_id=self._agent_id, times_s=(), states=(), alveolar_ventilations_l_min=()
+                substance_id=self._agent.agent_id,
+                times_s=(),
+                states=(),
+                alveolar_ventilations_l_min=(),
             )
 
         reached_state = self._state.stored_states.state_at(reached_s)
         key: _PredictionKey = (
-            self._agent_id,
+            self._agent.agent_id,
             settings,
             int(reached_s),
             reached_state,
@@ -3472,7 +3520,7 @@ class SimulationController:
 
         times_s = exact_times_s + later_times_s
         window = DrawnWindow(
-            substance_id=self._agent_id,
+            substance_id=self._agent.agent_id,
             times_s=times_s,
             # The predicted states go into the one record that only the
             # chart reads. They are drawn and used for nothing else.
@@ -3517,9 +3565,10 @@ class SimulationController:
         """Remember the core's settings as the run definition now records them.
 
         Called after every write to `_run_definition` that can change its
-        settings: where a run is built, where a branch opens, at Reset and at
-        a recorded control change. `_require_core_settings_recorded` compares
-        against what this stores.
+        settings: where a branch opens, at Reset and at a recorded control
+        change. `_build_state` stores the same key itself, because it must read
+        the key before it replaces the old run. `_require_core_settings_recorded`
+        compares against what is stored.
         """
 
         self._recorded_settings_key = self._state.uptake_system.settings_key()
@@ -3805,7 +3854,7 @@ class SimulationController:
         return {
             quantity: mac_multiple(
                 Fraction(state[index], name=COMPARTMENT_FRACTION_NAMES[quantity]),
-                self._agent_mac.percent,
+                self._agent.mac.percent,
             )
             for quantity, index in COMPARTMENT_STATE_INDEX.items()
         }

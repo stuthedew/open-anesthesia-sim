@@ -20,9 +20,9 @@ def test_a_branch_rebuilt_on_changed_data_gives_the_user_and_the_developer_their
 ) -> None:
     """The user reads the reason and what to do, and the developer reads each differing value.
 
-    The agent's file is edited after the run began, in two of the references a
-    branch checks, so the branch would open under another name and another
-    MAC. The exception's message is the user's: it gives the fork in the
+    The agent's file is edited after the run began, in three of the references
+    a branch checks, so the branch would open under another name, another MAC
+    and another MAC-awake. The exception's message is the user's: it gives the fork in the
     panel's own form, names both possible causes and names no value. The
     exception's note and the failure log carry each differing value with both
     of its values, joined in the order they are compared (`PL-72X2`).
@@ -42,9 +42,10 @@ def test_a_branch_rebuilt_on_changed_data_gives_the_user_and_the_developer_their
         on_file,
         display_name="Edited",
         mac_at_age_40_percent=MacPercent(on_file.mac_at_age_40_percent + 0.1),
+        mac_awake=dataclasses.replace(on_file.mac_awake, mac_reference_basis="edited"),
     )
     monkeypatch.setattr(
-        "anesthesia_sim.app.controller.load_agent_parameters", lambda agent_id: edited
+        "anesthesia_sim.core.uptake_system.load_agent_parameters", lambda agent_id: edited
     )
     patient = load_reference_adult_parameters()
 
@@ -58,7 +59,9 @@ def test_a_branch_rebuilt_on_changed_data_gives_the_user_and_the_developer_their
         "a branch at 30 s was rebuilt with values this run did not hold there: "
         f"agent_display_name is {on_file.display_name!r} in this run and 'Edited' on the "
         f"branch; agent_mac is {mac_for_patient(on_file, patient)!r} in this run and "
-        f"{mac_for_patient(edited, patient)!r} on the branch "
+        f"{mac_for_patient(edited, patient)!r} on the branch; agent_mac_awake "
+        f"mac_reference_basis is {on_file.mac_awake.mac_reference_basis!r} in this run and "
+        "'edited' on the branch "
         '(docs/ARCHITECTURE.md, "What a branch is, and what it shares with its parent")'
     )
 
