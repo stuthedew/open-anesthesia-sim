@@ -20,14 +20,15 @@ from typing import Final
 
 import pytest
 from pyqtgraph import PlotWidget
-from PySide6.QtCore import QPoint, QRect, Qt
-from PySide6.QtGui import QAccessible, QAccessibleInterface, QColor, QImage
+from PySide6.QtCore import QPoint, QPointF, QRect, Qt
+from PySide6.QtGui import QAccessible, QAccessibleInterface, QColor, QImage, QWheelEvent
 from PySide6.QtSvgWidgets import QSvgWidget
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QAbstractButton,
     QAbstractScrollArea,
     QApplication,
+    QComboBox,
     QGraphicsView,
     QLabel,
     QLineEdit,
@@ -106,6 +107,9 @@ from tests.integration.simulation_view.simulation_view_support import (
 
 _AGENT_ID = "sevoflurane"
 
+#: One notch of a mouse wheel, in the eighths of a degree that Qt reports.
+WHEEL_NOTCH: Final = 120
+
 
 @pytest.fixture(scope="module")
 def application() -> Iterator[QApplication]:
@@ -143,6 +147,23 @@ def _tab_stops(window: QWidget) -> list[QWidget]:
         and widget.isEnabled()
         and widget.focusPolicy() & Qt.FocusPolicy.TabFocus
     ]
+
+
+def _wheel_event(widget: QWidget, notch: int) -> QWheelEvent:
+    """One notch of a mouse wheel over the middle of `widget`, towards the user where negative."""
+
+    centre = QPointF(widget.rect().center())
+
+    return QWheelEvent(
+        centre,
+        widget.mapToGlobal(centre),
+        QPoint(0, notch),
+        QPoint(0, notch),
+        Qt.MouseButton.NoButton,
+        Qt.KeyboardModifier.NoModifier,
+        Qt.ScrollPhase.NoScrollPhase,
+        False,
+    )
 
 
 def _related(first: QWidget, second: QWidget) -> bool:
@@ -196,9 +217,48 @@ def test_every_tab_stop_on_the_dashboard_shows_the_focus(
     kinds = {type(stop).__name__ for stop in stops}
 
     # The controls that drew no mark before `PL-63FQ` are all in the walk.
-    assert {"_SettingSlider", "SelectorComboBox", "TimeBaseSelector", "FocusedComboBox"} <= kinds
+    assert {"_SettingSlider", "SelectorComboBox", "TimeBaseSelector"} <= kinds
     assert {"HeadingScroll", "ViewScroll", "FittedScroll"} <= kinds
     assert _unmarked(dashboard, application) == []
+
+
+def test_a_mouse_wheel_changes_no_selector_on_the_dashboard_until_it_has_the_focus(
+    dashboard: SimulationView, application: QApplication
+) -> None:
+    """A user who scrolls past a selector changes neither what it shows nor what the run does.
+
+    The walk takes the selectors from the built dashboard, so one added later
+    to any View is in it. The time base, the top of the MAC axis, the agent
+    and the playback rate all took the wheel before `PL-Q6XK`. The branch point
+    did too, and `test_qt_widgets.py` tests it, because a new run offers only
+    one branch point.
+    The last lines turn the wheel over one selector that has the focus, to show
+    that these events are ones a selector can act on.
+    """
+
+    selectors = [combo for combo in dashboard.findChildren(QComboBox) if combo.count() > 1]
+    kinds = {type(selector).__name__ for selector in selectors}
+    assert {"SelectorComboBox", "TimeBaseSelector", "ChartCeilingSelector"} <= kinds
+    dashboard.setFocus()
+    application.processEvents()
+
+    for selector in selectors:
+        shown = selector.currentIndex()
+        assert not selector.hasFocus(), selector.accessibleName()
+
+        for notch in (-WHEEL_NOTCH, WHEEL_NOTCH):
+            wheel = _wheel_event(selector, notch)
+            QApplication.sendEvent(selector, wheel)
+            assert selector.currentIndex() == shown, selector.accessibleName()
+            assert not selector.hasFocus(), selector.accessibleName()
+            # An event left unaccepted goes on to the Area, which scrolls.
+            assert not wheel.isAccepted(), selector.accessibleName()
+
+    playback = dashboard.runs[0]._playback_rate_dropdown
+    _focus(playback, application)
+    before = playback.currentIndex()
+    QApplication.sendEvent(playback, _wheel_event(playback, -WHEEL_NOTCH))
+    assert playback.currentIndex() == before + 1
 
 
 def test_every_tab_stop_in_the_new_case_question_shows_the_focus(

@@ -51,8 +51,8 @@ from anesthesia_sim.app.display_units import DisplayUnit
 from anesthesia_sim.app.formatting import format_entered_figure
 from anesthesia_sim.app.preferences import AgentPrice, Preferences
 from anesthesia_sim.app.qt_widgets import (
-    FocusedComboBox,
     FocusedDateEdit,
+    SelectorComboBox,
     declare_interface_colours,
     label_control,
     styled_label,
@@ -152,7 +152,7 @@ class PriceEntry(QWidget):
         self._reader_used_form = False
         # Whether the user has edited the date since the fields were filled.
         self._date_edited = False
-        self.agent_selector = FocusedComboBox()
+        self.agent_selector = SelectorComboBox()
         self.agent_selector.setStyleSheet(selector_stylesheet())
 
         for agent_id, display_name in AVAILABLE_AGENTS:

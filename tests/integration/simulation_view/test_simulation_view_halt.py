@@ -1331,3 +1331,36 @@ def test_a_wrapped_mark_row_is_never_clipped(application: QApplication, height_p
 
         assert needed_px > row.fontMetrics().height(), "the row does not wrap"
         assert needed_px <= row.height()
+
+
+def test_a_failure_that_cannot_be_logged_still_halts_every_run_and_so_does_the_next(
+    application: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The log is for a developer, so its own failure must not leave a run playing (`PL-TFLW`).
+
+    The dashboard logged the failure before it stopped any run. It also
+    recorded that it was halting every run before the code that always clears
+    that record was in force. So when the log raised, nothing stopped, and the
+    dashboard took every later error for one raised inside a halt.
+    """
+
+    controller = SimulationController()
+    view = _shown_view(application, controller)
+    controller.start()
+    monkeypatch.setattr(simulation_view_module, "log_failure", _failing_assembly)
+
+    with pytest.raises(RuntimeError):
+        view.halt_for_slot(ValueError("the first error"))
+
+    assert controller.is_running is False
+    assert controller.has_failed is True
+    notice = view.runs[0]._notice_text.notice()
+    assert notice is not None
+
+    monkeypatch.undo()
+    controller.reset()
+    controller.start()
+
+    view.halt_for_slot(ValueError("the second error"))
+
+    assert controller.has_failed is True

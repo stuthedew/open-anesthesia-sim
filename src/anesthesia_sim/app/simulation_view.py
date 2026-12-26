@@ -3021,28 +3021,41 @@ class SimulationView(QWidget):
         so it still reaches the console rather than being hidden (`PL-TLH4`).
 
         Raises:
-            Exception: The first exception raised by a run's `show_halt` or by a View
-                that was handed the runs, once everything above has been done.
+            Exception: The first exception raised by a run's `halt` or `show_halt`, by
+                the failure log or by a View that was handed the runs, once
+                everything above has been done.
         """
 
-        self._halting_every_run = True
-        log_failure("Every run on the dashboard", error)
-        # A kept frame that shows a held dial's preview is dropped before any
-        # run shows its halt, so that each banner says the charts are withheld
-        # (`run_presentation.kept_on_a_halt`).
-        self._kept_frames = kept_on_a_halt(self._kept_frames)
-
+        # Everything after the flag is set is inside the `try`. If an exception
+        # left the flag set, no later error would halt the runs.
         try:
-            for run in self._runs:
-                run.halt(error, in_frame=True)
+            self._halting_every_run = True
 
-            presentation_error: Exception | None = None
+            first_raised: Exception | None = None
+
+            for run in self._runs:
+                try:
+                    run.halt(error, in_frame=True)
+                except Exception as raised:
+                    first_raised = first_raised or raised
+
+            # The runs have stopped by now, so a failure to log cannot leave
+            # one playing. The log is still written before anything is drawn.
+            try:
+                log_failure("Every run on the dashboard", error)
+            except Exception as raised:
+                first_raised = first_raised or raised
+
+            # A kept frame that shows a held dial's preview is dropped before any
+            # run shows its halt, so that each banner says the charts are withheld
+            # (`run_presentation.kept_on_a_halt`).
+            self._kept_frames = kept_on_a_halt(self._kept_frames)
 
             for run in self._runs:
                 try:
                     run.show_halt()
                 except Exception as raised:
-                    presentation_error = presentation_error or raised
+                    first_raised = first_raised or raised
 
             self._restate_fork_panel()
             self._restate_bookmark_panel()
@@ -3050,7 +3063,7 @@ class SimulationView(QWidget):
             try:
                 self._show_views_the_runs()
             except Exception as raised:
-                presentation_error = presentation_error or raised
+                first_raised = first_raised or raised
 
             try:
                 self._refresh_view()
@@ -3061,12 +3074,12 @@ class SimulationView(QWidget):
                 try:
                     self._show_views_the_runs()
                 except Exception as raised:
-                    presentation_error = presentation_error or raised
+                    first_raised = first_raised or raised
         finally:
             self._halting_every_run = False
 
-        if presentation_error is not None:
-            raise presentation_error
+        if first_raised is not None:
+            raise first_raised
 
     # -------------------------------------------------------------- timing
 

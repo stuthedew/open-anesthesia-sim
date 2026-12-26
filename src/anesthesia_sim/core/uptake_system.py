@@ -199,6 +199,29 @@ class AgentUptakeSystemState:
     agent_simulation_validator: AgentSimulationValidatorState
 
 
+@restored_through_checks
+@dataclass(frozen=True, slots=True)
+class _CachedPropagator:
+    """The propagator of one step, with the settings it was built from.
+
+    The three values are true only together: another setting's key beside this
+    propagator would make every later step use the wrong matrix. So they are
+    built as one record, and a system replaces the whole record in one
+    assignment.
+
+    Attributes:
+        key: The compartment values that the propagator was built for, as
+            `AgentUptakeSystem.settings_key` returns them.
+        propagator: The exact solution of the governing equations over one step.
+        squarings: How many squarings the propagator took, which the agent
+            balance's limit reads (`PL-TLKY`).
+    """
+
+    key: tuple[float, ...]
+    propagator: Propagator
+    squarings: SquaringCount
+
+
 @dataclass(slots=True)
 class AgentUptakeSystem:
     """Coupled circuit, alveolar gas, and patient compartments.
@@ -225,32 +248,23 @@ class AgentUptakeSystem:
     agent_simulation_validator: AgentSimulationValidator = field(
         default_factory=AgentSimulationValidator
     )
-    _propagator: Propagator | None = field(default=None, init=False, repr=False, compare=False)
-    _propagator_key: tuple[float, ...] | None = field(
+    _cached_propagator: _CachedPropagator | None = field(
         default=None, init=False, repr=False, compare=False
     )
-    """The raw compartment values that the cached propagator was built for.
+    """The propagator that the last step used, or `None` before the first step.
 
-    `capture_state()` does not capture this key, and a rollback does not restore
-    it. A propagator is a function of the settings. A step never writes the
+    `capture_state()` does not capture it, and a rollback does not restore it.
+    A propagator is a function of the settings. A step never writes the
     settings and a rollback never changes them, so the cache is still correct
-    for whatever state the rollback left.
-    """
-    _propagator_squarings: SquaringCount = field(
-        default=SquaringCount(0), init=False, repr=False, compare=False
-    )
-    """How many squarings the cached propagator took, which the agent balance's limit reads.
-
-    `_step_propagator` writes it with the propagator, from the same matrix, so
-    it is cached and kept as the propagator is (`PL-TLKY`).
+    for whatever state the rollback left. Only `_step_propagator` writes it
+    while a run steps.
     """
 
     def __getstate__(self) -> dict[str, object]:
         """Return the system's four parts by name, for a pickle or a copy (`PL-HXNL`).
 
-        The cached propagator, its key and its count of squarings are left
-        out. They are a cache, and the next step builds them again from the
-        settings.
+        The cached propagator is left out. The next step builds it again from
+        the settings.
         """
 
         return {name: getattr(self, name) for name in _PART_TYPES}
@@ -287,11 +301,7 @@ class AgentUptakeSystem:
         for name in _PART_TYPES:
             setattr(self, name, by_name[name])
 
-        self._propagator = None
-        self._propagator_key = None
-        # The next step rebuilds the propagator, which writes this count before
-        # the step reads it, so no value written here can change a result.
-        self._propagator_squarings = SquaringCount(0)  # pragma: no mutate
+        self._cached_propagator = None
 
         require_within_input_ceiling(
             "delivered_concentration_percent", self.circuit.delivered_concentration_percent
@@ -402,9 +412,8 @@ class AgentUptakeSystem:
             The constructor, a copy and a pickle write each part onto a system
             that has none yet, so those writes are accepted if the part has
             the right type. The cached
-            propagator, its key and its count of squarings are not parts.
-            `_step_propagator` writes them at any step, and they are keyed by
-            the settings they were built from.
+            propagator is not a part. `_step_propagator` replaces it at any
+            step, and its record holds the settings it was built from.
 
             Raises:
                 SimulationConfigurationError: `name` names a part, and the
@@ -623,9 +632,11 @@ class AgentUptakeSystem:
 
         The rollback is on the unwind path rather than in an `except` clause,
         so "any exit" really means any exit. A `BaseException` unwinds through
-        the rollback like any other exception. The one that can actually arrive is
+        the rollback like any other exception. The one that can arrive is
         `KeyboardInterrupt`, because `_advance_step()` contains no `await` at
-        which a cancellation could arrive. Listing exception types instead
+        which a cancellation could arrive. It comes from Ctrl-C in a script
+        that steps a system itself, or from a second Ctrl-C in the application
+        (`app/main.py`, `closing_on_interrupt`). Listing exception types instead
         left exactly that gap, and the gap was measured before this changed.
         Raising a `BaseException` after the circuit had been written left
         `inspired_partial_pressure_fraction` at 0.0020183972008138854, against
@@ -788,7 +799,8 @@ class AgentUptakeSystem:
         alveolar_agent_before_l = self.alveoli.agent_amount_l
         patient_agent_before_l = self.patient.total_agent_amount_l
 
-        advanced = propagate(self._step_propagator(), self._trajectory())
+        cached = self._step_propagator()
+        advanced = propagate(cached.propagator, self._trajectory())
 
         self._write_state_vector(advanced)
 
@@ -808,7 +820,7 @@ class AgentUptakeSystem:
             delivered_agent_l=fresh_gas_exchange.delivered_agent_l,
             exhausted_agent_l=fresh_gas_exchange.exhausted_agent_l,
         )
-        self.agent_simulation_validator.record_step_squarings(self._propagator_squarings)
+        self.agent_simulation_validator.record_step_squarings(cached.squarings)
 
         accounting_check = self.agent_simulation_validator.require_valid_agent_accounting(
             currently_stored_agent_l=self.total_stored_agent_l
@@ -872,8 +884,8 @@ class AgentUptakeSystem:
             ),
         )
 
-    def _step_propagator(self) -> Propagator:
-        """Return `exp(A * SIMULATION_STEP_S)`, rebuilding it if a setting changed.
+    def _step_propagator(self) -> _CachedPropagator:
+        """Return `exp(A * SIMULATION_STEP_S)` with its key, rebuilding it if a setting changed.
 
         The propagator is the exact solution of the governing equations over
         one step. It is formed once for each stretch of constant settings and
@@ -910,21 +922,25 @@ class AgentUptakeSystem:
         The rebuild also counts the squarings the propagator took
         (`squarings_for`), which `_advance_step` passes to the agent balance
         (`PL-TLKY`).
+
+        **A rebuild that fails leaves the old record in place.** The new record
+        is built whole and then stored in one assignment. So an exception
+        during the rebuild, such as running out of memory, cannot leave this
+        setting's propagator under another setting's key.
         """
 
         key = self.settings_key()
 
-        if self._propagator is None or self._propagator_key != key:
+        if self._cached_propagator is None or self._cached_propagator.key != key:
             matrix = build_system_matrix(self.equation_settings())
             step = TimeStep(SIMULATION_STEP_S)
-            propagator = matrix_exponential(matrix, step)
-            self._propagator_squarings = squarings_for(matrix, step)
-            self._propagator = propagator
-            self._propagator_key = key
+            self._cached_propagator = _CachedPropagator(
+                key=key,
+                propagator=matrix_exponential(matrix, step),
+                squarings=squarings_for(matrix, step),
+            )
 
-            return propagator
-
-        return self._propagator
+        return self._cached_propagator
 
     def settings_key(self) -> tuple[float, ...]:
         """Return every compartment value that the settings record holds, for comparison by value.

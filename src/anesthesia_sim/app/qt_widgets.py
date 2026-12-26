@@ -4784,6 +4784,10 @@ class ForkPanel(QWidget):
         # selector's order. `selected_point` returns one of them, and
         # `set_offer` rebuilds the entries when a new offer differs from them.
         self._offered: tuple[ForkPoint, ...] = ()
+        # The newest offer and selected point that arrived while the
+        # selector's list was open, or None where the selector shows them.
+        self._offer_waiting: tuple[ForkOffer, ForkPoint | None] | None = None
+        self.point_selector.view().installEventFilter(self)
 
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
@@ -4845,6 +4849,14 @@ class ForkPanel(QWidget):
         `QSignalBlocker`, so that the dashboard writing the control is not
         mistaken for a user operating it.
 
+        **While the selector's list is open, its entries and its highlight
+        stay as they are** (`PL-9PYP`). A rebuild would move the highlight to
+        the first entry, and Return would then take a branch point the user
+        did not choose. Every point in the open list is still offered, because
+        a running trunk only adds points, so the offer waits until the list
+        closes. An offer that no longer holds one of the list's points closes
+        the list, and so does one that is withdrawn.
+
         **The here button is shown or hidden as a whole, never emptied in
         place.** The button carries its instant in its own label, so there is
         no selection for a user to lose, as there is with the selector. In
@@ -4859,23 +4871,22 @@ class ForkPanel(QWidget):
             selected: The point to show as selected, or None for no point.
         """
 
-        with QSignalBlocker(self.point_selector):
-            if offer.points != self._offered:
-                self.point_selector.clear()
-
-                for point in offer.points:
-                    self.point_selector.addItem(point.label, userData=float(point.instant_s))
-
-                self._offered = offer.points
-
-            self.point_selector.setCurrentIndex(
-                offer.points.index(selected) if selected in offer.points else -1
-            )
-
         # An offer of no points is withdrawn like a locked one. It comes only
         # from a trunk whose frame failed, and a live button over an empty
         # selector could only fail (`PL-T2Q2`).
         withdrawn = offer.locked or not offer.points
+        list_open = self.point_selector.view().isVisible()
+
+        if list_open and (withdrawn or not set(self._offered) <= set(offer.points)):
+            self.point_selector.hidePopup()
+            list_open = False
+
+        if list_open:
+            self._offer_waiting = (offer, selected)
+        else:
+            self._offer_waiting = None
+            self._write_points(offer.points, selected)
+
         self.point_selector.setDisabled(withdrawn)
         self.point_selector.setHidden(withdrawn)
         self.take_button.setDisabled(withdrawn)
@@ -4891,6 +4902,40 @@ class ForkPanel(QWidget):
         self.pin_text.setText(offer.pinned_notice)
         self.pin_text.setHidden(not offer.pinned_notice)
         self.notice.set_notice(offer.refusal)
+
+    def _write_points(self, points: tuple[ForkPoint, ...], selected: ForkPoint | None) -> None:
+        """Fill the selector with `points` where they changed, and select `selected`."""
+
+        with QSignalBlocker(self.point_selector):
+            if points != self._offered:
+                self.point_selector.clear()
+
+                for point in points:
+                    self.point_selector.addItem(point.label, userData=float(point.instant_s))
+
+                self._offered = points
+
+            self.point_selector.setCurrentIndex(
+                points.index(selected) if selected in points else -1
+            )
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # Qt spells this in camelCase.
+        """Write a waiting offer once the selector's list has closed.
+
+        Qt hides the list before it reads which entry the user chose, so the
+        offer is written once control returns to the event loop. A choice made
+        there reaches the dashboard first, whose own offer then replaces the
+        waiting one.
+        """
+
+        if event.type() == QEvent.Type.Hide and self._offer_waiting is not None:
+            QTimer.singleShot(0, self, self._write_waiting_offer)
+
+        return False
+
+    def _write_waiting_offer(self) -> None:
+        if self._offer_waiting is not None:
+            self.set_offer(*self._offer_waiting)
 
 
 def _form_grid(*rows: tuple[QWidget | None, ...]) -> QGridLayout:
@@ -5148,7 +5193,7 @@ class MarkEditor(QWidget):
         self.add_time_button = QPushButton(ADD_MARK_LABEL)
         self.add_time_notice = NoticeLabel(announces=False)
 
-        self.compartment_combo = FocusedComboBox()
+        self.compartment_combo = SelectorComboBox()
         self.compartment_combo.setStyleSheet(selector_stylesheet())
 
         for quantity in COMPARTMENT_QUANTITIES:
@@ -5717,12 +5762,18 @@ class SelectorComboBox(QComboBox):
     The selector also carries a `FocusRing`, in that same text color, inside
     its edge.
 
+    A mouse wheel changes the selector only once it has focus
+    (`wheel_only_with_focus`). Without that, a user who scrolls past a
+    selector would change the branch point, the chart's time base or a unit
+    without meaning to (`PL-Q6XK`).
+
     Attributes:
         focus_ring: The ring drawn while the selector has the keyboard focus.
     """
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        wheel_only_with_focus(self)
         self.focus_ring = FocusRing(
             self, colour=None, radius=PANEL_RADIUS, inset=CONTROL_BORDER_WIDTH
         )
@@ -5914,19 +5965,6 @@ def label_control(label: QLabel, control: QWidget, name: str | None = None) -> N
 
     if label.accessibleName() != ("" if name is None else name):
         label.setAccessibleName("" if name is None else name)
-
-
-class FocusedComboBox(SelectorComboBox):
-    """A combo box that a mouse wheel changes only once it has focus (`wheel_only_with_focus`).
-
-    Without it, a wheel over the agent cost View's selectors would change the
-    unit, or the agent whose price is shown, and emit `activated` as if the
-    user had picked (`PL-B396`).
-    """
-
-    def __init__(self) -> None:
-        super().__init__()
-        wheel_only_with_focus(self)
 
 
 class FocusedDateEdit(QDateEdit):

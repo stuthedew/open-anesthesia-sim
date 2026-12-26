@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: defect
 feature: implicit-state-machines
+milestone: v0.7.8
 touches: .claude/hooks/stop_hook_patch.py, .claude/hooks/docket_branch_guard.py, tools/open_pull_requests.py, tools/headless_worker.py, subprojects/docket/src/docket/render.py, subprojects/docket/src/docket/config.py, subprojects/docket/README.md, docket.toml, subprojects/docket/tests/test_vcs.py, tests/unit/test_stop_hook_patch.py, tests/unit/test_docket_branch_guard.py, tests/unit/test_open_pull_requests.py, tests/unit/test_headless_worker.py
 deferred-from: v0.8.0 - found on 2026-12-26 by the search for implicit state machines; not safety or science, and connected to no entry on this gate's list, so it does not refill the gate
 added: 2026-12-26
@@ -24,7 +25,7 @@ tests: tests/unit/test_docket_branch_guard.py::test_branch_guard_speaks_when_its
 3. **The once-a-session branch warning** (`docket_branch_guard.py`). When its marker file cannot be written, the warning is treated as already given and is never shown.
 4. **A re-run of an old CI run** (`ci_runs.py`). A run from before the refresh window that is run again and passes stays recorded as a failure.
 5. **A rejected push** (`headless_worker.py`). It is reported as "pushed" when the remote already has a branch of that name.
-6. **The effort line** (`effort_trial.py`). A start with no session id says that no cap was set while an earlier session's cap is still in the settings file.
+6. **The effort line** (`effort_trial.py`). A start with no session id says that no cap was set while an earlier session's cap is still in the settings file. **Checked 2026-12-26:** gone, because the hook no longer caps a session or prints that line (`PL-8BP3`).
 
 **Why it matters.** Each gives a session a wrong picture of the work. None touches a simulated value, and the first and third need a write to fail.
 

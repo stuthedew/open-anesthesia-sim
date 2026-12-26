@@ -139,11 +139,11 @@ from anesthesia_sim.app.qt_widgets import (
     BookmarksPanel,
     FittedScroll,
     FlowLayout,
-    FocusedComboBox,
     FocusRing,
     ForkPanel,
     MarkButton,
     MarkEntry,
+    SelectorComboBox,
     label_control,
     name_control,
     styled_label,
@@ -2028,7 +2028,7 @@ class AgentCostView(QWidget):
         )
         # The unit the panels were last drawn in, or None before the first tick.
         self._drawn_unit: AgentAmountUnit | None = None
-        self.unit_selector = FocusedComboBox()
+        self.unit_selector = SelectorComboBox()
         self.unit_selector.setStyleSheet(selector_stylesheet())
 
         for unit, name in UNIT_CHOICES:
