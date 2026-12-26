@@ -37,28 +37,36 @@ jobs:
             --to "$RUNNER_TEMP/settings/gasman.ini"
           diff "$RUNNER_TEMP/gasman/gasman_api/compiled/gasman.ini" \
             "$RUNNER_TEMP/settings/gasman.ini" || true
-      - name: Write the scenarios
-        run: uv run --no-sync python -m tests.reference.gasman_engine_scenarios write --to "$RUNNER_TEMP/scenarios"
+      - name: Write the scenarios, at Gas Man's own step and at its smallest step
+        run: |
+          uv run --no-sync python -m tests.reference.gasman_engine_scenarios write \
+            --to "$RUNNER_TEMP/scenarios/shipped-step" --step-ms 6000
+          uv run --no-sync python -m tests.reference.gasman_engine_scenarios write \
+            --to "$RUNNER_TEMP/scenarios/smallest-step" --step-ms 100
       # Gas Man reads its settings from `./gasman.ini`, the working directory's
       # own copy. Its `--ini` option checks that the path exists and then
       # ignores it, so the run has to happen in the directory holding the
       # patched copy.
-      - name: Run each scenario through Gas Man
+      - name: Run each scenario through Gas Man, at both steps
         run: |
-          mkdir -p "$RUNNER_TEMP/theirs"
           cd "$RUNNER_TEMP/settings"
-          for scenario in "$RUNNER_TEMP"/scenarios/*.json; do
-            label=$(basename "$scenario" .json)
-            echo "=== $label"
-            "$RUNNER_TEMP/gasman/gasman_api/compiled/gasman_run" "$scenario" \
-              --start 0 --end 3600 --every 60 \
-              --output "$RUNNER_TEMP/theirs/$label.csv"
-            head -4 "$RUNNER_TEMP/theirs/$label.csv"
+          for step in shipped-step smallest-step; do
+            mkdir -p "$RUNNER_TEMP/theirs/$step"
+            for scenario in "$RUNNER_TEMP/scenarios/$step"/*.json; do
+              label=$(basename "$scenario" .json)
+              echo "=== $step $label"
+              "$RUNNER_TEMP/gasman/gasman_api/compiled/gasman_run" "$scenario" \
+                --start 0 --end 3600 --every 60 \
+                --output "$RUNNER_TEMP/theirs/$step/$label.csv"
+              head -3 "$RUNNER_TEMP/theirs/$step/$label.csv"
+            done
           done
       - name: Compare the two programs
         run: |
           uv run --no-sync python -m tests.reference.gasman_engine_scenarios compare \
-            --theirs "$RUNNER_TEMP/theirs" --to "$RUNNER_TEMP/ours"
+            --shipped-step "$RUNNER_TEMP/theirs/shipped-step" \
+            --smallest-step "$RUNNER_TEMP/theirs/smallest-step" \
+            --to "$RUNNER_TEMP/ours"
       - uses: actions/upload-artifact@v6.0.0
         with:
           name: gasman-output

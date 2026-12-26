@@ -20,6 +20,11 @@ each one is either removed or named:
 2. Gas Man advances each compartment with the others held at the values they
    had when the step began, over one breath of 6 s, in single precision. This
    simulator advances all of them together, in double precision, every second.
+   So each scenario runs through Gas Man twice: once at its own 6 s breath and
+   once at the 100 ms step that is the smallest it accepts. The second run is
+   close to the exact solution of Gas Man's own equations, so the difference
+   between the two Gas Man runs is its step error, and what is left between the
+   refined run and this simulator is difference 1 above.
 3. Gas Man's uptake correction adds the volume taken up by the blood back into
    the circuit and alveolar balances. This simulator holds the alveolar volume
    fixed. The scenarios turn that correction off, because a scenario written in
@@ -36,9 +41,11 @@ figures, recorded in `src/anesthesia_sim/data/` with their sources.
 Run as a module to write the scenarios, to check or patch the settings file, or
 to print this simulator's own trajectories:
 
-    python -m tests.reference.gasman_engine_scenarios write --to DIRECTORY
+    python -m tests.reference.gasman_engine_scenarios write --to DIR [--step-ms MS]
     python -m tests.reference.gasman_engine_scenarios ini --from FILE --to FILE
-    python -m tests.reference.gasman_engine_scenarios ours --to DIRECTORY
+    python -m tests.reference.gasman_engine_scenarios ours --to DIR
+    python -m tests.reference.gasman_engine_scenarios compare \
+        --shipped-step DIR --smallest-step DIR --to DIR
 """
 
 from __future__ import annotations
@@ -74,6 +81,11 @@ INI_CIRCUIT_VOLUME_KEY: Final = "CKT"
 #: breath interval at 70 kg, so the scenarios ask for the step it is built
 #: around rather than a finer one.
 GASMAN_STEP_MS: Final = 6000
+
+#: The smallest step Gas Man accepts (`GasDoc.cpp:287`). Running each scenario
+#: at this step as well separates how much of the gap is Gas Man's own step
+#: error from how much is a difference between the two models.
+GASMAN_SMALLEST_STEP_MS: Final = 100
 
 #: How often Gas Man writes a row, in seconds. Its engine never writes rows
 #: faster than one step, and every sample time below is a multiple of this.
@@ -188,7 +200,7 @@ SCENARIOS: Final[tuple[GasManScenario, ...]] = (
 )
 
 
-def gasman_scenario(scenario: GasManScenario) -> dict[str, object]:
+def gasman_scenario(scenario: GasManScenario, step_ms: int = GASMAN_STEP_MS) -> dict[str, object]:
     """Return the scenario as Gas Man's own JSON, carrying this simulator's parameters.
 
     Gas Man's JSON format is the one that can turn its uptake correction off,
@@ -232,7 +244,7 @@ def gasman_scenario(scenario: GasManScenario) -> dict[str, object]:
                     "lambdaFat": float(agent.fat_tissue_gas_partition_coefficient),
                 }
             ],
-            "dt_ms": GASMAN_STEP_MS,
+            "dt_ms": step_ms,
         },
         "settings": settings,
     }
@@ -394,20 +406,20 @@ def patched_ini(text: str) -> str:
     return "\n".join(lines) + "\n"
 
 
-def _write_scenarios(directory: Path) -> None:
+def _write_scenarios(directory: Path, step_ms: int) -> None:
     """Write every scenario as Gas Man's JSON, and print what each one runs."""
 
     directory.mkdir(parents=True, exist_ok=True)
 
     for scenario in SCENARIOS:
         path = directory / f"{scenario.label}.json"
-        path.write_text(json.dumps(gasman_scenario(scenario), indent=2) + "\n")
+        path.write_text(json.dumps(gasman_scenario(scenario, step_ms), indent=2) + "\n")
         print(
             f"{path}: {scenario.agent_id} at {scenario.delivered_percent}%, "
             f"fresh gas {scenario.fresh_gas_flow_l_min} L/min, "
             f"ventilation {scenario.alveolar_ventilation_l_min} L/min, "
             f"cardiac output {scenario.cardiac_output_l_min} L/min, "
-            f"{scenario.duration_s} s"
+            f"{scenario.duration_s} s at a {step_ms} ms step"
         )
 
 
@@ -452,26 +464,36 @@ def gasman_rows(text: str) -> dict[int, tuple[float, ...]]:
     return rows
 
 
-def _compare(theirs: Path, ours: Path) -> None:
-    """Print how far apart the two programs are, compartment by compartment."""
+def _compare(shipped: Path, refined: Path, ours: Path) -> None:
+    """Print how far apart the two programs are, compartment by compartment.
+
+    Gas Man ran each scenario twice: once at its own breath step and once at the
+    smallest step it accepts. The refined run is close to the exact solution of
+    Gas Man's own equations, so the gap between the two programs splits into
+    Gas Man's step error, which the refined run removes, and the difference
+    between the two models, which it does not.
+    """
 
     for scenario in SCENARIOS:
-        gas_man = gasman_rows((theirs / f"{scenario.label}.csv").read_text())
+        at_breath_step = gasman_rows((shipped / f"{scenario.label}.csv").read_text())
+        at_small_step = gasman_rows((refined / f"{scenario.label}.csv").read_text())
         simulator = our_trajectory(scenario)
         print(f"\n=== {scenario.label}")
         print(
-            f"{'time':>8}  {'compartment':<12}{'Gas Man':>12}{'ours':>12}"
-            f"{'difference':>12}{'of theirs':>11}"
+            f"{'time':>8}  {'compartment':<12}{'6 s step':>12}{'0.1 s step':>12}"
+            f"{'ours':>12}{'ours - 0.1 s':>14}{'of 0.1 s':>10}{'step error':>12}"
         )
 
         for second in scenario.sample_times_s:
             for index, compartment in enumerate(COMPARTMENTS):
                 mine = simulator[second][index]
-                yours = gas_man[second][index]
-                share = f"{abs(mine - yours) / yours:.3%}" if yours else "-"
+                coarse = at_breath_step[second][index]
+                fine = at_small_step[second][index]
+                share = f"{abs(mine - fine) / fine:.3%}" if fine else "-"
+                step_error = f"{abs(coarse - fine) / fine:.3%}" if fine else "-"
                 print(
-                    f"{_clock(second):>8}  {compartment:<12}{yours:>12.6g}{mine:>12.6g}"
-                    f"{mine - yours:>12.3g}{share:>11}"
+                    f"{_clock(second):>8}  {compartment:<12}{coarse:>12.6g}{fine:>12.6g}"
+                    f"{mine:>12.6g}{mine - fine:>14.3g}{share:>10}{step_error:>12}"
                 )
 
     _write_our_trajectories(ours)
@@ -485,6 +507,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     write = commands.add_parser("write", help="write every scenario as Gas Man's JSON")
     write.add_argument("--to", type=Path, required=True)
+    write.add_argument("--step-ms", type=int, default=GASMAN_STEP_MS)
 
     settings = commands.add_parser("ini", help="check and patch Gas Man's settings file")
     settings.add_argument("--from", dest="source", type=Path, required=True)
@@ -494,13 +517,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     ours.add_argument("--to", type=Path, required=True)
 
     against = commands.add_parser("compare", help="print the two programs side by side")
-    against.add_argument("--theirs", type=Path, required=True)
+    against.add_argument("--shipped-step", type=Path, required=True)
+    against.add_argument("--smallest-step", type=Path, required=True)
     against.add_argument("--to", dest="ours", type=Path, required=True)
 
     arguments = parser.parse_args(argv)
 
     if arguments.command == "write":
-        _write_scenarios(arguments.to)
+        _write_scenarios(arguments.to, arguments.step_ms)
         return 0
 
     if arguments.command == "ours":
@@ -508,7 +532,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     if arguments.command == "compare":
-        _compare(arguments.theirs, arguments.ours)
+        _compare(arguments.shipped_step, arguments.smallest_step, arguments.ours)
         return 0
 
     text = arguments.source.read_text()
