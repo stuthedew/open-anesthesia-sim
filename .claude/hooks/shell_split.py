@@ -1,6 +1,6 @@
-"""How bash splits a command line, for the four Bash guard hooks to share.
+"""How bash splits a command line, for the Bash guard hooks to share.
 
-The gate-status, floor-interpreter, push-check and gh-write guards each
+The gate-status, floor-interpreter, detached-run, push-check and gh-write guards each
 decide on a command string before it runs, so each
 has to know where one
 command ends and the next begins. The first guards each spelled that themselves - two
