@@ -10,7 +10,7 @@ touches: docs/items
 added: 2026-12-26
 closed: 2026-12-26
 pr: 2458
-payoff: the owner can pick which hidden state machines to make explicit from a list that was checked by running
+payoff: the choice of which hidden state machines to make explicit starts from a list that was checked by running
 verify: grep -qF '**Searched 2026-12-26, at commit' docs/items/PL-Q370-*.md
 sweep: every implicit state machine in the simulator, the interface and the tooling, and files each wrong state that can be reached
 ---
@@ -23,7 +23,9 @@ sweep: every implicit state machine in the simulator, the interface and the tool
 
 **What was found.** Twenty items, all under the feature `implicit-state-machines`. The most serious are `PL-0VY7` (a setting that climbs by itself), `PL-P9SG` (a corner drag that crashes the app or leaves a line across the chart), `PL-DV2W` (a preview that outlives its drag) and `PL-SZ8Y` (an agent change that fails part way). No wrong simulated value was found on any ordinary route.
 
-**Which are worth making explicit.** The project owner picks. The recommendation is, in order: the setting slider with its box and its preview, the drags on the Area layout, the agent change as one replaced record, and the run's status as one named value where `app/dashboard_frame.py` now works it out in seven functions. The last has no defect behind it.
+**Which are worth making explicit.** The search recommends, in order: the setting slider with its box and its preview, the drags on the Area layout, the agent change as one replaced record, and the run's status as one named value where `app/dashboard_frame.py` now works it out in seven functions. The last has no defect behind it.
+
+**Go-ahead.** Asked for "the state machine stuff worth doing (according to researched best practice)" (project owner, 2026-12-26). So the choice of which machines to rebuild is settled from published sources, not put to the owner. The design round that follows this search makes that choice and records it in the items of this feature.
 
 **Not checked.** A Mac, touch, a screen reader and GitHub itself. Several small machines were only read.
 
