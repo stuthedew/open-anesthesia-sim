@@ -267,9 +267,10 @@ rule in one line, and this mode holds the rest (`PL-Z90G`).
 **The rule: file the item first, then start it under its id** — `docket new`,
 then **Mode: start an item**, in
 `.claude/skills/docket/modes/start.md`. This is the cheap half of a problem the project has
-already paid for the expensive half of. `flight`, `show`, `next`, `concurrent`
-and the digest are all id-matchers, so work carrying no id gets a clean answer
-from every one of them, correctly and uselessly. And unlike a race between two
+already paid for the expensive half of. `show`, `next`,
+`concurrent` and the digest all match ids, so work carrying no id gets a clean
+answer from every one of them, correctly and uselessly. Only `flight` lists such
+a branch, and without an item it cannot say what the branch is for. And unlike a race between two
 sessions starting the same item, which closes the moment one of them pushes,
 this stays invisible after *both* have pushed (`PL-CP74`).
 
@@ -301,11 +302,11 @@ recorded" lists: the exemption is the argument, never the proof - and
 housekeeping item in front of the owner, and "the queue stops carrying twelve
 captures nobody can read" is not a restatement of the category.
 
-Two limits, both enforced. It may not sit beside a `debt_classes` entry -
+Two limits. `docket check` refuses the class beside a `debt_classes` entry -
 `defect`, `safety`, `science`, `refactor`, `perf` - because debt is the work
 that most needs a brief, and a pass that also fixed a defect is two items. And
-it is process work for the top-band rule, so a housekeeping item cannot seat
-above product work in `P1`.
+it is process work, so `docket check` advises against a `P1` band where such
+items outnumber the product work.
 
 Measured before it was built: 22 items titled "Triage ..." carrying 1,127 lines
 of brief, 12 repeating the same rationale and 2 holding a finding a later

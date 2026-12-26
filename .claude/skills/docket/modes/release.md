@@ -40,7 +40,9 @@ against the same rule afterwards (`PL-RFHH`).
 reads a bullet's leading ids with `vcs.leading_ids`, which takes no backtick.
 `ROADMAP.md` relies on that to cite ids as code in the bullets that explain a
 gate. So a bullet written as `` - `PL-B1C2` (S) ... `` is read as commentary
-and is not on the gate, and nothing reports it missing (`PL-18ZB`).
+and is not on the gate (`PL-18ZB`). `bin/docket check` then refuses an open debt
+item that the gate neither lists nor defers, but nothing reports a missing entry
+that is not debt.
 
 **Carry every open entry of the previous list, debt or not.** A frozen entry
 stays one whatever its classes become, and one the previous gate deferred - its
@@ -197,8 +199,8 @@ While the milestone waits:
    Where a patch already took every finished item, the cut still goes ahead,
    and its notes say that no item finished after the release before it.
 
-But the digest says it in *every* session, including the ones where it is
-beside the point. Offer it when the owner is choosing what to work on or has
+The digest prints "Offer X before taking new work" in every session, so whether to
+pass it on is your call. Offer it when the owner is choosing what to work on or has
 just finished something. Not in a design round, a triage pass, a
 question about one mechanism, or a review of one change — there it is noise appended to a reply
 that was about something else, and it quietly converts ideation into
@@ -372,20 +374,19 @@ previous one is untagged, and its refusal names the remedy.
 **Once the cause is fixed, running the workflow again is the session's, not
 the owner's** (project owner, 2026-10-03, `PL-F23S`; its bounds ratified over
 the owner's go after every red run and over asking before every dispatch).
-Dispatch a new run on `main` with the GitHub tools' `actions_run_trigger` -
-`method: run_workflow`, `workflow_id: tag-release.yml`, `ref: main` - then read
-the tag back with the `git ls-remote` line above. A new run, not
-`rerun_workflow_run` on the red one: a re-run uses "the same `GITHUB_SHA`
+Where the session has a GitHub tool that dispatches a workflow, dispatch
+`tag-release.yml` on `main`, then read the tag back with the `git ls-remote` line
+above. `.claude/hooks/gh_write_guard.py` lets `gh api` write only to this
+repository's pull requests, so a session whose only route is `gh` asks the owner
+to run it from Actions > tag-release > Run workflow. Start a new run rather than
+re-running the red one: a re-run uses "the same `GITHUB_SHA`
 (commit SHA) and `GITHUB_REF` (git ref) of the original event" (GitHub Docs,
 *Re-running workflows and jobs*), so it runs the script as it stood before the
 fix. The owner keeps only what a session cannot do: a dispatch GitHub refuses
 the session, which they run from Actions > tag-release > Run workflow or as
 `python3 tools/tag_release.py --apply` from a clone, since a session's own tag
 push is dropped without an error (`PL-N936`); and a tag origin already holds on
-another commit. Whether GitHub lets a session dispatch is not measured yet -
-the workflow has tagged every release since it landed at v0.5.20 -
-so the first untagged release is the measurement, and the session that meets it says in its reply what the call
-returned. Say the tag is outstanding until `git ls-remote`
+another commit. Say the tag is outstanding until `git ls-remote`
 shows it, and check rather than assume: `tools/doc_check.py` will not catch the
 gap, because a local checkout cannot tell a release never tagged from one
 tagged since it last fetched (the advisory that tried was removed in v0.3.4).

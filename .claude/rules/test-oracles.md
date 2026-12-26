@@ -42,8 +42,9 @@ test that imports `anesthesia_sim` is the simulator's, which is the rule
    the value. It does not catch a value that was wrong when it was stored. So
    each stored clinical value also needs one test whose expected literal was
    transcribed from the adopted source, with the source's table or page beside
-   it. A 10% error in sevoflurane's MAC-awake fraction passes all 1,654
-   data-dependent unit and integration tests (`PL-H1JH`).
+   it. Until `PL-H1JH` added that
+   test for MAC-awake, a 10% error in sevoflurane's fraction passed all 1,654
+   data-dependent unit and integration tests.
 4. **Say how large an error a published-data comparison can detect.** Where a
    test claims to validate the model against published data, its docstring
    states the size of error it would catch. The Yasuda comparison passes with

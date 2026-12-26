@@ -21,9 +21,9 @@ path instead (`PL-WWDT`).
 
 A **reference implementation measured nothing**, and saying otherwise in a
 reply is the same error as writing it into a file. It may still be *adopted* as
-the authority for a constant, on a recorded decision, and this project has done
-so for most of what it stores, so a reply ruling the practice out in general is
-wrong about the shipped set.
+the authority for a constant, on a recorded decision, and this project has done so for part of what it stores
+(`python3 tools/source_tier_counts.py` lists which values), so a reply ruling the
+practice out in general is wrong about the shipped set.
 
 `docs/PARAMETERS.md` § "Source hierarchy: what may be cited as the authority for a
 value" is the full statement — the three tiers, why republication does not
@@ -39,7 +39,7 @@ simulation studies, and neither measured a coefficient. Where a stored value
 is one of theirs, say so, name what the primary literature reports instead,
 and give the difference.
 
-**Which is not to say one may not be adopted, and here many are.** The
+**Which is not to say one may not be adopted, and here some are.** The
 blood:gas coefficients are De Wolf et al.'s table, kept in preference to the
 primary measurements cited beside them on the project owner's decision of
 2026-09-03 (`PL-D6LX`). The tissue:gas coefficients print in the same table,
