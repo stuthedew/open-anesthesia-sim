@@ -933,6 +933,27 @@ def _arguments(function: Function, drawing: Mapping[str, object]) -> dict[str, o
     return arguments
 
 
+def _is_frozen(owner: type) -> bool:
+    """Return whether `owner` is a dataclass whose fields cannot be set once it is built."""
+
+    built: typing.Any = owner
+
+    return bool(built.__dataclass_params__.frozen)
+
+
+@cache
+def _opening_record(owner: type) -> object:
+    """Return the record that `RECEIVERS` builds for a frozen `owner`, built once.
+
+    A drawing replaces fields in a copy of the record, and nothing here can
+    change the record itself, so one record serves every drawing. A run's
+    snapshot takes six fractions and is drawn about 47,000 times. Opening a
+    run for each of those drawings took most of this module's time (`PL-RBMY`).
+    """
+
+    return RECEIVERS[owner]()
+
+
 def _build(
     owner: type, function: Function, values: Mapping[type, object], drawing: Mapping[str, object]
 ) -> object:
@@ -949,7 +970,7 @@ def _build(
             return TIED[owner, drawn](value)
 
     if dataclasses.is_dataclass(owner) and owner in RECEIVERS:
-        record: typing.Any = RECEIVERS[owner]()
+        record: typing.Any = _opening_record(owner) if _is_frozen(owner) else RECEIVERS[owner]()
 
         return dataclasses.replace(record, **drawing)
 

@@ -27,33 +27,41 @@ explicit out-of-scope list.
   the cause produced point back to it. A head is live while the cause still
   produces items, and spent once it no longer does.
 
-## Current baseline: v0.7.3
+## Current baseline: v0.7.5
 
-v0.7.3 records what v0.8.0, the next milestone, will be, and changes nothing a
-user of the simulator sees. The project owner chose its direction: a user will
-set an adult patient's age, sex, height and weight, and the model will build
-the body from them (`PL-VZHT`). Three changes set how later milestones are
-chosen. A session now groups the owner's captured ideas into candidate releases
-and asks the owner to pick one (`PL-R9GW`). It records the owner's answers, and
-`make check` refuses a planned milestone's section that has no complete record
-(`PL-V51P`). The design rules now say to recommend the most realistic model
-that the sources support (`PL-N7N7`). In the tests, a
-`pytest.approx` comparison that gives only a relative limit now fails where
-pytest's own allowance of 1e-12 would decide the result instead (`PL-73TD`).
-The release has 5 items. It is a patch, because v0.8.0 is given to a milestone
-section, so no patch may take that number. v0.7.3 finishes two features,
-`owner-rules-in-repo` and `planning-cadence`.
+v0.7.5 stops two sets of checks from running out of time in the cloud
+containers that sessions work in. It changes nothing a user of the simulator
+sees.
 
-**No equation, step or stored value changed.** The model's code and its stored
-values are the trees v0.7.2 shipped, so every computed value is the same:
+Before each push, a session's container runs six checks and gives them 100
+seconds. The slowest one used all of that time, and the results of the other
+five were then lost, so a push went out unchecked. Each check now keeps its own
+result, and the slowest one no longer repeats work. All six finished in 50
+seconds in one run and in 55 in another (`PL-52VK`).
 
-| Tree | v0.7.2 tag | This cut | What moved |
+The audit that closes an item ran the whole test suite under a limit of 30
+minutes. In a container the suite can take longer than that, so the audit
+refused work with nothing wrong in it. It now stops the suite only once nothing
+has been printed for ten minutes, and it reports how long the suite took
+(`PL-RBMY`). Two slow simulator tests now do their repeated work once, and
+check what they checked before.
+
+The release has 2 items. It is a patch, because v0.8.0 is given to a milestone
+section, so no patch may take that number. v0.7.5 finishes one feature,
+`verify-false-reject`, which v0.7.4 had also finished before `PL-RBMY` was
+filed under it.
+
+**No equation, step or stored value changed.** The model's code, its stored
+values and its reference tests are the trees v0.7.4 shipped, so every computed
+value is the same:
+
+| Tree | v0.7.4 tag | This cut | What moved |
 | --- | --- | --- | --- |
-| `src/anesthesia_sim/core/` | `513b792` | `513b792` | nothing |
+| `src/anesthesia_sim/core/` | `794efd5` | `794efd5` | nothing |
 | `src/anesthesia_sim/data/` | `2c18351` | `2c18351` | nothing |
-| `tests/reference/` | `4fdbf10` | `77f6d24` | two comparisons, each now held to its relative limit alone |
+| `tests/reference/` | `77f6d24` | `77f6d24` | nothing |
 
-No file under `src/` changed, so every readout shows what it showed in v0.7.2.
+No file under `src/` changed, so every readout shows what it showed in v0.7.4.
 
 § "What a tag ships that its notes may not name" says how work ships that
 merges on `main` after a release is cut and before its pull request lands.
@@ -241,7 +249,9 @@ so no release's notes name it (`PL-KRS6`).
 | v0.7.0 | Completed | **The release where the compartment schematic shows where the agent is, each compartment a container filled to its tension and labeled with its amount and its share of the agent, and where the agent cost View gives the agent delivered as liquid and, at a price the user sets, as money, with every amount naming the temperature and pressure it is stated at.** | 163 items | `PL-P21M` |
 | v0.7.1 | Completed | **The release where the chart names the 1 MAC line beside the line itself, and where the model refuses a state or a step's matrix that its checks have not passed.** | 3 items | `PL-5XQ2` |
 | v0.7.2 | Completed | **The release where an "i" button beside the agent selector names the agent's ISO 5360 color, where the concentration plot gets back the height that empty rows of run lines took, and where the layout tests also run on macOS.** | 3 items | `PL-R3VK` |
-| v0.7.3 | Completed / current baseline | **The release where v0.8.0 is scoped, on the direction the project owner chose, as a patient whose body the model builds from age, sex, height and weight, and where the simulator itself is unchanged.** | 5 items | `PL-K1Z5` |
+| v0.7.3 | Completed | **The release where v0.8.0 is scoped, on the direction the project owner chose, as a patient whose body the model builds from age, sex, height and weight, and where the simulator itself is unchanged.** | 5 items | `PL-K1Z5` |
+| v0.7.4 | Completed | **The release where the charts redraw faster when two long runs are compared, where one press of Tab reaches the issue-page link after a run fails, and where the tests catch nine screen faults that no test caught before.** | 10 items | `PL-H8HQ` |
+| v0.7.5 | Completed / current baseline | **The release where the checks before each push and the audit that closes an item no longer run out of time in a session's cloud container, and where the simulator itself is unchanged.** | 2 items | `PL-Z17C` |
 
 There is no active v0.0.3 milestone. Any guide that labels the first patient
 sevoflurane build as v0.0.3 is superseded by this roadmap.

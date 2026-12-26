@@ -28,6 +28,7 @@ from __future__ import annotations
 import ast
 import io
 import tokenize
+from collections import deque
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TypeVar
@@ -280,14 +281,24 @@ def docstrings(tree: ast.AST) -> list[ast.Constant]:
     as the first statement of a scope would miss the attribute docstring,
     which no scope opens with. So a string is documentation when it stands
     alone as a statement, wherever it stands. Returned in `ast.walk` order.
+
+    The walk does not go into an expression, which holds no statement. Most of
+    a tree's nodes are inside one.
     """
-    return [
-        node.value
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Expr)
-        and isinstance(node.value, ast.Constant)
-        and isinstance(node.value.value, str)
-    ]
+    found: list[ast.Constant] = []
+    ahead: deque[ast.AST] = deque([tree])
+    while ahead:
+        node = ahead.popleft()
+        if (
+            isinstance(node, ast.Expr)
+            and isinstance(node.value, ast.Constant)
+            and isinstance(node.value.value, str)
+        ):
+            found.append(node.value)
+        ahead.extend(
+            child for child in ast.iter_child_nodes(node) if not isinstance(child, ast.expr)
+        )
+    return found
 
 
 #: The suffixes of a Python source file: a module and a type stub. A reader

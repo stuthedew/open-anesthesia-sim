@@ -95,6 +95,7 @@ from docket.frontmatter import (  # noqa: E402
     unquote,
 )
 from docket.lines import split_lines  # noqa: E402
+from docket.vcs import Runner  # noqa: E402
 
 from workflow_paths_check import declared_workflow_paths, tracked_under  # noqa: E402
 
@@ -343,9 +344,12 @@ def nearest_existing(root: Path, prefix: str) -> str:
     return "the repository root"
 
 
-def rule_files(root: Path) -> list[Path]:
-    """Every rule file the repository holds, at any depth under `RULES_DIR`, in path order."""
-    return tracked_under(root, RULES_DIR, ".md")
+def rule_files(root: Path, runner: Runner | None = None) -> list[Path]:
+    """Every rule file the repository holds, at any depth under `RULES_DIR`, in path order.
+
+    `runner` asks git, as `tracked_files` takes one.
+    """
+    return tracked_under(root, RULES_DIR, ".md", runner=runner)
 
 
 def problems(root: Path) -> list[str]:

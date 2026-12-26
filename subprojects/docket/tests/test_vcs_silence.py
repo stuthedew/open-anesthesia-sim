@@ -696,11 +696,12 @@ def test_the_sweep_covers_every_public_read_that_takes_a_runner() -> None:
     # answers nothing, so it has no answer to get wrong. `settled_branches` left
     # for `claims` in `PL-N162`, and `holdings` replaced this module's in-flight
     # reads in `PL-FX5Q`; both stay swept here, since each git call they make is
-    # still one of this module's.
-    assert public - {"fetch_remote"} == {read.name for read in READS} - {
-        "settled_branches",
-        "holdings",
-    }
+    # still one of this module's. `tracked_files` and `tracked_under` raise
+    # `Unlisted` where git does not answer, and list a directory in no
+    # repository by walking it, so neither returns an answer that declines.
+    # `test_vcs.py` tests both.
+    unswept = {"fetch_remote", "tracked_files", "tracked_under"}
+    assert public - unswept == {read.name for read in READS} - {"settled_branches", "holdings"}
 
 
 # --- what `_run_git` reads git's exit codes as -----------------------------

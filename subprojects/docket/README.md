@@ -3976,6 +3976,15 @@ in a `.cfg` or `.ini` file nothing does. The hook is read as its definition,
 calls the hook to check it drops nothing, and three such calls once refused a
 close-out that `--self` could not waive (`PL-3G9M`).
 
+`the project's own checks pass` runs `check_command` once per run and reports
+how long it took. The audit has no limit on that total, because the test suite
+grows and containers differ in speed: a total of 30 minutes once refused two
+branches on which no check had failed (`PL-RBMY`). It stops the command only
+once it has printed nothing for ten minutes, as CircleCI and Travis CI do by
+default. The check then refuses, since a stopped command gave no answer, and
+prints the last lines the command wrote, which show the step that hung. The
+audit stops everything the command started as well as the command itself.
+
 Whether the branch's tests still catch a change is measured by mutation rather
 than read from the diff (`PL-CZXN`; project owner, 2026-10-19, ratified, over
 making the old check an advisory and over keeping it). The check that did this
