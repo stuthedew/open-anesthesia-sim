@@ -74,57 +74,25 @@ use a patient monitor or an anesthesia workstation as the precedent (project
 owner, 2026-11-28, `PL-HCHG`). `.claude/skills/docket/modes/design.md` step 3
 says what a monitor may still be named for.
 
-## Name the number that would change your mind, then go and count it
+## Count before a choice
 
-Before proposing to tighten anything — a bar, a filter, a threshold, a scope
-cut, a check retirement — state what the suppressed side would have to be worth
-for the proposal to be *wrong*, and then measure it. Not "this cuts inflow by
-30%", but "this is worth it only if fewer than N% of what it suppresses would
-have mattered", followed by the count.
+- **Before proposing to tighten something**, such as a bar, a filter, a
+  threshold or a scope, or to retire a check, name the count that would make the
+  proposal wrong. Then take that count.
+- **Before taking the cheaper of two routes to one end state**, count what is
+  already downstream of the choice and would have to change to switch later.
+  With almost nothing downstream, take the cheap route and say so. With item
+  files, stored parameters, citations or users' files downstream, take the
+  durable route now. Waiting for another instance is the cheap route. Where the
+  count cannot be taken, ask the project owner's question: *of these options,
+  which will we be glad we implemented in five years?*
 
-OMB Circular A-4 names the count break-even analysis. The side with a number
-wins on fluency, not merit (Chang et al. 2024, doi:10.1073/pnas.2400215121).
+## Write a rule no wider than its argument
 
-## Count what undoing it would cost, before taking the cheaper route
-
-This is the other half of the trade above: two routes to one end state, the
-durable one slower, the cheap one destined to be redone. Doing it twice costs
-more than doing it once, so the cheap route is a loan.
-
-State it. **Name what would have to change to switch routes later, and count
-what is already downstream of the choice.** One file and nothing stored yet:
-take the cheap route, say that is what you did, and move on. Every item file,
-every stored parameter entry, every citation in the tree: the cheap route is
-not cheaper, because the principal grows with each instance added before it is
-repaid, and the durable route is taken now.
-
-**The count runs both ways.** A mechanism with nothing downstream fails this
-test as surely as a stop-gap under a thousand call sites passes it, so it is
-never a licence to build the larger thing. Reversibility is the discriminator
-rather than size or effort (Bezos, 2015 letter to Amazon shareholders).
-
-**Waiting for another instance is the cheap route, not a third one.** A
-recommendation to build the durable route only if another instance turns up
-builds nothing now, so the count applies to it, and is taken before the wait is
-recommended. The rule of three applies only while the abstraction is unknown.
-
-**Where the count cannot be taken, the horizon decides.** The project owner's
-form of it, and the one to quote back: *of these options, which will we be glad
-we implemented in five years?* It is the tie-breaker and not the opening move:
-reach for it where the count is not available, never to avoid taking one.
-
-## Say what would falsify it, then record the instance rather than the rule
-
-An argument licenses the narrowest rule that removes the hazard, never the
-widest rule the hazard could motivate. So before writing a rule into
-`ROADMAP.md` or `docs/MODEL.md` — the two documents a later session cites to
-refuse work — say what would have to change for the sentence to stop being
-true: a new substance, a new toolkit, a new mechanism. **If the answer is
-already on the roadmap, it is an instance and not a rule.** Write it as one,
-with its condition named, and pitch the rule at the altitude that survives.
-
-It fails quietly. A wrongly permanent sentence trips no check and never can,
-because altitude is judgment rather than a fact about the tree.
+Before writing a rule into `ROADMAP.md` or `docs/MODEL.md`, name what would make
+it stop being true, such as a new substance, toolkit or mechanism. If that is
+already on the roadmap, write the rule for the present case and state the
+condition that ends it.
 
 What a displayed clinical value may imply is in `CLAUDE.md`'s safety standard.
 

@@ -231,9 +231,7 @@ like an invitation - and `bin/docket next` ranked it until `PL-JW39` named it
 apart instead. The owner's are the
 *consequential* questions - whether a feature enters `ROADMAP.md`, the order
 features come in, which of two defensible products this is, anything a user
-would see or the safety-critical standard reaches. `CLAUDE.md` divides it in
-one sentence: "The division of labour is theirs to set direction and yours to
-make it real."
+would see or the safety-critical standard reaches.
 
 **Reopening a ratified decision means choosing what it was chosen over.**
 `CLAUDE.md` asks every ratified record to name, in one clause, the alternative
@@ -537,8 +535,7 @@ anything the retirement clause's question (`CLAUDE.md` § "Prefer deterministic
 tooling over repeated model work"): what decision was it built to change, and
 where is that decision taken? Taken somewhere the line does not reach: file an
 item to route it there. No such decision: file an item to retire it, with the
-count `.claude/rules/expert-review.md` § "Name the number that would change
-your mind" asks for. Do not open the check list for what did not fire: a
+count `.claude/rules/expert-review.md` § "Count before a choice" asks for. Do not open the check list for what did not fire: a
 silent check may be a guard doing its job, and that question is asked when a
 session meets the check, not here. "Nothing" is the common answer, and the
 reply says so. Each outcome is an item rather than a fix-now edit, because
