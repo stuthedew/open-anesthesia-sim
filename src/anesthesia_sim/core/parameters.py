@@ -173,7 +173,10 @@ def require_perfusion_fractions_sum_to_one(total_perfusion_fraction: float) -> N
     """
 
     if not abs(total_perfusion_fraction - 1.0) <= FLOW_FRACTION_TOLERANCE:
-        raise SimulationConfigurationError("tissue perfusion fractions must sum to 1")
+        raise SimulationConfigurationError(
+            f"tissue perfusion fractions must sum to 1, and these sum to "
+            f"{shown(total_perfusion_fraction)}"
+        )
 
 
 def require_one_mac_deliverable(

@@ -127,10 +127,12 @@ Since `PL-SZ6G` a `CaseInstant` is a whole number of seconds, built from an
 sign and finiteness guards in `core/validation.py` had the same gaps. They are
 `require_positive_finite` and `require_nonnegative_finite`, and
 `TimeStep` is built on the first of them. `PL-3800` moved both guards
-onto these checks. They have no supported range against which to reject an
-`int` too large for a `float`. So they reject it by name, as outside the range
-a `float` can represent. Before, `math.isfinite` raised `OverflowError` while
-converting it (`core/validation.py`). Neither guard builds a type, so neither
+onto these checks. The two guards added there since,
+`require_positive_or_infinite` and `require_finite`, make them too. None of the
+four has a supported range against which to reject an `int` too large for a
+`float`. So they reject it by name, as outside the range a `float` can
+represent. Before `PL-3800`, `math.isfinite` raised `OverflowError` while
+converting it (`core/validation.py`). None of the four builds a type, so none
 asks whether its value was built as another quantity. Until `PL-QX2G`, a
 checked flow passed in as a circuit volume was a swapped argument that nothing
 caught. Every volume is now a `CompartmentVolume`, so the stored-value check

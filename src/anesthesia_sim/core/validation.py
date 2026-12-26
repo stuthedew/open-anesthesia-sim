@@ -203,12 +203,12 @@ def _require_within_the_float_range(name: str, value: float) -> None:
 
     `math.isfinite` converts an `int` to a `float` before it returns, and
     raises `OverflowError` for an `int` it cannot convert. So an `int` beyond
-    the float range used to escape both guards above as Python's own
+    the float range used to escape the guards above as Python's own
     exception, which named neither the field nor the bound.
     A step of `10**400` s was refused that way rather than as a step
     (`PL-3800`, which folded in the step half of `PL-21V4`). The other guards
     in `core/` have a supported range to refuse such an `int` against
-    (`core/supported_ranges.py`). These two guards check only the sign, so
+    (`core/supported_ranges.py`). The four guards above have none, so
     their bound is the `float`'s own: `sys.float_info.max` on either side of
     zero.
 
