@@ -126,6 +126,7 @@ LANE_ONLY = (
     "docs/pr-bodies",
     "docs/stress-2026-09-25",
     "docs/session-ledger.tsv",
+    "docs/effort-trial-arms.tsv",
     "docs/ci-runs.tsv",
     "docs/blind-review-findings.tsv",
     "docs/blind-review-findings.md",

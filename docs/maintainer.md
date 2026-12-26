@@ -80,7 +80,9 @@ review, `.claude/skills/model-review/SKILL.md`, scores closed items by how
 their work held up and brings its recommendations to you with their evidence.
 It runs monthly, and after any generator or cluster appears (project owner,
 2026-10-19, ratified, over a weekly or a quarterly cadence, `PL-63CB`).
-`docs/model-review.md` holds its trials and its dated findings.
+`docs/model-review.md` holds its trials and its dated findings. One saved
+script, `tools/model_review.py`, computes every number in a run (project owner,
+2026-12-26, ratified, over each run writing its own scripts, `PL-3H3M`).
 
 **Correctness comes before cost** (project owner, 2026-11-24, ratified, over
 keeping the rule of 2026-10-19 absolute, `PL-1WTY`). A cheaper model or a lower
@@ -359,14 +361,15 @@ the app's effort picker. A cap only lowers a level, though. A session in the
 `xhigh` arm whose picker sent `high` runs at `high`. So keep the picker at
 `xhigh` for the length of the trial.
 
-Each session's start-of-session digest names its arm. The digest line stays
-in the session's transcript. The model review reads each session's line once
-and keeps the arm in `docs/effort-trial-arms.tsv`, so a later review reads
-only the sessions that are new since, and an arm survives the harness
-dropping the session (`PL-JYC2`). A session no
-longer repeats the arm in its first reply, because you do not act on it
-(`PL-J1ZM`). Sessions on your own computer are
-not in the trial, and the script writes nothing there.
+Each session's start-of-session digest names its arm. The digest line stays in
+the session's transcript. The model review reads each session's line once, or
+works the arm out from the session's id for a Projects thread, whose line is
+not among its recorded events (`PL-3H3M`). It keeps the arm in
+`docs/effort-trial-arms.tsv`, so a later review reads only the sessions that
+are new since, and an arm survives the harness dropping the session
+(`PL-JYC2`). A session no longer repeats the arm in its first reply, because
+you do not act on it (`PL-J1ZM`). Sessions on your own computer are not in the
+trial, and the script writes nothing there.
 
 The trial runs whatever model you start a session on, and changing the model
 does not end it (project owner, 2026-11-11, `PL-7KF5`). The review compares
@@ -434,7 +437,8 @@ model that served its last turn, any model the owner switched to, its effort
 level, its tokens by kind, its cost in USD as the harness reports it, and the
 date the row was written. A closed item is linked to its sessions through its
 `pr:` field. The squash commit for that pull request carries the session's
-`Claude-Session:` trailer. `docs/pr-bodies/` is the fallback source.
+`Claude-Session:` trailer. `docs/pr-bodies/` is the fallback source, and the
+commits of the pull request's own branch are the last one.
 
 **Only the model review writes the ledger, from the harness's own record**
 (project owner, 2026-10-17, ratified, over a field or trailer that each working

@@ -1112,6 +1112,38 @@ def test_a_thumb_held_when_the_run_starts_over_is_let_go_and_its_release_applies
     assert _concentration(view).chart.preview_label(0) is None
 
 
+@pytest.mark.parametrize("how", ["Reset", "agent change"])
+def test_a_press_held_on_the_track_when_the_run_starts_over_sets_nothing_on_the_new_run(
+    application: QApplication, how: str
+) -> None:
+    """`PL-0VY7`: Fusion repeats a held track press, and a start-over ends the repeat.
+
+    Before the fix, the flow went on climbing in the new run while the button
+    was held. The wait is longer than the 500 ms that Qt leaves before the
+    first repeat.
+    """
+
+    controller, view, run, control, _ = _flow_slider_at_four(application, _Platform.FUSION)
+    slider = control.slider
+    window = view.windowHandle()
+    track_end = slider.mapTo(view, QPoint(slider.width() - 1, slider.height() // 2))
+    left, none = Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier
+
+    QTest.mousePress(window, left, none, track_end)
+    stepped = controller.settings().fresh_gas_flow_l_min
+    _start_over(application, run, how)
+    started_over = (controller.settings(), controller.record().control_timeline)
+    QTest.qWait(700)
+    held_on = (controller.settings(), controller.record().control_timeline)
+    QTest.mouseRelease(window, left, none, track_end)
+    _settle(application)
+
+    assert stepped == 4.1
+    assert started_over[1] == ()
+    assert held_on == started_over
+    assert (controller.settings(), controller.record().control_timeline) == started_over
+
+
 def _next_workspace(view: SimulationView) -> None:
     """Press the shortcut that shows the next Workspace, as the window receives it."""
 
@@ -1249,6 +1281,95 @@ def test_a_thumb_held_in_a_second_controls_view_on_a_second_run_is_let_go(
     assert not control.slider.isSliderDown()
     assert controllers[1].settings() == in_force
     assert not any(controller.has_failed for controller in controllers)
+
+
+def _open_a_question(view: SimulationView) -> None:
+    """Choose another agent with the arrow key, which asks before it discards the run."""
+
+    selector = view.runs[0]._agent_dropdown
+    selector.setFocus(Qt.FocusReason.TabFocusReason)
+    QTest.keyClick(selector, Qt.Key.Key_Down)
+
+
+def _open_a_menu(view: SimulationView) -> None:
+    """Open the current tab's menu, as Shift+F10 on the tab does."""
+
+    tab = view.tab_strip.tab_at(view.workspaces.active)
+    tab.setFocus(Qt.FocusReason.TabFocusReason)
+    QTest.keyClick(tab, Qt.Key.Key_F10, Qt.KeyboardModifier.ShiftModifier)
+
+
+def _menu_or_question(view: SimulationView) -> QWidget | None:
+    return QApplication.activePopupWidget() or view.runs[0]._new_case_dialog
+
+
+@pytest.mark.parametrize(
+    ("open_it", "part"),
+    [
+        (_open_a_question, "handle"),
+        (_open_a_menu, "handle"),
+        (_open_a_question, "track"),
+        (_open_a_menu, "track"),
+    ],
+    ids=["question, handle", "menu, handle", "question, track", "menu, track"],
+)
+def test_a_slider_whose_release_went_to_a_question_or_a_menu_is_let_go(
+    application: QApplication, open_it: Callable[[SimulationView], None], part: str
+) -> None:
+    """`PL-0VY7`: a hold ends with the mouse button, whatever took the release.
+
+    A mouse button holds the flow slider while the keyboard opens a question
+    or a menu. Qt then gives the slider no release. Before the fix, a held
+    handle kept its preview on the charts, and a held press on Fusion's track
+    kept raising the flow after the user had let go. Now the slider is let go
+    when the question or the menu opens.
+    """
+
+    controller, view, run, control, _ = _flow_slider_at_four(application, _Platform.FUSION)
+    # An agent change asks its question only when there is a recorded run to lose.
+    controller.start()
+    _advance(controller, 60)
+    controller.pause()
+    view.render_tick()
+    view.activateWindow()
+    slider = control.slider
+    window = view.windowHandle()
+    _, handle_centre, _ = _handle_rect(slider)
+    x = handle_centre if part == "handle" else slider.width() - 2
+    pressed = slider.mapTo(view, QPoint(x, slider.height() // 2))
+    left, none = Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier
+
+    QTest.mousePress(window, left, none, pressed)
+
+    if part == "handle":
+        QTest.mouseMove(window, pressed + QPoint(40, 0))
+
+    view.render_tick()
+    while_held = (slider.hold is not None, _preview_labels(view) != set())
+    open_it(view)
+    opened = _menu_or_question(view) is not None
+    QTest.qWait(150)
+    after_opening = (controller.settings().fresh_gas_flow_l_min, run.preview)
+    # Longer than the 500 ms that Qt leaves before it repeats a step.
+    QTest.qWait(600)
+    before_release = (controller.settings().fresh_gas_flow_l_min, run.preview)
+    # Released far from the menu, so that it chooses none of the entries.
+    QTest.mouseRelease(window, left, none, QPoint(view.width() - 4, view.height() - 4))
+
+    if (still_open := _menu_or_question(view)) is not None:
+        QTest.keyClick(still_open, Qt.Key.Key_Escape)
+
+    QTest.qWait(700)
+    view.render_tick()
+
+    assert while_held == (True, part == "handle")
+    assert opened, "the keyboard must open the question or the menu during the hold"
+    assert slider.hold is None
+    assert run.preview is None
+    assert _preview_labels(view) == set()
+    assert after_opening == (4.0 if part == "handle" else 4.1, None)
+    assert before_release == after_opening
+    assert controller.settings().fresh_gas_flow_l_min == after_opening[0]
 
 
 def test_letting_go_of_one_dial_keeps_the_preview_of_the_value_typed_for_another(

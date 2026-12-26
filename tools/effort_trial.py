@@ -90,8 +90,18 @@ that have no row in the record yet, and saves each one's events to files. Then
 `python3 tools/effort_trial.py record SESSION FILE...` reads the lines from
 those files with `read_lines`, the parser kept beside the functions that write
 the lines, and appends the session's row. A later review reads only the
-sessions that are new since. A working session writes nothing about itself,
-as the ledger's design requires (`PL-92ZN`).
+sessions that are new since.
+
+**A Projects thread's session-start line is not among its events.** None of the
+threads read on 2026-12-26 returned one, so `record --derive` works the arm out
+instead. It reads the hook's session id from the thread's saved `result` events
+and applies `arm_for`, the rule the hook itself applied. The run of 2026-11-24
+read 120 printed lines, and every one agreed with that rule. The row then says
+which arm the thread drew. It does not say that the hook ran there or that the
+thread kept to the level (`PL-3H3M`).
+
+A working session writes nothing about itself, as the ledger's design requires
+(`PL-92ZN`).
 
 **What it refuses.** An existing `.claude/settings.local.json` that is not a
 JSON object is left alone, and the printed line says the session is in
@@ -304,7 +314,24 @@ def read_lines(text: str) -> ArmReading:
     return ArmReading("none" if neither else None, moved_to, 0)
 
 
-def _read_table(path: Path, needed: tuple[str, ...]) -> list[dict[str, str]]:
+# regex: one JSON key and its UUID value, found anywhere in a saved page of
+# events. The page can be JSON inside a JSON string, whose quotes are escaped,
+# so no single parse reads every page.
+HOOK_ID_RE = re.compile(r'\\*"session_id\\*":\s*\\*"([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})')
+
+
+def derived_arm(text: str) -> str:
+    """Return the arm that the one hook session id in `text` draws, or raise `ValueError`."""
+    ids = sorted(set(HOOK_ID_RE.findall(text)))
+    if len(ids) != 1:
+        raise ValueError(
+            f"the events name {len(ids)} hook session ids, and one is needed. Save only the "
+            "session's `result` events, since some other kinds carry another id"
+        )
+    return arm_for(ids[0])
+
+
+def read_table(path: Path, needed: tuple[str, ...]) -> list[dict[str, str]]:
     """Return the rows of the tab-separated file at `path`, or raise `ValueError` saying why not.
 
     The file is split on tabs and newlines alone, as `docket.sessions` reads the
@@ -322,7 +349,7 @@ def recorded(arms_path: Path) -> dict[str, dict[str, str]]:
     """Return the arms record by session id, or an empty one where there is no record yet."""
     if not arms_path.exists():
         return {}
-    return {row["session_id"]: row for row in _read_table(arms_path, ARMS_COLUMNS)}
+    return {row["session_id"]: row for row in read_table(arms_path, ARMS_COLUMNS)}
 
 
 def pending(ledger_path: Path, arms_path: Path) -> list[str]:
@@ -332,7 +359,7 @@ def pending(ledger_path: Path, arms_path: Path) -> list[str]:
     thread created before `THREADS_JOIN`, which is in neither arm by rule.
     """
     done = recorded(arms_path)
-    rows = _read_table(ledger_path, ("session_id", "created_at", "origin"))
+    rows = read_table(ledger_path, ("session_id", "created_at", "origin"))
     due: list[tuple[datetime, str]] = []
     for row in rows:
         created = datetime.fromisoformat(row["created_at"])
@@ -345,13 +372,20 @@ def pending(ledger_path: Path, arms_path: Path) -> list[str]:
 
 
 def record(
-    session_id: str, texts: list[str], arms_path: Path, today: str, none: bool = False
+    session_id: str,
+    texts: list[str],
+    arms_path: Path,
+    today: str,
+    none: bool = False,
+    derive: bool = False,
 ) -> tuple[int, str]:
     """Append `session_id`'s arm, read from `texts`, to the arms record.
 
     Return an exit status and the line to print. `none` records a session whose
     events hold no "Effort trial:" line as in neither arm, which the review does
-    only once it has checked that every page of the events was saved. A session
+    only once it has checked that every page of the events was saved. `derive`
+    works the arm out from the hook's session id where there is no line, as the
+    review does for a Projects thread. A session
     already recorded is refused, so a row once written is never changed.
     """
     if not session_id.startswith("session_"):
@@ -360,6 +394,11 @@ def record(
         return 1, f"effort_trial: {session_id} already has a row in {arms_path.name}"
     reading = read_lines("\n".join(texts))
     arm = reading.arm
+    if arm is None and derive:
+        try:
+            arm = derived_arm("\n".join(texts))
+        except ValueError as error:
+            return 1, f"effort_trial: no arm for {session_id}: {error}"
     if arm is None:
         if not none:
             return 1, (
@@ -482,11 +521,21 @@ def main(argv: list[str]) -> int:
         parser.add_argument("session", help="the ledger's session id, session_...")
         parser.add_argument("files", nargs="*", type=Path, help="the session's saved events")
         parser.add_argument("--none", action="store_true", help="record no line as neither arm")
+        parser.add_argument(
+            "--derive",
+            action="store_true",
+            help="where there is no line, work the arm out from the hook's session id",
+        )
         args = parser.parse_args(argv[1:])
         try:
             texts = [path.read_text(encoding="utf-8", errors="replace") for path in args.files]
             status, line = record(
-                args.session, texts, ARMS_PATH, datetime.now(UTC).date().isoformat(), args.none
+                args.session,
+                texts,
+                ARMS_PATH,
+                datetime.now(UTC).date().isoformat(),
+                args.none,
+                args.derive,
             )
         except (OSError, ValueError) as error:
             status, line = 1, f"effort_trial: could not record the arm ({error})"

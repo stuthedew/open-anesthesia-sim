@@ -71,6 +71,9 @@ COPIES = {
         "the owner's reference, which records the models overview's prices and the "
         "measurements that chose the table's models"
     ),
+    "docs/model-review.md": (
+        "the record of each model review, whose tables count past sessions by the model they ran on"
+    ),
     "subprojects/docket/README.md": "the table's format, with an example rule",
     "model-evidence.toml": "a commented example of an evidence entry",
     "subprojects/docket/src/docket/sessions.py": (

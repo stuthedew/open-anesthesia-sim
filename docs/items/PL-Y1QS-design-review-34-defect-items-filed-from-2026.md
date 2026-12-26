@@ -17,3 +17,5 @@ payoff: the interface's widget module either loses the design cause that keeps c
 **Why it matters.** A declared file is an item's scope, not proof that the fault lay there, so the count is a lead. But a file that keeps collecting defects is often one whose design makes them easy to write, and a design cause fixed once removes the next ones.
 
 **Done when.** The review names the design cause, with a plan filed as items, or records that the items share no cause, with the evidence, as `PL-DZHD` did.
+
+**One cause found 2026-12-26 by building `PL-0VY7`.** The setting slider and its box kept what the user was doing in seven separate flags, which could contradict each other, and Qt's own `isSliderDown` stood in for an eighth fact that it does not hold. `PL-DV2W`, `PL-0VY7` and `PL-QYCN` all came from that. Each is now one named value: `_SettingSlider.hold` and `ParameterSlider._open_entry`. The review should ask how many of the 34 items were about those flags, and whether another widget in the file still keeps its state that way.

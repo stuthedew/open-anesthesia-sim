@@ -60,6 +60,7 @@ from PySide6.QtCore import (
     QModelIndex,
     QObject,
     QPoint,
+    QPointF,
     QRect,
     QRectF,
     QSignalBlocker,
@@ -78,6 +79,7 @@ from PySide6.QtGui import (
     QFocusEvent,
     QFont,
     QFontMetrics,
+    QGuiApplication,
     QHideEvent,
     QKeyEvent,
     QMouseEvent,
@@ -1766,6 +1768,58 @@ class DialInput(Enum):
     RELEASE = "a released thumb"
 
 
+#: How often a held setting slider looks whether it is still being held, in
+#: milliseconds. It is the time between two steps that Qt repeats for a press
+#: held on the track (`QAbstractSlider::setRepeatAction` in qtbase 6.11), so at
+#: most one step follows a release that the slider did not see.
+_HOLD_CHECK_MS: Final = 50
+
+
+@dataclass(frozen=True, slots=True)
+class _TrackHold:
+    """A mouse button held on a setting slider's track, where Qt may repeat the press's step.
+
+    Attributes:
+        button: The mouse button that is held. The hold ends when this button
+            is released, whatever other button is down by then.
+    """
+
+    button: Qt.MouseButton
+
+
+@dataclass(frozen=True, slots=True)
+class _HandleHold:
+    """A setting slider's handle held by the pointer, or held down by the program.
+
+    Attributes:
+        button: The mouse button that holds the handle, or `NoButton` where
+            the program does.
+        grab_offset: The distance in pixels from the handle's left edge to
+            the point where the pointer took it, or None where Qt measures
+            the drag itself.
+        previewed: Whether this hold has asked for a preview, which then
+            ends with the hold.
+    """
+
+    button: Qt.MouseButton
+    grab_offset: int | None = None
+    previewed: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class _CanceledHold:
+    """A hold that the program ended before the user let go of the button (`cancel_hold`).
+
+    It lasts until the button's release. Until then, the rest of the gesture
+    moves nothing.
+
+    Attributes:
+        button: The mouse button that is still down.
+    """
+
+    button: Qt.MouseButton
+
+
 class _SettingSlider(QSlider):
     """A horizontal slider on which a press on the track is one input, and one on the handle a grab.
 
@@ -1820,9 +1874,24 @@ class _SettingSlider(QSlider):
     would repeat into the run with no announcement, and its steps would be
     counted as part of the drag.
 
-    **A hold on the handle can be canceled** (`cancel_hold`, `PL-HPD0`). The
-    handle goes back to the value the slider holds, the rest of the gesture
-    moves nothing, and its release applies nothing.
+    **`hold` says what a held mouse button is doing to the slider**
+    (`PL-0VY7`). It is one value, so no two parts of the slider can disagree
+    about it. `isSliderDown` cannot stand in for it, because Qt returns False
+    from it while the button is held on the track.
+
+    **A hold can be canceled** (`cancel_hold`, `PL-HPD0`). The handle goes
+    back to the value the slider holds, a step that Qt was repeating stops,
+    the rest of the gesture moves nothing, and its release applies nothing.
+
+    **A hold ends with the button that began it, whatever else is down or
+    open** (`PL-0VY7`). Another button that is pressed or released meanwhile
+    does nothing. A menu or a question can be opened with the keyboard while
+    the button is down. Qt then gives the menu the pointer's events, and the
+    window behind a question gets none, so the slider would never see the
+    release. A preview would stay on the charts, and a step that Qt repeats on
+    the track would go on for good. So while the pointer holds the slider, the
+    slider looks every `_HOLD_CHECK_MS` whether something has taken the
+    pointer, and whether the button is still down (`hold_lost`).
 
     **Assistive technology is told the setting, not the position**
     (`PL-9QY5`). The slider's position is a count of display steps, such as
@@ -1831,6 +1900,8 @@ class _SettingSlider(QSlider):
     for instead, in the setting's own unit.
 
     Attributes:
+        hold: What the held mouse button is doing, or None while no button is
+            held on the slider.
         jumping: True only while a press on the track moves the handle to
             the pointer.
         control: The setting this slider sets, which words its value for
@@ -1843,10 +1914,13 @@ class _SettingSlider(QSlider):
             slider while its handle is not held. It asks for the box in which
             the setting is typed (`ParameterSlider.open_entry`, `PL-LS34`),
             and applies nothing.
+        hold_lost: Emitted when the pointer's hold on the slider is over and
+            the slider has not seen the release, or can no longer see it.
     """
 
     input_started = Signal()
     entry_requested = Signal()
+    hold_lost = Signal()
 
     def __init__(self, control: ControlInput, decimals: int) -> None:
         """Build the slider for one setting.
@@ -1861,12 +1935,16 @@ class _SettingSlider(QSlider):
         self.jumping = False
         self.control = control
         self.decimals = decimals
-        self._grab_offset: int | None = None
+        self.hold: _TrackHold | _HandleHold | _CanceledHold | None = None
         self._ignored_keys: set[int] = set()
         self._ignoring_swipe = False
-        # True from a canceled hold until the release of the mouse button that
-        # held the handle (`cancel_hold`).
-        self._hold_cancelled = False
+        # Qt emits `sliderPressed` whatever took the handle: a press on it, a
+        # press on the track that moved it to the pointer, or the program. So
+        # the hold is recorded there. This connection is the signal's first, so
+        # every other listener finds the hold recorded.
+        self.sliderPressed.connect(self._record_handle_hold)
+        self._hold_check = QTimer(self, interval=_HOLD_CHECK_MS)
+        self._hold_check.timeout.connect(self._check_the_hold)
 
     def setting(self) -> float:
         """Return the setting that the slider's value stands for, in the setting's unit."""
@@ -1887,7 +1965,7 @@ class _SettingSlider(QSlider):
             setting: The setting asked for, in the setting's unit.
         """
 
-        if self.isSliderDown() or not math.isfinite(setting):
+        if self.handle_held or not math.isfinite(setting):
             return
 
         lowest = slider_value(self.minimum(), self.decimals)
@@ -1896,33 +1974,128 @@ class _SettingSlider(QSlider):
         self.input_started.emit()
         self.setValue(position)
 
-    def cancel_hold(self) -> None:
-        """End a pointer's hold on the handle without applying the value under it.
+    @property
+    def handle_held(self) -> bool:
+        """Whether the pointer or the program holds the handle."""
+
+        return isinstance(self.hold, _HandleHold)
+
+    def _record_handle_hold(self) -> None:
+        if not self.handle_held:
+            self.hold = _HandleHold(
+                self.hold.button if self.hold is not None else Qt.MouseButton.NoButton
+            )
+
+    def _check_the_hold(self) -> None:
+        """Let go of the slider if the pointer has left it, or would release it unseen."""
+
+        if self.hold is None:
+            self._hold_check.stop()
+            return
+
+        question = QApplication.activeModalWidget()
+        blocked = question is not None and not question.isAncestorOf(self)
+
+        if not QGuiApplication.mouseButtons() & self.hold.button:
+            self._end_a_lost_hold()
+        elif blocked or QApplication.activePopupWidget() is not None:
+            self._report_a_lost_hold()
+
+    def _report_a_lost_hold(self) -> None:
+        """Say that the hold is lost, and cancel it where no listener has."""
+
+        if not isinstance(self.hold, _CanceledHold):
+            self.hold_lost.emit()
+            self.cancel_hold()
+
+    def _end_a_lost_hold(self) -> None:
+        """Cancel a hold whose release the slider did not see, and end it for Qt's slider too.
+
+        Qt's slider keeps its own record of the part that is pressed, and
+        clears it only at a release. Left set, it would let a later drag with
+        the right button move the handle and set the value.
+        """
+
+        self._report_a_lost_hold()
+        self._release_canceled_hold(
+            QMouseEvent(
+                QEvent.Type.MouseButtonRelease,
+                QPointF(),
+                QPointF(),
+                Qt.MouseButton.LeftButton,
+                Qt.MouseButton.NoButton,
+                Qt.KeyboardModifier.NoModifier,
+            )
+        )
+
+    def _release_canceled_hold(self, release: QMouseEvent) -> None:
+        """End a canceled hold, applying nothing.
+
+        Args:
+            release: The release that Qt's slider sees. Its signals are
+                blocked, so it only stops counting the handle as pressed.
+        """
+
+        self.hold = None
+
+        with QSignalBlocker(self):
+            super().mouseReleaseEvent(release)
+
+    def note_preview(self) -> None:
+        """Record that the hold on the handle has asked for a preview."""
+
+        if isinstance(self.hold, _HandleHold):
+            self.hold = replace(self.hold, previewed=True)
+
+    def end_hold(self) -> bool:
+        """Record that nothing is held any more, and return whether the hold owes a preview's end.
+
+        The card calls this when Qt says that the handle was released, before
+        it applies the released value, so that the frame drawn for that value
+        already finds the handle free.
+        """
+
+        previewed = isinstance(self.hold, _HandleHold) and self.hold.previewed
+        self.hold = None
+
+        return previewed
+
+    def cancel_hold(self) -> bool:
+        """End a hold on the handle or the track, and return whether it owes a preview's end.
 
         The handle goes back to the value the slider holds, and no signal is
-        emitted, so nothing is applied and no preview is reported as ended.
-        Until the mouse button that held the handle is released, a move of the
-        pointer moves nothing, and the release applies nothing. A slider whose
-        handle is not held is left as it is.
+        emitted, so nothing is applied. A step that Qt was repeating on the
+        track stops (`PL-0VY7`). Until the mouse button is released, a move of
+        the pointer moves nothing, and the release applies nothing. A handle
+        that the program holds has no release to wait for, so it is free at
+        once. A slider that nothing holds is left as it is.
 
         Each platform ends a pointer gesture in this way when something takes
         it away. Android's `MotionEvent.ACTION_CANCEL` says "You should not
         perform any action that you normally would as a result of this
         gesture", and `PL-HPD0` lists the other sources.
+
+        Returns:
+            True where the hold had asked for a preview. The caller then ends
+            it, unless the run already has.
         """
 
-        if not self.isSliderDown():
-            return
+        if self.hold is None or isinstance(self.hold, _CanceledHold):
+            return False
 
-        self._hold_cancelled = True
-        self._grab_offset = None
+        previewed = isinstance(self.hold, _HandleHold) and self.hold.previewed
+        button = self.hold.button
+        self.hold = None if button == Qt.MouseButton.NoButton else _CanceledHold(button)
+        self.setRepeatAction(QSlider.SliderAction.SliderNoAction)
 
         with QSignalBlocker(self):
             self.setSliderPosition(self.value())
             self.setSliderDown(False)
 
+        return previewed
+
     def keyPressEvent(self, event: QKeyEvent) -> None:  # Qt spells this in camelCase.
-        if self.isSliderDown():
+        if self.handle_held:
             self._ignored_keys.add(event.key())
             event.accept()
             return
@@ -1963,7 +2136,7 @@ class _SettingSlider(QSlider):
         if starts:
             self._ignoring_swipe = False
 
-        if self.isSliderDown() or self._ignoring_swipe:
+        if self.handle_held or self._ignoring_swipe:
             self._ignoring_swipe = event.phase() not in (
                 Qt.ScrollPhase.NoScrollPhase,
                 Qt.ScrollPhase.ScrollEnd,
@@ -1982,8 +2155,12 @@ class _SettingSlider(QSlider):
             event.accept()
             return
 
-        # No button was down, so no canceled hold is still going on.
-        self._hold_cancelled = False
+        if self.hold is not None:
+            # No button was down, so the hold before is over, and its release
+            # never arrived.
+            self._end_a_lost_hold()
+
+        self._hold_check.start()
         self.input_started.emit()
         button = event.button().value
         moves_to_pointer = self.style().styleHint(
@@ -1991,7 +2168,7 @@ class _SettingSlider(QSlider):
         )
 
         if button & moves_to_pointer != button:
-            super().mousePressEvent(event)
+            self._press_as_qt_does(event)
             return
 
         options = QStyleOptionSlider()
@@ -2004,7 +2181,7 @@ class _SettingSlider(QSlider):
             self.jumping = True
 
             try:
-                super().mousePressEvent(event)
+                self._press_as_qt_does(event)
             finally:
                 self.jumping = False
 
@@ -2018,15 +2195,33 @@ class _SettingSlider(QSlider):
             self.setValue(held)
 
         if self.isSliderDown():
-            self._grab_offset = event.position().toPoint().x() - handle.x()
+            self.hold = _HandleHold(event.button(), event.position().toPoint().x() - handle.x())
             self.sliderPressed.emit()
 
+    def _press_as_qt_does(self, event: QMouseEvent) -> None:
+        """Let Qt handle a press, and record the hold it began.
+
+        The press counts as a hold on the track until Qt says that the handle
+        is down (`sliderPressed`). Qt refuses a press with a button that does
+        nothing to a slider, so no hold begins there. Qt sets its repeat after
+        the first step has been applied, so the repeat is stopped here where
+        applying that step canceled the hold.
+        """
+
+        self.hold = _TrackHold(event.button())
+        super().mousePressEvent(event)
+
+        if not event.isAccepted():
+            self.hold = None
+        elif isinstance(self.hold, _CanceledHold):
+            self.setRepeatAction(QSlider.SliderAction.SliderNoAction)
+
     def mouseMoveEvent(self, event: QMouseEvent) -> None:  # Qt spells this in camelCase.
-        if self._hold_cancelled:
+        if isinstance(self.hold, _CanceledHold):
             event.accept()
             return
 
-        if self._grab_offset is None or not self.isSliderDown():
+        if not isinstance(self.hold, _HandleHold) or self.hold.grab_offset is None:
             super().mouseMoveEvent(event)
             return
 
@@ -2037,7 +2232,7 @@ class _SettingSlider(QSlider):
         )
         handle_width = self._handle_rect().width()
         span = groove.width() - handle_width
-        handle_left = event.position().toPoint().x() - self._grab_offset - groove.x()
+        handle_left = event.position().toPoint().x() - self.hold.grab_offset - groove.x()
         self.setSliderPosition(
             QStyle.sliderValueFromPosition(
                 self.minimum(), self.maximum(), handle_left, span, options.upsideDown
@@ -2046,24 +2241,30 @@ class _SettingSlider(QSlider):
         event.accept()
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # Qt spells this in camelCase.
-        if event.buttons():
-            # A second button was let go while the first still holds the handle.
+        if self.hold is None or event.button() != self.hold.button:
+            # Another button than the one that holds the slider was let go.
             event.accept()
             return
 
-        self._grab_offset = None
+        self._hold_check.stop()
+        # Qt's slider ignores a release while another button is down, so it is
+        # told of none.
+        release = QMouseEvent(
+            event.type(),
+            event.position(),
+            event.globalPosition(),
+            event.button(),
+            Qt.MouseButton.NoButton,
+            event.modifiers(),
+        )
+        event.accept()
 
-        if self._hold_cancelled:
-            self._hold_cancelled = False
-
-            # Qt's own release still runs, so the slider no longer counts the
-            # handle as pressed. Its signals are blocked, so it applies nothing.
-            with QSignalBlocker(self):
-                super().mouseReleaseEvent(event)
-
+        if isinstance(self.hold, _CanceledHold):
+            self._release_canceled_hold(release)
             return
 
-        super().mouseReleaseEvent(event)
+        super().mouseReleaseEvent(release)
+        self.hold = None
 
     def _handle_rect(self) -> QRect:
         """Return the handle's rectangle, in this slider's pixels, as the style draws it."""
@@ -2649,6 +2850,27 @@ class NoteButton(QPushButton):
             announce(self, self.note.text(), interrupt=False)
 
 
+@dataclass(frozen=True, slots=True)
+class _OpenEntry:
+    """What a setting's open box holds beyond its text.
+
+    Closing the box drops the whole value, so nothing of one entry is left
+    for the next (`PL-QYCN`).
+
+    Attributes:
+        edited: Whether the box holds text the user typed, and not the
+            setting in force.
+        previewed: The slider position whose preview the text draws, or None
+            where it draws none.
+        nearest: The slider positions nearest a refused number, which the
+            list beside the note offers. It is empty where there are none.
+    """
+
+    edited: bool = False
+    previewed: int | None = None
+    nearest: tuple[int, ...] = ()
+
+
 class ParameterSlider(QWidget):
     """One setting: its name, its gloss, the value in force and an integer slider under it.
 
@@ -2789,9 +3011,6 @@ class ParameterSlider(QWidget):
         self.setObjectName("parameterPanel")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setStyleSheet(panel_stylesheet(self.objectName()))
-        # Whether a preview is shown for this slider's held thumb, which
-        # `preview_ended` ends.
-        self._previewing = False
         # True only while `_on_thumb_released` applies the released value.
         self._releasing = False
         # The setting's name and unit, and the run's name while runs are
@@ -2816,12 +3035,7 @@ class ParameterSlider(QWidget):
         # The setting as this tick wrote it, which the box reads its range and
         # the setting in force from.
         self._setting = setting
-        # Whether the box is open, whether it holds text the user typed since
-        # it last showed the setting in force, and the slider position whose
-        # preview that text draws, or None where it draws none.
-        self._entry_open = False
-        self._entry_edited = False
-        self._entry_preview: int | None = None
+        self._open_entry: _OpenEntry | None = None
         self.entry = _SettingEntry(
             escape=self._on_entry_escape, left=self._on_entry_left, hidden=self._on_entry_hidden
         )
@@ -2831,9 +3045,7 @@ class ParameterSlider(QWidget):
         declare_interface_colours(self.entry)
         self.entry_unit_label = styled_label(setting.unit, color=INK)
         self.entry_note = EntryNote()
-        # The steps nearest a typed number that is not one, which a list below
-        # the note offers for the user to select (`_offer_nearest_steps`).
-        self._nearest_positions: tuple[int, ...] = ()
+        # The words of the steps in `_OpenEntry.nearest`, as the list shows them.
         self._nearest_texts = QStringListModel(self)
         self.nearest_steps = QCompleter(self._nearest_texts, self)
         self.nearest_steps.setCompletionMode(QCompleter.CompletionMode.UnfilteredPopupCompletion)
@@ -2873,6 +3085,7 @@ class ParameterSlider(QWidget):
 
         self.slider.input_started.connect(self._on_slider_input_started)
         self.slider.entry_requested.connect(self.open_entry)
+        self.slider.hold_lost.connect(self.let_go)
         # A screen reader that sets the box's text, through UI Automation or
         # the macOS accessibility interface, writes it with setText, which
         # emits textChanged and not textEdited. So every change counts as the
@@ -2972,7 +3185,7 @@ class ParameterSlider(QWidget):
                 slider_position(setting.minimum, setting.decimals),
                 slider_position(setting.maximum, setting.decimals),
             )
-            if not self.slider.isSliderDown():
+            if not self.slider.handle_held:
                 self.slider.setValue(slider_position(setting.value, setting.decimals))
 
         self.value_label.setText(setting.value_text)
@@ -2989,7 +3202,7 @@ class ParameterSlider(QWidget):
             )
         )
 
-        if not self._entry_edited:
+        if self._open_entry is None or not self._open_entry.edited:
             self._show_setting_in_entry()
 
     def value(self) -> float:
@@ -2998,53 +3211,49 @@ class ParameterSlider(QWidget):
         return self.slider.setting()
 
     def cancel_hold(self) -> None:
-        """Let go of a held thumb without applying its value, and end its preview without a signal.
+        """Let go of a held slider without applying anything, and end its preview without a signal.
 
         The View calls this when the run starts over, by a Reset or an agent
-        change, while the thumb is held (`PL-HPD0`). The run's view has already
-        dropped the preview, so `preview_ended` is not emitted. Neither is
-        `value_changed`, so the release applies nothing to the new run. A thumb
-        that is not held is left as it is. A value typed in the box is dropped
-        in the same way: the box shows the setting in force, and nothing is
-        applied or emitted.
+        change, while the thumb or the groove is held (`PL-HPD0`, `PL-0VY7`).
+        The run's view has already dropped the preview, so `preview_ended` is
+        not emitted. Neither is `value_changed`, so nothing more is applied to
+        the new run. A slider that is not held is left as it is. A value typed
+        in the box is dropped in the same way: the box shows the setting in
+        force, and nothing is applied or emitted.
         """
 
-        self._previewing = False
         self.slider.cancel_hold()
         self._drop_entry(emit=False)
 
     def let_go(self) -> None:
-        """Let go of a held thumb without applying its value, and end the preview it drew.
+        """Let go of a held slider without applying anything, and end the preview it drew.
 
         The dashboard calls this before it replaces the Areas, because the
         slider may be deleted or hidden with its View, and would then never
-        see the mouse button released (`PL-DV2W`). The run goes on, so
+        see the mouse button released (`PL-DV2W`). The slider asks for it too
+        when it will not see the release (`hold_lost`). The run goes on, so
         `preview_ended` is emitted for a preview the thumb had started. A
-        thumb that is not held is left as it is, and so is an open box, which
+        slider that is not held is left as it is, and so is an open box, which
         ends when the focus leaves it (`_on_entry_left`).
         """
 
-        if not self.slider.isSliderDown():
-            return
-
-        previewing, self._previewing = self._previewing, False
-        self.slider.cancel_hold()
-
-        if previewing:
+        if self.slider.cancel_hold():
             self.preview_ended.emit()
 
     def open_entry(self) -> None:
         """Open the box in the slider's place, with the setting in force selected and the focus.
 
-        A box already open keeps what it holds. Nothing opens while the handle
-        is held, because the drag is then the one input (`PL-M3H5`).
+        A box already open keeps what it holds. Nothing opens while a mouse
+        button is held on the slider. Opening the box hides the slider, and Qt
+        then sends the button's release elsewhere, so the step that a press on
+        the track repeats would go on after the user let go (`PL-0VY7`).
         """
 
-        if self.slider.isSliderDown():
+        if self.slider.hold is not None:
             return
 
-        if not self._entry_open:
-            self._entry_open = True
+        if self._open_entry is None:
+            self._open_entry = _OpenEntry()
             self._show_setting_in_entry()
             self.entry_row.setHidden(False)
             self._presses.watch(True)
@@ -3119,7 +3328,8 @@ class ParameterSlider(QWidget):
             and isinstance(event, QKeyEvent)
             and event.key() == Qt.Key.Key_Down
             and event.modifiers() == Qt.KeyboardModifier.NoModifier
-            and self._nearest_positions
+            and self._open_entry is not None
+            and self._open_entry.nearest
             and not self.entry_note.isHidden()
             and not self.nearest_list.isVisible()
         ):
@@ -3182,18 +3392,18 @@ class ParameterSlider(QWidget):
         be a different step from the number entered.
         """
 
-        if not self._entry_open:
+        if self._open_entry is None:
             return
 
         too_long = typed_setting_too_long_note(text, self._setting)
 
         if too_long is not None:
             self.entry.put_back()
-            self._show_entry_note(too_long)
+            self._refuse_entry(too_long, ())
             return
 
         self.entry.keep()
-        self._entry_edited = True
+        self._open_entry = replace(self._open_entry, edited=True)
         self._presses.watch(True)
         position = typed_setting_position(text, self._setting)
 
@@ -3201,10 +3411,10 @@ class ParameterSlider(QWidget):
 
         if position is None or position == self._in_force_position():
             self._end_entry_preview()
-        elif position != self._entry_preview:
+        elif position != self._open_entry.previewed:
             # Typing 6.5 passes through 6, which is a step too, so each new
             # step previews and a keystroke that leaves the step alone does not.
-            self._entry_preview = position
+            self._open_entry = replace(self._open_entry, previewed=position)
             self.preview_moved.emit(slider_value(position, self._setting.decimals))
 
     def _on_entry_return(self) -> None:
@@ -3215,7 +3425,7 @@ class ParameterSlider(QWidget):
         read 2026-11-29). The note is read out to a screen reader.
         """
 
-        if not self._entry_edited:
+        if self._open_entry is None or not self._open_entry.edited:
             self._drop_entry(emit=True)
             return
 
@@ -3223,14 +3433,19 @@ class ParameterSlider(QWidget):
 
         if note is not None:
             self.entry.selectAll()
-            self._show_entry_note(note)
-            self._offer_nearest_steps()
+            self._refuse_entry(
+                note, typed_setting_nearest_positions(self.entry.text(), self._setting)
+            )
             return
 
         self._apply_entry()
 
-    def _offer_nearest_steps(self) -> None:
-        """List the steps nearest a typed number that is not one, for the user to select.
+    def _refuse_entry(self, note: str, nearest: tuple[int, ...]) -> None:
+        """Show `note` below the open box, and list the steps in `nearest` for the user to select.
+
+        Every refusal replaces the steps of the one before it, so the list
+        never offers the steps of an earlier entry (`PL-QYCN`). Where
+        `nearest` is empty, no list opens.
 
         The list opens beside the box and its note (`_place_nearest_list`).
         It is the list of an editable combo box, as the W3C's
@@ -3243,17 +3458,26 @@ class ParameterSlider(QWidget):
         selects a step (`_on_nearest_step_selected`, `PL-C33C`). The focus
         stays in the box while the list is open, and the list is a window of
         its own, so a click in it is not a click outside the box.
+
+        Args:
+            note: Why the text was refused.
+            nearest: The slider positions to offer, which
+                `typed_setting_nearest_positions` returns for a typed number.
         """
 
-        positions = typed_setting_nearest_positions(self.entry.text(), self._setting)
-        self._nearest_positions = positions
-
-        if not positions:
+        if self._open_entry is None:
             return
 
+        self._open_entry = replace(self._open_entry, nearest=nearest)
         self._nearest_texts.setStringList(
-            [typed_setting_step_text(position, self._setting) for position in positions]
+            [typed_setting_step_text(position, self._setting) for position in nearest]
         )
+        self._show_entry_note(note)
+
+        if not nearest:
+            self.nearest_list.hide()
+            return
+
         self._place_nearest_list()
         self.nearest_list.setCurrentIndex(QModelIndex())
 
@@ -3310,10 +3534,10 @@ class ParameterSlider(QWidget):
 
         offered = self._nearest_texts.stringList()
 
-        if not self._entry_open or selected not in offered:
+        if self._open_entry is None or selected not in offered:
             return
 
-        position = self._nearest_positions[offered.index(selected)]
+        position = self._open_entry.nearest[offered.index(selected)]
         text = typed_setting_text(position, self._setting.decimals)
 
         with QSignalBlocker(self.entry):
@@ -3331,7 +3555,7 @@ class ParameterSlider(QWidget):
     def _on_entry_escape(self) -> bool:
         """Close the box and drop any typed value, and say whether the box was open."""
 
-        if not self._entry_open:
+        if self._open_entry is None:
             return False
 
         self._drop_entry(emit=True)
@@ -3360,7 +3584,7 @@ class ParameterSlider(QWidget):
 
         if (
             not isValid(self)
-            or not self._entry_open
+            or self._open_entry is None
             or reason in (Qt.FocusReason.ActiveWindowFocusReason, Qt.FocusReason.PopupFocusReason)
         ):
             return
@@ -3385,19 +3609,19 @@ class ParameterSlider(QWidget):
         box that stays hidden.
         """
 
-        if self._entry_open:
+        if self._open_entry is not None:
             QTimer.singleShot(0, self, self._end_entry_unless_shown)
 
     def _end_entry_unless_focused(self) -> None:
         """End the typed entry unless the focus is back in the box."""
 
-        if self._entry_open and not self.entry.hasFocus():
+        if self._open_entry is not None and not self.entry.hasFocus():
             self._end_entry_out_of_reach()
 
     def _end_entry_unless_shown(self) -> None:
         """End the typed entry unless the box is shown again."""
 
-        if self._entry_open and not self.entry.isVisible():
+        if self._open_entry is not None and not self.entry.isVisible():
             self._end_entry_out_of_reach()
 
     def _end_entry_out_of_reach(self) -> None:
@@ -3443,7 +3667,8 @@ class ParameterSlider(QWidget):
         is not reported.
         """
 
-        report = self._entry_report() if self._entry_edited else None
+        edited = self._open_entry is not None and self._open_entry.edited
+        report = self._entry_report() if edited else None
         self._drop_entry(emit=True)
 
         if report is not None:
@@ -3478,10 +3703,10 @@ class ParameterSlider(QWidget):
         number it cannot read in its report banner (`PL-KCQX`).
         """
 
-        if not self._entry_open:
+        if self._open_entry is None:
             return
 
-        if not self._entry_edited:
+        if not self._open_entry.edited:
             self._drop_entry(emit=True)
             return
 
@@ -3496,10 +3721,10 @@ class ParameterSlider(QWidget):
 
         position = typed_setting_position(self.entry.text(), self._setting)
 
-        if position is None:
+        if position is None or self._open_entry is None:
             return
 
-        previewing = self._entry_preview is not None
+        previewing = self._open_entry.previewed is not None
         self._end_entry()
 
         if position != self._in_force_position():
@@ -3523,10 +3748,10 @@ class ParameterSlider(QWidget):
                 start-over.
         """
 
-        if not self._entry_open:
+        if self._open_entry is None:
             return
 
-        previewing = self._entry_preview is not None
+        previewing = self._open_entry.previewed is not None
         self._end_entry()
 
         if previewing and emit:
@@ -3539,9 +3764,8 @@ class ParameterSlider(QWidget):
         box does not read its own closing as the user leaving it.
         """
 
-        self._entry_open = False
-        self._entry_edited = False
-        self._entry_preview = None
+        self._open_entry = None
+        self._nearest_texts.setStringList([])
         self._presses.watch(False)
         self._show_setting_in_entry()
         self.slider.setHidden(False)
@@ -3556,8 +3780,8 @@ class ParameterSlider(QWidget):
     def _end_entry_preview(self) -> None:
         """End the box's preview, where it drew one, and keep the typed text."""
 
-        if self._entry_preview is not None:
-            self._entry_preview = None
+        if self._open_entry is not None and self._open_entry.previewed is not None:
+            self._open_entry = replace(self._open_entry, previewed=None)
             self.preview_ended.emit()
 
     def _on_thumb_pressed(self) -> None:
@@ -3570,11 +3794,11 @@ class ParameterSlider(QWidget):
         if self.slider.jumping:
             return
 
-        self._previewing = True
+        self.slider.note_preview()
         self.preview_moved.emit(slider_value(self.slider.sliderPosition(), self.slider.decimals))
 
     def _on_thumb_moved(self, position: int) -> None:
-        self._previewing = True
+        self.slider.note_preview()
         self.preview_moved.emit(slider_value(position, self.slider.decimals))
 
     def _on_thumb_released(self) -> None:
@@ -3586,7 +3810,7 @@ class ParameterSlider(QWidget):
         """
 
         position = self.slider.sliderPosition()
-        previewing, self._previewing = self._previewing, False
+        previewing = self.slider.end_hold()
 
         if position != self.slider.value():
             self._releasing = previewing
