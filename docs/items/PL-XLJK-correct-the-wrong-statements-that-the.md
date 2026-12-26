@@ -3,13 +3,16 @@ id: PL-XLJK
 title: Correct the wrong statements that the instruction audit found in the skills, the path-scoped rules and two tool messages
 priority: P2
 effort: M
-status: ready
+status: done
 classes: docs, defect
 feature: executable-instructions
 touches: .claude/rules, .claude/skills, docs/maintainer.md, tests/integration/test_dark_appearance.py, docs/items
 deferred-from: v0.8.0 - instruction text for sessions, which no v0.8.0 work waits on
 added: 2026-12-26
+closed: 2026-12-26
+pr: 2482
 payoff: a session that follows a skill or a rule is not sent to a tool, a file or a step that no longer exists
+verify: grep -qF 'the numbers are not the order' .claude/skills/docket/modes/close-out.md
 ---
 
 **Problem.** Correct the wrong statements that the instruction audit found in the skills, the path-scoped rules and two tool messages
@@ -53,6 +56,8 @@ payoff: a session that follows a skill or a rule is not sent to a tool, a file o
 **Not faults.** `docs/worker.md` forbids `# type: ignore` and `noqa`, which `bin/docket verify` does not refuse. A rule may ask for more than its check catches. `tools/email_screen.py` names `pull_request_read` in a note that appears only beside the GitHub tools that include it.
 
 **Left to others.** `arming.py` and `cli.py` each name a retired GitHub tool in a message. The thread that holds the docket code has both. `docs/model-review.md` is with `PL-3H3M`.
+
+**Documents checked 2026-12-26.** The files in the table, `CLAUDE.md`, `docs/worker.md`, `docs/apparatus.md` and `docs/resident-instructions.md`, searched for the names and the sentences that changed.
 
 **Done when.** Every statement that `PL-4643` lists is corrected, or is named above with the reason it was left.
 

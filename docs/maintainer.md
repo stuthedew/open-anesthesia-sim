@@ -1315,8 +1315,8 @@ once a week, and saving the script rebuilds the snapshot. To check that the
 hooks load, ask a new thread to run `uv run pytest -q
 tests/unit/test_line_splits.py | tail -1`. When the hooks are loaded, the
 repository's gate-status guard refuses that command. If the thread prints a test
-count instead, the hooks are still off, and the thread should record that in
-`PL-CR81`.
+count instead, the hooks are still off, and the thread should file that
+with `bin/docket new`, naming `PL-4J4H` as the last fix.
 
 A plugin enabled for the owner's account at claude.ai/customize/plugins could
 carry the hooks instead, because the Claude Code documentation says threads

@@ -300,10 +300,10 @@ def test_declaring_a_widget_leaves_its_disabled_colours_to_the_platform(
     `tools/contrast_check.py` used to enforce this guarantee by refusing
     `setPalette` outright. The guarantee has moved here, where it can be
     checked exactly rather than approximated. `.claude/rules/ui-color.md`
-    keeps every disabled color the platform's, with one declared exception:
-    the unavailable transport button's MUTED label, which is measured. A
-    palette assigned wholesale would quietly add a second exception for every
-    role at once.
+    keeps every disabled color the platform's, with two declared exceptions:
+    the unavailable transport button's MUTED label and an unavailable menu
+    entry's, which are both measured. A palette assigned wholesale would
+    quietly add an exception for every role at once.
 
     So `declare_interface_colours` writes only the `Active` and `Inactive`
     groups, and this test checks the `Disabled` group, role by role, against

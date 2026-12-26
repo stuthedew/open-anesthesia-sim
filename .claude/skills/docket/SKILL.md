@@ -10,7 +10,8 @@ documents the format and the commands; this skill covers when to reach for
 which, and the few judgments the tool deliberately does not make.
 
 Run everything through `bin/docket <command>`, which needs no virtualenv and
-no install step. `make docket` is the same validation, wired into `make check`.
+no install step. `make docket` runs `bin/docket check` and the
+search for unrecorded generators, and `make check` runs both.
 
 **Do not read the store to answer a question a command answers.** `next`,
 `list`, `check`, and `concurrent` exist so a session spends tokens on the

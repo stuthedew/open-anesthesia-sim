@@ -257,7 +257,7 @@ resident, so it applies here without being read from this file. Where one
 specific point genuinely needs them, ask that point rather than handing over
 the decision around it.
 
-**Sort by what the answer rests on, not by how hard the item looks.** An item
+**Sort by consequence, not by how hard the item looks.** An item
 answerable by reading the code, running a measurement, or applying a rule this
 repository already states is a session's, however long it takes to reach:
 `PL-74R0` and `PL-79YX` were both settled by measurement against briefs that
@@ -531,8 +531,9 @@ was found by a session that happened to be working beside the check
 (`PL-G6J5`, `PL-Z909`). So the pass does the cheap half by hand, bounded so it
 stays cheap. Read one `make check` run and `bin/docket check`'s advisories -
 output the pass already has - and ask of each line that fired without failing
-anything the retirement clause's question (`CLAUDE.md` § "Prefer deterministic
-tooling over repeated model work"): what decision was it built to change, and
+anything the question in
+`.claude/rules/apparatus-standard.md` § "A check earns its place every run, or it
+is retired": what decision was it built to change, and
 where is that decision taken? Taken somewhere the line does not reach: file an
 item to route it there. No such decision: file an item to retire it, with the
 count `.claude/rules/expert-review.md` § "Count before a choice" asks for. Do not open the check list for what did not fire: a

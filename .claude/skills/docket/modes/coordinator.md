@@ -181,17 +181,16 @@ themselves.
   searched and asks. A required value's visibility stays the owner's
   (`.claude/rules/instruction-writing.md` rule 14).
 
-## Product focus and the Projects trial
+## Product focus
 
 `CLAUDE.md` § "What this project is" keeps the rule: a session given no
 particular work is a product session, and an apparatus finding stops it only
 when it blocks it. The project owner set it on 2026-09-25 (ratified, over a fix
 batch before the switch and over working each root cause in the owner's own
-sessions, `PL-2866`). Root causes are worked in parallel by the Projects
-trial's coordinator (`PL-NZC0`) while that trial runs, not in the owner's
-sessions. A product session that finds one while the trial is paused ends its
+sessions, `PL-2866`). A product session outside the Project that finds a root cause ends its
 reply with a ready-to-paste prompt for a fresh session on it, as `CLAUDE.md`'s
-generator rule says (`PL-0GWD`). It holds until the owner ends it. Ending it
+generator rule says (`PL-0GWD`). A thread reports it to the coordinator, which
+puts it to the owner. It holds until the owner ends it. Ending it
 deletes the paragraph in `CLAUDE.md` and `docket.toml`'s `focus` key, which
 points the digest's `Top:` line at the product lane (`PL-2CPD`).
 

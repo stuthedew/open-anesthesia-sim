@@ -36,6 +36,11 @@ So the first reply proposes. It creates nothing.
 Then stop and let them react. Expect the shape to change; that is the point of
 proposing it. Iterate in conversation, where revising costs a sentence.
 
+**The exception is a session that is about to end with the thread open.** A
+design still under discussion when the session stops is lost like anything
+else, so capture what has been agreed as one untriaged item naming the open
+questions, rather than letting a good conversation evaporate.
+
 **Create the items once the design has settled**, in one call, and say that is
 what you did:
 
@@ -110,8 +115,3 @@ captured ideas into candidate releases, and the owner chooses the milestone's
 direction from them. The session then researches and recommends the rest, and
 writes the section and the items once the owner has confirmed every answer. A
 milestone is scoped before implementation begins, not discovered during it.
-
-**The exception is a session that is about to end with the thread open.** A
-design still under discussion when the session stops is lost like anything
-else, so capture what has been agreed as one untriaged item naming the open
-questions, rather than letting a good conversation evaporate.
