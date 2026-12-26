@@ -7,7 +7,9 @@ name: PL-64NJ Gas Man engine
 on:
   push:
     branches: [claude/project-thread-t3ubi2]
-    paths: [.github/workflows/64nj-gasman-engine.yml, tools/gasman_scenarios.py]
+    paths:
+      - .github/workflows/64nj-gasman-engine.yml
+      - tests/reference/gasman_engine_scenarios.py
 permissions:
   contents: read
 jobs:
@@ -15,6 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v9.0.0
+      - run: uv sync --locked --dev
       - name: Clone Gas Man outside this repository
         run: |
           git clone --quiet https://github.com/rasman/gasmanonline.git "$RUNNER_TEMP/gasman"
@@ -25,9 +29,33 @@ jobs:
         run: |
           cmake --fresh -S "$RUNNER_TEMP/gasman/gasman_api" -B "$RUNNER_TEMP/gasman-build" -DCMAKE_BUILD_TYPE=Release
           cmake --build "$RUNNER_TEMP/gasman-build" --target gasman_run --parallel
-          find "$RUNNER_TEMP/gasman" "$RUNNER_TEMP/gasman-build" -name 'gasman_run' -type f
-      - name: Run its own minimal example, as a smoke test
+      - name: Check that every shared parameter matches, and patch the circuit volume
         run: |
-          cd "$RUNNER_TEMP/gasman/gasman_api"
-          ls compiled/
-          compiled/gasman_run examples/simulation_minimal.csv --end 120 --every 10
+          uv run --no-sync python -m tests.reference.gasman_engine_scenarios ini \
+            --from "$RUNNER_TEMP/gasman/gasman_api/compiled/gasman.ini" \
+            --to "$RUNNER_TEMP/ours.ini"
+          diff "$RUNNER_TEMP/gasman/gasman_api/compiled/gasman.ini" "$RUNNER_TEMP/ours.ini" || true
+      - name: Write the scenarios
+        run: uv run --no-sync python -m tests.reference.gasman_engine_scenarios write --to "$RUNNER_TEMP/scenarios"
+      - name: Run each scenario through Gas Man
+        run: |
+          mkdir -p "$RUNNER_TEMP/theirs"
+          for scenario in "$RUNNER_TEMP"/scenarios/*.json; do
+            label=$(basename "$scenario" .json)
+            echo "=== $label"
+            "$RUNNER_TEMP/gasman/gasman_api/compiled/gasman_run" "$scenario" \
+              --ini "$RUNNER_TEMP/ours.ini" --start 0 --end 3600 --every 60 \
+              --output "$RUNNER_TEMP/theirs/$label.csv"
+            head -4 "$RUNNER_TEMP/theirs/$label.csv"
+          done
+      - name: Compare the two programs
+        run: |
+          uv run --no-sync python -m tests.reference.gasman_engine_scenarios compare \
+            --theirs "$RUNNER_TEMP/theirs" --to "$RUNNER_TEMP/ours"
+      - uses: actions/upload-artifact@v6.0.0
+        with:
+          name: gasman-output
+          path: |
+            ${{ runner.temp }}/theirs
+            ${{ runner.temp }}/ours
+            ${{ runner.temp }}/scenarios
