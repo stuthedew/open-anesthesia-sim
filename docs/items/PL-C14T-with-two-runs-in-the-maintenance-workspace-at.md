@@ -7,7 +7,7 @@ status: needs-decision
 classes: defect
 feature: interface-design-review
 touches: src/anesthesia_sim/app/view_registry.py, src/anesthesia_sim/data/workspaces/maintenance.json
-deferred-from: v0.7.0 - not safety or science, and no user sees a wrong value from it: since PL-GWTR the Area shows its too-small notice in this state, so no cut value can be read (checked 2026-11-28); the coordinator kept the 110 px Area for v0.7.0 on 2026-11-27, and the release waits only on the owner's test drive (triage 2026-11-28)
+deferred-from: v0.8.0 - not safety or science (classes: defect). The project owner chose on 2026-12-26 to start v0.8.0 rather than wait for the interface design language that this entry waits on (PL-9WDN). No user sees a wrong value from it, checked 2026-12-26 against the tree: since PL-GWTR the schematic's Area shows its too-small notice in this state instead of a cut container, so nothing readable there can be misread
 added: 2026-11-27
 filed-pr: 2331
 payoff: a user comparing two runs in the Maintenance Workspace at 1366 by 768 can read the schematic's containers whole, rather than a notice asking for a taller window

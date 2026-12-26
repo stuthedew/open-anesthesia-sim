@@ -202,6 +202,7 @@ QUOTATIONS = {
         "*Anaesthesia*",
         "Vaporisers for Anaesthetic Agents",
         "Model-based administration of inhalation anaesthesia",
+        "the depressant effects of general anaesthesia and artificial ventilation",
     ),
     product_paths.INTERFACE_DOC: (
         "Dimensions and colours of agent-specific bottle collars and connectors",
