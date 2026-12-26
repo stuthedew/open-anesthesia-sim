@@ -1,10 +1,14 @@
 ---
 id: PL-TFLW
 title: Ctrl-C in the terminal neither closes the app nor stops the run, and can leave the simulation half written
-status: untriaged
+priority: P1
+effort: M
+status: ready
+classes: defect, safety
 feature: implicit-state-machines
-touches: src/anesthesia_sim/app/halt_gate.py, src/anesthesia_sim/app/main.py, src/anesthesia_sim/core/uptake_system.py, src/anesthesia_sim/app/controller.py, tests/unit/test_halt_gate.py, tests/unit/test_state_capture.py
+touches: src/anesthesia_sim/app/main.py, src/anesthesia_sim/app/simulation_view.py, src/anesthesia_sim/core/uptake_system.py, tests/unit/test_state_capture.py, tests/integration
 added: 2026-12-26
+payoff: Ctrl-C closes the app cleanly, and a step can never use the matrix of another setting
 ---
 
 **Problem.** Ctrl-C in the terminal neither closes the app nor stops the run, and can leave the simulation half written
@@ -20,6 +24,15 @@ An agent change interrupted part way is in the item on agent changes in this fea
 
 **Why it matters.** The first case is a wrong value under a correct label. It is very unlikely: the interruption was placed at a chosen line, so the run shows that the state can be reached and not that it is likely. Running out of memory at the same line would do the same.
 
-**Done when.** Ctrl-C either closes the app or halts the run, and the matrix, its squaring count and its settings are stored in one step, so they cannot disagree. A test raises `KeyboardInterrupt` in a gated slot.
+**Design, 2026-12-26.** Two separate repairs. Either one closes the route that was found, and both are cheap.
+
+1. **The step matrix is one record.** The key, the matrix and its count of squarings become one frozen value that `_step_propagator` builds and then assigns once. `_propagator`, `_propagator_key` and `_propagator_squarings` go. This also covers running out of memory at that line, which Ctrl-C handling does not. Abrahams (cited in `PL-SZ8Y`) gives the pattern, and React's guide (https://react.dev/learn/choosing-the-state-structure) gives the reason: values that always change together belong in one variable. `docs/MODEL.md` and the numbers do not change.
+2. **Ctrl-C closes the app, through Qt's event loop.** Python's documentation says that a `KeyboardInterrupt` can appear anywhere, "may on rare occasions put the program in an unexpected state", and that complex applications "should avoid raising exceptions from signal handlers" and "should install their own SIGINT handler" (https://docs.python.org/3/library/signal.html, "Note on Signal Handlers and Exceptions"). Qt's page "Calling Qt Functions From Unix Signal Handlers" (https://doc.qt.io/qt-6/unix-signals.html) gives the route: the handler writes a byte to a socket pair, and a `QSocketNotifier` reads it in the event loop. In Python, `signal.set_wakeup_fd` writes the byte and the handler itself does nothing. The notifier calls `QCoreApplication.quit()`, so no step is ever cut short. Put it in `main.py`, just before the event loop starts, so that Ctrl-C during the launch still stops the program at once. Tried on 2026-12-26 with the dashboard on Linux, paused and running: the app ended with status 0 about 2 ms after the signal. It was not tried on Windows or on a Mac.
+3. **`_halting_every_run = True` moves inside the `try` whose `finally` clears it** (`simulation_view.py`, `_halt_every_run`), together with the two calls between them. If either raised today, no later error would halt the runs.
+4. **`halt_gate` stays as it is.** With step 2, no `KeyboardInterrupt` is raised inside a slot. Catching it there would halt a run when the user asked to leave.
+
+**Why closing and not halting.** The user pressed the terminal's key for ending a program, and the app has no question that it asks at closing.
+
+**Done when.** The three cached values are one record with one writer, and a test in which each part of building it fails finds the old record or none. A test starts the app in a process of its own, sends it a real interrupt while a run plays, and finds that it ends with status 0 and prints no traceback. A test makes the failure log raise in `_halt_every_run` and finds that a later error still halts the runs.
 
 **How it was found.** The search under `PL-Q370` (implicit state machines, 2026-12-26) ran this at commit `3f332290` (v0.7.5), with a real interrupt signal sent at a chosen line.
