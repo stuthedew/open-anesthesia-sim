@@ -1,9 +1,13 @@
 ---
 id: PL-PSMP
 title: Cut v0.7.6 from the 11 items finished since v0.7.5
-status: untriaged
+status: done
+feature: release-process
 resource: release-train
 added: 2026-12-26
+closed: 2026-12-26
+pr: 2468
+verify: grep -qF '## Current baseline: v0.7.6' ROADMAP.md
 ---
 
 **Problem.** Cut v0.7.6 from the 11 items finished since v0.7.5
