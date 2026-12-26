@@ -2974,13 +2974,15 @@ def cmd_next(args: argparse.Namespace) -> int:
 
     An optional lane narrows the answer to one half of the project, so a
     session on the simulator and a session on the apparatus can both ask "what
-    next" and never be handed the same item. The unfiltered answer is
-    unchanged, and remains the default: the split is a tool for running two
-    sessions at once, not a new way to read the queue.
+    next" and never be handed the same item. With no lane named, the answer is
+    the lane the project's `focus` declares, and the first line says so. `all`
+    ranks the whole queue, which is also the answer where no focus is declared
+    (`PL-2X23`).
 
     `--oldest` asks a different question of the same queue - owed work in the
-    order it has waited - and `_next_oldest` answers it. Without the flag
-    nothing below changes.
+    order it has waited - and `_next_oldest` answers it. It ranks the whole
+    queue unless a lane is named, because the work a focus leaves out is part
+    of what has been forgotten.
 
     Work waiting on a decision is named beneath the picks rather than ranked
     among them (`plan.awaits_decision`), oldest first and cut to `--limit`,
@@ -2992,7 +2994,8 @@ def cmd_next(args: argparse.Namespace) -> int:
     # working tree forked, so an item another session closed and merged is not
     # offered from a copy that predates it (`PL-Y48N`).
     items, config, replaced = _load_to_read(args)
-    lane = None if args.lane == "all" else args.lane
+    focused = args.lane is None and bool(config.focus) and not args.oldest
+    lane = config.focus if focused else None if args.lane == "all" else args.lane
     if lane is not None and not config.workflow_paths:
         print(
             f"Cannot answer for the '{lane}' lane: no `workflow_paths` are declared in "
@@ -3000,7 +3003,7 @@ def cmd_next(args: argparse.Namespace) -> int:
         )
         print(
             "Declare the paths holding the development apparatus there, or ask "
-            "`docket next` without a lane."
+            "`docket next all` for the whole queue."
         )
         return 1
     root = _invocation(args).root
@@ -3038,6 +3041,8 @@ def cmd_next(args: argparse.Namespace) -> int:
     )
     today = args.today or date.today()
     where = f" in the {lane} lane" if lane else ""
+    if focused:
+        where += f", the `focus` {CONFIG_NAME} declares (`docket next all` ranks the whole queue)"
     if not picks:
         print(f"Nothing is ready to start{where}.")
         _say_held_back(held, plan, args.limit)
@@ -3123,7 +3128,7 @@ def _next_oldest(
     if waiting.new_work:
         print(
             f"Left out as new work, classed {' or '.join(config.new_work_classes)}: "
-            f"{waiting.new_work} item(s), which `docket next` still ranks."
+            f"{waiting.new_work} item(s), which `docket next all` still ranks."
         )
     if flight.ids:
         print(render.format_excluded(flight.ids, _holdings(args)))
@@ -3223,9 +3228,7 @@ def _say_plan_pick(
     if not found:
         return
     top = found[0].item
-    command = "docket next"
-    if lane:
-        command += f" {lane}"
+    command = f"docket next {lane or 'all'}"
     if args.effort:
         command += f" --effort {args.effort}"
     where = f" in the {lane} lane" if lane else ""
@@ -3507,7 +3510,7 @@ def _say_lane_holdouts(
         print(
             f"Set aside, reaching both halves ({len(held.crossing)}): "
             f"{', '.join(sorted(i.identifier for i in held.crossing))}. "
-            f"`docket next` without a lane offers these."
+            f"`docket next all` offers these."
         )
     if held.unplaced:
         print(
@@ -6520,9 +6523,10 @@ def build_parser() -> argparse.ArgumentParser:
     nxt.add_argument(
         "lane",
         nargs="?",
-        default="all",
+        default=None,
         choices=("all", *SELECTABLE_LANES),
-        help="narrow to one half of the project, so two sessions do not collide",
+        help=f"one half of the project, or all of it; without one, the `focus` {CONFIG_NAME} "
+        "declares, and the whole queue where it declares none",
     )
     nxt.add_argument(
         "--effort", choices=EFFORTS, default=None, help="only work that fits the time available"
