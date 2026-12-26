@@ -985,9 +985,12 @@ class SimulationView(QWidget):
         (`PL-WV9K` Q6). Some changes keep the current Workspace's layout and
         Views, such as a rename or a pin. Such a change keeps the drawn Views
         and only draws a new frame, because a pin changes which runs the Views
-        show.
+        show. So does a switch to a copy that still matches the Workspace it
+        was made from. A drag on the Areas ends in every case, so that it
+        cannot change a Workspace other than the one it began in.
         """
 
+        self._areas.end_drag()
         drawn = self.workspaces.current
         current = workspaces.current
         self._workspaces = workspaces

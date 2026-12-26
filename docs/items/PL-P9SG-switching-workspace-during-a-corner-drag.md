@@ -6,12 +6,12 @@ effort: M
 status: done
 classes: defect, safety
 feature: implicit-state-machines
-touches: src/anesthesia_sim/app/area_layout.py, tests/integration/test_layout_adapter.py, tests/integration/test_workspace_tabs.py
+touches: src/anesthesia_sim/app/area_layout.py, src/anesthesia_sim/app/simulation_view.py, tests/integration/test_layout_adapter.py, tests/integration/test_workspace_tabs.py
 added: 2026-12-26
 closed: 2026-12-26
 pr: 2461
 payoff: switching Workspace in the middle of a drag no longer crashes the app or leaves a line on a chart
-tests: tests/integration/test_layout_adapter.py::test_replacing_the_layout_ends_a_corner_drag, tests/integration/test_layout_adapter.py::test_new_sizes_set_in_code_end_a_border_drag, tests/integration/test_layout_adapter.py::test_new_sizes_set_in_code_end_a_keyboard_resize, tests/integration/test_workspace_tabs.py::test_switching_workspace_during_a_drag_ends_the_drag
+tests: tests/integration/test_layout_adapter.py::test_replacing_the_layout_ends_a_corner_drag, tests/integration/test_layout_adapter.py::test_new_sizes_set_in_code_end_a_border_drag, tests/integration/test_layout_adapter.py::test_new_sizes_set_in_code_end_a_keyboard_resize, tests/integration/test_workspace_tabs.py::test_switching_workspace_during_a_drag_ends_the_drag, tests/integration/test_workspace_tabs.py::test_switching_to_an_unchanged_copy_during_a_drag_ends_the_drag
 ---
 
 **Problem.** Switching Workspace during a corner drag crashes the app or leaves a stray line across the chart
@@ -42,8 +42,8 @@ tests: tests/integration/test_layout_adapter.py::test_replacing_the_layout_ends_
 
 One case behaves differently from before, in code only: a `set_model` that changes sizes alone now ends a border drag and a keyboard resize too. Before, Escape went back to the layout from before the new sizes. No caller in `src/` uses `set_model`.
 
-A switch to a Workspace with the same layout and the same View settings, such as a fresh duplicate, does not replace the Areas (`SimulationView._change_workspaces`), so a drag goes on there. Its Area is still on screen, and the release acts on the Workspace shown, so nothing was changed for it.
+**A switch to an unchanged copy ends the drag too.** The blind review found this case. A Workspace with the same layout and the same View settings, such as a fresh duplicate, does not replace the Areas, so none of the three routes runs. A join begun in one Workspace was then made in its copy. `SimulationView._change_workspaces` now calls `AreaLayout.end_drag` first, whatever the tab strip changed.
 
-**Shown to fail without the fix.** The new tests were run against `src/anesthesia_sim/app/area_layout.py` as it is on `main` at `9e687856`, with `uv run pytest -q -n4 tests/integration/test_layout_adapter.py tests/integration/test_workspace_tabs.py -k "ends_a_corner_drag or end_a_ or during_a_drag"`. 22 failed and 4 passed. In six of the failures the test process crashed: the split, join and swap drags that start in Induction's Area 5, in both directions. The other corner drags failed on `assert areas.preview is None`. The four that passed are the border drags, which `_build` already ended.
+**Shown to fail without the fix.** The new tests were run against `src/anesthesia_sim/app/area_layout.py` as it is on `main` at `9e687856`, with `uv run pytest -q -n4 tests/integration/test_layout_adapter.py tests/integration/test_workspace_tabs.py -k "ends_a_corner_drag or end_a_ or during_a_drag"`. 22 failed and 4 passed. In six of the failures the test process crashed: the split, join and swap drags that start in Induction's Area 5, in both directions. The other corner drags failed on `assert areas.preview is None`. The four that passed are the border drags, which `_build` already ended. The test of the unchanged copy was run without the new line in `_change_workspaces`, and failed on `assert areas.preview is None`.
 
 **Documents checked.** `docs/INTERFACE.md`, `docs/ARCHITECTURE.md`, `docs/interface-provenance.md`, `ROADMAP.md` and `.claude/rules/ui-areas.md`, at each line that `tools/doc_check.py candidates` listed for the branch. None describes when a drag ends, and none needed a change.

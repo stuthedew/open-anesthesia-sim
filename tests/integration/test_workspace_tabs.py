@@ -597,6 +597,46 @@ def test_switching_workspace_during_a_drag_ends_the_drag(
     assert not view.runs[0].controller.refuses_settings
 
 
+def test_switching_to_an_unchanged_copy_during_a_drag_ends_the_drag(
+    application: QApplication, shown: list[SimulationView]
+) -> None:
+    """The copy draws the same Views, so they stay, and a join begun in the other does not follow.
+
+    Without this, letting go would join two Areas of the copy, although the
+    drag began in the Workspace it was copied from (`PL-P9SG`).
+    """
+
+    view = _dashboard(application, shown, _ran(30.0))
+    areas = view.layout_container
+    window = view.windowHandle()
+    ctrl = Qt.KeyboardModifier.ControlModifier
+    view.activateWindow()
+    view.tab_strip.choose(_named(view.tab_strip.operations(0), DUPLICATE_LABEL))
+    application.processEvents()
+    copied = view.workspaces.current.name
+    views = areas.views()
+    before = areas.model
+
+    start = areas.frame(AreaId(3)).mapTo(view, QPoint(4, 4))
+    lower = areas.frame(AreaId(4))
+    target = lower.mapTo(view, lower.rect().center())
+    QTest.mousePress(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start)
+    QTest.mouseMove(window, target)
+    assert isinstance(areas.preview, JoinPreview) and areas.preview.result is not None
+
+    # The copy's tab is the last one, so the next Workspace is the first tab.
+    QTest.keyClick(window, Qt.Key.Key_PageDown, ctrl)
+
+    assert view.workspaces.current.name != copied
+    assert areas.views() == views
+    assert areas.preview is None
+
+    QTest.mouseRelease(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, target)
+    application.processEvents()
+
+    assert areas.model == before
+
+
 def test_the_dashboard_opens_on_the_shipped_default_with_the_strip_over_the_areas(
     application: QApplication, shown: list[SimulationView]
 ) -> None:

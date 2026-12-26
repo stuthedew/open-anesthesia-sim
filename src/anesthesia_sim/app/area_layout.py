@@ -1070,6 +1070,17 @@ class AreaLayout(QWidget):
             self._drag = None
             self._overlay.update()
 
+    def end_drag(self) -> None:
+        """End the pointer's drag, if there is one, and leave the layout as it is drawn now.
+
+        The dashboard calls this when the current Workspace changes, so that
+        a drag begun in one Workspace never changes another.
+        """
+
+        self._drag = None
+        self._overlay.update()
+        self._relight()
+
     def _end_drag_and_resize(self) -> None:
         """End the pointer's drag and the keyboard's resize, and leave the layout as it is.
 
@@ -1081,9 +1092,8 @@ class AreaLayout(QWidget):
         (`PL-P9SG`).
         """
 
-        self._drag = None
         self._keyed = None
-        self._overlay.update()
+        self.end_drag()
 
     def frame_rect(self, area_id: AreaId) -> QRect:
         """Where the Area `area_id` is drawn, in this widget's coordinates."""
