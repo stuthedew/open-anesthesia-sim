@@ -89,8 +89,9 @@ None of them overrides the safety-critical verification requirements below.
 
 - Keep a session to one topic, and reset it at 150,000 tokens of spend.
 - Batch related questions, and related edits, into one turn.
-- Prefer targeted reads over whole-file reads of large documents once you know
-  roughly where the section is. Read the whole file when editing it.
+- Read a source file whole before you edit it. In a large document, read the
+  whole section you edit, and each line that `python3 tools/doc_check.py
+  candidates --base origin/main` lists for the change.
 - Delegate broad codebase search to exploration subagents, whose transcripts
   stay out of the main context. Treat what they return as leads to verify
   against the source, not findings to rely on.

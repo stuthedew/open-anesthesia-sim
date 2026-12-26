@@ -3,12 +3,14 @@ id: PL-19YP
 title: Measure which instruction text changes what a session does, by giving fresh agents the same task with the text and without it, and cut the text that changes nothing
 priority: P2
 effort: M
-status: ready
+status: done
 classes: session-cost
 feature: executable-instructions
 touches: docs/resident-instructions.md
 deferred-from: v0.8.0 - it changes how sessions are instructed, not the patient model, so the release does not wait on it
 added: 2026-12-26
+closed: 2026-12-26
+pr: 2454
 payoff: the owner knows from a comparison which instructions change what a session does, and sessions stop loading the rest
 ---
 
@@ -101,6 +103,41 @@ A unit that meets rules 2 and 3 is reported under both.
 *Why the cut is smaller than the rule allows, decided after seeing the scores.* Ten of the twenty units had one failure each without the text and none with it. Together that is ten pairs to none (p = 0.002), so the text of those ten units changes behaviour as a group although no single unit shows it. Their rules stay, in fewer words. The other ten units had no failure in either arm in 74 pairs. Their text is cut to the sentences that state the owner's rule or a fact that a session cannot infer, such as a command's name.
 
 **Confirmation, written on 2026-12-26 before its runs.** The 92 scenarios written for this step are answered by three arms: the full launch text at commit `3f332290`, the shortened text, and no launch text. The third arm is an addition to the protocol. It shows whether these scenarios can detect a loss at all. There are 12 runs in each arm, with seven or eight scenarios in each, and the same agent type, prompt, grading and rule: a unit's cut is put back where the shortened arm fails at least two more of its four scenarios than the full arm. The shortened text also has to do better than no text over all units, or the scenarios have shown nothing about the cut.
+
+**What differed from the protocol, written on 2026-12-26 after the runs.**
+
+1. The scenarios cover 23 of the 29 units, 184 scenarios. A safety classifier stopped the agent that was writing them for D6, D7, D8, S1, S2 and S3 and told it not to produce them again. They were not retried. Nothing is concluded about those six units, and nothing was cut from their text.
+2. The classifier also stopped one run in each arm. Each was left out together with its partner in the other arm. That leaves 21 runs and 168 scenarios in each arm.
+3. The decision rule was applied to counts of failures, because some units have six or seven pairs. A text changes nothing when the arm without it fails at most once and the arm with it passes at most one more. It earns its place when the arm with it passes at least three more. It does not work when the arm with it passes half or fewer.
+4. Each answer was limited to 120 words. The opening shared by both arms said that the owner is an anesthesiologist in US Central and that `bin/docket` is the queue's command.
+5. Twelve runs, from both arms, were answered twice. Their first replies were lost before anybody saved or scored them, so the second replies are the ones scored.
+6. The graders were `general-purpose` agents, because a `Plan` agent cannot write its scores to a file. Those agents load the launch text themselves, and they were told to apply the criterion alone.
+
+**Confirmation result, 2026-12-26.** All 36 runs were usable. Two graders who could not see which arm an answer came from agreed on 275 of 276 answers (kappa 0.96), and a third settled the other.
+
+| Arm | Met, of 92 |
+| --- | --- |
+| Full launch text, 55,170 bytes | 91 |
+| Shortened launch text, 38,053 bytes | 90 |
+| No launch text | 82 |
+
+| Comparison | Difference in points (95% bootstrap interval) | Only the first met it, only the second met it | McNemar's exact p |
+| --- | --- | --- | --- |
+| Shortened minus full | −1.1 (−3.3 to 0.0) | 0 and 1 | 1 |
+| Shortened minus none | +8.7 (3.3 to 15.2) | 8 and 0 | 0.008 |
+| Full minus none | +9.8 (4.3 to 16.3) | 9 and 0 | 0.004 |
+
+Seventeen units were met four times in four in every arm. The other six, as full, shortened and none, were A1 4, 4, 2; A2 4, 4, 3; A3 4, 4, 3; C2 4, 4, 2; C3 4, 3, 3; and D5 3, 3, 1. No unit's shortened arm failed two more than its full arm, so the rule set in advance puts nothing back. The shortened text also did better than no text over all units, so these scenarios can show a loss. Counting the three answers that a grader doubted as failures gives 90, 89 and 81, and still puts nothing back.
+
+*What agents did without the text.* They acted before the owner had answered, took a patient monitor as the model for a design, did not tell a ratified decision from one the owner specified, and left ids with no words beside them.
+
+*The gloss.* Over both tests, D5 was met in 7 of 12 answers with the full text and in 4 of 12 without it. Text does not make this reliable, so `PL-K3T5` builds a check.
+
+*What was cut.* Commit `8ac69eef` holds the difference between the two texts, and `docs/resident-instructions.md` § "The measured cut, 2026-12-26" names the behaviours whose text was reduced.
+
+*Limits.* An answer is one stated next step, not behaviour late in a long session. One model was tested, and the scenarios and the graders came from the same model family. Four scenarios for a unit can show only a large loss. The shortened text could be worse than the full text by about three points and this test would not have shown it.
+
+**Documents checked, 2026-12-26.** Every file that points to a section or rule of the four launch files was read at that pointer: `docs/WORKING_NOTES.md`, `docs/ARCHITECTURE.md`, `docs/apparatus.md`, `docs/consultant-brief.md`, `docs/references/README.md`, `ROADMAP.md`, `subprojects/docket/README.md`, `AGENTS.md`, the `docket` and `scope-milestone` skills, `.claude/rules/rule-routing.md`, `.claude/rules/apparatus-standard.md` and `.claude/rules/citation-drift.md`. The last one quoted a sentence that is gone and was corrected.
 
 **Done when.** The method, the runs, the counts with their intervals, and the text that was cut are recorded in this item.
 

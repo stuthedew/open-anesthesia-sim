@@ -39,9 +39,9 @@ draft (`PL-RZKZ`).
 
 **Ratified, not specified, so the bar to reopen it is ordinary evidence.** It
 was a session's recommendation that the project owner agreed with on one read -
-`CLAUDE.md` § "Working with the project owner" is explicit that this is not the
-same as a decision they authored, and that "it is what the owner decided" does
-not defend it. A measurement, a cost the case did not carry, or a constraint
+`CLAUDE.md` § "Working with the project owner" reopens such a decision on
+ordinary evidence, and one that the owner specified only on a compelling
+argument. A measurement, a cost the case did not carry, or a constraint
 that has since appeared is enough to put it back to them. The table below is
 the case; the closed-brief row is the load-bearing one.
 

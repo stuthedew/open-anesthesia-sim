@@ -3102,5 +3102,22 @@ names holds it.
 two halves of `.claude/rules/plain-writing.md`, and the three that protect
 clinical values. Their text is unchanged.
 
-**What the text could not do.** A few plain words beside every id were missing in
-half of the replies whether or not the rule was loaded. That needs a check.
+**The test of the shortened text.** Fresh agents answered 92 new situations with
+the full text, the shortened text or no text, and met 91, 90 and 82 of them. No
+behaviour failed two more times with the shortened text than with the full one,
+which was the rule set in advance for putting text back, so nothing went back.
+
+**What the text could not do.** Over both tests, agents put a few plain words
+beside every id in 7 of 12 answers with the full text and 4 of 12 without it.
+`PL-K3T5` builds a check for that.
+
+**The whole-file sentence, changed 2026-12-26.** "Read the whole file when
+editing it" would load 524,000 bytes for one edit to `docs/INTERFACE.md`. The
+sentence now asks for the whole of a source file. In a large document it asks for
+the whole section and the lines that `tools/doc_check.py candidates` lists.
+
+**A reply can be checked in a Projects thread.** Two sections above, "Rule 14's
+refresh bullet, added 2026-09-19" and the paragraph before "Rule 15, clock times
+in Central, added 2026-09-27", keep a rule resident because "No check can read a
+reply". `.claude/hooks/owner_ask_guard.py` has read the replies of Projects
+threads since 2026-10-19. The reason still applies to every other session.
