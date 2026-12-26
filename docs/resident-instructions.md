@@ -2738,9 +2738,8 @@ Each block below is the paragraph as it was loaded at launch before the move,
 and the line above it says what stays and which file holds the rest.
 
 **Row 7, `CLAUDE.md`: product focus.** The rule stays in four lines.
-`.claude/skills/docket/modes/coordinator.md` § "Product focus and the Projects
-trial" holds who works a root cause while the trial runs, and how the focus
-ends.
+`.claude/skills/docket/modes/coordinator.md` § "Product focus" holds who works a
+root cause, and how the focus ends.
 
 ```text
 **Product focus, from 2026-09-25** (project owner, 2026-09-25, ratified, over
