@@ -27,6 +27,10 @@
 # its parents already hold. Where the screen cannot run, the push goes ahead
 # with a warning, as the other email guards fail open.
 #
+# **3. A push that sends a tag is refused** (`PL-FK2B`). The remote drops a
+# session's tag, and git still ends on "Everything up-to-date", so the session
+# believes the release is tagged (`PL-N936`). The release workflow pushes it.
+#
 # **Only an agent's push is checked.** Claude Code sets `CLAUDECODE` in the
 # environment of every command it runs, and git hands that environment to its
 # hooks, so the project owner's own push from the same clone is left alone.
@@ -52,6 +56,7 @@
 [ -n "${CLAUDECODE:-}" ] || exit 0
 
 refused=
+tags=
 tips=
 while read -r local_ref local_oid remote_ref remote_oid; do
     case $local_oid in
@@ -65,6 +70,7 @@ while read -r local_ref local_oid remote_ref remote_oid; do
     case $remote_ref in
     refs/remotes/*) refused="$refused
     $remote_ref (a mirror push writes this clone's remote-tracking refs)" ;;
+    refs/tags/*) tags="$tags ${remote_ref#refs/tags/}" ;;
     esac
     tips="$tips $local_oid"
 done
@@ -85,6 +91,25 @@ or deletion:
 Deleting branches on the remote is left to the branch sweep and the project
 owner. \`python3 tools/branch_sweep.py\` names any branch the daily sweep keeps,
 and .claude/skills/docket/modes/capture.md says how to hand one to the owner.
+EOF
+    exit 1
+fi
+
+if [ -n "$tags" ]; then
+    python3 .claude/hooks/hook_input.py --log git-ref-guard push-tag >/dev/null 2>&1
+    cat >&2 <<EOF
+Refused: this push would send a tag, and nothing was sent:$tags
+
+GitHub never receives a tag that a session pushes, although git ends on
+"Everything up-to-date" (PL-N936). .github/workflows/tag-release.yml tags a
+release once its pull request has merged. This line shows whether it has, and
+prints nothing until then:
+
+    git ls-remote --tags origin refs/tags/<version>
+
+Where the tag is missing after that run, .claude/skills/docket/modes/release.md
+says what to do. To push a branch without its tags, name the branch and leave
+out --tags and --follow-tags.
 EOF
     exit 1
 fi

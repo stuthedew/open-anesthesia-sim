@@ -362,13 +362,6 @@ git ls-remote --tags origin refs/tags/v0.3.0
 It reads rather than writes, so run it yourself once the pull request has
 merged and the workflow has had a minute, and say in the reply what it showed.
 
-**Do not try to push the tag yourself - it fails, and it fails convincingly
-(`PL-N936`).** `git push --dry-run` reports `[new tag]` and the real push then
-dies with `send-pack: unexpected disconnect`, ending on `Everything up-to-date`
-while `git ls-remote --tags` shows nothing. Branch pushes from the same session
-work throughout, so this is tag refs specifically. The workflow pushes with its
-own token, from outside the session.
-
 **Where the tag has not landed, the run failed or never ran, and its log says
 which.** It declines, tagging nothing and going red, where git would not
 answer, where the notes were added more than once so that no one commit is the
