@@ -5,6 +5,7 @@ priority: P1
 effort: S
 status: done
 classes: defect, infra
+milestone: v0.7.7
 touches: tests/conftest.py, tests/benchmarks/frame_cost.py, tests/unit/test_shared_application_look.py
 deferred-from: v0.8.0 - filed 2026-12-26, after the 2026-12-10 freeze
 added: 2026-12-26

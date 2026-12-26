@@ -6,6 +6,7 @@ effort: L
 status: done
 classes: defect, safety
 feature: implicit-state-machines
+milestone: v0.7.7
 touches: src/anesthesia_sim/app/qt_widgets.py, docs/INTERFACE.md, tests/integration/test_qt_widgets.py, tests/integration/test_workspace_tabs.py, tests/integration/simulation_view
 added: 2026-12-26
 closed: 2026-12-26
