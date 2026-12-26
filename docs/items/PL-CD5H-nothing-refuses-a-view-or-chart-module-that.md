@@ -50,3 +50,7 @@ what the check cannot see, which is how the controller itself reads a state.
 this. `docs/ARCHITECTURE.md` § "Layering" sends a reader to the tool's table for
 the full list, so it stays true, and so does `docs/VERIFICATION.md`, which
 describes only the clock boundary.
+
+**Fixed on the way.** `tools/us_spelling_check.py` typed the simulator's path,
+`tests` and the four specification documents itself. It now reads them from
+`tools/product_paths.py`. `PL-CYN9` holds why no check refused the copy.
