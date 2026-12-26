@@ -203,10 +203,10 @@ owner, 2026-10-12, `PL-6B1Z`). All four of these hold, or the finding is filed:
    wants a second commit, needs a change to a second mechanism, or leaves
    anything to come back to is an item.
 3. **It is off the clinical paths, and adds no wait for the owner's review.**
-   File a defect in `src/anesthesia_sim/core/`, `src/anesthesia_sim/data/`,
+   A defect in `src/anesthesia_sim/core/`, `src/anesthesia_sim/data/`,
    `docs/MODEL.md`, `docs/INTERFACE.md`, `docs/VERIFICATION.md` or
-   `docs/PARAMETERS.md`, and any finding the safety-critical standard covers.
-   The item ranks it `P1`, offers it to the strongest model, and is its
+   `docs/PARAMETERS.md`, or any finding the safety-critical standard covers, is
+   filed. The item ranks it `P1`, offers it to the strongest model, and is its
    provenance. Take a fix that needs the owner's review (the `pull-request`
    skill says which) only where the branch already waits on that review
    (project owner, 2026-10-12, ratified, over holding the pull request for the
