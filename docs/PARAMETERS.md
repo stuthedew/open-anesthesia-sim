@@ -1225,7 +1225,7 @@ not lower it to the maximum instead. `test_rejects_construction_above_the_vapori
 `test_rejects_delivered_concentration_above_the_vaporizer_maximum` in `tests/unit/test_circuit.py`
 check both refusals, and `test_accepts_a_delivered_concentration_of_zero` checks that zero is
 accepted. The function that sets up the uptake simulation for an agent
-(`AgentUptakeSystem.for_agent()`) gives the circuit that maximum and sets the dial's starting
+(`AgentUptakeSystem.from_parameters()`) gives the circuit that maximum and sets the dial's starting
 position from the run's MAC. So the simulation code, not the controller, makes the starting
 position agent-specific.
 
@@ -1255,7 +1255,7 @@ maximum moves to the profile's per-agent limit, which `docs/machine-abstraction.
 
 - The MAC check moves to wherever the machine and the agent are paired. Otherwise a machine
   whose limit is below an agent's MAC would reject the run at construction.
-- The code in `AgentUptakeSystem.for_agent()` that reads the maximum moves.
+- The code in `AgentUptakeSystem.from_parameters()` that reads the maximum moves.
 
 The controller reads the maximum from the circuit, and the interface draws its dial from that
 value, so the dial follows the move.

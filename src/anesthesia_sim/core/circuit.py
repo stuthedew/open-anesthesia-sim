@@ -96,7 +96,7 @@ profile in `data/machines/` need not give a default flow
 (`default_fresh_gas_flow_l_min`). The opening flow is a condition of the run
 rather than of the machine, as `docs/machine-abstraction.md` § "Which values
 belong to the machine, the run and the model" decides (`PL-QW19`). The method
-that opens a run for an agent (`AgentUptakeSystem.for_agent()`) uses this flow
+that opens a run for an agent (`AgentUptakeSystem.from_parameters()`) uses this flow
 when the profile gives none.
 
 No source is this value's authority. Its authority is a recorded reason: the
@@ -383,12 +383,12 @@ class BreathingCircuit:
 
     **`data/machines/reference_circle_system.json` is the authority for the
     volume and the flow, and this class is not.** Every shipped path builds the
-    circuit through `AgentUptakeSystem.for_agent()`. That method passes the
+    circuit through `AgentUptakeSystem.from_parameters()`. That method passes the
     volume from the machine profile, and passes the flow from the profile when
     the profile states one. Until `PL-M85T`, the volume defaulted to 6.0 L. That
     default was a second copy of the file's value, and only a test kept the two
     equal (`PL-4YY1`). The flow default is `TEACHING_DEFAULT_FRESH_GAS_FLOW_L_MIN`.
-    `for_agent()` also opens a run at that flow when the profile states no
+    `from_parameters()` also opens a run at that flow when the profile states no
     startup flow (`PL-QW19`). `test_the_flow_default_matches_the_shipped_machine_file`
     in `tests/unit/test_circuit.py` fails if that default and the file ever
     disagree. The file also records why it keeps 6.0 L where the published Gas
@@ -423,7 +423,7 @@ class BreathingCircuit:
     has no default (`PL-M85T`). Before `PL-M85T`, it defaulted to 100%, which
     no agent's vaporizer delivers, so a circuit built without it accepted any
     dial setting. Every agent-aware path builds the circuit through
-    `AgentUptakeSystem.for_agent()`. That method sets both the real limit and
+    `AgentUptakeSystem.from_parameters()`. That method sets both the real limit and
     that agent's own starting dial from the agent data file. A test of circuit
     physics that wants no device limit passes 100% itself. The circuit then
     accepts a 100% dial, and its own closed form keeps every fraction inside 0

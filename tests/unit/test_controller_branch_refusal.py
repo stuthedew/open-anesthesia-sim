@@ -44,7 +44,7 @@ def test_a_branch_rebuilt_on_changed_data_gives_the_user_and_the_developer_their
         mac_at_age_40_percent=MacPercent(on_file.mac_at_age_40_percent + 0.1),
     )
     monkeypatch.setattr(
-        "anesthesia_sim.app.controller.load_agent_parameters", lambda agent_id: edited
+        "anesthesia_sim.core.uptake_system.load_agent_parameters", lambda agent_id: edited
     )
     patient = load_reference_adult_parameters()
 

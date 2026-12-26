@@ -536,7 +536,7 @@ def test_a_refused_branch_keeps_its_reason_through_a_halt_the_case_cannot_restat
         on_file, mac_at_age_40_percent=MacPercent(on_file.mac_at_age_40_percent + 0.1)
     )
     monkeypatch.setattr(
-        "anesthesia_sim.app.controller.load_agent_parameters", lambda agent_id: edited
+        "anesthesia_sim.core.uptake_system.load_agent_parameters", lambda agent_id: edited
     )
     panel = _fork_panel(view)
     panel.point_selector.setCurrentIndex(panel.point_selector.findData(60.0))
