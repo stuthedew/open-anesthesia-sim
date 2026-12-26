@@ -3,13 +3,16 @@ id: PL-QLM3
 title: Six workflow tools report the wrong state after an interrupted or unusual run
 priority: P3
 effort: M
-status: ready
+status: done
 classes: defect
 feature: implicit-state-machines
-touches: .claude/hooks/stop_hook_patch.py, .claude/hooks/docket_branch_guard.py, tools/open_pull_requests.py, tools/headless_worker.py, tests/unit
+touches: .claude/hooks/stop_hook_patch.py, .claude/hooks/docket_branch_guard.py, tools/open_pull_requests.py, tools/headless_worker.py, subprojects/docket/src/docket/render.py, subprojects/docket/src/docket/config.py, subprojects/docket/README.md, docket.toml, subprojects/docket/tests/test_vcs.py, tests/unit/test_stop_hook_patch.py, tests/unit/test_docket_branch_guard.py, tests/unit/test_open_pull_requests.py, tests/unit/test_headless_worker.py
 deferred-from: v0.8.0 - found on 2026-12-26 by the search for implicit state machines; not safety or science, and connected to no entry on this gate's list, so it does not refill the gate
 added: 2026-12-26
+closed: 2026-12-26
+pr: 2493
 payoff: four workflow reports say what happened after an interrupted or cancelled run
+tests: tests/unit/test_docket_branch_guard.py::test_branch_guard_speaks_when_its_marker_cannot_be_written, tests/unit/test_headless_worker.py::test_a_run_that_left_a_commit_unpushed_is_not_reported_as_pushed, tests/unit/test_open_pull_requests.py::test_the_command_names_a_cancelled_required_check_apart_from_a_failed_one, tests/unit/test_stop_hook_patch.py::test_a_repair_that_is_cut_short_leaves_the_clone_with_a_refspec
 ---
 
 **Problem.** Six workflow tools report the wrong state after an interrupted or unusual run
@@ -37,3 +40,17 @@ payoff: four workflow reports say what happened after an interrupted or cancelle
 **Done when.** 1, 2, 3 and 5 are fixed, each with a test that fails before the fix. 4 and 6 stay as they are, for the reasons above.
 
 **How it was found.** The search under `PL-Q370` (implicit state machines, 2026-12-26) ran this at commit `3f332290` (v0.7.5), in a clone, with a script for each case. The failures in 1 and 3 were forced.
+
+**Built 2026-12-26 as decided.** Faults 1, 2, 3 and 5 are fixed, and 4 and 6
+stay as they are.
+
+- **A cancelled check (fault 2)** counts only when it is the newest run of that
+  check. GitHub lists two runs of one check after a push cancels the first, and
+  the second one decides. `bin/docket flight` names it as "cancelled, so it
+  needs another run".
+- **A rejected push (fault 5).** The worker's clone is removed only when its
+  branch is on the remote at the clone's last commit and nothing is
+  uncommitted, so a rejected push can no longer lose work.
+
+**Documents checked:** `subprojects/docket/README.md` (changed), and
+`docs/apparatus.md`, which says nothing about these four cases.

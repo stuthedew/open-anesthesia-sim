@@ -3823,7 +3823,7 @@ def test_flight_names_an_armed_pull_request_whose_required_check_failed() -> Non
     printed = format_flight(report, READ_AT, None, reviews, failures=_failing(STUCK))
 
     assert printed.splitlines()[2].endswith(
-        "last commit 1 day ago  pull request #1845 armed, required check failed: 'checks'"
+        "last commit 1 day ago  pull request #1845 armed, required check not passed: 'checks'"
     )
     assert "#1845 open" not in printed
     assert FAILING_MEANS in printed
@@ -3846,7 +3846,7 @@ def test_an_armed_pull_request_failing_on_a_branch_no_row_names_is_listed_apart(
 
     assert "1 armed pull request on a branch that no row above names:" in printed
     assert (
-        "  claude/housekeeping  pull request #1900 armed, required check failed: 'pr-title'"
+        "  claude/housekeeping  pull request #1900 armed, required check not passed: 'pr-title'"
         in printed
     )
 
@@ -3907,7 +3907,7 @@ def test_the_digest_names_an_armed_pull_request_whose_required_check_failed() ->
 
     assert (
         "  Pull request #1845 on claude/stuck, which carries PL-K7QX, is armed, but a required "
-        "check failed: 'checks'. It will not merge until the check passes."
+        "check has not passed: 'checks'. It will not merge until the check passes."
     ) in lines
     assert "required check" not in quiet
     assert DIGEST_FAILING_UNREAD in unread
