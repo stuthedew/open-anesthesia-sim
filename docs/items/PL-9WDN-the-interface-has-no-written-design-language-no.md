@@ -3,7 +3,7 @@ id: PL-9WDN
 title: The interface has no written design language: no type scale, spacing scale or rule for surfaces, colour and standing text, so each View is styled on its own and the whole reads as unprofessional
 priority: P1
 effort: M
-status: needs-decision
+status: ready
 classes: ux, planning
 feature: interface-design-review
 touches: src/anesthesia_sim/app/theme.py, src/anesthesia_sim/app/stylesheets.py, docs/INTERFACE.md
@@ -100,6 +100,10 @@ Then restyle every surface against it in one pass. Do not adopt a third-party
 design system whole: Carbon and Material are web systems, and their Qt ports
 are outside dependencies. Borrow their scales instead.
 
+[superseded 2026-12-26: the nine draft rules, seven here and two added on
+2026-11-27 below, are replaced by the eight rules of the design round of
+2026-12-24.]
+
 1. Neutral chrome. Colour only for agent identity (ISO 5360), compartment
    identity in data, and a state that needs attention.
 2. One family, two weights, three text sizes taken from the macOS styles
@@ -127,6 +131,7 @@ decided values: the round settles the sizes, the spacing steps and the
 colours, then writes them as tokens and a check before any surface is
 restyled.
 
+[superseded 2026-12-26: answered beneath the design round below.]
 **Decision needed.** Item 33's design round, after the v0.7.0 cut: the type
 sizes, spacing steps, container rule and colour meanings of the design
 language, drafted from the seven rules above and shown as one annotated screen
@@ -164,8 +169,8 @@ under the rule that replaced the placeholder rule on 2026-11-27
 (`.claude/rules/instruction-writing.md` rule 14).
 
 **Design round, 2026-12-24: the values, each settled from a source or a
-measurement.** The owner has not answered yet. What the interface uses now
-comes first, then the sources, then the recommendation.
+measurement.** The owner answered on 2026-12-26, as the end of this item
+records. What the interface uses now comes first, then the sources, then the recommendation.
 
 **What the interface uses now**, measured on `54748f7c` with Qt's offscreen
 platform in the Inter font (sevoflurane at 2%, 15 minutes):
@@ -290,7 +295,7 @@ The same measurement showed three more costs:
 3. The schematic's compartment names do not fit at 14 px. The View scrolled
    sideways by 64 px at 1366 by 768. With the names at 12 px it fits.
 
-**Recommendation (session, 2026-12-24, not yet answered by the owner).** Adopt
+**Recommendation (session, 2026-12-24; ratified 2026-12-26).** Adopt
 the eight rules below, and draw them as one annotated screen before any code is
 written. They replace the nine draft rules above.
 
@@ -352,8 +357,9 @@ written. They replace the nine draft rules above.
   2.27:1 on the band's two navies, where text needs 4.5:1. The gray labels there
   are 2.14:1 to 3.09:1. So a navy row needs a second set of text, alert and
   control colors. On 2026-09-20 the owner ratified one palette over adding a
-  second one for dark screens (`PL-KRZW`). A band in a row of its own costs about 33 px, one line of 14 px
-  text with 8 px above and below. Maintenance has 24 px to spare at 1366 by 768.
+  second one for dark screens (`PL-KRZW`). A band in a row of its own costs
+  about 33 px, one line of 14 px text with 8 px above and below. Maintenance has
+  24 px to spare at 1366 by 768.
   The rest of that style is kept: the white page, the thin borders, the title
   strips, the 4 px corners and the navy accent.
 - **The disclaimer keeps its color**, because the project owner decided that on
@@ -400,3 +406,13 @@ line outside its panel).
 
 **Decision needed (2026-12-24).** Whether to go ahead with the eight rules and
 draw the annotated screen.
+
+**Answered 2026-12-26: go ahead with the eight rules** (project owner,
+2026-12-26, ratified, over the nine draft rules and over leaving each surface
+styled on its own). His words were "Agree with best practice", in reply to the
+recommendation. That covers the two choices the reply named as ones he might
+overrule: the navy band is left out, and Inter is shipped with the app.
+
+**What is still his to judge** is the annotated screen, which comes before any
+token is written. This item stays claimed, and its pull request stays a draft,
+until he has seen it.
