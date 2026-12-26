@@ -108,6 +108,15 @@ citation that stops naming Gas Man, a misspelt path in an `authority_for` list,
 and the blood:gas coefficient resting on a primary measurement instead of Gas
 Man. Each of the last three failed the test written for it.
 
+**Self-audit, 2026-12-26.** `bin/docket verify --self PL-WLBJ` returned ACCEPT,
+with `make check` passing in 16 minutes 6 seconds. It did not measure whether
+the one changed test file outside `tests/unit/` still catches what it caught
+before, because the mutation step runs only the unit tests; the detection runs
+above are that measurement. Its standing caveat, that a new test may assert
+the value the model does produce rather than the value it should, does not
+apply to these tests: each compares two independent statements of one count, the
+documents' prose and the data files, and neither is derived from the other.
+
 **What is still unchecked.** `PL-V0W7` records the seven counts inside the list
 of rows that adopt a source other than Gas Man, and four more counts of values
 and of cited papers in the same two subsections.
