@@ -70,7 +70,8 @@ else:
 def _item(identifier: str) -> str:
     return (
         f"---\nid: {identifier}\ntitle: The item {identifier}\npriority: P2\neffort: S\n"
-        "status: ready\nadded: 2026-09-01\n---\n\n**Problem.** x\n"
+        "status: ready\nadded: 2026-09-01\n---\n\n**Problem.** x\n\n"
+        "**Why it matters.** y\n\n**Done when.** z\n"
     )
 
 
@@ -235,6 +236,42 @@ class World:
         self.git(who, "commit", "-q", "-m", f"{item}: close out")
         self.s[who].believes.pop(item, None)
 
+    def block(self, who: str, item: str) -> None:
+        """Set `item` blocked in this branch's copy, as a session that cannot go on does."""
+        self._set_status(who, item, "ready", "blocked")
+        self.s[who].believes.pop(item, None)
+
+    def reopen(self, who: str, item: str) -> None:
+        """Set an item that this branch's copy shows closed or blocked back to ready."""
+        path = self._item_path(who, item)
+        # regex: one line of the item's front matter, removed whole.
+        kept = re.sub(r"^closed: .*\n", "", path.read_text(encoding="utf-8"), flags=re.M)
+        path.write_text(kept, encoding="utf-8")
+        self._set_status(who, item, "(?:done|blocked)", "ready")
+
+    def status(self, who: str, item: str) -> str:
+        """The status in this branch's copy of `item`, or `""` where it has none."""
+        found = list((self.s[who].root / "docs" / "items").glob(f"{item}-*.md"))
+        if not found:
+            return ""
+        # regex: the status line of the front matter.
+        match = re.search(r"^status: (\S+)", found[0].read_text(encoding="utf-8"), re.M)
+        return match.group(1) if match else ""
+
+    def _item_path(self, who: str, item: str) -> Path:
+        (path,) = (self.s[who].root / "docs" / "items").glob(f"{item}-*.md")
+        return path
+
+    def _set_status(self, who: str, item: str, old: str, new: str) -> None:
+        path = self._item_path(who, item)
+        # regex: the status line of the front matter, whose old value is a choice of words.
+        text = re.sub(
+            rf"^status: {old}$", f"status: {new}", path.read_text(encoding="utf-8"), flags=re.M
+        )
+        path.write_text(text, encoding="utf-8")
+        self.git(who, "add", "-A", "docs/items")
+        self.git(who, "commit", "-q", "-m", f"{item}: {new}")
+
     def push(self, who: str) -> None:
         self.git(who, "push", "-q", "-u", "origin", "HEAD")
 
@@ -278,15 +315,18 @@ class World:
 
     # --- reads
 
-    def flight_live(self, who: str) -> dict[str, list[str]]:
-        """Each item `flight` lists as held by a live claim, and the refs holding it."""
+    def flight_rows(self, who: str) -> list[tuple[str, str, str]]:
+        """Each live row `flight` prints: the item, the ref, and what holds it there."""
         _, out = self.docket(who, "flight")
+        # regex: a row of the printed report, whose columns only spacing separates.
+        row = r"^(\S+)  (\S+)\s+live\s+(claim|status disposition|branch name)\b"
+        return [found.group(1, 2, 3) for found in re.finditer(row, out, re.M)]
+
+    def flight_live(self, who: str) -> dict[str, list[str]]:
+        """Each item `flight` lists as held live, and the refs holding it."""
         held: dict[str, list[str]] = {}
-        for line in out.splitlines():
-            # regex: a row of the printed report, whose columns only spacing separates.
-            row = re.match(rf"^({ID_PATTERN})  (\S+)\s+live\b", line)
-            if row:
-                held.setdefault(row.group(1), []).append(row.group(2))
+        for item, ref, _ in self.flight_rows(who):
+            held.setdefault(item, []).append(ref)
         return held
 
     def offered(self, who: str) -> list[str]:
@@ -300,10 +340,12 @@ class World:
     def holder(self, who: str, item: str) -> str:
         """The branch `show` names as holding `item`, or `""` where it names none."""
         _, out = self.docket(who, "show", item)
-        # regex: the branch named on either of two printed lines, found anywhere
-        # in the output.
-        found = re.search(r"^\s+holds it\s+(\S+)", out, re.M) or re.search(
-            r"IN FLIGHT on (?:this branch \()?([^\s,)]+)", out
+        # regex: the branch named on one of three printed lines, found anywhere
+        # in the output. A claim's lines come before the line for a moved status.
+        found = (
+            re.search(r"^\s+holds it\s+(\S+)", out, re.M)
+            or re.search(r"IN FLIGHT on (?:this branch \()?([^\s,)]+)", out)
+            or re.search(r"STATUS HELD on (?:this branch \()?([^\s,)]+)", out)
         )
         return found.group(1) if found else ""
 
@@ -506,6 +548,53 @@ def test_v8_a_branch_tracking_origin_main_can_claim(world: World) -> None:
     world.agree("s2", X, "claude/web-uuuu01")
 
 
+@pytest.mark.parametrize("end", ["close", "block"])
+def test_a_reopened_item_stays_with_the_session_that_has_claimed_it_since(
+    world: World, end: str
+) -> None:
+    """`PL-LQ6H`: s1's ended claim came back over s2's when s1 reopened the item."""
+    world.start("s1", "claude/alpha-r1r1r1")
+    assert world.claim("s1", X)[0] == 0
+    world.tick()
+    getattr(world, end)("s1", X)
+    world.push("s1")
+    world.tick()
+    world.start("s2", "claude/beta-r2r2r2")
+    code, out = world.claim("s2", X)
+    assert code == 0, out
+    world.tick()
+    world.reopen("s1", X)
+    world.push("s1")
+    world.tick()
+    world.fetch("s3")
+    world.agree("s3", X, "claude/beta-r2r2r2")
+    code, out = world.claim("s1", X)
+    assert code == 3, out
+    code, out = world.claim("s2", X)
+    assert code == 0, out
+
+
+def test_a_session_that_reopens_its_own_item_can_claim_it_again(world: World) -> None:
+    """Reopening alone holds nothing, `set` says so, and a new claim holds the item."""
+    world.start("s1", "claude/alpha-r3r3r3")
+    assert world.claim("s1", X)[0] == 0
+    world.tick()
+    world.block("s1", X)
+    world.push("s1")
+    world.tick()
+    code, out = world.docket("s1", "set", X, "--status", "ready", "--payoff", "it works")
+    assert code == 0, out
+    assert f"then run `bin/docket claim {X}`" in out
+    world.git("s1", "commit", "-q", "-a", "-m", f"{X}: ready")
+    world.push("s1")
+    world.fetch("s2")
+    assert X in world.offered("s2")
+    code, out = world.claim("s1", X)
+    assert code == 0, out
+    world.fetch("s2")
+    world.agree("s2", X, "claude/alpha-r3r3r3")
+
+
 #: The items a random run claims from: the seed's three and one that does not exist.
 POOL = (X, Y, Z, "PL-Q9Q9")
 
@@ -539,7 +628,7 @@ class RandomRun:
         ops = {
             "capture": 6, "claim": 10, "claim_nf": 4, "work": 8, "close": 4, "push": 10,
             "open_pr": 6, "merge_main": 3, "squash": 7, "close_pr": 2, "delete": 3,
-            "fetch": 8, "tick": 8, "days": 1, "yield": 2,
+            "fetch": 8, "tick": 8, "days": 1, "yield": 2, "block": 3, "reopen": 4, "take_over": 3,
         }  # fmt: skip
         op = rng.choices(list(ops), weights=list(ops.values()))[0]
         mine = [item for item, branch in session.believes.items() if branch == session.branch]
@@ -556,11 +645,38 @@ class RandomRun:
             item = rng.choice(mine)
             w.close(who, item)
             op = f"close {item}"
+        elif op == "block" and mine:
+            item = rng.choice(mine)
+            w.block(who, item)
+            op = f"block {item}"
+        elif op == "reopen":
+            ended = [item for item in POOL if w.status(who, item) in ("done", "blocked")]
+            if ended:
+                item = rng.choice(ended)
+                w.reopen(who, item)
+                op = f"reopen {item}"
+        elif op == "take_over":
+            rows = w.flight_rows(who)
+            held = {item: ref for item, ref, how in rows if item in POOL and how == "claim"}
+            others = [item for item, ref in held.items() if not ref.endswith(session.branch)]
+            if others:
+                item = rng.choice(others)
+                branch = held[item].removeprefix("origin/")
+                code, _ = w.claim(who, item, "--over", branch, "--reason", "its session ended")
+                if code == 0:
+                    for other in w.s.values():
+                        if other is not session and other.branch == branch:
+                            other.believes.pop(item, None)
+                op = f"take over {item} -> {code}"
         elif op == "push":
             w.git(who, "push", "-q", "-u", "origin", "HEAD", check=False)
         elif op == "open_pr" and (pull is None or pull.state != "open"):
+            # GitHub opens no pull request for a branch with no commit of its own.
             if w.git(who, "ls-remote", "--heads", "origin", session.branch).strip():
-                w.open_pr(who)
+                w.git("gh", "fetch", "-q", "origin")
+                own = f"origin/main..origin/{session.branch}"
+                if int(w.git("gh", "rev-list", "--count", own)):
+                    w.open_pr(who)
         elif op == "merge_main":
             w.fetch(who)
             try:
@@ -600,6 +716,20 @@ class RandomRun:
             op = f"yield {item} -> {code}"
         return who, op
 
+    def work_follows_claim(self, item: str, branch: str) -> bool:
+        """Whether `branch` changed a file after its newest claim on `item`.
+
+        A claim written after all of a branch's work is a commit that changes no
+        file, so the squash holds nothing that shows the claim merged. It then holds
+        the item until its lease ends, because a claim made just after another pull
+        request took the same work reads the same way (`PL-7XGR`).
+        """
+        tip = f"origin/{branch}"
+        claim = self.w.git("oracle", "log", "-1", "--format=%H", f"--grep=^Claim: {item} ", tip)
+        after = f"{claim.strip()}..{tip}" if claim.strip() else tip
+        ours = ("--first-parent", "--no-merges", "--name-only", "--format=")
+        return bool(self.w.git("oracle", "log", *ours, after).strip())
+
     def violate(self, step: int, text: str) -> None:
         self.violations.append(f"step {step}: {text}")
 
@@ -607,7 +737,7 @@ class RandomRun:
         w = self.w
         w.git("oracle", "fetch", "-q", "--prune", "origin")
         w.git("oracle", "checkout", "-q", "--detach", "origin/main")
-        live = w.flight_live("oracle")
+        rows = w.flight_rows("oracle")
         offered = w.offered("oracle")
         heads = w.git("gh", "ls-remote", "--heads", "origin")
         for item in POOL:
@@ -621,10 +751,13 @@ class RandomRun:
                 f"docs/items/{item}-*",
                 check=False,
             )
-            holders = live.get(item, [])
+            holders = [ref for held, ref, _ in rows if held == item]
+            claims = [ref for held, ref, how in rows if (held, how) == (item, "claim")]
             holder = w.holder("oracle", item)
-            if len(holders) > 1:
-                self.violate(step, f"flight lists {item} live on {holders}")
+            # A branch that blocks or closes an item its session held no longer claims
+            # it, so another branch can hold the claim while that status is unmerged.
+            if len(claims) > 1:
+                self.violate(step, f"flight lists {item} claimed live on {claims}")
             if holders and not done:
                 if item in offered:
                     self.violate(step, f"next offers {item}, which flight says {holders} holds")
@@ -652,8 +785,8 @@ class RandomRun:
                 "oracle", "rev-parse", "--verify", "--quiet", f"origin/{branch}", check=False
             ).strip()
             if pull.state == "merged" and pull.landed and tip == pull.head:
-                for item, refs in live.items():
-                    if any(ref.endswith(branch) for ref in refs):
+                for item, ref, _ in rows:
+                    if ref.endswith(branch) and self.work_follows_claim(item, branch):
                         self.violate(step, f"{item} is live on {branch}, whose pull request merged")
         if actor not in w.s or not w.s[actor].branch:
             return
