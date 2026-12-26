@@ -15,7 +15,7 @@ module checked that a fraction lay from 0 to 1 and a percent from 0 to 100, at
 each of the twelve places where such a value entered. `PL-4R3W` made `Fraction`
 and `Percent` types that can be built only through those checks
 (`core/concentration.py`). What is left here is the check of sign and
-finiteness that every other quantity shares, and the three relations above.
+finiteness that every other quantity shares, and the one relation above.
 
 Every guard raises `SimulationConfigurationError` for a value it refuses, because
 the value was rejected before it changed anything. A refusal partway through a step

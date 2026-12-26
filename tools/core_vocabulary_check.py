@@ -56,10 +56,8 @@ the `Fraction` type — and `circuit_volume_l` was cited for
 the stutter rather than for containing a retired name, which it does not.
 Measured 2026-09-14 across `core/`: **no live identifier contains a retired name
 as a substring**, so a substring rule would pass today and would have caught the
-guard on its own. Whether to tighten to one is `PL-JW9J`'s question, not a change
-to make in passing: a substring rule reports a name for the company it keeps,
-which is a different rule from this one and needs its own argument about false
-positives. `PL-KZS3` is where the stutter is decided.
+guard on its own. `PL-JW9J` decided against tightening to one: a substring rule
+reports a name for the company it keeps. `PL-KZS3` is where the stutter is decided.
 
 **Read with `ast`, never imported.** `core/parameters.py` imports Pydantic,
 which does not exist in a bare checkout. This file stays standard-library-only

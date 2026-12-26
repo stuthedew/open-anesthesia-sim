@@ -4,7 +4,7 @@ Every number this package computes is rounded to a 64-bit float, so it differs
 from the exact value of its formula. A comparison on a computed value must
 allow for that difference. This module is the one place that says how large
 the difference can be, and every comparison in `core/` and `app/` that allows
-for rounding reads its allowance from here (`PL-GJ1W`). Before this module,
+for rounding in a simulated value reads its allowance from here (`PL-GJ1W`). Before this module,
 each comparison chose its own number beside its own use. A comparison where
 nobody had thought of rounding had no allowance, which mislabelled a steady
 state as elimination (`PL-N559`) and put a chart's last column past the instant

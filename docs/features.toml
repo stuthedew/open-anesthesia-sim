@@ -66,6 +66,7 @@ every-control-restates-the-halt = "Making every control and panel agree with the
 every-view-in-run-state-tests = "Run-state tests that cover every registered View and what each draws, not only its text."
 evidence-declines = "Tools that turn a failed or silent git call into a confident empty answer instead of saying they could not read."
 exact-gates = "Hard checks that recognise what they check by exact syntax rather than by wording."
+executable-instructions = "Replacing instruction text that sessions read with checks, and measuring which of the text left changes what a session does."
 feature-registry = "This registry of feature names and descriptions, and the commands and check that read it."
 fewer-red-runs = "Reducing failed CI runs, sorted by the mechanism that made each one fail."
 floating-point-domain = "The valid range and rounding error of the simulator's numbers, recorded and enforced at the edges of the supported inputs."
