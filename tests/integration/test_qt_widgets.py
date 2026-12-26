@@ -22,6 +22,7 @@ import dataclasses
 import math
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Final
 
 import pytest
 import shiboken6
@@ -46,9 +47,11 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QMenu,
     QPushButton,
     QScrollArea,
     QStyle,
+    QStyleFactory,
     QStyleOptionComboBox,
     QVBoxLayout,
     QWidget,
@@ -2322,6 +2325,315 @@ def test_return_while_the_handle_is_held_opens_no_box(application: QApplication)
     slider.setSliderDown(False)
 
     assert not typing.card.entry.isVisible()
+
+
+def _press_the_track(typing: _TypingCard) -> QPoint:
+    """Press the flow slider's track at its right end under Fusion, and return the point pressed.
+
+    Under Fusion a left press on the track takes one step, and then repeats
+    it while the button is held. The press goes to the window, as a platform
+    sends it, so that Qt decides which widget gets the release.
+    """
+
+    slider = typing.card.slider
+    fusion = QStyleFactory.create("Fusion")
+    fusion.setParent(slider)
+    slider.setStyle(fusion)
+    slider.setFocus(Qt.FocusReason.TabFocusReason)
+    at = slider.mapTo(typing.window, QPoint(slider.width() - 3, slider.height() // 2))
+    QTest.mousePress(
+        typing.window.windowHandle(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, at
+    )
+
+    return at
+
+
+def _release(typing: _TypingCard, at: QPoint) -> None:
+    QTest.mouseRelease(
+        typing.window.windowHandle(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, at
+    )
+
+
+#: Longer than the 500 ms Qt waits before it repeats a step on a slider's
+#: track, and than the 50 ms between repeats
+#: (`QAbstractSlider::setRepeatAction` in qtbase 6.11).
+_PAST_A_REPEAT_MS: Final = 700
+
+
+def test_return_during_a_press_on_the_track_opens_no_box_and_the_steps_end_at_the_release(
+    application: QApplication,
+) -> None:
+    """`PL-0VY7`: a setting changes only while the button is held on the slider's track.
+
+    Before the fix, Return opened the box and hid the slider. Qt sends a
+    hidden slider no release, so the flow went on climbing after the button
+    was let go, and each step was applied to the run.
+    """
+
+    typing = _TypingCard(application)
+    at = _press_the_track(typing)
+    QTest.keyClick(typing.window.windowHandle(), Qt.Key.Key_Return)
+    opened = typing.card.entry.isVisible()
+    QTest.qWait(_PAST_A_REPEAT_MS)
+    while_held = typing.card.value()
+    _release(typing, at)
+    QTest.keyClick(typing.window.windowHandle(), Qt.Key.Key_Escape)
+    after_release = typing.card.value()
+    QTest.qWait(_PAST_A_REPEAT_MS)
+
+    assert opened is False
+    assert while_held > 4.1, "the step must repeat while the button is held"
+    assert typing.card.value() == after_release
+
+    typing.open()
+
+    assert typing.card.entry.isVisible()
+
+
+@pytest.mark.parametrize(
+    "interrupt",
+    [ParameterSlider.cancel_hold, ParameterSlider.let_go],
+    ids=["the run starts over", "the Areas change"],
+)
+def test_a_press_on_the_track_that_the_program_interrupts_takes_no_more_steps(
+    application: QApplication, interrupt: Callable[[ParameterSlider], None]
+) -> None:
+    """`PL-0VY7`: the step stops repeating when the program ends the press.
+
+    The button is still down when that happens, and the slider takes input
+    again once it is released. Before the fix, only a hold on the handle could
+    be ended, so the steps went on.
+    """
+
+    typing = _TypingCard(application)
+    at = _press_the_track(typing)
+    interrupt(typing.card)
+    typing.settle()
+    interrupted = list(typing.signals)
+    QTest.qWait(_PAST_A_REPEAT_MS)
+    held_on = list(typing.signals)
+    _release(typing, at)
+    QTest.qWait(_PAST_A_REPEAT_MS)
+
+    assert [signal[0] for signal in interrupted] == ["started", "applied"]
+    assert held_on == interrupted
+    assert typing.signals == interrupted
+
+    typing.open()
+
+    assert typing.card.entry.isVisible()
+
+
+def test_a_press_with_a_button_that_does_nothing_to_a_slider_still_lets_return_open_the_box(
+    application: QApplication,
+) -> None:
+    """A right press is not a hold, because Qt's slider refuses it."""
+
+    typing = _TypingCard(application)
+    slider = typing.card.slider
+    at = QPoint(slider.width() - 3, slider.height() // 2)
+    right, none = Qt.MouseButton.RightButton, Qt.KeyboardModifier.NoModifier
+    QTest.mousePress(slider, right, none, at)
+    held = slider.hold
+    typing.open()
+    # The button is released before any assertion, so that a failure here
+    # leaves no button held for the tests that follow.
+    QTest.mouseRelease(slider, right, none, at)
+
+    assert held is None
+    assert typing.card.entry.isVisible()
+
+
+_LEFT, _RIGHT = Qt.MouseButton.LeftButton, Qt.MouseButton.RightButton
+_NO_KEY: Final = Qt.KeyboardModifier.NoModifier
+
+
+def test_the_steps_end_with_the_button_that_began_them_while_another_is_down(
+    application: QApplication,
+) -> None:
+    """`PL-0VY7`: Fusion's repeat stops at the left button's release, with the right still down."""
+
+    typing = _TypingCard(application)
+    window = typing.window.windowHandle()
+    at = _press_the_track(typing)
+    QTest.mousePress(window, _RIGHT, _NO_KEY, at)
+    QTest.mouseRelease(window, _LEFT, _NO_KEY, at)
+    at_release = typing.card.value()
+    QTest.qWait(_PAST_A_REPEAT_MS)
+    later = typing.card.value()
+    QTest.mouseRelease(window, _RIGHT, _NO_KEY, at)
+
+    assert later == at_release
+    assert typing.card.slider.hold is None
+
+
+def _hold_the_handle(typing: _TypingCard) -> QPoint:
+    """Press the flow slider's handle, drag it to the right, and return where the pointer is."""
+
+    slider = typing.card.slider
+    fusion = QStyleFactory.create("Fusion")
+    fusion.setParent(slider)
+    slider.setStyle(fusion)
+    window = typing.window.windowHandle()
+    at = slider.mapTo(typing.window, slider._handle_rect().center())
+    QTest.mousePress(window, _LEFT, _NO_KEY, at)
+    at += QPoint(20, 0)
+    QTest.mouseMove(window, at)
+
+    return at
+
+
+def _previewing(typing: _TypingCard) -> bool:
+    """Whether the card has asked for a preview that it has not yet ended."""
+
+    previews = [signal[0] for signal in typing.signals if signal[0] in ("preview", "ended")]
+
+    return bool(previews) and previews[-1] == "preview"
+
+
+def test_a_right_click_during_a_drag_leaves_the_drag_as_it_is(application: QApplication) -> None:
+    """The handle stays held, and the left button's release then applies the dragged value."""
+
+    typing = _TypingCard(application)
+    window = typing.window.windowHandle()
+    before = typing.card.value()
+    at = _hold_the_handle(typing)
+    QTest.mouseClick(window, _RIGHT, _NO_KEY, at)
+    held = (typing.card.slider.handle_held, _previewing(typing))
+    QTest.mouseRelease(window, _LEFT, _NO_KEY, at)
+
+    assert held == (True, True)
+    assert typing.card.value() > before
+    assert not _previewing(typing)
+
+
+def _lose_the_release(typing: _TypingCard, at: QPoint) -> None:
+    """Release the button over an open menu, which takes the release, and close the menu."""
+
+    menu = QMenu(typing.window)
+    menu.addAction("An entry")
+    menu.popup(typing.window.mapToGlobal(QPoint(0, 0)))
+    QTest.mouseRelease(typing.window.windowHandle(), _LEFT, _NO_KEY, at)
+    menu.close()
+
+
+def test_a_press_that_follows_a_lost_release_ends_the_earlier_preview(
+    application: QApplication,
+) -> None:
+    """`PL-0VY7`: a second press can come before the slider has noticed that the first is over."""
+
+    typing = _TypingCard(application)
+    window = typing.window.windowHandle()
+    at = _hold_the_handle(typing)
+    _lose_the_release(typing, at)
+    still_held = typing.card.slider.handle_held
+    QTest.mousePress(window, _LEFT, _NO_KEY, at)
+    QTest.mouseRelease(window, _LEFT, _NO_KEY, at)
+
+    assert still_held, "the second press must come before the check of the hold"
+    assert not _previewing(typing)
+    assert typing.card.slider.hold is None
+
+
+def test_a_right_drag_after_a_lost_release_sets_nothing(application: QApplication) -> None:
+    """`PL-0VY7`: Qt's slider no longer counts the handle as pressed once the hold is let go."""
+
+    typing = _TypingCard(application)
+    window = typing.window.windowHandle()
+    before = typing.card.value()
+    _lose_the_release(typing, _hold_the_handle(typing))
+    QTest.qWait(200)
+    let_go = (typing.card.slider.hold, _previewing(typing), typing.card.value())
+    slider = typing.card.slider
+    at = slider.mapTo(typing.window, slider._handle_rect().center())
+    QTest.mousePress(window, _RIGHT, _NO_KEY, at)
+    QTest.mouseMove(window, at + QPoint(12, 0))
+    QTest.mouseRelease(window, _RIGHT, _NO_KEY, at + QPoint(12, 0))
+
+    assert let_go == (None, False, before)
+    assert typing.card.value() == before
+
+
+def test_a_press_whose_first_step_cancels_the_hold_repeats_nothing(
+    application: QApplication,
+) -> None:
+    """`PL-0VY7`: Qt starts its repeat after the step, so the cancel has to outlast the step."""
+
+    typing = _TypingCard(application)
+    typing.card.value_changed.connect(lambda *_: typing.card.let_go())
+    at = _press_the_track(typing)
+    stepped = typing.card.value()
+    QTest.qWait(_PAST_A_REPEAT_MS)
+    later = typing.card.value()
+    _release(typing, at)
+
+    assert later == stepped
+
+
+def test_return_opens_the_box_after_a_handle_the_program_held_is_let_go(
+    application: QApplication,
+) -> None:
+    """No button's release is coming for such a hold, so nothing is left to wait for."""
+
+    typing = _TypingCard(application)
+    typing.card.slider.setSliderDown(True)
+    typing.card.let_go()
+    typing.open()
+
+    assert typing.card.slider.hold is None
+    assert typing.card.entry.isVisible()
+
+
+@pytest.mark.parametrize("dropped_by", ["another entry", "a new run"])
+def test_a_refusal_with_no_steps_to_offer_offers_none_of_an_earlier_entry(
+    application: QApplication, dropped_by: str
+) -> None:
+    """`PL-QYCN`: the Down Arrow never lists the steps nearest a number typed before.
+
+    "8.55" is refused, and the list offers the two steps beside it. The user
+    then types 9.0 instead, or the run starts over on a setting that stops at
+    5. A paste of 40 digits is then refused with a note that offers nothing.
+    Before the fix, the Down Arrow opened the earlier list, and Return
+    applied 8.5 L/min.
+    """
+
+    typing = _TypingCard(application)
+    typing.enter("8.55")
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+    assert _offered_steps(typing.card) == ["8.5 L/min", "8.6 L/min"]
+    QTest.keyClick(typing.card.nearest_list, Qt.Key.Key_Escape)
+
+    if dropped_by == "another entry":
+        typing.enter("9.0")
+    else:
+        typing.card.cancel_hold()
+        typing.card.set_setting(dataclasses.replace(_TYPED_FLOW, maximum=5.0))
+
+    before = list(typing.signals)
+    typing.enter("1" * 40)
+    noted = typing.card.entry_note.isVisible()
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Down)
+
+    assert noted
+    assert not typing.card.nearest_list.isVisible()
+    assert _offered_steps(typing.card) == []
+    assert typing.signals == before
+
+
+def test_an_entry_refused_for_its_length_closes_a_list_that_is_still_open(
+    application: QApplication,
+) -> None:
+    """`PL-QYCN`: a screen reader can write in the box while the list of nearest steps is open."""
+
+    typing = _TypingCard(application)
+    typing.enter("6.55")
+    QTest.keyClick(typing.card.entry, Qt.Key.Key_Return)
+    was_open = typing.card.nearest_list.isVisible()
+    typing.card.entry.setText("1" * 40)
+
+    assert was_open
+    assert not typing.card.nearest_list.isVisible()
+    assert _offered_steps(typing.card) == []
 
 
 def test_a_box_hidden_for_a_moment_keeps_the_typed_value_and_one_left_hidden_drops_it(
