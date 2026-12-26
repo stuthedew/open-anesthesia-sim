@@ -2111,13 +2111,26 @@ def test_a_perfusion_sum_exactly_at_the_tolerance_is_accepted(
             parameters_module.require_perfusion_fractions_sum_to_one(outside)
 
 
-def test_a_perfusion_sum_of_nan_is_refused() -> None:
-    """A sum of NaN is refused, which the old comparison with the tolerance let through."""
+@pytest.mark.parametrize(
+    ("total", "stated"),
+    [
+        (0.75, "0.75"),
+        (1.25, "1.25"),
+        # Only just outside the tolerance, where a rounded sum would read as 1.
+        (1.000000000002, "1.000000000002"),
+        # The old comparison with the tolerance let NaN through.
+        (math.nan, "nan"),
+    ],
+)
+def test_a_refused_perfusion_sum_is_stated_in_the_message(total: float, stated: str) -> None:
+    """The message gives the sum that was refused, so the wrong input can be found (`PL-MGNK`)."""
 
-    with pytest.raises(
-        SimulationConfigurationError, match="^tissue perfusion fractions must sum to 1$"
-    ):
-        parameters_module.require_perfusion_fractions_sum_to_one(math.nan)
+    with pytest.raises(SimulationConfigurationError) as refused:
+        parameters_module.require_perfusion_fractions_sum_to_one(total)
+
+    assert str(refused.value) == (
+        f"tissue perfusion fractions must sum to 1, and these sum to {stated}"
+    )
 
 
 def test_the_shipped_run_takes_its_circuit_volume_and_flow_from_the_data_file() -> None:
