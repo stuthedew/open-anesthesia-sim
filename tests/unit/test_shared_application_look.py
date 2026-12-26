@@ -1,4 +1,4 @@
-"""`tests/conftest.py` fails a test that leaves the shared `QApplication` drawn differently.
+"""`tests/conftest.py` fails a module that leaves the shared `QApplication` drawn differently.
 
 The conftest's module docstring says why (`PL-X54B`). Each test here changes
 the application only inside a fixture that puts it back, so that this module
@@ -59,7 +59,7 @@ def test_an_unchanged_application_is_accepted(fusion: QApplication) -> None:
 
 
 def test_the_interface_s_own_style_left_behind_is_refused(fusion: QApplication) -> None:
-    """The style is refused whether or not an application was running before the test.
+    """The style is refused whether or not an application was running before the module.
 
     The frame-cost harness did the second in `PL-X54B`: it started the
     application and styled it.
