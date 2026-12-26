@@ -120,15 +120,14 @@ gets its edge drawn there too, with a test in
 
 ## The four judgments the tool leaves to you
 
-1. **A new color is added to `REQUIREMENTS` in the same change that introduces
-   it.** The tool checks the pairs it is given and knows nothing about the ones
-   it is not, so a color added without an entry is unchecked while looking
-   checked. Name the pair it actually appears against — read the source and
-   confirm which background it is drawn on, rather than assuming `PANEL` — the
-   criterion, and the reason in a few words. The one other place a color may
-   go is the `EXEMPT` table beside it, for a use SC 1.4.11 does not bind at
-   all; § "The shortfall list is not a suppression list" below says what that
-   takes, and it is never a failing ratio.
+1. **Give a color one `REQUIREMENTS` entry for each surface it is drawn on.**
+   The tool refuses a color in `app/theme.py` that no entry names (`PL-JXH1`),
+   and one entry satisfies it, so only you can see a second surface. Read the
+   source and confirm which background the color is drawn on, rather than
+   assuming `PANEL`. Then name that pair, the criterion, and the reason in a
+   few words. A use that SC 1.4.11 does not bind at all goes in the `EXEMPT`
+   table instead; § "The shortfall list is not a suppression list" below says
+   what that takes, and it is never a failing ratio.
 
    **Cite the code by symbol, in backticks, and never by line number.** The
    reason is the entry, and the entry is how a later reviewer finds what it
