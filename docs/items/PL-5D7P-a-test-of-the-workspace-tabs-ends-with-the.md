@@ -12,7 +12,7 @@ closed: 2026-12-26
 pr: 2466
 filed-pr: 2466
 payoff: a test that leaves a mouse button held fails itself, not a later test
-tests: tests/integration/test_mouse_button_release.py::test_a_button_is_held_from_its_press_to_its_release, tests/integration/test_workspace_tabs.py::test_a_double_click_renames_in_place_and_return_takes_the_name
+tests: tests/integration/test_mouse_button_release.py::test_a_button_is_held_from_its_press_to_its_release, tests/integration/test_workspace_tabs.py::test_a_double_click_renames_in_place_and_return_takes_the_name, tests/integration/test_mouse_button_release.py::test_the_fixture_fails_the_test_that_leaves_a_button_held_and_not_the_next
 ---
 
 **Problem.** A test of the Workspace tabs ends with the mouse button held, so a later test of a typed setting can fail

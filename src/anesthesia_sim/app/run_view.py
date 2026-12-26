@@ -919,6 +919,10 @@ class RunView(QWidget):
 
         name = self._name(self.run_id)
         comparing = name is not None
+
+        if drawn is not None:
+            self._recheck_shown_preview()
+
         shown_preview = self._shown_preview
         state = RunPanelState(
             run_id=self.run_id,
@@ -1478,10 +1482,7 @@ class RunView(QWidget):
         try:
             self.controller.preview_settings(setting)
         except PreviewOfAnotherCase as refusal:
-            if not isinstance(before, _RefusedPreview):
-                _LOG.error("Preview refused: %s", "\n".join(refusal.__notes__))
-
-            self._previews[control] = _RefusedPreview(refused_preview_notice(refusal))
+            self._refuse_preview(control, refusal, log=not isinstance(before, _RefusedPreview))
         except SimulationConfigurationError, SimulationExecutionError:
             # The run would refuse the value, so this control previews nothing.
             pass
@@ -1498,16 +1499,62 @@ class RunView(QWidget):
 
         self.input_presentation_requested.emit()
 
+    def _refuse_preview(
+        self, control: ControlInput, refusal: PreviewOfAnotherCase, *, log: bool
+    ) -> None:
+        """Put the banner's notice of `refusal` in place of the preview `control` asked for."""
+
+        if log:
+            _LOG.error("Preview refused: %s", "\n".join(refusal.__notes__))
+
+        self._previews[control] = _RefusedPreview(refused_preview_notice(refusal))
+
+    def _recheck_shown_preview(self) -> None:
+        """Check the shown preview again before a frame draws it (`PL-DV2W`).
+
+        `request_preview` checked it against the settings and the data files
+        of that moment. Another dial can apply a setting while this one is
+        held, and a preview that another dial's preview covered can be shown
+        again. If a data file has changed by then, building the preview in the
+        frame would raise, and the dashboard would halt every run. So the
+        banner states that refusal, as it does when a preview is asked for. A
+        preview whose value the run now refuses is dropped, and the one before
+        it is checked in its place.
+
+        A run that has stopped draws no preview, so nothing is checked. The
+        controller caches the last preview's settings, so checking the same
+        preview on every frame builds nothing.
+        """
+
+        while not self.controller.refuses_settings:
+            shown = self._shown_preview
+
+            if not isinstance(shown, PreviewRequest):
+                return
+
+            control = shown.setting.control
+
+            try:
+                self.controller.preview_settings(shown.setting)
+            except PreviewOfAnotherCase as refusal:
+                self._refuse_preview(control, refusal, log=True)
+            except SimulationConfigurationError, SimulationExecutionError:
+                del self._previews[control]
+            else:
+                return
+
     @halt_gate
     def end_preview(self, control: ControlInput) -> None:
         """Drop the preview that `control` asked for, and redraw at once.
 
         The dashboard calls this method when a View says that a dial's preview
         is over. A preview that outlived the drag could be mistaken for a run
-        that happened, so it is gone from the frame drawn at the release. The
-        slider has applied the released value by then (`ParameterSlider`), so
-        that frame shows the run under its new setting (`PL-5B1N`). A notice
-        that the preview was refused ends with it (`PL-412F`).
+        that happened, so it is gone from the frame drawn when it ends. Where
+        the user let go of the handle, the slider has applied the released
+        value by then (`ParameterSlider`), so that frame shows the run under
+        its new setting (`PL-5B1N`). Where the program let go of it, nothing
+        was applied (`ParameterSlider.let_go`). A notice that the preview was
+        refused ends with it (`PL-412F`).
 
         The preview that another dial has asked for stays, because that dial
         has not ended it. The frame shows it again where this one was drawn in

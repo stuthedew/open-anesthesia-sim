@@ -43,7 +43,11 @@ from anesthesia_sim.app.qt_widgets import ParameterSlider
 from anesthesia_sim.app.run_view import RunView
 from anesthesia_sim.app.simulation_view import SimulationView
 from anesthesia_sim.app.theme import ACCENT_TEXT, INK, MUTED, PANEL
-from anesthesia_sim.app.view_registry import AGENT_ACCOUNTING, PARAMETER_CONTROLS
+from anesthesia_sim.app.view_registry import (
+    AGENT_ACCOUNTING,
+    CONCENTRATION_CHART,
+    PARAMETER_CONTROLS,
+)
 from anesthesia_sim.app.views import CompartmentSchematicView, ConcentrationView, WashInView
 from anesthesia_sim.app.workspace_tabs import DUPLICATE_LABEL
 from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
@@ -56,9 +60,10 @@ from anesthesia_sim.core.supported_ranges import (
     MINIMUM_FRESH_GAS_FLOW_L_MIN,
     FreshGasFlow,
 )
+from anesthesia_sim.layout.model import LayoutModel
 from anesthesia_sim.layout.shipped import shipped_workspaces
-from anesthesia_sim.layout.tree import AreaId
-from anesthesia_sim.layout.workspace import WorkspaceSet
+from anesthesia_sim.layout.tree import Area, AreaId, Orientation, Split, Window
+from anesthesia_sim.layout.workspace import Origin, Workspace, WorkspaceName, WorkspaceSet
 from tests.integration.simulation_view.simulation_view_support import (
     _EVERY_VIEW,
     _advance,
@@ -67,6 +72,7 @@ from tests.integration.simulation_view.simulation_view_support import (
     _concentration,
     _dials,
     _drag,
+    _hold_thumb,
     _leave_the_box,
     _select_agent,
     _select_playback_rate,
@@ -1200,6 +1206,49 @@ def test_a_thumb_held_when_the_areas_are_replaced_is_let_go_and_leaves_no_previe
     assert not controller.has_failed
     assert controller.settings().fresh_gas_flow_l_min == 4.0
     assert controller.record().control_timeline == ()
+
+
+def test_a_thumb_held_in_a_second_controls_view_on_a_second_run_is_let_go(
+    application: QApplication,
+) -> None:
+    """`PL-DV2W`: every dial of every run in every setting controls View is let go.
+
+    Two runs are compared, and two Areas show the setting controls. The
+    alveolar ventilation handle of the second run is held in the second of
+    them, and another Area's View changes. The dial's preview ends, nothing is
+    applied, and no run stops.
+    """
+
+    tree = Split(
+        Orientation.ROW,
+        (0.3, 0.3, 0.4),
+        (
+            Area(AreaId(1), PARAMETER_CONTROLS),
+            Area(AreaId(2), PARAMETER_CONTROLS),
+            Area(AreaId(3), CONCENTRATION_CHART),
+        ),
+    )
+    layout = LayoutModel((Window(tree),), AreaId(4))
+    workspaces = WorkspaceSet((Workspace(WorkspaceName("Two"), Origin.mine(), layout),), 0)
+    controllers = (SimulationController(), SimulationController())
+    view = _shown_view(application, *controllers, workspaces=workspaces)
+    second = view._dials_views()[1].rows[1].controls
+    assert second is not None
+    control = second._alveolar_ventilation_slider
+    in_force = controllers[1].settings()
+
+    _hold_thumb(control, 6.0, FLOW_DISPLAY_DECIMALS)
+    view.render_tick()
+    while_held = view.runs[1].preview
+    view.layout_container.choose_view(AreaId(3), AGENT_ACCOUNTING)
+    _settle(application)
+    view.render_tick()
+
+    assert while_held is not None and "Alveolar ventilation 6.0" in while_held.label
+    assert [run.preview for run in view.runs] == [None, None]
+    assert not control.slider.isSliderDown()
+    assert controllers[1].settings() == in_force
+    assert not any(controller.has_failed for controller in controllers)
 
 
 def test_letting_go_of_one_dial_keeps_the_preview_of_the_value_typed_for_another(

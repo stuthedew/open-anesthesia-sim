@@ -2760,8 +2760,9 @@ class ParameterSlider(QWidget):
             differs from the setting in force.
         preview_ended: Emitted when a held thumb that started a preview is
             released, after `value_changed` has applied the value. It is
-            also emitted when the box's preview ends, after any value the
-            box applies.
+            also emitted when the program lets go of the thumb, which applies
+            nothing (`let_go`), and when the box's preview ends, after any
+            value the box applies.
         entry_refused: Emitted with the banner's first half after the box
             has dropped what it held. That is a refusal
             (`typed_setting_refusal`) when the box held text that is not a

@@ -7138,8 +7138,8 @@ pattern, because those tell the six compartments apart.
    nothing to the new run (`PL-HPD0`). The drag began on a run that is gone,
    and each platform's own input system cancels a gesture whose target is
    taken away in the same way. A Workspace switch lets go of the handle too,
-   and so does any change of the Areas, such as another View chosen for one
-   of them. The slider may be gone before the user releases the button, and
+   and so does any change that replaces or rearranges the Areas, such as
+   another View chosen for one of them. The slider may be gone before the user releases the button, and
    its preview would then stay on the charts with nobody choosing that
    setting (`PL-DV2W`). A start-over drops a typed value in the same
    way: it applies nothing, and the box shows the new run's setting. A press
