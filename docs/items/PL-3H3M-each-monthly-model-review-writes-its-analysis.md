@@ -3,13 +3,16 @@ id: PL-3H3M
 title: Each monthly model review writes its analysis scripts again and discards them, so three measures have counted the wrong thing and an earlier run could not be reproduced
 priority: P2
 effort: M
-status: ready
+status: done
 classes: infra
 feature: model-review
 touches: tools/, .claude/skills/model-review/SKILL.md, docs/model-review.md, tests/unit/
 added: 2026-12-26
+closed: 2026-12-26
+pr: 2476
 filed-pr: 2454
 payoff: each monthly model review computes its measures the same way, so a change between two months is a change in the work
+tests: tests/unit/test_trial_stats.py::test_failures_needed_are_the_published_ones, tests/unit/test_trial_stats.py::test_boundaries_are_the_published_ones, tests/unit/test_model_review.py::test_the_records_are_joined, tests/unit/test_model_review.py::test_the_report_gives_the_trials_outcomes_pooled_and_never_by_arm
 ---
 
 **Problem.** Each monthly model review writes its analysis scripts again and discards them, so three measures have counted the wrong thing and an earlier run could not be reproduced
@@ -36,3 +39,13 @@ payoff: each monthly model review computes its measures the same way, so a chang
 **Done when.** `docs/model-review.md` holds a December run whose numbers the script printed, and the script's tests reproduce the published values above.
 
 **Generator check.** None is claimed. Each of the three wrong measures misread a different record, as `PL-PW83` says.
+
+**Built 2026-12-26.** `tools/model_review.py` prints every number of a run in about half a minute, and `tools/trial_stats.py` holds the statistics. Their tests reproduce 476, 200, 69 and 28 failures and the six boundaries. `docs/model-review.md` § "Run of 2026-12-26" is the first run it printed, and its table compares the script with both earlier runs.
+
+- **The 605 against 881 items of the first run** is half explained. Counting from each item's `closed:` date to 2026-09-26 gives 881 exactly, so that run counted a day more and from another date than `PL-J7YG`'s rebuild did. The merge date gives 775. Why the rebuild had 605 was not traced, because its script was not kept.
+- **Two outcomes the skill named are no longer listed.** The pushes made after a first red run, and the review threads on a pull request, were never reported by either run. The script does not compute them.
+- **Two routes were considered for a thread's arm.** Its session-start line is not among the events the harness returns, so `effort_trial.py record --derive` applies the hook's own rule to the hook's session id. Leaving threads out would have dropped most of the trial.
+- **The merge hold** ("nothing `bin/docket arm` reads from the pull request's commits holds its merge") joined the steps that fail by design. It was 368 of the 484 failed runs since 2026-11-24.
+- **Found and not fixed here:** the trial's failure is too rare to settle it (`PL-8BP3`), and squash commits lose their session link (`PL-RK4Y`, evidence added).
+
+**Documents checked for the change:** `.claude/skills/model-review/SKILL.md`, `docs/model-review.md`, `docs/maintainer.md` and `tools/effort_trial.py`'s docstring were changed. `docs/apparatus.md`, `docs/resident-instructions.md`, `docs/ci-runs.tsv`'s description in the skill, and `CLAUDE.md` needed no change beyond the generated tool list.

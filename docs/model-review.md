@@ -177,7 +177,276 @@ slowly (run of 2026-11-24, below).
     `docs/effort-trial-arms.tsv`, so a later run reads only new sessions and an
     arm survives the harness dropping its session.
 
+Amended 2026-12-26 (`PL-3H3M`): no analysis changes, and no outcome by arm had
+been read.
+
+20. A thread's session-start line is not among the events the harness returns,
+    so a thread's arm is worked out from its session id by the same rule that
+    the hook applied. All 120 printed lines read on 2026-11-24 agree with that
+    rule. This says which arm a thread drew. It does not prove that the hook
+    ran in it, and the analysis by the level actually run rests on that.
+21. `tools/model_review.py` carries out this plan. It prints outcomes only
+    pooled across the arms until a look can cross its boundary.
+
 ## Runs
+
+### Run of 2026-12-26
+
+Run by a Projects thread for `PL-3H3M`. `tools/model_review.py` printed every
+number and table below, with two exceptions. The blind review tables name
+their own command, and the costs and counts under § "What nobody asked" were
+read from the ledger and the CI history. The script counts what had merged when
+it ran, so a rerun with `--as-of 2026-12-26` can include a few later merges of
+that day.
+
+**Recommendation: change no model and no effort level this month. Choose a
+commoner measure for the effort trial, before anyone compares its arms**
+(`PL-8BP3`, the owner's decision).
+
+**What was refreshed.** `docs/ci-runs.tsv` holds 24,033 runs after
+`tools/ci_runs.py refresh` added 2,779. The session ledger holds 1,575 rows
+after 67 were added. Ten of those were sessions that the search by squash
+commit had missed, because 26 of the 154 pull requests merged since 2026-11-24
+lost their session link (`PL-RK4Y`). `docs/effort-trial-arms.tsv` is new and
+holds 201 sessions, and every session of the trial now has a row but one: a
+thread still in its first turn, `session_01GnrHQvXhoe5UJfV94bTfhi`. 2,976 closed
+items had merged, 2,961 of them joined to sessions that are all in the ledger.
+
+**The effort trial: not yet adequate.** 182 sessions drew an arm, and 1,004
+closed items merged since the trial began. 654 of those were worked in threads
+begun before threads joined, 25 by a session that drew no arm, 6 by a session
+from before the trial, and 6 by the thread whose arm is not recorded. 3 name no
+session.
+
+| Arm | Model | Origin | Split | Sessions | Implementation items | Design items | Left out as safety or science |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| high | claude-fable-5-2 | cloud | one in two | 10 | 5 | 3 | 1 |
+| high | claude-opus-5 | thread | one in two | 1 | 6 | 0 | 1 |
+| high | claude-opus-5-5 | cloud | one in four | 4 | 1 | 1 | 0 |
+| high | claude-opus-5-5 | cloud | one in two | 45 | 26 | 14 | 3 |
+| high | claude-opus-5-5 | thread | one in two | 26 | 36 | 14 | 10 |
+| high | claude-opus-5-6 | thread | one in two | 4 | 5 | 1 | 0 |
+| xhigh | claude-fable-5-2 | cloud | one in two | 15 | 8 | 5 | 0 |
+| xhigh | claude-opus-5 | thread | one in two | 1 | 0 | 3 | 0 |
+| xhigh | claude-opus-5-5 | cloud | one in two | 46 | 56 | 4 | 8 |
+| xhigh | claude-opus-5-5 | thread | one in two | 23 | 58 | 13 | 16 |
+| xhigh | claude-opus-5-6 | thread | one in two | 7 | 9 | 1 | 2 |
+
+3 of the 31 threads drawn `xhigh` ran at `high`, against 22 of the 61 cloud
+sessions in the November run, so threads follow the arm they drew far more
+closely. A thread's arm is worked out from its session id, as point 20 of the
+plan now says.
+
+| Origin | Arm | Ran at | Sessions |
+| --- | --- | --- | --- |
+| cloud | high | high | 58 |
+| cloud | high | medium | 1 |
+| cloud | xhigh | high | 22 |
+| cloud | xhigh | xhigh | 39 |
+| thread | high | high | 31 |
+| thread | xhigh | high | 3 |
+| thread | xhigh | xhigh | 28 |
+
+*Outcomes, pooled across the arms.* 210 implementation items, 99 with a closed
+30-day window. 8 did not hold, 2 of them among those 99. The estimated share
+failed by day 30 is 3.8% (95% CI 1.9% to 7.5%), and the mean failure-free time
+over the first 30 days is 28.9 days. 93 of the 210 had a red CI run. The items
+fall into 100 clusters of sessions, the largest of 22 items.
+
+| Fix | Merged | Re-entered by | Their effort points | Their sessions' whole cost |
+| --- | --- | --- | --- | --- |
+| PL-16BG | 2026-11-01 | PL-501T (2026-11-01) | 3 | $80.83 |
+| PL-1RB0 | 2026-12-24 | PL-RK4Y (2026-12-24) | 1 | none joined |
+| PL-LS34 | 2026-11-29 | PL-KCQX (2026-11-29) | 3 | $138.90 |
+| PL-P83G | 2026-11-27 | PL-3NGZ (2026-11-27) | 3 | $515.70 |
+| PL-PNSV | 2026-10-25 | PL-TBX9 (2026-10-25), PL-8MRM (2026-10-27) | 4 | $14.23 |
+| PL-R1M6 | 2026-11-28 | PL-MP1X (2026-11-28) | 1 | $515.70 |
+| PL-VT87 | 2026-11-27 | PL-W312 (2026-11-27) | 1 | $515.70 |
+| PL-YSFX | 2026-11-28 | PL-XV64 (2026-11-28) | 1 | $54.47 |
+
+*Six of those 8 were found before the merge.* The item's own pull request
+filed them, so review caught them and they did not reach `main` unseen.
+Without them the share failed is 1.0% (95% CI 0.2% to 3.8%). `PL-8BP3` holds
+what that means for the trial.
+
+*The sample size.* Of the 488 implementation items merged 2026-10-11 to
+2026-10-25, 27 did not hold (5.5%), 11 of them only by filings in their own
+pull request. Their design effect for sessions was 0.94, so 1.00 is used.
+
+| So that | Failures | Items per arm at the rate it was planned from | Items per arm at the rate in the trial |
+| --- | --- | --- | --- |
+| A hazard ratio of 1.5 is ruled out, if truly 1.0 | 200 | 1,800 | 2,613 |
+| A hazard ratio of 1.5 is ruled out, if truly 1.3 | 1599 | 14,444 | 20,978 |
+| A hazard ratio of 1.3 is detected | 476 | 4,297 | 6,241 |
+| A hazard ratio of 1.5 is detected | 200 | 1,800 | 2,613 |
+| A hazard ratio of 2.0 is detected | 69 | 616 | 895 |
+| A hazard ratio of 3.0 is detected | 28 | 246 | 356 |
+
+111 implementation items joined the trial in the last 30 days. At that rate,
+and with 3.8% of them failing, the 200 failures the plan needs are about 45
+months away. The run of 2027-04-24 would have about 25. The project has slowed:
+it merged 142 implementation items from 2026-11-24 to 2026-12-26, against 621
+in the 31 days before.
+
+| Look | Failures | Share of those needed | Boundary for \|z\| |
+| --- | --- | --- | --- |
+| 2026-11-24 | 2 | 1.0% | 19.55 |
+| 2026-12-26 | 8 | 4.0% | 9.78 |
+
+With 8 failures the test that `high` fails more often cannot exceed 3.64, and
+the test that `high` is within the margin cannot exceed 2.69. Neither can cross
+9.78, so no comparison between the arms was made.
+
+**Outside the trial, the two levels cannot be told apart.** These are
+implementation items merged since 2026-10-11, by the level the session was
+started at. Within week, origin, lane and size, the odds that a fix did not
+hold at `high` against `xhigh` or `max` on Opus 5.5 were 0.62 (95% CI 0.12 to
+3.34), and the odds of a red CI run were 1.12 (0.47 to 2.69). Both intervals
+include a large difference either way, so they neither show nor rule out one.
+
+| Model | Level | Items with a closed window | Did not hold | With a red run |
+| --- | --- | --- | --- | --- |
+| claude-fable-5-1 | high | 12 | 0 | 3 of 12 |
+| claude-fable-5-1 | xhigh or max | 1 | 0 | 0 of 1 |
+| claude-fable-5-2 | high | 11 | 0 | 4 of 11 |
+| claude-fable-5-2 | xhigh or max | 0 | 0 | 0 of 0 |
+| claude-opus-5-5 | high | 731 | 26 | 192 of 731 |
+| claude-opus-5-5 | xhigh or max | 140 | 9 | 32 of 140 |
+| claude-opus-5-6 | high | 0 | 0 | 2 of 6 |
+| claude-opus-5-6 | xhigh or max | 0 | 0 | 0 of 0 |
+
+**What predicts trouble.** The screen made 47 comparisons, and 18 survived
+Benjamini-Hochberg at q = 0.10. None is a reason to change a default.
+
+| Feature | Outcome | With it | Compared | Odds ratio (95% CI) | p |
+| --- | --- | --- | --- | --- | --- |
+| more lines added than the median | had a red run | 259 | 642 | 3.89 (2.62 to 5.77) | 1.5e-11 |
+| more files changed than the median | had a red run | 227 | 642 | 3.17 (2.14 to 4.69) | 9.7e-09 |
+| priority P1 | did not hold | 145 | 1002 | 5.30 (2.54 to 11.03) | 8.3e-06 |
+| its pull request closed several items | had a red run | 260 | 642 | 2.27 (1.54 to 3.33) | 3e-05 |
+| lane crossing | had a red run | 136 | 642 | 2.34 (1.54 to 3.57) | 7.3e-05 |
+| size M or L | had a red run | 253 | 642 | 2.14 (1.45 to 3.15) | 0.00013 |
+| size M or L | did not hold | 265 | 1002 | 3.54 (1.81 to 6.95) | 0.00023 |
+| class defect | did not hold | 552 | 1002 | 5.56 (2.14 to 14.40) | 0.00042 |
+| lane unplaced | had a red run | 55 | 642 | 0.12 (0.03 to 0.43) | 0.0011 |
+| no priority | had a red run | 79 | 642 | 0.34 (0.17 to 0.68) | 0.0025 |
+| started at xhigh | did not hold | 139 | 899 | 3.30 (1.43 to 7.59) | 0.005 |
+| class refactor | had a red run | 30 | 642 | 3.27 (1.43 to 7.48) | 0.005 |
+| a longer brief than the median | had a red run | 410 | 642 | 1.79 (1.16 to 2.75) | 0.0082 |
+| started at high | did not hold | 755 | 899 | 0.34 (0.15 to 0.77) | 0.0099 |
+| class test | had a red run | 54 | 642 | 2.16 (1.18 to 3.93) | 0.012 |
+| class ux | had a red run | 70 | 642 | 1.96 (1.11 to 3.46) | 0.02 |
+| priority P2 | had a red run | 282 | 642 | 1.51 (1.04 to 2.19) | 0.029 |
+| class docs | did not hold | 247 | 1002 | 0.21 (0.05 to 0.88) | 0.032 |
+
+1. *Bigger changes have more red CI runs, and items of size M or L and P1 items
+   fail more often.* Size and class are recorded before the work starts, and
+   the trial's plan already adjusts for them.
+2. *Items started at `xhigh` failed more often than those at `high`.* The
+   owner's rules send the work of a generator, and safety work, to `xhigh`, so
+   the harder work is there. That confounding by indication is the likelier
+   reason, and these data cannot separate it from the level itself.
+3. *Defects failed more often than other items.* `reenters:` and
+   `recurrences:` are mostly filed against fixes, so part of this is how the
+   measure is defined.
+
+**All implementation items followed for 30 days**, by lane and size:
+
+| Lane | Size | Items | Did not hold | Per 100 lines added | With a red run | Red runs per 100 lines added | Median churn per line added |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| crossing |  | 1 | 0 (0.0%) | 0.000 | 0.0% | 0.000 | 6.18 |
+| crossing | L | 12 | 1 (8.3%) | 0.002 | 66.7% | 0.098 | 21.05 |
+| crossing | M | 55 | 3 (5.5%) | 0.003 | 41.8% | 0.042 | 22.08 |
+| crossing | S | 71 | 1 (1.4%) | 0.002 | 39.4% | 0.092 | 33.93 |
+| product |  | 22 | 0 (0.0%) | 0.000 | 40.9% | 0.062 | 10.90 |
+| product | L | 6 | 0 (0.0%) | 0.000 | 16.7% | 0.124 | 10.65 |
+| product | M | 80 | 3 (3.8%) | 0.004 | 36.2% | 0.065 | 39.95 |
+| product | S | 300 | 6 (2.0%) | 0.006 | 29.3% | 0.091 | 50.17 |
+| unplaced |  | 48 | 0 (0.0%) | 0.000 | 2.1% | 0.009 | 207.53 |
+| workflow |  | 5 | 0 (0.0%) | 0.000 | 40.0% | 0.108 | 2.20 |
+| workflow | L | 2 | 0 (0.0%) | 0.000 | 50.0% | 0.067 | 15.18 |
+| workflow | M | 110 | 13 (11.8%) | 0.026 | 19.1% | 0.059 | 12.67 |
+| workflow | S | 290 | 10 (3.4%) | 0.014 | 22.4% | 0.078 | 15.07 |
+
+**The blind review pass check: the second pass stays.** `uv run python
+tools/blind_review_report.py --since 2317` counted 153 pull requests. 92 owed
+one or more passes, and every one of them was counted in full.
+
+| Pass | Pull requests | Findings | Fixed or filed | New | New, blocking or should-fix | Rejected | Pull requests with a new finding |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 92 | 196 | 184 | 184 | 97 | 12 | 80 |
+| 2 | 77 | 164 | 158 | 70 | 37 | 6 | 45 |
+| 3 | 1 | 3 | 3 | 3 | 2 | 0 | 1 |
+| 4 | 1 | 5 | 4 | 4 | 3 | 1 | 1 |
+| 5 | 1 | 4 | 4 | 4 | 1 | 0 | 1 |
+| 6 | 1 | 2 | 2 | 2 | 2 | 0 | 1 |
+| 7 | 1 | 3 | 3 | 3 | 2 | 0 | 1 |
+
+On the 77 that owed two passes, pass 2 found 37 new findings marked blocking or
+should-fix, against a bar of 3. The counts are the authoring session's own
+judgment of each finding.
+
+Over all 700 pull requests merged after `#1767`, 336 owed one or more. `#1765`
+could not be counted in full, because it owed one pass and has no record.
+
+| Pass | Pull requests | Findings | Fixed or filed | New | New, blocking or should-fix | Rejected | Pull requests with a new finding |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 291 | 631 | 608 | 608 | 341 | 23 | 264 |
+| 2 | 229 | 501 | 487 | 221 | 111 | 14 | 149 |
+| 3 | 4 | 10 | 10 | 10 | 4 | 0 | 4 |
+| 4 | 2 | 6 | 5 | 5 | 3 | 1 | 2 |
+| 5 | 1 | 4 | 4 | 4 | 1 | 0 | 1 |
+| 6 | 1 | 2 | 2 | 2 | 2 | 0 | 1 |
+| 7 | 1 | 3 | 3 | 3 | 2 | 0 | 1 |
+
+44 older records total every pass together: 135 findings, 123 fixed, 11 filed
+and 2 rejected. Those parts add to one more than the total, as the records
+themselves do.
+
+Of the 956 items merged after `#1767`, 15 have been re-entered by an item that
+their own pull request did not file. 33 filings named one of the 956 as a fix
+that did not hold, and 15 of the 33 were left out because the same pull request
+filed them. The rows were not split by the passes owed.
+
+**Design items.** 315 of 718 have a closed 90-day window. 56 of the 718 have been
+re-entered or have recurred so far. The script listed three whose decision may
+have been reopened since the last run. Read one by one, one was: `PL-0VBB`
+found the case that `PL-P3GZ` had named as its own reason to reopen, that a
+table no check holds would be found. `PL-LS34` extended `PL-5B1N`, and
+`PL-K3T5` was built so as not to reopen `PL-X4MD`.
+
+**What nobody asked.**
+
+- The 63 sessions created since 2026-11-24 cost $3,806 by the harness's own
+  figures, a median of $33 for a thread on Opus 5.5 (49 of them) and $21 on
+  Opus 5.6 (12). The two threads on Opus 5 cost $505 between them. The models
+  did different work, so this does not compare them.
+- 368 of the 484 failed CI runs since 2026-11-24 failed only because a pull
+  request was being held on purpose. The November run counted that hold as a
+  failure of the work, and this script does not.
+- The share of pull requests with a red run was 42% in ISO week 50 (15 of 36)
+  and 52% in week 52 (15 of 29), against 24% in week 48 (28 of 118). These are
+  few pull requests, so watch it at the next run.
+
+**Compared with the earlier runs.** `--as-of` repeats a run on today's records.
+
+| Run | Measure | Published | This script | Reason |
+| --- | --- | --- | --- | --- |
+| 2026-11-24 | Cloud sessions with an arm | 120 | 120 | Same |
+| 2026-11-24 | Failures needed for hazard ratios of 1.3, 1.5, 2.0 and 3.0 | 476, 200, 69, 28 | 476, 200, 69, 28 | Same |
+| 2026-11-24 | Implementation items in the trial | 100 | 97 | Items with a safety or science class are left out since point 13 of the plan, and two threads had joined by the end of that day |
+| 2026-11-24 | Share failed by day 30 | 2.0% | 2.1% | The same 2 failures among 97 items |
+| 2026-11-24 | Trial items with a red run | 46 of 100 | 42 of 97 | The deliberate hold was counted as a failure |
+| 2026-11-24 | Items the trial was planned from | 29 of 489 failed | 27 of 488 | Not traced, because that script was not kept. Dating by the item's `closed:` date instead of its merge gives 29 of 487 |
+| 2026-11-24 | Items re-entered after blind review | 30 items by 37 filings, 26 filings kept | 13 items by 16 filings | 11 filings are dated before the merge of the fix they name, and only 1 of those was in the same pull request |
+| 2026-10-25 | Implementation items with a closed window | 881 | 775 | That run counted from the `closed:` date, and to 2026-09-26. Counting so gives 881 |
+
+One statement in the November run was wrong. It says "No session was moved by
+hand", and `session_01GnrHQughXJLbDYzsjg97ju` drew `high` and was moved to
+`xhigh` on 2026-11-11. It stays in the arm it drew, so no count changes.
+
+**Still provisional.** 138 implementation items whose 30-day window is open, 111
+of them in the trial, and 403 design items.
 
 ### Run of 2026-11-24
 

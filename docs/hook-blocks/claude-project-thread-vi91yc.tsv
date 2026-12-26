@@ -1,0 +1,7 @@
+time	session	guard	rule
+2026-12-26T09:49:25.503841+00:00	25f7e3ab-184a-53c1-8683-967efcde904e	gate-status-guard	status-swallowed:pytest
+2026-12-26T10:06:23.104868+00:00	25f7e3ab-184a-53c1-8683-967efcde904e	detached-run-guard	detached-run
+2026-12-26T10:07:20.787298+00:00	25f7e3ab-184a-53c1-8683-967efcde904e	gate-status-guard	status-swallowed:pytest
+2026-12-26T10:17:41.477439+00:00	25f7e3ab-184a-53c1-8683-967efcde904e	gate-status-guard	status-swallowed:ruff
+2026-12-26T10:24:45.919616+00:00	25f7e3ab-184a-53c1-8683-967efcde904e	gate-status-guard	status-swallowed:pytest
+2026-12-26T10:25:17.508141+00:00	25f7e3ab-184a-53c1-8683-967efcde904e	gate-status-guard	status-swallowed:pytest

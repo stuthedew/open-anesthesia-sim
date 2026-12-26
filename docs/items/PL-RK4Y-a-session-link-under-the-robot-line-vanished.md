@@ -38,3 +38,11 @@ measurement covered three bodies whose last line was the robot line or the
 footer, and none whose last line was a session link under the robot line. It is
 not a generator: no third item misreads the fact, and `bin/docket generators
 --misread` lists no head stating it (read 2026-12-24).
+
+**How often it happens, measured 2026-12-26 (`PL-3H3M`).** 26 of the 154 pull
+requests merged from 2026-11-24 to 2026-12-26 have a squash commit that names
+no session. The commits on 23 of those branches do name one, so the link was
+lost when the pull request was published or merged. The three others name none
+on their branch either (#2442, #2447, #2449). The model review joins items to
+sessions through that link, and `tools/model_review.py` now reads the branch's
+own commits where the squash commit names no session.
