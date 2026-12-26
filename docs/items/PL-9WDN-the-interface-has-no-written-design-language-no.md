@@ -7,7 +7,7 @@ status: needs-decision
 classes: ux, planning
 feature: interface-design-review
 touches: src/anesthesia_sim/app/theme.py, src/anesthesia_sim/app/stylesheets.py, docs/INTERFACE.md
-deferred-from: v0.7.0 - filed on 2026-11-26, after the gate froze; the owner placed it first in the interface pass that follows v0.7.0 (item 33), so it waits for the cut
+deferred-from: v0.8.0 - not safety or science (classes: ux, planning). The project owner chose on 2026-12-26 to start v0.8.0 rather than wait for the written design language, which he paused the same day. No user sees a wrong value from it, checked 2026-12-26 against the tree: its one open child PL-BV95 asks for the MAC-awake band and the wash-in equilibrium line to be named on their plots rather than only in their legends, so both are labelled today and no displayed value is wrong
 added: 2026-11-26
 payoff: a user meets one consistent screen, where size, spacing and colour each mean one thing, instead of surfaces styled one at a time
 root-cause-of: PL-8PL4, PL-02Z0, PL-BV95

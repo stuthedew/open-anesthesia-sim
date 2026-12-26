@@ -1862,7 +1862,8 @@ children is the classic reference for that direction. Its PubMed record was
 retrieved, but its text has not been read, so no figure is taken from it.)
 Half of the scaling is therefore worse than none of it. Adopting the relation
 for the one patient that exists would have lengthened every time constant by
-3.30% and changed nothing else.
+3.30% and changed nothing else. § "The body built from four patient
+characteristics" is the specification for building the body instead.
 <!-- provenance: data/patients/reference_adult.json default_cardiac_output_l_min = 5 -->
 
 ### Amounts held in the body, and dry alveoli
@@ -2058,6 +2059,111 @@ its figures. These tests compute the rest:
    missing fourth compartment".
 
 The ambient pressures of Denver and Mexico City are cited in § "Altitude".
+
+## The body built from four patient characteristics
+
+`docs/MODEL.md` § "The patient model that is specified but not yet built" is the
+specification. This section gives each value in it a source, a page and a tier.
+**Nothing here is stored yet.** No data file holds these equations, and the
+provenance table below covers only values that are stored.
+
+### Which source each part comes from
+
+| What it gives | Source | Where | Tier |
+| --- | --- | --- | ---: |
+| Body surface area from weight, height and sex | Ashby-Thompson et al. 2020, *Obesity* 28:706–17 | Table 1 and § "Results"; read from the PubMed Central author manuscript, which carries no printed page numbers | 1 |
+| Fat-free mass, fat mass and lean body weight | Berton et al. 2022, *Clin Pharmacokinet* 61:1251–70 | Table 1 | 2 |
+| Mass of each organ from age, sex, height, weight, lean body weight, surface area and fat mass | Berton et al. 2022 | Table 1 | 2 |
+| Blood flow to each organ as a share of cardiac output | Berton et al. 2022 | Table 1 | 2 |
+| Cardiac output from heart rate, end-diastolic volume and ejection fraction | Berton et al. 2022 | Table 1 | 2 |
+| Cardiac index by age and sex | Schlender et al. 2016, *Clin Pharmacokinet* 55:1573–89 | Table 3 | 2 |
+| Oxygen uptake, alveolar ventilation and functional residual capacity | Lerou and Booij 2001, *Br J Anaesth* 86:12–28 | Equations 22 to 28, p. 24 | 2 |
+| The model patient these equations were published for | Lerou and Booij 2001 | Table 2, p. 21 | 2 |
+| Lung tissue 464 mL and pulmonary blood 506 mL in a 70 kg standard man | Davis and Mapleson 1981, *Br J Anaesth* 53:399–405 | Table I, p. 401 | 2 |
+| Densities of lean soft tissue, fat and blood | Davis and Mapleson 1981 | Table I, p. 401, as the ratio of each row's mass to its volume | 2 |
+| A peripheral shunt that takes blood and no agent, 15.1% of cardiac output | Davis and Mapleson 1981 | Table I, p. 401 | 2 |
+| The intertissue group's size, 2.9 L beside bulk fat's 14.5 L, and its delivery of 12.6 mL per 100 mL per minute | Eger and Saidman 2005, *Anesth Analg* 100:1020–33 | Table 3, p. 1024 | 2 |
+| That it holds agent at the solubility of fat, and grows with the fat | Eger and Saidman 2005 | Table 3, p. 1024; pp. 1029–30 | 2 |
+| That the vessel-poor group takes up no agent | Eger and Saidman 2005 | p. 1023 | 2 |
+| The measured time constants of the intertissue group and bulk fat | Yasuda et al. 1991, *Anesth Analg* 72:316–24 | Table 4, p. 321 | 1 |
+| The measured volumes and blood flows of five fitted compartments | Yasuda et al. 1991, *Anesth Analg* | Table 5, p. 322 | 1 |
+<!-- not-restated: 14.5 L -->
+<!-- not-restated: 70 kg -->
+
+Ashby-Thompson et al. measured body surface area directly, in 268 adults, so
+theirs is the only tier 1 source in the body model. Berton et al. and Schlender
+et al. are systematic reviews that fit equations to other authors' published
+measurements, which is tier 2. Lerou and Booij's equations are composed from
+other authors' equations, which they name, so they are tier 2 as well. Eger and
+Saidman's Table 3 holds the values they built their figures from, not
+measurements of their own.
+
+### Two equations that cannot be used as printed
+
+**The fat mass index.** Berton's Table 1 prints it as fat-free mass index minus
+body mass index. That makes fat mass negative for every patient. Their § 3.1
+says the fat mass index "was calculated as the difference between BMI and
+FFMI", and the two indices add to the body mass index by definition, so the
+printed order is a slip and the subtraction is taken the other way round.
+
+**The kidney mass.** Berton's Table 1 prints
+$`-0.11 - 0.48\,\mathrm{Sex} + 0.003\,\mathrm{Age} + 0.18\,\mathrm{BSA}`$ in kg,
+with 1 for a woman. For a woman of 40 years that is negative for any body
+surface area below 2.611 m², and the largest mass it reaches anywhere in the
+supported range is 0.2996 kg, for an 80-year-old woman of 2.00 m and 240 kg. On
+a grid over the whole range it was zero or less for 60% of the women in it.
+Their "Kidney Weight" section says kidney weight rises with body mass index "in
+both sexes", so the printed equation disagrees with the text beside it. PubMed
+returned no erratum (searched 2026-12-26). The sex term is therefore left out
+until a correction is read, which models a woman's kidneys at a man's mass for
+her surface area. The kidneys are about 6% of the vessel-rich group's volume,
+so the error moves that group's time constant by about the same share.
+
+### Two sources the specification combines in a way neither makes
+
+**Cardiac output.** Berton's equation has no age term and Schlender's cardiac
+index has no term for body size, and the specification needs both. It takes
+Berton's value and multiplies it by Schlender's cardiac index at the patient's
+age over Schlender's value at 40 years. At a body mass index of 24 the two
+sources already disagree by about a tenth, and at 60 by about a quarter, so the
+combination is a construction and not a reading of either. Below 30 years the
+age factor holds at its 30-year value, because Schlender's table starts at 30.
+
+**The intertissue group's two routes.** Eger and Saidman give the group a blood
+flow so that they can use one uptake formula for every tissue, and describe its
+filling as diffusion from neighbouring tissue. Taken as a blood flow on top of
+the other compartments', it cannot be supplied: at a body mass index of 60 the
+fat volume is about six times the reference patient's, and the flow Eger's rate
+then asks for is about a quarter of cardiac output, which Berton's organ flows
+have already spent. The specification therefore draws the diffusion part from
+the vessel-rich and muscle groups, as both papers describe the mechanism, and
+only the group's own share of the adipose blood flow from the arterial blood.
+That keeps the blood flows summing to cardiac output at every patient in range.
+
+### Two body surface areas, each inside its own author's equations
+
+Berton's organ equations were fitted with Ashby-Thompson's surface area, and
+Lerou and Booij's oxygen uptake carries DuBois and DuBois's inside it, printed
+in their equation 22. The specification keeps each equation with the surface
+area its author used rather than choosing one, because substituting the other
+would move each equation off the data it was fitted to. At the specified
+reference patient the two differ by 3%: 1.829 m² by Ashby-Thompson and 1.886 m²
+by DuBois and DuBois.
+
+### How these sources were read
+
+Ashby-Thompson et al. 2020, Berton et al. 2022 and Schlender et al. 2016 were
+read in full from PubMed Central on 2026-12-26 (PMC7375836, PMC9439993 and
+PMC5107207). Eger and Saidman 2005, Yasuda et al. 1991 (*Anesth Analg*), Davis
+and Mapleson 1981, and Lerou and Booij 2001 were read in full from the private
+reference corpus on 2026-12-26. Every value above was checked against its own
+table, and the arithmetic in `docs/MODEL.md`'s tables was recomputed from the
+equations rather than copied.
+
+**For developers.** No test holds this section yet, because no code reads these
+equations. `PL-DH8W` is the item for the mass and flow balances,
+`PL-SMJV` for the sensitivity analysis, and `PL-1NYQ` for recording the range
+each body model is supported over.
 
 ## The provenance table, and the markers over restated values
 

@@ -1614,6 +1614,280 @@ check the one thing it exists to describe.
 `tests/reference/test_gasman_engine.py` holds Gas Man's output and the figures
 above, and `docs/VERIFICATION.md` § "Required tests" states what it must hold.
 
+## The patient model that is specified but not yet built
+
+Everything above describes the simulator as it runs today: one 70 kg adult,
+three tissue groups, and no patient to enter. This section is the written
+specification for the next version, which asks the user for age, sex, height
+and weight, builds the body from them, and adds a fifth tissue compartment for
+the fat that fills by diffusion from neighbouring tissue. **None of it is
+implemented.** No displayed value changes until it is, and the sections above
+stay the description of what runs.
+<!-- not-restated: 70 kg -->
+
+### What changes and what stays
+
+Four things change. The user enters a patient instead of accepting one adult.
+Every compartment volume and blood flow is computed from that patient instead
+of being read from a stored body. A fifth tissue compartment is added. The
+lung's own tissue and the blood in the pulmonary circulation join the alveolar
+gas as one store, which § "Lung tissue and pulmonary blood" records as missing
+today.
+
+The equations of § "Equations" do not change. Each tissue group still
+exchanges with blood as a well-mixed, perfusion-limited compartment, agent is
+still conserved to the same tolerance, and cardiac output and alveolar
+ventilation are still controls the user can move. What changes is where their
+starting values come from.
+
+### The five compartments
+
+| Compartment | What it holds |
+| --- | --- |
+| Central | Alveolar gas, the lung's own tissue, and the blood in the pulmonary circulation |
+| Vessel-rich group | Brain, heart, kidneys, liver, gut, spleen and pancreas |
+| Muscle group | Skeletal muscle and skin |
+| Intertissue group | The fat lying against well-perfused tissue, which fills mostly by diffusion from it |
+| Fat group | The rest of the body's fat, which fills through its own blood supply |
+
+Bone, bone marrow, gonads and thymus take blood but are not represented. Their
+share of cardiac output returns to the mixed-venous pool unchanged, carrying
+the agent it arrived with. Eger and Saidman treat the vessel-poor group the
+same way: it "does not contribute to uptake because of its minimal or absent
+perfusion" (p. 1023). Davis and Mapleson give the same device a name and a
+size, a peripheral shunt of 979 mL/min, 15.1% of cardiac output in their
+standard man (Table I, p. 401).
+
+### The intertissue group
+
+Human washout needs a fat-like compartment that fills far faster than bulk
+fat. Both Yasuda papers found it in every volunteer they fitted and read it as
+"a layer of fat that receives anesthetic from adjacent vessel-rich organs by
+intertissue diffusion" (*Anesth Analg* p. 320). § "Intertissue diffusion: the
+missing fourth compartment" gives what leaving it out costs.
+
+**Its size is one sixth of the body's fat.** Eger and Saidman's Table 3
+(p. 1024) gives it 2.9 L beside bulk fat's 14.5 L in a reference adult, so it
+is 2.9 of 17.4 L of fat in all. They say it grows with the fat: "the larger
+volume of fat presents a larger surface for anesthetic transfer by intertissue
+diffusion" (p. 1029), and the morbidly obese patient with three times the fat
+takes up "a roughly proportional increase in anesthetic acquired by intertissue
+diffusion" (p. 1030).
+<!-- not-restated: 14.5 L -->
+
+**It holds agent at the solubility of fat.** Eger and Saidman's Table 3 gives
+it the fat group's tissue:blood and tissue:gas coefficients, and calls it "a
+subset of the FG".
+
+**It is filled two ways.** It is perfused like the rest of the fat, at the
+patient's own adipose blood flow per litre of tissue, and it also receives
+agent by diffusion from the vessel-rich and muscle groups. Writing $`D`$ for
+the diffusion conductance in L/min, the agent entering it is
+
+```math
+\frac{dM_{ITG}}{dt} = (Q_{ITG} + D)\,\lambda_{b:g}\,(F_a - F_{ITG})
+```
+
+where $`Q_{ITG}`$ is its share of the fat blood flow. The diffusion part
+leaves the vessel-rich and muscle groups rather than the arterial blood, split
+between them in proportion to their blood flows, so the same agent is never
+delivered twice and the blood flows still sum to cardiac output. This is the
+mechanism both papers describe. **The split between the two source groups is a
+construction and not a published figure**; see § "What no source read in full
+covers".
+
+**Its conductance is set so that it equilibrates as fast as it is measured
+to.** Eger and Saidman's Table 3 gives the group 12.6 mL of delivery per 100 mL
+of tissue per minute. $`D`$ is whatever makes the total delivery reach that
+rate, and is zero where the patient's own adipose blood flow already exceeds
+it. At the reference patient below, that is 0.07 L/min of perfusion and 0.25
+L/min of diffusion, and the diffusion draws 5.4% of the blood flow to the
+vessel-rich and muscle groups.
+
+The time constants this produces, beside the two measurements:
+
+| Agent | Intertissue group | Eger and Saidman, Table 3 | Yasuda, measured | Bulk fat | Yasuda, measured |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Desflurane | 246 min | 230 min | — | 1,119 min | — |
+| Sevoflurane | 415 min | 412 min | 377 ± 123 min | 1,890 min | 2,120 ± 690 min |
+| Isoflurane | 427 min | 396 min | 383 ± 119 min | 1,946 min | 2,130 ± 680 min |
+
+Both fat compartments land inside the measured spread of the two agents whose
+fits were read for this specification. The table in § "Intertissue diffusion:
+the missing fourth compartment" holds the desflurane fits.
+
+### The body built from age, sex, height and weight
+
+The chain runs in one direction: the four inputs give body composition, body
+composition gives organ masses and blood flows, and those give the
+compartments.
+
+**Body surface area** comes from Ashby-Thompson et al. (2020), Table 1, with
+weight in kg and height in cm:
+
+```math
+\mathrm{BSA} = 0.01624\,W^{0.4725}H^{0.5231}\ \text{for a man},\qquad
+0.01522\,W^{0.4921}H^{0.5231}\ \text{for a woman}
+```
+
+They measured 268 adults aged 18 to 83 with a three-dimensional scanner, over
+body mass indices from 17.8 to 77.8, and their equations "improve BSA
+estimations for individuals with BMI ≥ 40 kg/m^2". The ventilation equations
+below carry DuBois and DuBois's older surface area inside them instead,
+because that is the one their author fitted. Each equation keeps the surface
+area its own author used.
+
+**Body composition** comes from Berton et al. (2022), Table 1. Fat-free mass
+index, in kg/m², is $`30.86 - 3.09\,S - 0.13\,H + 0.14\,W`$ with $`S = 1`$ for
+a woman and 0 for a man, height in cm and weight in kg. Fat mass index is body
+mass index minus that. **Table 1 prints that subtraction the other way round**,
+as fat-free mass index minus body mass index, which makes fat mass negative;
+the paper's own text says the fat mass index "was calculated as the difference
+between BMI and FFMI", and the two indices add to the body mass index by
+definition, so the printed order is a slip. Fat mass is the fat mass index
+times the square of the height in metres, and lean body weight is the rest.
+
+**Organ masses** come from the same table: brain, heart, kidneys, liver,
+spleen, pancreas, gut, muscle, skin, bone, blood, lungs, gonads and thymus,
+each from age, sex, height, weight, lean body weight, body surface area or fat
+mass. `docs/PARAMETERS.md` § "The body built from four patient characteristics"
+lists each equation with its page and its tier.
+
+**Compartment volumes** follow by dividing each mass by its density. Davis and
+Mapleson's Table I (p. 401) gives mass and volume side by side for every
+compartment of their standard man, and the densities are those ratios: 1.05
+kg/L for lean soft tissue, 0.926 kg/L for fat and 1.060 kg/L for blood. Yasuda assumed 0.92
+for fat (*Anesth Analg* p. 319).
+
+**The central compartment** takes the lung's own tissue and the pulmonary blood
+from Davis and Mapleson's Table I, 464 mL of lung parenchyma and 506 mL of
+blood in the pulmonary circulation, both net of residual blood, scaled with
+height by Berton's lung-mass equation. The alveolar gas is Lerou and Booij's
+alveolar space, the functional residual capacity plus half a tidal volume
+(equation 27, p. 24).
+
+**Cardiac output** combines two sources, because neither covers both of what
+the simulator needs. Berton's equation gives it from heart rate, end-diastolic
+volume and ejection fraction, which depend on the patient's size but not on
+age. Schlender et al.'s Table 3 gives the cardiac index by age and sex, falling
+for a man from 3.23 L/min/m² at 30 years to 2.36 at 80. The specified cardiac
+output is Berton's value times Schlender's cardiac index at the patient's age
+divided by Schlender's value at 40 years, so Berton's behaviour with size is
+kept and Schlender's with age is added. **Neither source makes this
+combination.** Below 30 years the age factor holds at its 30-year value,
+because Schlender's table starts there.
+
+**Blood flows** are Berton's Table 1 percentages of cardiac output. The
+vessel-rich group takes the brain, heart, kidney and liver percentages; the
+gut, spleen and pancreas are left out of that sum because their blood reaches
+the liver through the portal vein and is already inside the liver's figure.
+The muscle group takes muscle and skin, and the fat compartments take adipose.
+What is left over is the unassigned flow of § "The five compartments".
+
+**Alveolar ventilation** comes from Lerou and Booij's equations 22 to 26
+(p. 24). Oxygen uptake is DuBois and DuBois's surface area times a basal
+metabolic rate per square metre that falls with age, divided by the energy
+equivalent of oxygen, and reduced by a fifth for "the depressant effects of
+general anaesthesia and artificial ventilation". Alveolar ventilation follows
+from carbon dioxide output at a set alveolar carbon dioxide tension, and
+inspired ventilation from it by treating half of each breath as dead space.
+Functional residual capacity is their equation 28, from height, age and sex,
+multiplied by 0.65, a factor that "reflects the impact of the supine position
+and the anaesthetized state".
+<!-- not-restated: 0.65 -->
+
+### The reference patient this produces
+
+The specified reference patient is a man of 40 years, 1.80 m and 70 kg. That is
+Lerou and Booij's own model patient (Table 2, p. 21), and it keeps the weight
+and age of the reference adult above.
+<!-- not-restated: 70 kg -->
+
+| Parameter | Specified | Today's reference adult | Unit |
+| --- | ---: | ---: | --- |
+| Vessel-rich volume | 5.279 | 6.0 | L |
+| Muscle volume | 29.805 | 33.0 | L |
+| Fat volume, both compartments | 15.203 | 14.5 | L |
+| Intertissue volume | 2.534 | — | L |
+| Alveolar gas volume | 2.623 | 2.5 | L |
+| Lung tissue | 0.464 | — | L |
+| Pulmonary blood | 0.506 | — | L |
+| Venous pool volume | 1.190 | 1.222 | L |
+| Vessel-rich flow fraction | 0.6389 | 0.76 | dimensionless |
+| Muscle flow fraction | 0.2060 | 0.18 | dimensionless |
+| Fat flow fraction | 0.0766 | 0.06 | dimensionless |
+| Unassigned flow fraction | 0.0786 | — | dimensionless |
+| Cardiac output | 5.494 | 5.0 | L/min |
+| Alveolar ventilation | 3.601 | 4.0 | L/min |
+<!-- not-restated: 0.76, 0.18, 0.06 -->
+
+Fat is 20.1% of this patient's body weight, which lands at the lower edge of
+the 20% to 25% that Eger and Saidman give for a healthy adult (p. 1023). His
+cardiac output of 5.494 L/min is close to the 5.51 L/min that Cattermole et al.
+measured as the median in 686 subjects of 50 to 75 kg, which § "The reference
+adult" cites as a measurement not adopted. The organ masses account for 67.89
+of his 70 kg; the remaining 2.11 kg is tissue that none of Berton's equations
+names.
+<!-- not-restated: 70 kg -->
+
+### What this does to the agreement with measured patients
+
+§ "Wash-in at 30 minutes: agrees" is the model's only agreement with published
+human measurements, and it is sensitive to both of the flows this section
+changes. Run at the specified reference patient, with the intertissue group and
+the unassigned flow left out because neither is built yet, the model stays
+inside one standard deviation of all four cohorts and moves closer to three of
+them:
+
+| Cohort | Published | Today | Specified patient |
+| --- | --- | ---: | ---: |
+| Sevoflurane, *Anesth Analg* 1991 | 0.850 ± 0.018 | +0.16 SD | −0.70 SD |
+| Isoflurane, *Anesth Analg* 1991 | 0.733 ± 0.027 | +0.31 SD | −0.56 SD |
+| Desflurane, *Anesthesiology* 1991 | 0.900 ± 0.010 | +0.79 SD | −0.24 SD |
+| Isoflurane, *Anesthesiology* 1991 | 0.730 ± 0.030 | +0.38 SD | −0.40 SD |
+<!-- not-restated: 0.31 -->
+
+Desflurane, whose early wash-in has always run ahead of its cohort, moves the
+furthest. **This is not the finished comparison.** The intertissue group takes
+up agent, which would lower every ratio further, and the unassigned flow
+returns arterial blood to the venous pool, which would raise them. The built
+model has to be compared again.
+
+### What no source read in full covers
+
+- **Berton's kidney-weight equation cannot be used for a woman as printed.**
+  It is $`-0.11 - 0.48\,S + 0.003\,\mathrm{Age} + 0.18\,\mathrm{BSA}`$. For a
+  woman at 40 years that is negative for any body surface area below 2.611 m²,
+  which covers most of the supported range, and the largest mass it reaches
+  anywhere in that range is 0.2996 kg, at an 80-year-old woman of 2.00 m and
+  240 kg. Across a grid over the whole range it was zero or less for 60% of the
+  women in it. The paper's own "Kidney Weight" section reports kidney weight rising
+  with body mass index in both sexes, so the printed equation disagrees with the
+  text beside it. No correction or erratum could be found. Until one is read,
+  the kidney mass is taken without the sex term, so a woman's kidneys are
+  modelled at a man's mass for her surface area. The kidneys are about 6% of the
+  vessel-rich group's volume.
+- **How the intertissue diffusion divides between the vessel-rich and muscle
+  groups.** Both papers name the vessel-rich organs as the source, and Eger and
+  Saidman separately say the muscle group loses agent to it (p. 1025). Neither
+  gives a split. The specification divides it in proportion to the two groups'
+  blood flows, which is a construction.
+- **How large the diffusion may become.** In the heaviest, shortest patient the
+  range allows, the diffusion conductance reaches 46% of the blood flow to the
+  vessel-rich and muscle groups, so nearly half of what their blood delivers
+  would pass on into fat. Eger and Saidman's statement that uptake by
+  this route rises roughly in proportion to the fat supports the direction and
+  puts no bound on it.
+- **Body surface area above a body mass index of 40.** Ashby-Thompson's male
+  subjects spanned only 166.6 to 177.5 cm of height, so the height exponent
+  rests on a narrow range in men.
+- **Whose bodies these are.** Berton's source studies were "predominantly
+  White" adults aged 20 to 50, and Schlender's were European adults of 30 years
+  and over. The simulator accepts ages from 18 to 80.
+- **Whether a patient this far from the reference adult behaves as measured.**
+  The age and obesity studies that would test it could not be read; § "Required
+  scope" of `ROADMAP.md` names them.
+
 ## Known limitations
 
 Each limitation in this section can change what a displayed value means.
@@ -1819,7 +2093,8 @@ $`F_A/F_I`$ by 0.08 to 0.10 at one minute of wash-in, but by only 0.001 to 0.005
 at 30 minutes. Other settings change these sizes. A low fresh gas flow keeps
 $`F_A`$ rising for longer, so the late effect is larger: with 0.5 L/min of fresh
 gas and the other settings at their defaults, the drop at 30 minutes is 0.005 to
-0.010. It acts mainly early in an elimination.
+0.010. It acts mainly early in an elimination. § "The patient model that is specified but not yet built"
+specifies a central compartment that holds both, with measured sizes.
 
 ### Dead space
 
@@ -1844,7 +2119,9 @@ tissue's time constant, $`\tau_i = V_i\lambda_{i:b}/Q_i`$. The user can
 move cardiac output and watch: a higher output carries more agent away from
 the lung, stores more of it and slows the rise of $`F_A`$. The automatic
 coupling from the agent to the flow is absent, and the user has to supply
-it.
+it. § "The patient model that is specified but not yet built" specifies where the starting
+cardiac output and the three fractions come from once a patient is entered.
+They would still hold still for a whole run.
 
 ### The fat group's blood flow
 
@@ -1883,6 +2160,9 @@ with the flow is how much agent fat has taken up by the end of a case, which
 sets the slow tail of washout, and it moves by up to about a factor of two. **A
 user who reads the fat trace as a physiologic prediction should treat its
 fat loading as uncertain by about that much, in an unsettled direction.**
+§ "The patient model that is specified but not yet built" takes the fat blood flow from a
+review of measured adipose perfusion instead, which for the specified reference
+patient gives 2.77 mL per 100 mL per minute.
 
 ### Intertissue diffusion: the missing fourth compartment
 
@@ -1960,6 +2240,9 @@ The fat-flow uncertainty of § "The fat group's blood flow" may act against this
 Nothing measures whether the two cancel, and neither may be read as correcting
 the other.
 
+§ "The patient model that is specified but not yet built" specifies the compartment that would
+close this gap, and the time constants it would carry.
+
 ### The tissue:gas coefficients are carried as exact
 
 The stored values differ from Yasuda, Targ and Eger's means in seven of nine
@@ -1997,7 +2280,9 @@ points in the first hour at 1 MAC (§ "Precision").
 No equation reads the patient's weight, age, sex or body composition, and
 nothing scales a volume, a flow or a coefficient from one. A run is the
 reference adult's run, whatever value the reference weight shows. The model is
-not a pediatric, obese or otherwise weight-varying model.
+not a pediatric, obese or otherwise weight-varying model. § "The patient model that is specified but not yet built"
+is the written specification for the version that builds the body from the
+patient, which is not yet implemented.
 
 ### Dry alveoli
 

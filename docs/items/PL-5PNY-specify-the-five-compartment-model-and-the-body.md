@@ -70,3 +70,89 @@ limitation it does not model, `docs/PARAMETERS.md` still gives values for one
 reference adult, and no module under `src/anesthesia_sim/core/` carries a fifth
 compartment. The debt gate for v0.8.0 is still open, which decides when this
 item is picked up and not whether it can be.
+
+**Started 2026-12-26 on the project owner's go-ahead** (project owner,
+2026-12-26). He chose "Start v0.8.0 now" on a decision card at 17:12Z, over
+waiting for the paused interface design work. The two gate entries that choice
+moves past, `PL-9WDN` and `PL-C14T`, each carry `deferred-from: v0.8.0`
+recording it; both are classed outside `safety` and `science`, so the roadmap's
+ordinary deferral route applies, and each deferral also records the check that
+no user sees a wrong value from it.
+
+**Re-confirmed 2026-12-26 against the tree: still true, with two corrections to
+the citations.** Both files had changed since the brief was filed, but nothing
+in them makes the work different. Two page citations in `ROADMAP.md`'s Required
+scope are wrong and the specification uses the right ones: Yasuda et al.'s
+Table 5 is on printed page 322, not 321 (the page markers in the corpus text put
+Tables 1 to 4 on 321 and Table 5 on 322), and Berton et al.'s Table 1 prints the
+fat mass index as fat-free mass index minus body mass index, which the paper's
+own section 3.1 and the definition of the two indices both contradict.
+
+**Sources read in full, 2026-12-26.** Eger and Saidman 2005, Yasuda et al. 1991
+(*Anesth Analg*), Davis and Mapleson 1981 and Lerou and Booij 2001 from the
+private reference corpus; Berton et al. 2022 (PMC9439993), Schlender et al. 2016
+(PMC5107207) and Ashby-Thompson et al. 2020 (PMC7375836) from PubMed Central.
+Ashby-Thompson was the body-surface-area source that the first round recorded as
+a gap: Berton chose it over DuBois and DuBois, and four of their equations
+depend on it.
+
+**What was checked, not asserted.**
+
+- The whole body model was computed over the supported range (age 18 to 80,
+  height 145 to 200 cm, body mass index 18.5 to 60, weight 35 to 300 kg). The
+  unassigned share of cardiac output stays between 0.0121 and 0.0786 and is
+  never negative. The mass the organ equations do not account for is 2.11 kg at
+  the reference patient but goes to -2.61 kg for a woman of 2.00 m at a body mass
+  index of 18.5, so the organ equations can sum to more than body weight at the
+  tall, light corner.
+- Lerou and Booij's equations 22 to 28 reproduce their own Table 2 (p. 21)
+  exactly at their model patient: alveolar ventilation 3.601 L/min BTPS,
+  functional residual capacity 2.263 L, alveolar space 2.623 L.
+- Eger and Saidman's Table 3 reproduces from its own columns: the intertissue
+  group's 2.9 L at 12.6 mL per 100 mL per minute and a fat:blood coefficient of
+  29 gives its published 230 min for desflurane.
+- Yasuda's four fitted blood flows times their fitted volumes sum to 3.588 L/min
+  for sevoflurane, against the measured total body clearance of 3.6 +- 0.6 L/min
+  on p. 322, which is what the roadmap's third bullet claims.
+- The existing model was run at the specified reference patient's flows and
+  volumes, with the intertissue group and the unassigned flow left out. All four
+  published wash-in cohorts stay inside one standard deviation and three move
+  closer: sevoflurane +0.16 to -0.70 SD, isoflurane +0.31 to -0.56 and +0.38 to
+  -0.40, desflurane +0.79 to -0.24.
+
+**One structural question the sources do not settle, decided here.** Eger and
+Saidman give the intertissue group a blood flow so that one uptake formula
+covers every tissue, and describe its filling as diffusion from neighbouring
+tissue. As an extra blood flow it cannot be supplied: at a body mass index of 60
+the rate it asks for is about a quarter of cardiac output, which Berton's organ
+flows have already spent, and the mixed-venous fraction would go negative. The
+specification therefore draws the diffusion part from the vessel-rich and muscle
+groups, split in proportion to their blood flows, and only the group's own share
+of the adipose flow from arterial blood. That is both papers' stated mechanism,
+it keeps the blood flows summing to cardiac output at every patient in range,
+and it holds the group's time constant inside Yasuda's measured spread at every
+body size. The split between the two source groups is a construction and
+`PL-SMJV` should measure what it is worth.
+
+**Filed and not fixed:** `PL-4173` (Berton's kidney equation gives no usable
+mass for a woman), `PL-J9NQ` (the core refuses a flow-fraction set that does not
+sum to 1, so the unassigned flow cannot be written), `PL-0M7X` (the vessel-rich
+group equilibrates about 2.4 times faster than the published fits and no
+document says so).
+
+**Documents swept 2026-12-26:** `docs/MODEL.md` (the new section added, and
+pointers written into section "One 70 kg adult", "Lung tissue and pulmonary
+blood", "Cardiac output and flow distribution are fixed", "The fat group's blood
+flow" and "Intertissue diffusion: the missing fourth compartment"),
+`docs/PARAMETERS.md` (the new provenance section added, and a pointer written
+into section "One 70 kg adult"), `ROADMAP.md` (read; its Required scope's two
+wrong page citations are corrected in the specification and recorded above),
+`docs/INTERFACE.md` and `docs/VERIFICATION.md` (searched 2026-12-26 for every
+statement about the patient, the reference adult, body composition and the
+number of tissue groups; both say the simulated patient is always the stored
+reference adult and that nothing scales a volume or a flow from a weight, age,
+sex or body composition, which stays true because none of this specification is
+implemented. `PL-NPR0` is the item for the verification document).
+
+**Session note.** This item's `model:` line asks for `xhigh` effort and the
+session ran at `high`, which a session cannot raise for itself.
