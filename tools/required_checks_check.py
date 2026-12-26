@@ -58,11 +58,13 @@ rather than a quiet pass: a repository whose workflows carry two load-bearing
 job names while its settings require nothing is either a real regression or a
 blind spot, and neither deserves silence.
 
-**Why it is a step inside `checks` rather than a job of its own.** A new job
-reports a new status check, which would itself have to be added to the required
-list - the exact trap `PL-H8YD` records. Run as a step, it inherits the
-requirement `checks` already carries and adds no name to reconcile. The check
-that guards the list is therefore not an entry in it.
+**Why it is a step inside `checks-part-1` rather than a job of its own.** A new
+job reports a new status check, which would itself have to be added to the
+required list - the exact trap `PL-H8YD` records. `checks-part-1` declares
+`# not-required:`, because the required `checks` job needs it and fails unless
+it succeeded (`PL-T9X9`). Run as a step there, this check is enforced and adds
+no name to reconcile. The check that guards the list is therefore not an entry
+in it.
 
 **Why it is not wired into `make check`.** Its input is not in the tree. `make
 check` runs offline in a bare checkout, and a network call there would be slow,

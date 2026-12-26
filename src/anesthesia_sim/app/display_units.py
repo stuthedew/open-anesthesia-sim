@@ -23,7 +23,8 @@ spellings are one unit, so they live in one member.
 The units live in `app/`, not in `core/units.py`, because a label is
 presentation, and `CLAUDE.md` keeps presentation out of the calculation code.
 Other repeated strings, such as message fragments, are left to code review. A
-check that read strings would have to guess which of them are units.
+check that read strings would have to guess which of them are units. This
+module imports no GUI toolkit.
 
 An amount of agent is a volume of vapor, and a volume of gas means nothing
 without the temperature and pressure it is stated at. The model states every

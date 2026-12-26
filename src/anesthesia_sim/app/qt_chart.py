@@ -4,7 +4,7 @@ This module is the toolkit half of the chart. `app/chart_frame.py` decides,
 without any toolkit, everything a frame claims: which compartment a curve
 shows, where the references are drawn, which instants are drawn, and what a
 hover says. This module only moves pyqtgraph items to match a `ChartFrame`.
-Nothing here reads simulation state, formats a value, or decides a
+Nothing here reads simulation state, formats a modeled value, or decides a
 coordinate. If a widget computed a number that a user interprets, that
 clinical value would fall outside the coverage of
 `tests/unit/test_chart_frame.py`, which is where those claims are tested.

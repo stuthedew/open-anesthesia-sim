@@ -400,6 +400,7 @@ workflow_paths = [
   "tests/unit/test_required_checks_check.py",
   "tests/unit/test_required_checks_reference.py",
   "tests/unit/test_restated_constants.py",
+  "tests/unit/test_package_map_check.py",
   "tests/unit/test_rules_paths_check.py",
   "tests/unit/test_stop_hook_patch.py",
   "tests/unit/test_thread_hooks.py",

@@ -5,6 +5,7 @@ quantity. It does not say how any toolkit draws the trace.
 `app/chart_frame.py` decides what a frame claims, and `app/qt_chart.py`
 paints it. `app/dashboard_frame.py` names its readouts in the same terms.
 Nothing here reads simulation state, holds a widget, or formats a value.
+This module imports no GUI toolkit.
 
 **Why it is a module of its own.** `app/controller.py` is the boundary
 between the UI and the scientific core, and nothing here belongs to that

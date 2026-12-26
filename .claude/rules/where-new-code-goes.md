@@ -18,8 +18,8 @@ is auto-loaded, which is the gap this rule closes (`PL-39K7`).
 **Read those sections for the answer; they are deliberately not restated here.**
 A rule that paraphrases the document it cites goes stale while still reading as
 current, and then two places disagree about where a compartment goes. One of them
-is the map `tools/doc_check.py` already holds to the tree on disk in both
-directions. This file only says to go and read it.
+is the package map, which `make check` writes from the code
+(`tools/package_map_check.py`). This file only says to go and read it.
 
 ## Which bar a test under `tests/` is held to
 

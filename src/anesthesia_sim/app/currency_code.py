@@ -13,7 +13,7 @@ gives.
 A cost is shown to its currency's minor unit, such as the cent
 (`docs/INTERFACE.md` § "Agent amounts in milliliters, and the cost"). The count
 of decimals comes from the Unicode CLDR's currency data, read through Babel,
-and this is the only module that imports Babel.
+and this is the only module that imports Babel. This module imports no GUI toolkit.
 """
 
 from __future__ import annotations

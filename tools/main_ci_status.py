@@ -146,7 +146,7 @@ TIMEOUT_S = 8
 USER_AGENT = "docket-digest"
 
 #: The conclusions that are a verdict against a commit, for a workflow run here
-#: and for a check run in `update_armed.py`, which imports it (`PL-351H`).
+#: and for a check run in `open_pull_requests.py`, which imports it (`PL-351H`).
 #: `cancelled` and `action_required` are not: neither ran the steps to the end,
 #: so neither says the change is wrong. `action_required` sat in `VERDICTS` until
 #: then, so a run GitHub held for an action was printed as "main is red" while

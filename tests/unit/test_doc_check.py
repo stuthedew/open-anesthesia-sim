@@ -19,7 +19,7 @@ import sys
 import textwrap
 import tomllib
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import Any
 
 import core_vocabulary_check
@@ -69,17 +69,7 @@ from docket.verify import (
 
 ARCHITECTURE = """# Architecture overview
 
-The map lists each module under `src/anesthesia_sim/`.
-
-## Package map
-
-```text
-src/anesthesia_sim/
-├── core/
-│   └── thing.py
-└── data/
-    └── agents/demo.json
-```
+The simulator's code is under `src/anesthesia_sim/`.
 """
 
 #: The interface study's last chapter, which is a bound family since `PL-BLN0`.
@@ -91,15 +81,10 @@ INTERFACE_PROVENANCE = """# Interface provenance
 Each Area holds one View, built by `core/thing.py`.
 """
 
-#: The apparatus's map, a document of its own since `PL-KRGY`.
-APPARATUS = """# Apparatus map
+#: The apparatus's document, separate since `PL-KRGY`.
+APPARATUS = """# Developer tooling
 
-## Developer tooling
-
-```text
-tools/
-└── harness/
-```
+The scripts are under `tools/`.
 """
 
 #: The test the default `MODEL` fixture's bound family names. `_repo` defines
@@ -457,86 +442,6 @@ def test_the_interface_document_is_one_numeric_family_from_its_first_heading() -
 def test_this_repository_is_clean(this_repository: doc_check.Report) -> None:
     """The real tree must satisfy its own checker, not only a fixture."""
     assert this_repository.errors == []
-
-
-# --- package map ------------------------------------------------------------
-
-
-def test_module_missing_from_package_map_is_an_error(tmp_path: Path) -> None:
-    root = _repo(tmp_path, modules=("core/thing.py", "core/undocumented.py"))
-    assert any("does not list src/anesthesia_sim/core/undocumented.py" in e for e in _errors(root))
-
-
-def test_package_map_entry_that_no_longer_exists_is_an_error(tmp_path: Path) -> None:
-    architecture = ARCHITECTURE.replace("│   └── thing.py", "│   ├── thing.py\n│   └── deleted.py")
-    root = _repo(tmp_path, architecture=architecture)
-    assert any("lists src/anesthesia_sim/core/deleted.py" in e for e in _errors(root))
-
-
-def test_childless_directory_covers_its_whole_subtree(tmp_path: Path) -> None:
-    """`tools/harness/` is drawn without children, so `run.py` needs no line."""
-    assert not any("harness/run.py" in e for e in _errors(_repo(tmp_path)))
-
-
-def test_a_childless_directory_covers_nothing_outside_its_own_subtree(tmp_path: Path) -> None:
-    """`covered_dirs` holds `tools/harness`, and a sibling named like it is not under it.
-
-    The positive half is the test above. Without this one, a covered-directory
-    match by string prefix rather than by path parent would pass every test
-    while letting `tools/harness_old/` go unmapped (`PL-S5YM`).
-    """
-    root = _repo(tmp_path)
-    (root / "tools" / "harness_old").mkdir()
-    (root / "tools" / "harness_old" / "run.py").write_text("", encoding="utf-8")
-    block = APPARATUS.split("```text\n", 1)[1].split("```", 1)[0].splitlines()
-    tree = doc_check.parse_tree(root, 1, block)
-
-    assert tree is not None
-    assert tree.covered_dirs == frozenset({PurePosixPath("tools/harness")})
-    assert any(e.endswith("does not list tools/harness_old/run.py") for e in _errors(root))
-    assert not any("harness/run.py" in e for e in _errors(root))
-
-
-def test_init_files_are_not_required_in_the_map(tmp_path: Path) -> None:
-    assert not any("__init__.py" in e for e in _errors(_repo(tmp_path)))
-
-
-def test_a_file_with_no_tree_at_all_fails_rather_than_passing_silently(tmp_path: Path) -> None:
-    root = _repo(tmp_path, architecture="# Architecture overview\n\nNo trees here.\n")
-    assert any("no package-map tree found" in e for e in _errors(root))
-
-
-def test_the_apparatus_map_is_held_to_the_tree_too(tmp_path: Path) -> None:
-    """`tools/` is mapped in `docs/apparatus.md`, which is read beside `docs/ARCHITECTURE.md`.
-
-    Read from the simulator's map alone, as the check was until `PL-KRGY` moved
-    the apparatus's out of it, a tool added without a line would pass.
-    """
-    root = _repo(tmp_path)
-    (root / "tools" / "undocumented.py").write_text("", encoding="utf-8")
-    assert any(
-        error.startswith("docs/apparatus.md (package map at line ")
-        and error.endswith("does not list tools/undocumented.py")
-        for error in _errors(root)
-    )
-
-
-@pytest.mark.parametrize(
-    ("apparatus", "expected"),
-    [
-        (None, "docs/apparatus.md: missing; the package map cannot be checked"),
-        ("# Apparatus map\n\nNo trees here.\n", "docs/apparatus.md: no package-map tree found"),
-    ],
-    ids=["missing", "treeless"],
-)
-def test_each_map_document_answers_for_its_own_tree(
-    tmp_path: Path, apparatus: str | None, expected: str
-) -> None:
-    """The simulator's map drawing its tree does not excuse the apparatus's losing one."""
-    root = _repo(tmp_path, apparatus=apparatus or "")
-    if apparatus is None:
-        (root / "docs" / "apparatus.md").unlink()
-    assert any(error.startswith(expected) for error in _errors(root))
 
 
 # --- provenance table -------------------------------------------------------
@@ -967,8 +872,7 @@ def test_a_derived_figure_says_to_recompute_when_an_input_moves(tmp_path: Path) 
 def _run_length_errors(tmp_path: Path, constant: str, *prose: str) -> list[str]:
     """The `docs/MODEL.md` errors of a repository whose run length is `constant`.
 
-    The miniature package map does not list `core/supported_ranges.py`, so
-    only the specification's own errors are returned.
+    Only the specification's own errors are returned.
     """
     root = _repo(
         tmp_path, model=_model_with(*prose), modules=("core/thing.py", "core/supported_ranges.py")
@@ -4117,9 +4021,7 @@ def test_a_tag_whose_tree_yields_no_version_is_declined_rather_than_refused(tmp_
 
 
 # PL-W5LG: a workflow step names repository scripts by path exactly as the
-# documentation does, and nothing held it to them until this check. The
-# scripts live under `tools/harness/`, which the fixture's apparatus map draws
-# as a covered directory, so adding one does not trip the map check as well.
+# documentation does, and nothing held it to them until this check.
 
 WORKFLOW = """\
 name: quality
@@ -8813,8 +8715,8 @@ def test_candidates_gives_the_range_of_a_bound_paragraph_that_names_a_change(
 ) -> None:
     """A stale sentence is often a line away from the name that changed."""
     architecture = ARCHITECTURE.replace(
-        "The map lists each module under `src/anesthesia_sim/`.\n",
-        "The map lists each module under `src/anesthesia_sim/`. A run steps\n"
+        "The simulator's code is under `src/anesthesia_sim/`.\n",
+        "The simulator's code is under `src/anesthesia_sim/`. A run steps\n"
         "through `advance_thing`, which\nholds the clock.\n",
     )
     root = _repo(tmp_path, architecture=architecture)
