@@ -2131,7 +2131,7 @@ age factor holds at its 30-year value, because Schlender's table starts at 30.
 
 **The intertissue group's two routes.** Eger and Saidman give the group a blood
 flow so that they can use one uptake formula for every tissue, and describe its
-filling as diffusion from neighbouring tissue. Taken as a blood flow on top of
+filling as diffusion from neighboring tissue. Taken as a blood flow on top of
 the other compartments', it cannot be supplied: at a body mass index of 60 the
 fat volume is about six times the reference patient's, and the flow Eger's rate
 then asks for is about a quarter of cardiac output, which Berton's organ flows
@@ -2153,7 +2153,7 @@ by DuBois and DuBois.
 ### Two values the sources do not supply
 
 **The gas condition of the alveolar ventilation.** Lerou and Booij's 3.601
-L/min is at body temperature and saturated with water vapour. `docs/MODEL.md`
+L/min is at body temperature and saturated with water vapor. `docs/MODEL.md`
 § "Units and symbols" states that the model's gas volumes and flows are at 20 °C
 and dry, and the stored 4.0 L/min in `data/patients/reference_adult.json`
 records no condition at all. Lerou and Booij's own conversion factor of 0.89273

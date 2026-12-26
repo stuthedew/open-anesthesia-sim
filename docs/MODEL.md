@@ -1620,7 +1620,7 @@ Everything above describes the simulator as it runs today: one 70 kg adult,
 three tissue groups, and no patient to enter. This section is the written
 specification for the next version, which asks the user for age, sex, height
 and weight, builds the body from them, and adds a fifth tissue compartment for
-the fat that fills by diffusion from neighbouring tissue. **None of it is
+the fat that fills by diffusion from neighboring tissue. **None of it is
 implemented.** No displayed value changes until it is, and the sections above
 stay the description of what runs.
 <!-- not-restated: 70 kg -->
@@ -1693,7 +1693,7 @@ it the fat group's tissue:blood and tissue:gas coefficients, and calls it "a
 subset of the FG".
 
 **It is filled two ways.** It is perfused like the rest of the fat, at the
-patient's own adipose blood flow per litre of tissue, and it also receives agent
+patient's own adipose blood flow per liter of tissue, and it also receives agent
 by diffusion from the vessel-rich and muscle groups. Each route has its own
 driving difference: the perfused part follows the arterial fraction, and each
 diffusing part follows the fraction in the group that agent comes from. Writing
@@ -1741,7 +1741,7 @@ below bracket that share: in a short, lean young patient the adipose blood flow
 already reaches 12.44 of the 12.6 mL and the diffusing part all but disappears,
 and in a short, heavy old patient the diffusion reaches 46% of that blood flow.
 
-**Setting the delivery per litre fixes the group's speed for every patient**,
+**Setting the delivery per liter fixes the group's speed for every patient**,
 because the time constant $`V\lambda_{t:b}/(0.126\,V)`$ cancels the volume.
 Only the group's capacity changes with the patient. No source read in full gives
 the delivery rate a dependence on body size, so the table below holds at every
@@ -1789,7 +1789,7 @@ as fat-free mass index minus body mass index, which makes fat mass negative;
 the paper's own text says the fat mass index "was calculated as the difference
 between BMI and FFMI", and the two indices add to the body mass index by
 definition, so the printed order is a slip. Fat mass is the fat mass index
-times the square of the height in metres, and lean body weight is the rest.
+times the square of the height in meters, and lean body weight is the rest.
 
 **Organ masses** come from the same table: brain, heart, kidneys, liver,
 spleen, pancreas, gut, muscle, skin, bone, blood, lungs, gonads and thymus,
@@ -1810,7 +1810,7 @@ height by Berton's lung-mass equation. The alveolar gas is Lerou and Booij's
 alveolar space, the functional residual capacity plus half a tidal volume
 (equation 27, p. 24). **These three volumes are not added together.** Each is
 multiplied by its own partition coefficient to give a capacity in gas-equivalent
-litres, as the alveolar equation above states, and the pulmonary blood's
+liters, as the alveolar equation above states, and the pulmonary blood's
 coefficient is the agent's blood:gas value. **No agent data file holds a lung
 tissue:gas coefficient and no source read in full gives one for all three
 agents**, so building this compartment needs that value first; § "What no source
@@ -1822,7 +1822,7 @@ volume and ejection fraction, which depend on the patient's size but not on
 age. Schlender et al.'s Table 3 gives the cardiac index by age and sex, falling
 for a man from 3.23 L/min/m² at 30 years to 2.36 at 80. The specified cardiac
 output is Berton's value times Schlender's cardiac index at the patient's age
-divided by Schlender's value at 40 years, so Berton's behaviour with size is
+divided by Schlender's value at 40 years, so Berton's behavior with size is
 kept and Schlender's with age is added. **Neither source makes this
 combination.** Berton's equation needs a heart rate, which the specification
 sets at 80 beats per minute, the mean of the distribution her Table 1 gives.
@@ -1860,7 +1860,7 @@ specification accepts.
 
 **Alveolar ventilation** comes from Lerou and Booij's equations 22 to 26
 (p. 24). Oxygen uptake is DuBois and DuBois's surface area times a basal
-metabolic rate per square metre that falls with age, divided by the energy
+metabolic rate per square meter that falls with age, divided by the energy
 equivalent of oxygen, and reduced by a fifth for "the depressant effects of
 general anaesthesia and artificial ventilation". Alveolar ventilation follows
 from carbon dioxide output at a set alveolar carbon dioxide tension, and
@@ -1870,7 +1870,7 @@ multiplied by 0.65, a factor that "reflects the impact of the supine position
 and the anaesthetized state".
 <!-- not-restated: 0.65 -->
 
-**Their ventilation is at body temperature and saturated with water vapour, and
+**Their ventilation is at body temperature and saturated with water vapor, and
 the model's gas volumes are at 20 °C and dry** (§ "Units and symbols"). Lerou
 and Booij's own conversion factor of 0.89273 puts their 3.601 L/min at 3.215
 L/min in the model's condition, 10.7% lower. Today's 4.0 L/min sits in the same
@@ -1958,7 +1958,7 @@ kg, 2.61 kg more than the patient. At the reference patient they come to 67.89
 of 70 kg instead, leaving 2.11 kg unnamed. **A patient whose organ masses exceed
 the entered weight is refused rather than built**, because a body heavier than
 the patient would give compartment volumes and time constants that look ordinary
-and are not the patient's. The refusal names the entered weight and the modelled
+and are not the patient's. The refusal names the entered weight and the modeled
 mass.
 <!-- not-restated: 70 kg -->
 
@@ -1985,7 +1985,7 @@ mass.
   with body mass index in both sexes, so the printed equation disagrees with the
   text beside it. No correction or erratum could be found. Until one is read,
   the kidney mass is taken without the sex term, so a woman's kidneys are
-  modelled at a man's mass for her surface area. The kidneys are about 6% of the
+  modeled at a man's mass for her surface area. The kidneys are about 6% of the
   vessel-rich group's volume.
 - **How the intertissue diffusion divides between the vessel-rich and muscle
   groups.** Both papers name the vessel-rich organs as the source, and Eger and
