@@ -88,6 +88,7 @@ __all__ = [
     "Neighbour",
     "Rectangle",
     "Side",
+    "require_one_window",
 ]
 
 # The largest distance, as a fraction of the window, at which `LayoutModel.borders()` treats
@@ -946,6 +947,29 @@ class LayoutModel:
 
     def _with_tree(self, index: int, tree: Node) -> tuple[Window, ...]:
         return self.windows[:index] + (Window(tree),) + self.windows[index + 1 :]
+
+
+def require_one_window(model: LayoutModel) -> None:
+    """Refuse a layout that this build cannot draw, because it holds more than one window.
+
+    An Area in a second window would not be drawn at all, so its View would be
+    off the screen while the layout says that it is shown. The model and the
+    file format support several windows from the start (`PL-HJPY`), and
+    drawing them is not built. This function is the one place that says so, and
+    it goes when a second window is built. The build that removes it must also
+    raise `migrations.LAYOUT_SCHEMA_VERSION`. An older build then leaves a file
+    with a second window untouched, as one that a newer build wrote. At this
+    version it would set the file aside as damaged.
+
+    Raises:
+        InvalidLayout: `model` holds more than one window.
+    """
+
+    if len(model.windows) != 1:
+        raise InvalidLayout(
+            f"this build draws one window, and the layout holds {len(model.windows)}: taking "
+            "an Area into a window of its own is not built yet"
+        )
 
 
 def _require_view_kind(view: object) -> None:

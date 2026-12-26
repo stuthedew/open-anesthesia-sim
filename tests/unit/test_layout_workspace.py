@@ -23,7 +23,7 @@ from anesthesia_sim.layout.exceptions import (
 )
 from anesthesia_sim.layout.model import LayoutModel
 from anesthesia_sim.layout.run_identity import RunId, SessionToken
-from anesthesia_sim.layout.tree import AreaId, Orientation, ViewKind
+from anesthesia_sim.layout.tree import Area, AreaId, Orientation, ViewKind, Window
 from anesthesia_sim.layout.workspace import (
     Origin,
     PinnedRunAbsent,
@@ -58,6 +58,20 @@ def workspace(name: str, layout: LayoutModel | None = None) -> Workspace:
 
 def a_set(*names: str, active: int = 0) -> WorkspaceSet:
     return WorkspaceSet(tuple(workspace(name) for name in names), active)
+
+
+def test_a_workspace_whose_layout_this_build_cannot_draw_is_refused() -> None:
+    """An Area in a second window would be off the screen while the Workspace says it is shown."""
+
+    layout = LayoutModel((Window(Area(ONE, CHART)), Window(Area(AreaId(2), CHART))), AreaId(3))
+
+    with pytest.raises(InvalidLayout) as refusal:
+        workspace("Induction", layout)
+
+    assert str(refusal.value) == (
+        "this build draws one window, and the layout holds 2: taking an Area into a window of "
+        "its own is not built yet"
+    )
 
 
 def names(workspaces: WorkspaceSet) -> list[str]:

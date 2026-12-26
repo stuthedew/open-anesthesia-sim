@@ -238,6 +238,7 @@ from anesthesia_sim.layout.model import (
     Neighbour,
     Rectangle,
     Side,
+    require_one_window,
 )
 from anesthesia_sim.layout.sizing import (
     Fit,
@@ -488,7 +489,7 @@ class AreaLayout(QWidget):
 
     Raises:
         TypeError: `model` is not a `LayoutModel`.
-        ValueError: `model` holds more than one window.
+        InvalidLayout: `model` holds more than one window.
     """
 
     layout_changed = Signal(object)
@@ -1306,7 +1307,7 @@ class AreaLayout(QWidget):
 
         Raises:
             TypeError: `model` is not a `LayoutModel`.
-            ValueError: `model` holds more than one window.
+            InvalidLayout: `model` holds more than one window.
         """
 
         model = _drawable(model)
@@ -1398,7 +1399,7 @@ class AreaLayout(QWidget):
 
         Raises:
             TypeError: `model` is not a `LayoutModel`.
-            ValueError: `model` holds more than one window.
+            InvalidLayout: `model` holds more than one window.
         """
 
         model = _drawable(model)
@@ -3951,19 +3952,13 @@ def _drawable(model: LayoutModel) -> LayoutModel:
 
     Raises:
         TypeError: `model` is not a `LayoutModel`.
-        ValueError: `model` holds more than one window. An Area in a second
-            window would not be drawn at all, so its View would be off the
-            screen while the layout says it is shown.
+        InvalidLayout: `model` holds more than one window (`require_one_window`).
     """
 
     if not isinstance(model, LayoutModel):
         raise TypeError(f"a layout is a LayoutModel, not {type(model).__name__}")
 
-    if len(model.windows) != 1:
-        raise ValueError(
-            f"this build draws one window, and the layout holds {len(model.windows)}: taking "
-            "an Area into a window of its own is not built yet"
-        )
+    require_one_window(model)
 
     return model
 
