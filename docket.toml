@@ -399,6 +399,7 @@ workflow_paths = [
   "tests/unit/test_regex_check.py",
   "tests/unit/test_regex_guard.py",
   "tests/unit/test_worksteal_dealing.py",
+  "tests/unit/test_reply_words_note.py",
   "tests/unit/test_required_checks_check.py",
   "tests/unit/test_required_checks_reference.py",
   "tests/unit/test_restated_constants.py",

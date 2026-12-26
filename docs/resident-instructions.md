@@ -3113,7 +3113,10 @@ same way, at the total once the text had moved out.
 
 **What the text could not do.** Over both tests, agents put a few plain words
 beside every id in 7 of 12 answers with the full text and 4 of 12 without it.
-`PL-K3T5` builds a check for that.
+So `.claude/hooks/reply_words_note.py` now tells a Projects thread which ids and
+UTC times to correct in a message it has just sent (`PL-K3T5`). Rules 7 and 15
+stay as they are, because the hook reads a message only after it is sent, and
+reads nothing that an ordinary session writes.
 
 **The whole-file sentence, changed 2026-12-26.** "Read the whole file when
 editing it" would load 524,000 bytes for one edit to `docs/INTERFACE.md`. The
