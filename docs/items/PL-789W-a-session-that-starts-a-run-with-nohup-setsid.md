@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: infra
 feature: executable-instructions
+milestone: v0.7.6
 touches: .claude/hooks/detached_run_guard.py, .claude/hooks/guard.py, .claude/settings.json, tests/unit/test_detached_run_guard.py, docs/apparatus.md, docket.toml
 added: 2026-12-26
 closed: 2026-12-26

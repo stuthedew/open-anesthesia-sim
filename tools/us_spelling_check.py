@@ -45,18 +45,13 @@ from docket.vcs import tracked_under  # noqa: E402
 
 import check_support  # noqa: E402
 import doc_check  # noqa: E402
+import product_paths  # noqa: E402
 
 #: The trees whose docstrings and comments are read.
-PROSE_TREES = ("src/anesthesia_sim", "tests")
+PROSE_TREES = (product_paths.PACKAGE_DIR, product_paths.TESTS)
 
 #: The documents that are read whole, outside their fenced code.
-DOCUMENTS = (
-    "README.md",
-    "docs/MODEL.md",
-    "docs/INTERFACE.md",
-    "docs/VERIFICATION.md",
-    "docs/PARAMETERS.md",
-)
+DOCUMENTS = ("README.md", *product_paths.SPECIFICATION_DOCS)
 
 #: A British stem and its US form. Every word that starts with the stem is
 #: British, as "colours", "coloured" and "colouring" all are.

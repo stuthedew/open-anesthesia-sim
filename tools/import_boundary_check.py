@@ -3,8 +3,8 @@
 
 A boundary names a package - or a dotted module prefix within one - the tree
 it is confined within, and the modules permitted to import it, which may be no
-module at all. Five invariants are declared today, and they are confined for
-unrelated reasons.
+module at all. The boundaries are declared for unrelated reasons, and each
+entry states its own. These are the reasons, grouped.
 
 **Pydantic, to one module.** `core/parameters.py` pairs each `_...Payload`
 Pydantic model with a public, frozen, Pydantic-independent dataclass, and
@@ -50,6 +50,12 @@ interface: a View kind is a tag the model checks for syntax, never a class it
 imports. `QSplitter` and `QSplitterHandle` are allowed only in
 `app/area_layout.py`, the adapter that builds every splitter from the model,
 so no View can keep layout state of its own (`PL-W9P6`, `PL-L8RN`).
+
+**The modules that step the model and keep its record, to the controller.** The
+run's record is the one source of a reached second's state. Four modules under
+`core/` can work that state out again or hold it, `STEPPING_MODULES` below, and
+under `app/` only `controller.py` may import one. So a View has no way to
+compute a value in place of the one the run recorded (`PL-CD5H`).
 
 Nothing measured any of them. The first two held on 2026-09-04 - `pydantic`
 appeared in exactly two lines of that one file, and no module under `core/`
@@ -152,6 +158,12 @@ class Boundary:
     tree: str
     allowed: tuple[str, ...]
     why: str
+
+
+#: The modules under `core/` that step the model, predict its states or hold the
+#: record of them. `core/simulation_step.py` is not one: it holds the length of
+#: a step, which the interface shows.
+STEPPING_MODULES = ("prediction", "simulation", "stored_states", "uptake_system")
 
 
 #: The specification. Each entry names a package, the tree it is confined
@@ -419,6 +431,22 @@ BOUNDARIES: tuple[Boundary, ...] = (
             "would couple the two directly while the tag design still read as intact, so it "
             "is confined out of the whole package (`PL-L8RN`)"
         ),
+    ),
+    *(
+        Boundary(
+            package=f"{PACKAGE}.core.{module}",
+            tree=APP_DIR,
+            allowed=(f"{APP_DIR}/controller.py",),
+            why=(
+                "the step is the only code that computes the state of a reached second, and "
+                "every reader takes that state from the run's record. A View that steps the "
+                "model itself, or reads a compartment back from it, can show a value that "
+                "differs from the recorded one (`PL-MH9J`). A View asks `SimulationController` "
+                "for what it shows, and adding a method there is how it gets something new "
+                "(`.claude/rules/run-is-its-definition.md`, `PL-CD5H`)"
+            ),
+        )
+        for module in STEPPING_MODULES
     ),
 )
 

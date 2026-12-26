@@ -14,9 +14,10 @@ Triggered by "what should we work on next", "I have some time", "what's left",
 ```bash
 docket wave            # which beat of the plan is due - read this first
 docket status          # features first - lead with this
-docket next            # the specific next item, with its reason and its lane
+docket next            # the specific next item, with its reason, in the lane `docket.toml`'s `focus` declares
 docket next product    # ...the simulator only
 docket next workflow   # ...the apparatus only
+docket next all        # ...the whole queue, with the lane of its answer
 docket next --oldest   # owed work longest-waiting first - "what is next debt"
 docket picks           # "what's left": the gate's open work by feature, and the build that can start
 ```
@@ -165,20 +166,10 @@ why they want it. `PL-0D4X` is what the older reading cost — a session prompte
 "Next workflow item" ran the bare command, was handed the product lane's pick,
 and started it.
 
-`docket next` names the lane of its own answer and the other lane's pick, so
-a bare call in a lane-named session shows the mismatch in its own output. Read
-that line before the item.
-
-**Otherwise ask for a lane only when another session is genuinely running.**
-The owner runs two sessions at once precisely so one can take the simulator
-while the other takes the apparatus, and a bare `docket next` in both hands
-them the same item. Told nothing at all, ask for neither: a lane narrows the
-queue, and narrowing it for a session that is the only one running is how the
-next piece of work is worse than the one the whole queue would have offered.
-The exception is product focus. While it holds, a session given no particular
-work runs `docket next product` (`CLAUDE.md` § "What this project is",
-`PL-2866`). The digest's `Top, product focus:` line names that same pick, read
-from `docket.toml`'s `focus` key (`PL-2CPD`).
+**Otherwise run `docket next` as it is.** Its first line says which lane it
+ranked and how to rank the whole queue (`PL-2X23`). Name a lane where another
+session is running: the owner runs two sessions at once so that one can take
+the simulator while the other takes the apparatus.
 
 Two lanes and no more, because two sessions can hold a repository between them
 and four cannot. `product` is what `CLAUDE.md` holds to the specialist standard
@@ -190,7 +181,7 @@ a fact in the files rather than a judgment to re-make per item.
 **Say what the lane set aside, and never treat it as absent.** `next` prints
 the work no lane could claim: items reaching *both* halves, which need a
 session that can hold the whole change, and items declaring no `touches`, which
-nobody can place. Both stay in the queue and the unfiltered `docket next` still
+nobody can place. Both stay in the queue and `docket next all` still
 offers them. When the reply offers a lane's answer, say the set-aside count in
 the same breath — "PL-K7QX is the workflow lane's pick; three items span both
 halves and are waiting for a session that can take the lot." An item invisible
