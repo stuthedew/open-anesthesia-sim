@@ -7,77 +7,50 @@ description: Launch, drive and screenshot this repository's Qt interface in a se
 
 A container session has no display and needs none. Under Qt's `offscreen`
 platform the real widgets are built, laid out and painted into memory,
-`QWidget.grab()` writes the result to a PNG, and the `Read` tool opens the PNG
-as an image. Everything below is that one route, and every command in it was
-run as written on 2026-10-01 (`PL-CQRL`). The first was run again on
-2026-11-21 with its one-second steps, through `.venv/bin/python`, and on
-2026-11-29 with `style_application` (`PL-NVT4`).
+`QWidget.grab()` returns the result as an image, and the `Read` tool opens the
+saved PNG. `tests/benchmarks/dashboard_screenshot.py` does this with the
+functions that `main()` calls, and its test checks that the clock, the Branch
+section and the end of the page are in the image.
 
 ## See the dashboard in a given state
 
+For the default case after some simulated time, from the repository root:
+
 ```bash
-mkdir -p out && QT_QPA_PLATFORM=offscreen uv run python - <<'EOF'
-from PySide6.QtWidgets import QApplication, QPushButton
-from anesthesia_sim.app.controller import BranchedCase, SimulationController
-from anesthesia_sim.app.main import style_application
-from anesthesia_sim.app.simulation_view import SimulationView
-from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
+uv run python tests/benchmarks/dashboard_screenshot.py --seconds 120
+```
 
-SIMULATED_S = 120
-WIDTH_PX, HEIGHT_PX = 1600, 2400
+It writes `out/dashboard.png`, the whole page from the title to the
+disclaimer; open it with `Read`. `--size 1600x1000` shows only the top of the
+page, and `--out` names another file.
 
-app = QApplication([])
-style_application(app)
-case = BranchedCase(SimulationController())
-view = SimulationView((case.trunk,), case=case)
-view.resize(WIDTH_PX, HEIGHT_PX)
-view.show()
-app.processEvents()
-view.present(False)
+For anything else, write a script that imports the module's functions:
 
-next(b for b in view.findChildren(QPushButton) if b.text() == "Start").click()
-controller = case.trunk
-for _ in range(SIMULATED_S // SIMULATION_STEP_S):
-    controller.advance()
+```bash
+PYTHONPATH=tests/benchmarks uv run python - <<'EOF'
+from pathlib import Path
 
-view.present(False)
-app.processEvents()
-print(view.grab().save("out/dashboard.png"))
+from anesthesia_sim.core.concentration import Percent
+from dashboard_screenshot import advance, redraw, save, shipped_dashboard
+
+case, view = shipped_dashboard(300)
+case.trunk.begin_control_adjustment()
+case.trunk.set_delivered_concentration_percent(Percent(4.0))
+advance(case.trunk, 180)
+redraw(view)
+save(view.grab(), Path("out/after-the-change.png"))
 EOF
 ```
 
-It prints `True` and writes `out/dashboard.png`, the whole page from the title
-to the disclaimer; open it with `Read`. A fresh container takes about ten
-seconds, most of it `uv` building the environment. At a height of 1000 the
-grab is the top of the scroll area only.
-
-What each step is for, so the command can be changed without breaking it:
-
-- **`style_application` and `BranchedCase` are what `main()` does**,
-  in `src/anesthesia_sim/app/main.py`. Leave them out and the picture is not
-  what ships: built without `case=`, the view hides its Branch section.
-- **The first `processEvents()` lets the layout settle**, because the first
-  frame reads the plot's laid-out width.
-- **Start is pressed through its button**, so the view's own slot runs, as it
-  does for a user.
-- **`advance` moves the model and nothing else. The view draws only when
-  `present(False)` is called** - in the running app a render timer calls it,
-  and no timer runs here. Grab without the second `present(False)` and the PNG
-  is the frame drawn before Start: `0s`, `Paused`, flat traces, and no error.
-  That is what the instruction this skill replaced produced, on 2026-10-01.
-- **The last `processEvents()` paints what `present` assembled**;
-  `tests/benchmarks/frame_cost.py` says why that is a stage of its own.
+**Call `redraw(view)` after the last change and before the grab.** `advance`
+moves the model and draws nothing, so without `redraw` the image is the frame
+drawn before the change, with no error (`PL-CQRL`).
 
 **Before reading anything off the image, check it is the frame you asked
 for**: the Simulated time readout must show the time you advanced to.
 
 ## Driving it further
 
-- **A control change mid-run** is what the `dashboard` fixture in
-  `tests/integration/test_qt_rendering.py` does: advance, call
-  `controller.begin_control_adjustment()`, set the control through the
-  controller, advance again. Copy it rather than reconstructing it; it is the
-  tested form.
 - **A state you only need to look at** goes through the controller, which has
   no widget to find.
 - **An interaction you are checking** goes through the widget, found with
@@ -87,8 +60,7 @@ for**: the Simulated time readout must show the time you advanced to.
   connects, but `QSlider.setValue` fires `valueChanged` and not
   `sliderPressed`, which a setting panel in `qt_widgets.py` connects to mark an
   adjustment's start - emit `sliderPressed` yourself first when that start is
-  part of what you are checking. Then `present(False)` and `processEvents()`
-  before the grab, as above.
+  part of what you are checking. Then call `redraw(view)` before the grab.
 
 ## Compare interface approaches for the owner
 
@@ -107,53 +79,14 @@ screenshots.
    from the branch, and the current behaviour from `origin/main` in a
    worktree. An option nobody has built can be a quick patch or a
    monkeypatch in the render script. Call it a mock-up in the reply.
-3. **Box and label the part that differs** with Qt's painter. The project has
-   no Pillow. The function below draws a red box round a widget of the view
-   and a label above it, on the grab. Pass the widget whose look changes
-   between the options, found with `view.findChildren(<type>)`. Run it after
-   the render in § "See the dashboard in a given state", in the same script.
-
-```python
-from PySide6.QtCore import QPoint, QRect, Qt
-from PySide6.QtGui import QColor, QFont, QPainter, QPen
-from PySide6.QtWidgets import QWidget
-
-from anesthesia_sim.app.qt_chart import ConcentrationChart
-
-
-def annotate(image, view: QWidget, widget: QWidget, label: str) -> None:
-    """Draw a labelled box round `widget` on `image`, a grab of `view`."""
-    box = QRect(widget.mapTo(view, QPoint(0, 0)), widget.size()).adjusted(-4, -4, 4, 4)
-    painter = QPainter(image)
-    painter.setPen(QPen(QColor("#d62728"), 4))
-    painter.drawRect(box)
-    font = QFont()
-    font.setPointSize(16)
-    font.setBold(True)
-    painter.setFont(font)
-    text = painter.fontMetrics().boundingRect(label).adjusted(-8, -4, 8, 4)
-    text.moveBottomLeft(box.topLeft() + QPoint(0, -4))
-    if text.top() < 0:
-        text.moveTopLeft(box.topLeft() + QPoint(4, 4))
-    painter.fillRect(text, QColor("#d62728"))
-    painter.setPen(QColor("white"))
-    painter.drawText(text, Qt.AlignmentFlag.AlignCenter, label)
-    painter.end()
-
-
-image = view.grab()
-chart = next(c for c in view.findChildren(ConcentrationChart) if c.isVisible())
-annotate(image, view, chart, "A: the note is gone here")
-print(image.save("out/1-whole-run-chart.png"))
-```
-
-It prints `True`. Run as written on 2026-10-19, it boxed the Default
-Workspace's concentration chart at 120 s. Where the difference is small
-on a full page, save `image.copy(<box widened by a margin>)` as well, so
-that it can be seen at the size a chat shows. The label names what the owner
-should look at, in the reply's words: "A: the note is gone here", not the
-widget's class.
-
+3. **Box and label the part that differs** with `annotate` from
+   `dashboard_screenshot.py`, called on the grab before it is saved:
+   `annotate(image, view, widget, "A: the note is gone here")`. Pass the widget
+   whose look changes between the options, the one that `isVisible()` among
+   `view.findChildren(<type>)`. The label names what the owner should look at,
+   in the reply's words, not the widget's class. Where the difference is small
+   on a full page, save `image.copy(<box widened by a margin>)` as well, so
+   that it can be seen at the size a chat shows.
 4. **Number the files in the order the reply describes them**, such as
    `1-whole-run-chart.png` and `2-15-minute-chart-as-built.png`, and open each
    one with `Read` before sending it. In a Projects thread, copy them under
@@ -172,10 +105,9 @@ widget's class.
   and on this container's software rasteriser only relatively.
 - **The window.** `main()`'s maximised window and its initial geometry are not
   exercised; the view is grabbed at the size you set.
-- **The real entry point.** `xvfb-run` is installed, but `uv run
-  anesthesia-sim` under it aborts at startup: Qt's `xcb` plugin needs
-  `libxcb-cursor0` and other xcb libraries this container lacks (measured
-  2026-10-01). Installing them would open that route; nothing here needs it.
+- **The real entry point.** `uv run anesthesia-sim` under `xvfb-run` aborts at
+  startup, because Qt's `xcb` plugin needs libraries this container lacks
+  (measured 2026-10-01). Nothing here needs it.
 
 ## Keep the look as a test where it matters
 
