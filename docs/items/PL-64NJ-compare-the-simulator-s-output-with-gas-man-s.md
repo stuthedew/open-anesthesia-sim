@@ -6,6 +6,7 @@ effort: L
 status: done
 classes: science, test
 feature: gas-man-open-source
+milestone: v0.7.6
 touches: tests/reference, docs/MODEL.md
 deferred-from: v0.7.0 - not live: checked 2026-11-22, the item adds a comparison and names no wrong value on screen; the six tensions are still held by the published-data tests in tests/reference/, and the known differences from Gas Man are deliberate
 added: 2026-11-14

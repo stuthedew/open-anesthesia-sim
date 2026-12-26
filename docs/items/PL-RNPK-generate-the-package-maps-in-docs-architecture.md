@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: infra
 feature: executable-instructions
+milestone: v0.7.6
 touches: tools/, docs/ARCHITECTURE.md, docs/apparatus.md, Makefile, docket.toml, .github/workflows/quality.yml, .claude/skills/docket/modes/close-out.md, .claude/rules/where-new-code-goes.md, tests/unit/test_package_map_check.py, tests/unit/test_doc_check.py, src/anesthesia_sim/
 added: 2026-12-26
 closed: 2026-12-26
