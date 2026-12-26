@@ -3,14 +3,17 @@ id: PL-RK4Y
 title: A session link under the robot line vanished with it when PR #2442's body was published, where the pull-request skill says such a link survives
 priority: P3
 effort: S
-status: untriaged
+status: done
 classes: defect
 feature: pr-body-integrity
 touches: .claude/skills/pull-request/SKILL.md
 deferred-from: v0.8.0 - the sentence it corrects was written on 2026-12-24, after the 2026-12-10 freeze, so the problem did not exist at the freeze
 added: 2026-12-24
+closed: 2026-12-26
+pr: 2482
 filed-pr: 2442
 payoff: A session writing a pull request body knows which of its own last lines reach the published body.
+verify: grep -qF 'link below a' .claude/skills/pull-request/SKILL.md
 reenters: PL-1RB0
 ---
 
