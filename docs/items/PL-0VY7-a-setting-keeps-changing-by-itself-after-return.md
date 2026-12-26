@@ -3,12 +3,15 @@ id: PL-0VY7
 title: A setting keeps changing by itself after Return is pressed during a press on a slider's track
 priority: P1
 effort: L
-status: ready
+status: done
 classes: defect, safety
 feature: implicit-state-machines
-touches: src/anesthesia_sim/app/qt_widgets.py, docs/INTERFACE.md, tests/integration/test_qt_widgets.py, tests/integration/simulation_view
+touches: src/anesthesia_sim/app/qt_widgets.py, docs/INTERFACE.md, tests/integration/test_qt_widgets.py, tests/integration/test_workspace_tabs.py, tests/integration/simulation_view
 added: 2026-12-26
+closed: 2026-12-26
+pr: 2479
 payoff: a drug or flow setting changes only while the user is changing it
+tests: tests/integration/test_qt_widgets.py::test_return_during_a_press_on_the_track_opens_no_box_and_the_steps_end_at_the_release, tests/integration/test_qt_widgets.py::test_a_press_on_the_track_that_the_program_interrupts_takes_no_more_steps, tests/integration/test_qt_widgets.py::test_the_steps_end_with_the_button_that_began_them_while_another_is_down, tests/integration/test_qt_widgets.py::test_a_press_that_follows_a_lost_release_ends_the_earlier_preview, tests/integration/test_qt_widgets.py::test_a_right_drag_after_a_lost_release_sets_nothing, tests/integration/test_qt_widgets.py::test_a_press_whose_first_step_cancels_the_hold_repeats_nothing, tests/integration/test_qt_widgets.py::test_return_opens_the_box_after_a_handle_the_program_held_is_let_go, tests/integration/simulation_view/test_simulation_view_controls.py::test_a_press_held_on_the_track_when_the_run_starts_over_sets_nothing_on_the_new_run, tests/integration/simulation_view/test_simulation_view_controls.py::test_a_slider_whose_release_went_to_a_question_or_a_menu_is_let_go, tests/integration/test_workspace_tabs.py::test_a_press_held_on_a_dropped_branch_s_dial_stops_stepping_and_leaves_the_case_running
 ---
 
 **Problem.** A setting keeps changing by itself after Return is pressed during a press on a slider's track
@@ -43,3 +46,31 @@ payoff: a drug or flow setting changes only while the user is changing it
 
 1. A press held on the track goes on stepping after a Reset has dropped the branch it belongs to, where the Workspace is pinned to that branch. The next step asks for a change to a run that is gone, which halts the trunk. `cancel_holds` reaches the dial, but `cancel_hold` ends a hold on the handle alone until step 4 is built.
 2. A question or a menu opened with the keyboard during a hold takes the mouse button's release. The slider never gets it, so the handle stays held, and the preview stays on the charts after the question is closed.
+
+**Built 2026-12-26.** As designed, with what the building added:
+
+1. `_SettingSlider.hold` is `_TrackHold`, `_HandleHold`, `_CanceledHold` or None. It replaces `_grab_offset`, `_hold_cancelled` and `ParameterSlider._previewing`.
+2. `ParameterSlider._open_entry` is an `_OpenEntry` or None. It replaces `_entry_open`, `_entry_edited`, `_entry_preview` and `_nearest_positions`, which closes `PL-QYCN`: each refusal writes the nearest steps again, and closing the box drops them.
+3. The box opens only while the slider has no hold, and `cancel_hold` ends a hold on the track and Qt's repeat with it.
+4. Both cases above are covered. While the pointer holds a slider, `_SettingSlider._check_the_hold` looks every 50 ms whether the button is still down and whether a menu or a question is open, and lets go if either says that the hold is over. The check is a timer because no event tells the slider: Qt sends no widget the release that it withholds from a window blocked by a question.
+
+**Changed after the reviews, all at `xhigh`.** Two blind reviews and one adversarial review read the first version. Fixed:
+
+1. The hold names the mouse button that began it, and ends with that button. The first version asked whether any button was down, so the steps went on while a second button was held. `main` did the same.
+2. The slider is let go when a menu or a question opens. The first version waited for the button to come up, looked every 100 ms, and so could apply one or two more steps, or miss the release where another press followed at once.
+3. A hold whose release was lost also ends for Qt's own slider, which keeps a record of the pressed handle. Without that, a later drag with the right button set a value with no preview.
+4. A second press that comes before the slider has noticed the lost release ends the first hold's preview. The first version left it on the charts, which `main` did not.
+5. A first step that cancels its own hold no longer starts Qt's repeat, and a handle that the program held is free at once when it is let go.
+6. Two tests pressed the slider and not the window, so Qt recorded no button as down. They press the window now. A test covers a right click during a drag, which nothing protected before.
+
+Not changed, with the reasons:
+
+1. No banner says that a drag was dropped when a question took the pointer. `PL-DV2W` declined the same request: a gesture that is taken away applies nothing, and the handle and the preview go back at that moment.
+2. An arrow key or a wheel notch during a press on the track still applies its step. The user asked for that step, and `PL-M3H5` covers a held handle alone.
+3. A release that the window system never reports leaves the slider held until the next press on it, as before.
+
+**Shown to fail without the fix.** Each new test was run with `src/` as `PL-DV2W` left it: `uv run pytest -q tests/integration/simulation_view/test_simulation_view_controls.py tests/integration/test_qt_widgets.py tests/integration/test_workspace_tabs.py`. Every one failed. The press held on the track at a Reset found the new run's flow changed, the one on a dropped branch's dial found the trunk halted, and the one with a second button down found 4.5 L/min where 4.1 was due. The tests that read `_SettingSlider.hold` failed because it did not exist. Five of the six tests added after the reviews also failed on the version that the reviews read. The sixth, the right click during a drag, passed there, because it closes a gap in the tests.
+
+**Effort.** The build ran at `high`, because the thread was started at that level. The reviews ran at `xhigh`.
+
+**Documents checked.** `docs/INTERFACE.md`'s paragraph on a click away from the handle, and the one that says where each rule is built, now state when the steps end. The other lines that `tools/doc_check.py candidates` listed, in `docs/ARCHITECTURE.md`, `docs/INTERFACE.md`, `ROADMAP.md` and `.claude/`, name the changed files only to say where a rule lives, and needed no change. `PL-Y1QS`, which asks for the cause behind the many faults in this file, has a dated paragraph on what this build found.

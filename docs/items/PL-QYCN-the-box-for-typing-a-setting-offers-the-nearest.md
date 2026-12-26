@@ -3,14 +3,17 @@ id: PL-QYCN
 title: The box for typing a setting offers the nearest steps of an earlier entry
 priority: P2
 effort: S
-status: blocked
+status: done
 classes: defect
 feature: implicit-state-machines
 touches: src/anesthesia_sim/app/qt_widgets.py, tests/integration/test_qt_widgets.py
 blocked-by: PL-0VY7
 deferred-from: v0.8.0 - found on 2026-12-26 by the search for implicit state machines; not safety or science, and connected to no entry on this gate's list, so it does not refill the gate
 added: 2026-12-26
+closed: 2026-12-26
+pr: 2479
 payoff: the steps offered after a refused value are always near the value typed
+tests: tests/integration/test_qt_widgets.py::test_a_refusal_with_no_steps_to_offer_offers_none_of_an_earlier_entry, tests/integration/test_qt_widgets.py::test_an_entry_refused_for_its_length_closes_a_list_that_is_still_open
 ---
 
 **Problem.** The box for typing a setting offers the nearest steps of an earlier entry
@@ -26,3 +29,5 @@ payoff: the steps offered after a refused value are always near the value typed
 **Done when.** The list is emptied when the box opens and when a refusal has no steps to offer, and a test covers both routes above.
 
 **How it was found.** The search under `PL-Q370` (implicit state machines, 2026-12-26) ran this at commit `3f332290` (v0.7.5), with the real dashboard on Qt's offscreen platform under the Fusion style. It was not tried on a Mac.
+
+**Built 2026-12-26 with `PL-0VY7`.** The nearest steps are part of the value that is the open box (`_OpenEntry.nearest`). Each refusal writes them again, empty where it has none to offer, and closing the box drops them. `test_a_refusal_with_no_steps_to_offer_offers_none_of_an_earlier_entry` covers both routes above, and `test_an_entry_refused_for_its_length_closes_a_list_that_is_still_open` a list that is open at the time. All three cases failed on the code before the change.

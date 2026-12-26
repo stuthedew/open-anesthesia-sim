@@ -7195,8 +7195,15 @@ click moves the handle to the pointer. Under Qt's Fusion style a left click
 moves the handle one step towards the pointer, and a middle click moves it to
 the pointer. Holding the left button down there repeats the step while it stays
 down. Each step and each jump is one input, so it is applied at once and
-draws no preview. Where the click moved the handle to the pointer, moving the
-pointer with the button still down is a drag, which previews until the release.
+draws no preview. The steps end when the button is released, and a setting
+never goes on changing after that (`PL-0VY7`). They also end when the run
+starts over and when the Areas change, although the button is still down.
+Return does not open the setting's box while the button is held on the slider.
+Another mouse button that is pressed or released during the hold changes
+nothing. A question or a menu that is opened with the keyboard during the hold
+takes the pointer from the slider, so the slider is let go: the steps end, and a
+drag applies nothing and leaves no preview. Where the click moved the handle to the pointer, moving the pointer
+with the button still down is a drag, which previews until the release.
 A press on the handle itself applies nothing until the handle is dragged, on
 every platform, even where the press is off the handle's center. The drag then
 moves the handle only as far as the pointer moves.
@@ -7433,7 +7440,16 @@ presses under Fusion and under a style that returns the macOS hints
 start-over count, `RunPresentation.case`, changes. `_SettingSlider.cancel_hold`
 puts the handle back with its signals blocked and ignores the rest of the
 gesture (`test_a_thumb_held_when_the_run_starts_over_is_let_go_and_its_release_applies_nothing`
-in the same file).
+in the same file). `_SettingSlider.hold` is the one record of what a held mouse
+button is doing to the slider. The box opens only while that is nothing,
+because opening it hides the slider, and Qt sends the release of a button to no
+widget that was itself hidden
+(`test_return_during_a_press_on_the_track_opens_no_box_and_the_steps_end_at_the_release`
+in `tests/integration/test_qt_widgets.py`). While the pointer holds the slider,
+`_SettingSlider._check_the_hold` looks every `_HOLD_CHECK_MS` whether the button
+is still down and whether a menu or a question is open
+(`test_a_slider_whose_release_went_to_a_question_or_a_menu_is_let_go` in
+`test_simulation_view_controls.py`).
 
 The box is `ParameterSlider.entry` in `app/qt_widgets.py`, and
 `ParameterSlider.open_entry` opens it and hides the slider. A box always in
