@@ -341,6 +341,7 @@ workflow_paths = [
   "model-evidence.toml",
   "bin",
   "subprojects",
+  "tests/integration/test_mouse_button_release.py",
   "tests/unit/test_agent_identity_check.py",
   "tests/unit/test_ast_identity.py",
   "tests/unit/test_branch_sweep.py",
