@@ -1,10 +1,14 @@
 ---
 id: PL-DV2W
 title: A setting preview stays on the charts after its drag has ended, when the Workspace or View changes during the drag
-status: untriaged
+priority: P1
+effort: M
+status: ready
+classes: defect, safety
 feature: implicit-state-machines
-touches: src/anesthesia_sim/app/run_view.py, src/anesthesia_sim/app/views.py, src/anesthesia_sim/app/qt_widgets.py, tests/integration/simulation_view
+touches: src/anesthesia_sim/app/run_view.py, src/anesthesia_sim/app/run_surfaces.py, src/anesthesia_sim/app/views.py, src/anesthesia_sim/app/simulation_view.py, src/anesthesia_sim/app/qt_widgets.py, src/anesthesia_sim/app/area_layout.py, docs/INTERFACE.md, tests/integration/simulation_view
 added: 2026-12-26
+payoff: a user never sees a predicted curve for a setting that nobody is choosing
 ---
 
 **Problem.** A setting preview stays on the charts after its drag has ended, when the Workspace or View changes during the drag
@@ -17,6 +21,15 @@ added: 2026-12-26
 
 **Why it matters.** The dotted curve predicts a future for a setting that nobody is choosing. `docs/INTERFACE.md`, "A preview of an unapplied setting", says that the preview exists only while the handle is held. The label still says "not applied", and the value applied is right.
 
-**Done when.** The preview ends when the slider that made it is released, hidden or deleted, one slider's preview cannot end another's, and tests hold a handle through a Workspace switch and through a View change.
+**Design, 2026-12-26.** The preview is a value that belongs to one gesture, so it must end when the gesture ends, whatever ends it. Myers (1990, "A New Model for Handling Input", ACM Transactions on Information Systems 8(3):289-320, read in full) describes every direct manipulation as one small state machine that owns its interim feedback. The program can abort it at any time, and an abort restores what was there before (sections 6.1.1 and 6.1.2, Figure 13). W3C Pointer Events 3 (https://www.w3.org/TR/pointerevents3/, section 9.5) has the browser end the capture when the element that holds the pointer is removed from the page. `PL-HPD0` already decided that a gesture whose target is taken away applies nothing.
+
+1. **The preview names its control.** `ParameterSlider.preview_ended` reaches `RunView` through `run_surfaces.py`, `views.py` and `simulation_view.py` without saying which dial it is about. Pass the `ControlInput` along the whole route, as `preview_requested` already does. `RunView.end_preview` drops the preview, or the notice of a refused one, only when it belongs to that control.
+2. **A held handle is let go before the Areas are replaced.** `AreaLayout` has three routes that replace what it draws: `load`, `_apply` and `set_model`. Give them one shared first step that runs before `_model` is written, and that says the Areas are about to change. On it, the dashboard cancels every held handle in the dials that are drawn, and drops the preview each had shown. Nothing is applied. `PL-P9SG` uses the same step to end the layout's own drag.
+3. **Do not end it from the dial's hide event.** This was tried on 2026-12-26 by patching the classes in a script. Hiding happens in the middle of the rebuild, the end of the preview draws a frame, and the frame asks for an Area that is not placed yet. A change of View then stopped every run with `KeyError: 2`. Leaving the frame to the next tick failed in the same way. With step 2 in place of it, a Workspace switch and a View change both left no preview and no failure.
+4. **Leave the box for typing as it is.** It already ends when the focus leaves it. In the same trial, a typed 7.8 L/min was applied by a Workspace switch, as a click outside the box applies it.
+
+**Build order.** First of the three slider items. `PL-0VY7` and `PL-QYCN` follow it in the same files. Build `PL-P9SG` before or with it, because step 2 is shared.
+
+**Done when.** A preview ends only for the control that made it, and tests hold a handle with the mouse through a Workspace switch, through a View change and while another dial's box is typed in. Each finds no preview left on any chart, no failed run, the setting in force unchanged and, in the last, the other dial's preview still drawn.
 
 **How it was found.** The search under `PL-Q370` (implicit state machines, 2026-12-26) ran this at commit `3f332290` (v0.7.5), with the real dashboard on Qt's offscreen platform under the Fusion style. It was not tried on a Mac.
