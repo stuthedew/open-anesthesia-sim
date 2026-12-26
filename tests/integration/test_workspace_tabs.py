@@ -22,7 +22,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QAbstractButton, QApplication, QComboBox, QLabel, QListWidget, QWidget
 
 from anesthesia_sim.app import simulation_view as simulation_view_module
-from anesthesia_sim.app.area_layout import AreaFrame
+from anesthesia_sim.app.area_layout import AreaFrame, JoinPreview, SplitPreview, SwapPreview
 from anesthesia_sim.app.bookmarks import TimeBookmark
 from anesthesia_sim.app.chart_time_base import time_base_for_span
 from anesthesia_sim.app.controller import BranchedCase, SimulationController
@@ -56,7 +56,7 @@ from anesthesia_sim.app.workspace_tabs import (
 from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
 from anesthesia_sim.core.supported_ranges import CaseInstant
 from anesthesia_sim.layout.exceptions import ShippedWorkspaceError
-from anesthesia_sim.layout.model import LayoutModel
+from anesthesia_sim.layout.model import Handle, LayoutModel
 from anesthesia_sim.layout.run_identity import RunId, RunIdentities, SessionToken
 from anesthesia_sim.layout.shipped import shipped_workspace, shipped_workspaces
 from anesthesia_sim.layout.tree import Area, AreaId, Orientation, Split, Window
@@ -524,6 +524,117 @@ def _ran(seconds: float) -> SimulationController:
 
 def _concentration(view: SimulationView) -> ConcentrationView:
     return next(v for v in view.layout_container.views() if isinstance(v, ConcentrationView))
+
+
+# For each Area of Induction that a drag starts in: the Area beside it that a
+# join or a swap points at, and the border that a border drag moves. Default
+# and Maintenance, on either side of Induction, both have an Area 3 and the
+# window's main border. Neither has an Area 5 or the border beside it.
+_DRAGS_IN_INDUCTION = {3: (AreaId(2), Handle(0, (), 0)), 5: (AreaId(4), Handle(0, (1, 2), 0))}
+
+
+@pytest.mark.parametrize("key", [Qt.Key.Key_PageUp, Qt.Key.Key_PageDown])
+@pytest.mark.parametrize("area", _DRAGS_IN_INDUCTION)
+@pytest.mark.parametrize("gesture", ["split", "join", "swap", "border"])
+def test_switching_workspace_during_a_drag_ends_the_drag(
+    application: QApplication, shown: list[SimulationView], gesture: str, area: int, key: Qt.Key
+) -> None:
+    """`PL-P9SG`: Ctrl+Page Up or Ctrl+Page Down leaves no line behind and does not end the app.
+
+    The events go to the window, as a platform sends them, because the widget
+    that was pressed is deleted by the switch while the button is still held.
+    The preview is checked before anything is painted, since painting one for
+    an Area that is not there ends the process.
+    """
+
+    view = _dashboard(application, shown, _ran(30.0))
+    areas = view.layout_container
+    window = view.windowHandle()
+    ctrl = Qt.KeyboardModifier.ControlModifier
+    view.activateWindow()
+    QTest.keyClick(window, Qt.Key.Key_PageDown, ctrl)
+    application.processEvents()
+    assert view.workspaces.current.name == "Induction"
+
+    frame = areas.frame(AreaId(area))
+    neighbour, border = _DRAGS_IN_INDUCTION[area]
+
+    if gesture == "border":
+        handle = areas._handle_widget(border)
+        start = handle.mapTo(view, handle.rect().center())
+        target = start + QPoint(30, 0)
+    else:
+        start = frame.mapTo(view, QPoint(4, 4))
+        inside = frame if gesture == "split" else areas.frame(neighbour)
+        target = inside.mapTo(view, inside.rect().center())
+
+    held = ctrl if gesture == "swap" else Qt.KeyboardModifier.NoModifier
+    QTest.mousePress(window, Qt.MouseButton.LeftButton, held, start)
+    QTest.mouseMove(window, target)
+    previews = {"split": SplitPreview, "join": JoinPreview, "swap": SwapPreview}
+
+    if gesture == "border":
+        assert handle.lit
+    else:
+        assert isinstance(areas.preview, previews[gesture])
+
+    QTest.keyClick(window, key, ctrl)
+
+    assert areas.preview is None
+    assert view.workspaces.current.name != "Induction"
+    application.processEvents()
+    view.grab()
+    switched = areas.model
+
+    QTest.mouseMove(window, target + QPoint(20, 20))
+    assert areas.preview is None
+
+    QTest.mouseRelease(window, Qt.MouseButton.LeftButton, held, target + QPoint(20, 20))
+    application.processEvents()
+
+    assert areas.preview is None
+    assert areas.model == switched
+    assert not view.runs[0].controller.refuses_settings
+
+
+def test_switching_to_an_unchanged_copy_during_a_drag_ends_the_drag(
+    application: QApplication, shown: list[SimulationView]
+) -> None:
+    """The copy draws the same Views, so they stay, and a join begun in the other does not follow.
+
+    Without this, letting go would join two Areas of the copy, although the
+    drag began in the Workspace it was copied from (`PL-P9SG`).
+    """
+
+    view = _dashboard(application, shown, _ran(30.0))
+    areas = view.layout_container
+    window = view.windowHandle()
+    ctrl = Qt.KeyboardModifier.ControlModifier
+    view.activateWindow()
+    view.tab_strip.choose(_named(view.tab_strip.operations(0), DUPLICATE_LABEL))
+    application.processEvents()
+    copied = view.workspaces.current.name
+    views = areas.views()
+    before = areas.model
+
+    start = areas.frame(AreaId(3)).mapTo(view, QPoint(4, 4))
+    lower = areas.frame(AreaId(4))
+    target = lower.mapTo(view, lower.rect().center())
+    QTest.mousePress(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start)
+    QTest.mouseMove(window, target)
+    assert isinstance(areas.preview, JoinPreview) and areas.preview.result is not None
+
+    # The copy's tab is the last one, so the next Workspace is the first tab.
+    QTest.keyClick(window, Qt.Key.Key_PageDown, ctrl)
+
+    assert view.workspaces.current.name != copied
+    assert areas.views() == views
+    assert areas.preview is None
+
+    QTest.mouseRelease(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, target)
+    application.processEvents()
+
+    assert areas.model == before
 
 
 def test_the_dashboard_opens_on_the_shipped_default_with_the_strip_over_the_areas(

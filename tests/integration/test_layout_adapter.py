@@ -16,7 +16,7 @@ selects.
 """
 
 from collections import Counter
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from itertools import pairwise
 
 import pytest
@@ -2366,6 +2366,111 @@ def test_the_overlay_draws_a_stacked_split_s_line_at_the_height_of_the_pointer(
         if painted.pixelColor(pointer.x(), y).name().upper() == PRIMARY.upper()
     ] == [pointer.y() - 1, pointer.y()]
     container.corner_cancelled()
+
+
+_THREE_STACKED = _layout(_column((0.3, 0.3, 0.4), _area(1), _area(2), _area(4)), 5)
+
+# Each way to replace the layout drawn now, with the layout it leaves drawn.
+# Every route but the last leaves no Area 3 and builds the splitters again. The
+# last keeps every Area and splitter, and changes only the sizes.
+_REPLACEMENTS: dict[str, tuple[Callable[[AreaLayout], None], LayoutModel]] = {
+    "another Workspace": (lambda container: container.load(_THREE_STACKED, {}), _THREE_STACKED),
+    "a menu entry": (
+        lambda container: container.perform(_operation(container, 3, CLOSE_AREA_LABEL)),
+        _layout(_row((0.5, 0.5), _area(1), _area(2)), 4),
+    ),
+    "another layout set in code": (
+        lambda container: container.set_model(_THREE_STACKED),
+        _THREE_STACKED,
+    ),
+    "other sizes set in code": (
+        lambda container: container.set_model(container.model.resize(Handle(0, (), 0), 0.25)),
+        _layout(_row((0.25, 0.75), _area(1), _column((0.5, 0.5), _area(2), _area(3))), 4),
+    ),
+}
+
+
+@pytest.mark.parametrize("route", _REPLACEMENTS)
+@pytest.mark.parametrize("swap", [False, True])
+def test_replacing_the_layout_ends_a_corner_drag(
+    application: QApplication, shown: list[AreaLayout], route: str, swap: bool
+) -> None:
+    """`PL-P9SG`: the drag's preview is gone, and a later move or release changes nothing.
+
+    The drag starts in Area 3 and points at Area 2, so it previews a join, or
+    a swap with Ctrl. The overlay is painted after the layout is replaced,
+    because that is where asking for an absent Area ended the process.
+    """
+
+    replace_layout, expected = _REPLACEMENTS[route]
+    container = _show(application, shown, _LEFT_AND_STACK, size=(800, 600))
+    corner = container.mapToGlobal(container.frame_rect(AreaId(3)).topLeft() + QPoint(4, 4))
+    target = container.mapToGlobal(container.frame_rect(AreaId(2)).center())
+    container.corner_pressed(AreaId(3), corner, swap=swap)
+    container.corner_moved(target)
+    assert isinstance(container.preview, SwapPreview if swap else JoinPreview)
+
+    replace_layout(container)
+
+    assert container.preview is None
+    application.processEvents()
+    container.grab()
+
+    container.corner_moved(target)
+
+    assert container.preview is None
+
+    container.corner_released(target)
+    application.processEvents()
+
+    assert container.preview is None
+    assert container.model == expected
+
+
+def test_new_sizes_set_in_code_end_a_border_drag(
+    application: QApplication, shown: list[AreaLayout]
+) -> None:
+    """The border's widget survives new sizes, so only the drag's own end stops it (`PL-P9SG`).
+
+    A drag that went on would work each move out from the layout it started
+    in, and Escape would return to that layout, over the sizes set in code.
+    """
+
+    container = _show(application, shown, _layout(_row((0.5, 0.5), _area(1), _area(2)), 3))
+    handle = _splitters(container)[()].handle(1)
+    assert isinstance(handle, _AreaHandle)
+    start = _press(handle)
+    QTest.mouseMove(handle, start + QPoint(100, 0))
+    resized = _layout(_row((0.25, 0.75), _area(1), _area(2)), 3)
+
+    container.set_model(resized)
+
+    assert not handle.lit
+
+    QTest.mouseMove(handle, start + QPoint(50, 0))
+    assert container.model == resized
+
+    QTest.keyClick(handle, Qt.Key.Key_Escape)
+    QTest.mouseRelease(handle, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start)
+
+    assert container.model == resized
+
+
+def test_new_sizes_set_in_code_end_a_keyboard_resize(
+    application: QApplication, shown: list[AreaLayout]
+) -> None:
+    """Escape does not go back past the sizes set in code to those the resize began with."""
+
+    container = _show(application, shown, _layout(_row((0.5, 0.5), _area(1), _area(2)), 3))
+    border = _splitters(container)[()].handle(1)
+    container.focus_border(Handle(0, (), 0))
+    QTest.keyClick(border, Qt.Key.Key_Right)
+    resized = _layout(_row((0.25, 0.75), _area(1), _area(2)), 3)
+
+    container.set_model(resized)
+    QTest.keyClick(border, Qt.Key.Key_Escape)
+
+    assert container.model == resized
 
 
 # ------------------------------------------- an Area too small for its View
