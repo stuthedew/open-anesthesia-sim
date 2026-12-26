@@ -331,16 +331,13 @@ WRITES: dict[str, dict[str, Write]] = {
             part: Write(ONCE, AgentUptakeSystem.default)
             for part in ("circuit", "alveoli", "patient", "agent_simulation_validator")
         },
-        **{
-            field: Write(
-                PRIVATE,
-                why=(
-                    "The cached propagator, its key and its count of squarings, written by "
-                    "_step_propagator and keyed by the settings they were built from."
-                ),
-            )
-            for field in ("_propagator", "_propagator_key", "_propagator_squarings")
-        },
+        "_cached_propagator": Write(
+            PRIVATE,
+            why=(
+                "One frozen record of the propagator and the settings it was built from, "
+                "replaced whole by _step_propagator."
+            ),
+        ),
     },
 }
 

@@ -1820,6 +1820,45 @@ def test_an_accounting_error_with_a_check_of_the_wrong_type_still_halts_the_run(
     assert controller.is_running is False
 
 
+def test_a_run_whose_failure_cannot_be_logged_still_halts_and_says_so(
+    application: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`PL-TFLW`: the run stops before its failure is logged, and the banner is shown anyway.
+
+    The failure was logged first. So when the log raised, the run went on
+    playing with no banner.
+    """
+
+    controller = SimulationController()
+    controller.start()
+    run = _shown_view(application, controller).runs[0]
+    monkeypatch.setattr(run_view_module, "log_failure", _failing_assembly)
+
+    with pytest.raises(RuntimeError):
+        run.halt_for_slot(ValueError("the step failed"))
+
+    assert controller.is_running is False
+    assert controller.has_failed is True
+    assert run._notice_text.notice() is not None
+
+
+def test_a_halt_of_every_run_logs_the_error_that_caused_it_when_the_halt_itself_raises(
+    application: QApplication, caplog: pytest.LogCaptureFixture
+) -> None:
+    """`PL-TFLW`: a defect in the error's own check does not keep the error out of the log."""
+
+    controller = SimulationController()
+    controller.start()
+    view = _shown_view(application, controller)
+
+    with caplog.at_level("ERROR", logger="anesthesia_sim"), pytest.raises(TypeError):
+        view.halt_for_slot(AgentSimulationValidationError("accounting failed", check="not a check"))
+
+    assert controller.has_failed is True
+    assert view.runs[0]._notice_text.notice() is not None
+    assert any("accounting failed" in record.getMessage() for record in caplog.records)
+
+
 def test_a_halted_run_shows_the_new_playback_rate(
     application: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:

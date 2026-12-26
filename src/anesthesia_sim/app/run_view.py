@@ -2062,31 +2062,34 @@ class RunView(QWidget):
 
         disposition, reason = halt_disposition(error)
 
-        if not in_frame:
-            # An exception from the dashboard is logged once, by the dashboard,
-            # rather than once for each run it halts (`SimulationView._halt_every_run`).
-            log_failure(run_label(self.run_id), error)
+        # The run stops before anything is logged, so a log that fails cannot
+        # leave it playing.
+        try:
+            if in_frame:
+                self.controller.record_failed_frame(reason)
 
-        if in_frame:
-            self.controller.record_failed_frame(reason)
+            if disposition is HaltDisposition.SUPPORTED_LIMIT:
+                self.controller.halt_at_supported_limit(reason)
+            elif isinstance(error, AgentSimulationValidationError):
+                # The core rolled the step back, so only the error still holds the
+                # rejected step's check (`PL-HF4B`). A check of the wrong type is a
+                # defect in the code that raised the error, and it must not cancel
+                # the halt. So the run fails first, and the `TypeError` that reports
+                # the defect is raised afterwards.
+                try:
+                    rejected = rejected_check(error)
+                except TypeError:
+                    self.controller.fail(reason, kind=failure_kind(error))
+                    raise
 
-        if disposition is HaltDisposition.SUPPORTED_LIMIT:
-            self.controller.halt_at_supported_limit(reason)
-        elif isinstance(error, AgentSimulationValidationError):
-            # The core rolled the step back, so only the error still holds the
-            # rejected step's check (`PL-HF4B`). A check of the wrong type is a
-            # defect in the code that raised the error, and it must not cancel
-            # the halt. So the run fails first, and the `TypeError` that reports
-            # the defect is raised afterwards.
-            try:
-                rejected = rejected_check(error)
-            except TypeError:
+                self.controller.fail(reason, kind=failure_kind(error), rejected_accounting=rejected)
+            else:
                 self.controller.fail(reason, kind=failure_kind(error))
-                raise
-
-            self.controller.fail(reason, kind=failure_kind(error), rejected_accounting=rejected)
-        else:
-            self.controller.fail(reason, kind=failure_kind(error))
+        finally:
+            if not in_frame:
+                # An exception from the dashboard is logged once, by the dashboard,
+                # rather than once for each run it halts (`SimulationView._halt_every_run`).
+                log_failure(run_label(self.run_id), error)
 
     def _halt_run(self, error: BaseException) -> None:
         """Halt the run, show the halt from its controller's record, then ask for the frame.
@@ -2109,15 +2112,17 @@ class RunView(QWidget):
             error: The exception that was raised.
 
         Raises:
-            Exception: What `show_halt` raised, once the frame has been asked for.
+            Exception: What `halt` or `show_halt` raised, once the frame has been
+                asked for.
         """
 
-        self.halt(error)
-
         try:
-            self.show_halt()
+            self.halt(error)
         finally:
-            self.presentation_requested.emit(False)
+            try:
+                self.show_halt()
+            finally:
+                self.presentation_requested.emit(False)
 
     def halt_for_slot(self, error: Exception) -> None:
         """Halt this run for an exception that one of its slots raised, through `_halt_run`.

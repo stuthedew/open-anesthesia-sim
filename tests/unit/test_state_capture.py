@@ -33,9 +33,11 @@ fraction is halved. An amount of agent is halved too, and each compartment
 below is built holding little enough agent to leave room for that.
 """
 
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass, fields
-from typing import Any
+from types import FrameType
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
@@ -59,6 +61,9 @@ from anesthesia_sim.core.rounding import SquaringAllowance
 from anesthesia_sim.core.supported_ranges import AlveolarVentilation, CardiacOutput, FreshGasFlow
 from anesthesia_sim.core.tissue import TissueGroup
 from anesthesia_sim.core.uptake_system import AgentUptakeSystem, AgentUptakeSystemState
+
+if TYPE_CHECKING:
+    from _typeshed import TraceFunction
 
 
 @dataclass(frozen=True)
@@ -393,13 +398,13 @@ def test_the_patient_state_covers_every_patient_compartment() -> None:
     assert "cardiac_output_l_min" not in {f.name for f in fields(PatientCompartmentsState)}
 
 
-DERIVED_SYSTEM_FIELDS = frozenset({"_propagator", "_propagator_key", "_propagator_squarings"})
+DERIVED_SYSTEM_FIELDS = frozenset({"_cached_propagator"})
 """The system's fields that carry no trajectory and are deliberately not captured.
 
-All three belong to the cached propagator, which is a function of the settings
+The cached propagator is a function of the settings
 alone. A step never writes the settings, and a rollback never restores them,
-so the cache is still correct for whatever state a rollback leaves. The fields
-are named here rather than filtered out by a rule, so that adding a field is
+so the cache is still correct for whatever state a rollback leaves. The field
+is named here rather than filtered out by a rule, so that adding a field is
 still a test failure that someone has to resolve. The guard below only means
 something if a genuinely dynamic field cannot join this set by accident.
 """
@@ -455,11 +460,28 @@ def test_a_rollback_across_a_setting_change_rebuilds_the_propagator() -> None:
     unchanged.advance()
     captured = unchanged.capture_state()
     unchanged.advance()
-    cached = unchanged._propagator
+    cached = unchanged._cached_propagator
     unchanged.restore_state(captured)
 
     assert cached is not None
-    assert unchanged._propagator is cached
+    assert unchanged._cached_propagator is cached
+
+
+def test_steps_at_the_same_settings_share_one_propagator() -> None:
+    """The matrix exponential is formed once for each stretch of constant settings.
+
+    A record stored under a key that never matches would give the right values
+    and form the exponential again at every step.
+    """
+
+    system = AgentUptakeSystem.for_agent("sevoflurane")
+    system.advance()
+    stored = system._cached_propagator
+    system.advance()
+
+    assert stored is not None
+    assert stored.key == system.settings_key()
+    assert system._cached_propagator is stored
 
 
 def test_restoring_the_system_cannot_raise_on_a_state_a_run_produced() -> None:
@@ -672,8 +694,109 @@ def test_a_step_after_a_setting_moved_propagates_with_the_new_matrix() -> None:
     rebuilt = AgentUptakeSystem.for_agent("sevoflurane")
     rebuilt.advance()
     rebuilt.set_alveolar_ventilation(AlveolarVentilation(8.0))
-    rebuilt._propagator = None
-    rebuilt._propagator_key = None
+    rebuilt._cached_propagator = None
     rebuilt.advance()
 
     assert changed.state_vector() == rebuilt.state_vector()
+
+
+class _Interrupted(BaseException):
+    """What `_step_interrupted_at_line` raises, and no code under test catches."""
+
+
+def _step_interrupted_at_line(system: AgentUptakeSystem, number: int) -> bool:
+    """Take one step, and raise an exception just before one line of `_step_propagator`.
+
+    An exception can arrive between any two lines, as `KeyboardInterrupt` and
+    `MemoryError` do. So making only the calls fail would miss a fault between
+    two assignments.
+
+    Args:
+        system: The system to step.
+        number: Which line to interrupt, counted from zero as they run.
+
+    Returns:
+        Whether the step was interrupted. False means that fewer lines ran, so
+        the step completed.
+    """
+
+    lines_seen = 0
+
+    def trace_line(_frame: FrameType, event: str, _argument: object) -> TraceFunction:
+        nonlocal lines_seen
+
+        if event == "line":
+            if lines_seen == number:
+                raise _Interrupted
+
+            lines_seen += 1
+
+        return trace_line
+
+    def trace_call(frame: FrameType, _event: str, _argument: object) -> TraceFunction | None:
+        # The name is searched for rather than compared, because the mutation
+        # check runs a renamed copy of the function.
+        return trace_line if "_step_propagator" in frame.f_code.co_name else None
+
+    previous = sys.gettrace()
+    sys.settrace(trace_call)
+
+    try:
+        system.advance()
+    except _Interrupted:
+        return True
+    finally:
+        sys.settrace(previous)
+
+    return False
+
+
+def test_a_step_interrupted_while_it_builds_a_propagator_leaves_no_wrong_one_behind() -> None:
+    """Wherever the rebuild is interrupted, later steps use the matrix of the setting in force.
+
+    The dial is raised, and the step that would build the raised dial's matrix
+    is interrupted. The matrix was once stored one line before the settings it
+    belonged to. An interruption between the two, with the dial then put back,
+    left the raised dial's matrix under the old dial's settings, and every
+    later step used it (`PL-TFLW`). So the dial is put back in one system here,
+    and the steps must give what a system whose dial was never touched gives.
+    In another the dial stays raised, and the steps must give what a system
+    that was never interrupted gives. That fails if the new settings are
+    stored before their matrix.
+    """
+
+    untouched = AgentUptakeSystem.for_agent("sevoflurane")
+    untouched.advance()
+    untouched.advance()
+    raised = AgentUptakeSystem.for_agent("sevoflurane")
+    raised.advance()
+    raised.set_delivered_concentration_percent(Percent(8.0))
+    raised.advance()
+    lines_interrupted = 0
+
+    while True:
+        system = AgentUptakeSystem.for_agent("sevoflurane")
+        dial = system.circuit.delivered_concentration_percent
+        system.advance()
+        system.set_delivered_concentration_percent(Percent(8.0))
+
+        if not _step_interrupted_at_line(system, lines_interrupted):
+            break
+
+        system.set_delivered_concentration_percent(dial)
+        system.advance()
+        interrupted_at = f"interrupted before line {lines_interrupted} of the rebuild"
+        assert system.state_vector() == untouched.state_vector(), interrupted_at
+        assert system._cached_propagator == untouched._cached_propagator, interrupted_at
+
+        still_raised = AgentUptakeSystem.for_agent("sevoflurane")
+        still_raised.advance()
+        still_raised.set_delivered_concentration_percent(Percent(8.0))
+        assert _step_interrupted_at_line(still_raised, lines_interrupted)
+        still_raised.advance()
+        assert still_raised.state_vector() == raised.state_vector(), interrupted_at
+        assert still_raised._cached_propagator == raised._cached_propagator, interrupted_at
+        lines_interrupted += 1
+
+    # The key, the test of it, and at least one line that builds the record.
+    assert lines_interrupted >= 3
