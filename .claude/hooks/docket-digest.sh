@@ -54,17 +54,6 @@ fi
 # The checkout, as every hook finds it (`hook_input.py`, `PL-FB77`).
 root=$(python3 "$(dirname "${BASH_SOURCE[0]}")/hook_input.py") || exit 0
 
-# The effort trial: draw this cloud session's arm from the hook's session id,
-# write it as the effort cap, and print the line that names it (`PL-8MZ9`).
-# The draw and the line are one command because Claude Code runs a session's
-# hooks in parallel, so a separate reader could run before the cap is written.
-# The line in the transcript is the trial's record of the arm, which the
-# model review reads (`PL-HYRM`). Silent outside a cloud session. In a Projects
-# thread it writes the cap into the user settings, the one file a thread reads
-# (`PL-C38D`), and a level a session was moved to by hand survives the rerun at
-# a compaction (`PL-6LVZ`).
-printf '%s' "$hook_input" | python3 "$root/tools/effort_trial.py" session-start 2>/dev/null || true
-
 [ -x "$root/bin/docket" ] || exit 0
 [ -d "$root/docs/items" ] || exit 0
 

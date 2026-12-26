@@ -62,6 +62,11 @@ put to the owner at once, with a recommendation.
   wherever it needs design. So does an item at `needs-decision`, or classed
   safety or science, which docket marks "strongest model". For any other
   thread, say it does not need Opus, or recommend Opus with the reason.
+- **Set the thread's effort level when starting it.** `bin/docket show ID`
+  prints the level on its `model:` line: `xhigh` for safety- and
+  science-classed work, and `high` for the rest. Work on a generator's cause also starts at
+  `xhigh` (project owner, 2026-11-02). A thread cannot raise its own level
+  later.
 - **If a thread stops at its context budget**, start a fresh thread on the
   same branch without asking the owner.
 

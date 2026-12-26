@@ -203,11 +203,10 @@ while identification is broken a generator is never recorded. Record it as
 `impairs-generators:` on an item whose `touches` include one of
 `generator_paths`, in prose that names the function that broke.
 
-**Work on a generator's cause runs at `xhigh`, whatever arm the effort trial
-drew** (project owner, 2026-11-02). A cloud session first runs `python3
-tools/effort_trial.py move --to xhigh --reason "generator cause"`. Work on the
-generator's downstream items stays in the trial, and a Projects thread is in
-neither arm (`PL-6LVZ`).
+**Work on a generator's cause runs at `xhigh`** (project owner, 2026-11-02).
+Work on the generator's downstream items runs at its own level. A session
+cannot raise its own level, so one that starts on a cause below `xhigh` says so
+in its first reply.
 
 ### Ask every item touching the apparatus, and every product defect, where it came from
 

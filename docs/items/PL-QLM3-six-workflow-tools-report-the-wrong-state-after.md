@@ -24,7 +24,7 @@ tests: tests/unit/test_docket_branch_guard.py::test_branch_guard_speaks_when_its
 3. **The once-a-session branch warning** (`docket_branch_guard.py`). When its marker file cannot be written, the warning is treated as already given and is never shown.
 4. **A re-run of an old CI run** (`ci_runs.py`). A run from before the refresh window that is run again and passes stays recorded as a failure.
 5. **A rejected push** (`headless_worker.py`). It is reported as "pushed" when the remote already has a branch of that name.
-6. **The effort line** (`effort_trial.py`). A start with no session id says that no cap was set while an earlier session's cap is still in the settings file.
+6. **The effort line** (`effort_trial.py`). A start with no session id says that no cap was set while an earlier session's cap is still in the settings file. **Checked 2026-12-26:** gone, because the hook no longer caps a session or prints that line (`PL-8BP3`).
 
 **Why it matters.** Each gives a session a wrong picture of the work. None touches a simulated value, and the first and third need a write to fail.
 

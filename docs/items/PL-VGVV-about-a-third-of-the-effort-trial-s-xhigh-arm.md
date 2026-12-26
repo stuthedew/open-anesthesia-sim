@@ -3,14 +3,16 @@ id: PL-VGVV
 title: About a third of the effort trial's xhigh-arm sessions run at high, because a level picked when a cloud session is opened wins over the level the session-start hook writes: 18 of 53 by 2026-11-24, all opened at high from the desktop or iOS app, which weakens the comparison toward no difference
 priority: P2
 effort: S
-status: blocked
+status: dropped
 classes: defect
 feature: effort-trial
 touches: docs/maintainer.md
 blocked-by: 2026-12-11
 deferred-from: v0.8.0 - waits until 2026-12-11 for two weeks of sessions opened since 2026-11-27 to count; workflow, and it changes no displayed value (PL-K5VS)
 added: 2026-11-24
+closed: 2026-12-26
 filed-pr: 2318
+reason: The project owner ended the effort trial on 2026-12-26 (PL-8BP3), so no session draws an arm and none can run below one.
 payoff: the effort trial compares high with xhigh rather than with a mix of the two, so its answer is not biased toward no difference
 ---
 
