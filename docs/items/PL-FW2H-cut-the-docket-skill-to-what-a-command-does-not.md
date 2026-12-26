@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: docs
 feature: executable-instructions
+milestone: v0.7.8
 touches: .claude/skills/docket, docs/items
 added: 2026-12-26
 closed: 2026-12-26

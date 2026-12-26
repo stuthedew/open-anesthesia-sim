@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect
 feature: implicit-state-machines
+milestone: v0.7.8
 touches: subprojects/docket/src/docket/release.py, subprojects/docket/src/docket/cli.py, subprojects/docket/src/docket/checks.py, subprojects/docket/src/docket/render.py, subprojects/docket/README.md, subprojects/docket/tests/test_release.py, subprojects/docket/tests/test_cli.py
 deferred-from: v0.8.0 - found on 2026-12-26 by the search for implicit state machines; not safety or science, and connected to no entry on this gate's list, so it does not refill the gate
 added: 2026-12-26
