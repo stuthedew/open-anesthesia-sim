@@ -194,9 +194,9 @@ been read.
 
 Run by a Projects thread for `PL-3H3M`. `tools/model_review.py` printed every
 number and table below, with two exceptions. The blind review tables name
-their own command, and the costs and counts under "What nobody asked" were read
-from the ledger and the CI history. The script counts what had merged when it
-ran, so a rerun with `--as-of 2026-12-26` can include a few later merges of
+their own command, and the costs and counts under § "What nobody asked" were
+read from the ledger and the CI history. The script counts what had merged when
+it ran, so a rerun with `--as-of 2026-12-26` can include a few later merges of
 that day.
 
 **Recommendation: change no model and no effort level this month. Choose a

@@ -55,6 +55,7 @@ tools/
 ├── main_ci_status.py  # Say when the default branch's last quality run failed or was cancelled, and otherwise nothing.
 ├── model_doc_review.py  # Have a strong model read the specification against the stored data once, as one message batch.
 ├── model_home_check.py  # Refuse a model id written outside `docket.toml`'s `[models]` table.
+├── model_review.py  # Print the numbers of the monthly model review from its saved records (`PL-3H3M`).
 ├── model_rewrite.py  # List what a rewrite of the specification still cites and what it has dropped, and move sections.
 ├── new_prose.py  # Set each passage of prose a branch changed beside its old text, and list the facts it removed.
 ├── open_pull_requests.py  # Print the branch name of every open pull request, and its number, one per line.
@@ -74,6 +75,7 @@ tools/
 ├── skill_start_prompts.json
 ├── source_tier_counts.py  # Print how many stored values rest on a source of each tier, read from the data files.
 ├── tag_release.py  # Tag the current release on the commit that cut it, where `origin` lacks the tag.
+├── trial_stats.py  # The statistics that the monthly model review computes, on the standard library alone.
 ├── type_ignore_check.py  # Evaluate `warn_unused_ignores` over the trees the type-check gate excludes.
 ├── update_armed.py  # Bring `main` into every armed pull request it has moved past, so auto-merge can land it.
 ├── us_spelling_check.py  # Refuse a British spelling in prose that the project has moved to US spelling.

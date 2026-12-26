@@ -83,6 +83,7 @@ from docket.vcs import (  # noqa: E402
 )
 
 import ci_runs  # noqa: E402
+import dead_ends  # noqa: E402
 import effort_trial  # noqa: E402
 import trial_stats as stats  # noqa: E402
 from blind_review_report import Declined, fetch_heads, network_git, pull_heads  # noqa: E402
@@ -113,7 +114,6 @@ HOLD_STEPS = frozenset(
     }
 )
 REGISTER = ROOT / "docs" / "model-review.md"
-DEAD_ENDS = ROOT / "docs" / "dead-ends.md"
 # regex: a decision's record in prose, whose date shows it is one rather than
 # the words alone.
 OWNER_DECISION_RE = re.compile(r"\(project owner,\s+\d{4}-\d{2}-\d{2}")
@@ -449,7 +449,7 @@ def reopenings(items: Iterable[Item], as_of: date) -> dict[str, list[str]]:
     """
     found: dict[str, list[str]] = defaultdict(list)
     sources = [(item.identifier, item.added, item.body) for item in items]
-    for line in DEAD_ENDS.read_text(encoding="utf-8").split("\n"):
+    for line in dead_ends.DEAD_ENDS.read_text(encoding="utf-8").split("\n"):
         dated = DATE_RE.search(line)
         if line.startswith("- ") and dated:
             sources.append(("docs/dead-ends.md", date.fromisoformat(dated[0]), line))
@@ -990,13 +990,13 @@ def outside_section(records: Records) -> list[str]:
         "",
     ]
     for model, group in sorted(groups.items()):
-        for name in (HELD, RED):
+        for name in (DID_NOT_HOLD, RED):
             odds = stats.pooled_odds(compared(group, name, records, by_origin=True))
             lines.append(f"- {model}, {name}: {_odds_text(odds)}.")
     return lines
 
 
-HELD = "did not hold"
+DID_NOT_HOLD = "did not hold"
 RED = "had a red run"
 
 
@@ -1010,7 +1010,7 @@ def compared(
     feature when any of its items has it. The strata are the week it merged,
     and its origin, lane and size as well where `by_origin` is set.
     """
-    if outcome == HELD:
+    if outcome == DID_NOT_HOLD:
         return [
             (_stratum(work, records, by_origin), has, work.failed(records.as_of))
             for work, has in works
@@ -1093,7 +1093,7 @@ def screen_section(records: Records) -> list[str]:
         # The level of an item in the trial is withheld, so it cannot count as lacking one.
         among = outside if name.startswith("started at ") else works
         having_it = [(w, features[w.item.identifier].get(name, False)) for w in among]
-        for outcome in (HELD, RED):
+        for outcome in (DID_NOT_HOLD, RED):
             group = compared(having_it, outcome, records, by_origin=False)
             having = sum(has for _, has, _ in group)
             if min(having, len(group) - having) < SCREEN_FLOOR:

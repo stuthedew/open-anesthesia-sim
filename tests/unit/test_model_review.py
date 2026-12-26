@@ -22,6 +22,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
 import ci_runs
+import dead_ends
 import effort_trial
 import model_review
 from docket.model import parse_item
@@ -218,7 +219,9 @@ def test_a_red_run_is_compared_once_for_each_pull_request() -> None:
     pairs = [(works[0], False), (works[1], True), (works[2], False)]
     rows = model_review.compared(pairs, model_review.RED, records, by_origin=False)
     assert [row[1:] for row in rows] == [(True, True), (False, False)]
-    assert len(model_review.compared(pairs, model_review.HELD, records, by_origin=False)) == 3
+    assert (
+        len(model_review.compared(pairs, model_review.DID_NOT_HOLD, records, by_origin=False)) == 3
+    )
 
 
 def test_churn_counts_later_changes_to_its_own_files() -> None:
@@ -434,7 +437,7 @@ def repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Repository:
         assert effort_trial.record(session, [line], arms, "2026-12-26")[0] == 0
     monkeypatch.setattr(ci_runs, "RUNS", made.root / "docs" / "ci-runs.tsv")
     monkeypatch.setattr(model_review, "REGISTER", made.root / "docs" / "model-review.md")
-    monkeypatch.setattr(model_review, "DEAD_ENDS", made.root / "docs" / "dead-ends.md")
+    monkeypatch.setattr(dead_ends, "DEAD_ENDS", made.root / "docs" / "dead-ends.md")
     monkeypatch.setattr(model_review, "ROOT", made.root)
     monkeypatch.setattr(model_review, "repo_slug", lambda root: "owner/repository")
     monkeypatch.setattr(model_review, "read_pull_requests", lambda slug: {})
