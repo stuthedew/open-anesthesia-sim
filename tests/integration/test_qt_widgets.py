@@ -41,6 +41,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QAccessibleWidget,
     QApplication,
     QDialog,
@@ -74,8 +75,11 @@ from anesthesia_sim.app.dashboard_frame import (
     TIME_FORM_HEADING,
     WIDEST_READOUT_SECONDARY,
     WIDEST_READOUT_VALUE,
+    ForkOffer,
+    ForkPoint,
     Readout,
     SettingReadout,
+    fork_offer,
     new_case_question,
     readout_columns,
     readouts,
@@ -93,6 +97,7 @@ from anesthesia_sim.app.qt_widgets import (
     DialInput,
     FittedScroll,
     FlowLayout,
+    ForkPanel,
     MarkButton,
     MarkEditor,
     MarkEntry,
@@ -132,6 +137,7 @@ from anesthesia_sim.app.theme import (
     WARNING,
 )
 from anesthesia_sim.core.concentration import Percent, fraction_from_percent
+from anesthesia_sim.core.supported_ranges import CaseInstant
 from tests.integration.announcement_support import (
     ASSERTIVE,
     POLITE,
@@ -4285,3 +4291,150 @@ def test_the_note_button_is_the_24_px_target_wcag_asks_for(application: QApplica
     assert button.text() == "i"
     assert button.isCheckable()
     assert button.focusPolicy() & Qt.FocusPolicy.TabFocus
+
+
+# ----------------------------------------------- the branch points, with their list open
+
+
+def _branch_offer(*instants_s: int) -> ForkOffer:
+    """The offer of a running trunk whose keyframes stand at `instants_s`."""
+
+    return fork_offer(
+        tuple(CaseInstant(instant) for instant in instants_s), marks=(), comparing=None, here=None
+    )
+
+
+class _BranchChoice:
+    """A branch panel in a window, offering 0 s, 1 min and 2 min, with 0 s selected.
+
+    `choose` stands for the dashboard, which keeps the selected point and
+    hands it back with its next offer.
+    """
+
+    def __init__(self) -> None:
+        self.panel = ForkPanel()
+        self.offer = _branch_offer(0, 60, 120)
+        self.selected: ForkPoint | None = self.offer.points[0]
+        self.panel.set_offer(self.offer, self.selected)
+        self.panel.point_selector.currentIndexChanged.connect(self.choose)
+        self.panel.show()
+        QTest.qWaitForWindowExposed(self.panel)
+
+    def choose(self) -> None:
+        self.selected = self.panel.selected_point()
+        self.tick()
+
+    def tick(self) -> None:
+        """Hand the panel the current offer, as each of the dashboard's ticks does."""
+
+        self.panel.set_offer(self.offer, self.selected)
+
+    def open_list_at(self, row: int) -> QAbstractItemView:
+        """Open the selector's list and move its highlight to `row` with the Down Arrow."""
+
+        self.panel.point_selector.showPopup()
+        view = self.panel.point_selector.view()
+
+        for _ in range(row):
+            QTest.keyClick(view, Qt.Key.Key_Down)
+
+        return view
+
+    def entries(self) -> list[str]:
+        selector = self.panel.point_selector
+
+        return [selector.itemText(index) for index in range(selector.count())]
+
+
+def test_a_mouse_wheel_over_the_branch_point_selector_keeps_the_point_until_it_has_the_focus(
+    application: QApplication,
+) -> None:
+    """`PL-Q6XK`: a user who scrolls past the selector does not change where a branch opens."""
+
+    choice = _BranchChoice()
+    choice.panel.take_button.setFocus()
+    application.processEvents()
+    assert choice.panel.point_selector.hasFocus() is False
+
+    _wheel_down(choice.panel.point_selector)
+    application.processEvents()
+
+    assert choice.selected == choice.offer.points[0]
+    assert choice.panel.selected_point() == choice.offer.points[0]
+
+
+def test_a_branch_point_added_while_the_list_is_open_waits_until_it_closes(
+    application: QApplication,
+) -> None:
+    """`PL-9PYP`: Return takes the point that was highlighted, although a point was added since.
+
+    Before the fix, the added point rebuilt the open list and put the
+    highlight back on 0 s, and Return then took 0 s.
+    """
+
+    choice = _BranchChoice()
+    view = choice.open_list_at(1)
+    highlighted = view.currentIndex().data()
+    choice.offer = _branch_offer(0, 60, 120, 180)
+    choice.tick()
+    choice.tick()
+    while_open = (choice.entries(), view.currentIndex().data(), view.isVisible())
+    QTest.keyClick(view, Qt.Key.Key_Return)
+    application.processEvents()
+
+    assert highlighted == "1m"
+    assert while_open == (["0s", "1m", "2m"], "1m", True)
+    assert choice.selected == choice.offer.points[1]
+    assert choice.panel.selected_point() == choice.offer.points[1]
+    assert choice.entries() == ["0s", "1m", "2m", "3m"]
+
+
+def test_a_list_closed_without_a_choice_shows_the_added_branch_point_and_keeps_the_selection(
+    application: QApplication,
+) -> None:
+    """`PL-9PYP`: the waiting offer is written when the list closes, without another tick.
+
+    A run that pauses while the list is open may owe no further frame.
+    """
+
+    choice = _BranchChoice()
+    view = choice.open_list_at(1)
+    choice.offer = _branch_offer(0, 60, 120, 180)
+    choice.tick()
+    QTest.keyClick(view, Qt.Key.Key_Escape)
+    application.processEvents()
+
+    assert not view.isVisible()
+    assert choice.entries() == ["0s", "1m", "2m", "3m"]
+    assert choice.panel.selected_point() == choice.offer.points[0]
+
+
+def test_an_offer_withdrawn_while_the_list_is_open_closes_it_at_once(
+    application: QApplication,
+) -> None:
+    """`PL-9PYP`: a list of points that no branch can be taken from does not stay on screen."""
+
+    choice = _BranchChoice()
+    view = choice.open_list_at(1)
+    choice.offer = _branch_offer()
+    choice.selected = None
+    choice.tick()
+
+    assert not view.isVisible()
+    assert choice.panel.point_selector.isHidden()
+    assert choice.panel.selected_point() is None
+    application.processEvents()
+    assert choice.entries() == []
+
+
+def test_a_branch_point_that_is_gone_closes_the_open_list(application: QApplication) -> None:
+    """`PL-9PYP`: a list never keeps offering a point that the case has dropped."""
+
+    choice = _BranchChoice()
+    view = choice.open_list_at(1)
+    choice.offer = _branch_offer(0, 60)
+    choice.tick()
+
+    assert not view.isVisible()
+    assert choice.entries() == ["0s", "1m"]
+    assert choice.panel.selected_point() == choice.offer.points[0]
