@@ -3409,6 +3409,34 @@ def test_the_error_names_reopening_as_the_way_out() -> None:
     assert _has(report.errors, "reopen it")
 
 
+def test_an_item_a_release_has_shipped_is_corrected_in_a_new_item() -> None:
+    """`PL-1C2S`: the errors said to reopen it, which every route then refused."""
+    base = _landing_records(
+        BaseRecord(identifier="PL-K7QX", verify="pytest old_thing", milestone="v0.4.6")
+    )
+    done = {"status": "done", "closed": TODAY, "pr": "148"}
+    rewritten = analyze(
+        [_item(**done, verify="pytest new_thing", milestone="v0.4.6")], TODAY, records=base
+    )
+    unstamped = analyze([_item(**done, verify="pytest old_thing")], TODAY, records=base)
+    reopened = analyze(
+        [_item(status="ready", verify="pytest old_thing", milestone="v0.4.6")], TODAY, records=base
+    )
+
+    for report in (rewritten, unstamped, reopened):
+        assert _has(report.errors, "put the correction in a new item")
+        assert not _has(report.errors, "reopen it")
+
+
+@pytest.mark.parametrize(("name", "value"), [("closed", TODAY), ("pr", "148")])
+def test_an_open_item_records_neither_a_closing_date_nor_its_pull_request(
+    name: str, value: object
+) -> None:
+    """`PL-XHLZ`: `docket trend` counted a reopened item both as closed and as open."""
+    assert _errors(_item(status="ready")) == []
+    assert _has(_errors(_item(status="ready", **{name: value})), f"records `{name}: {value}`")
+
+
 def test_a_closed_item_keeping_its_recorded_command_passes() -> None:
     item = _item(status="done", closed=TODAY, pr="148", verify="pytest a")
     report = analyze([item], TODAY, records=_records(("PL-K7QX", "pytest a")))

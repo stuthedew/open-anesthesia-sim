@@ -33,6 +33,7 @@ from .claims import (
     BY_YIELD,
     LAPSED,
     LIVE,
+    RELEASING_STATUSES,
     Hold,
     Holdings,
     claimed_here,
@@ -140,6 +141,7 @@ from .release import (
     already_released,
     below_current,
     due_milestone,
+    interrupted_state,
     is_untagged,
     markdown_title,
     milestones,
@@ -1582,14 +1584,16 @@ def _idle_state(hold: Hold) -> str:
     if hold.state == LAPSED:
         return "lapsed"
     if hold.released_by == BY_STATUS:
-        return "released by its `blocked` status"
+        if hold.status == "blocked":
+            return "released by its `blocked` status"
+        return "ended by a commit that closed or blocked the item"
     return "yielded"
 
 
 def _reclaim(hold: Hold) -> str:
     """The command that makes an idle train claim hold again."""
     claim = f"`bin/docket claim {hold.key}`"
-    if hold.released_by == BY_STATUS:
+    if hold.released_by == BY_STATUS and hold.status == "blocked":
         return f"Move {hold.key} out of `blocked`, commit that, then {claim}."
     return f"{claim} revives it."
 
@@ -1969,7 +1973,9 @@ def cmd_set(args: argparse.Namespace) -> int:
     (`PL-JD4L`). All are what `check` already reports, and a writer repairing
     them on its way past would be choosing a value on nobody's behalf.
 
-    One field is written unasked, and only one. A write leaving an item on the
+    A write that reopens a closed item also empties the fields that say how it
+    closed, and says so (`_closing_record`). Apart from those, one field is
+    written unasked, and only one. A write leaving an item on the
     generator tier below `P1` raises it to `P1` and says so, because `check`
     pins the band there and the owner asked for it to follow on its own
     (`PL-06JJ`). The value is the rule's rather than anybody's choice, so the
@@ -2032,6 +2038,9 @@ def cmd_set(args: argparse.Namespace) -> int:
         if number is not None:
             changes["pr"] = number
 
+    updated = with_fields(item, **changes)
+    cleared = _closing_record(item, updated, changes)
+    changes.update(cleared)
     updated = with_fields(item, **changes)
     # `check` pins an item on the generator tier at P0 or P1, so a write that
     # leaves one below raises it in the same write rather than being refused
@@ -2138,6 +2147,9 @@ def cmd_set(args: argparse.Namespace) -> int:
     for key, attribute, value in requested:
         if attribute in changes:
             print(f"{item.identifier}: {key}: {_spelled(value) or '(removed)'}")
+    for key in cleared:
+        was = _spelled(getattr(item, key))
+        print(f"{item.identifier}: {key}: (removed, was {was}), because the item is open again")
     if raised_from:
         print(
             f"{item.identifier}: priority: {TIER_BANDS[-1]}, raised from {raised_from} - an "
@@ -2147,10 +2159,30 @@ def cmd_set(args: argparse.Namespace) -> int:
         print(f"{item.identifier}: {numbered}")
     print(f"  {path}")
     _say_unblocked(item, updated, changes, items, after, milestones)
+    _say_claim_ended(args, item, updated)
     _say_contradicted(changes, items, after, today)
     for line in render.generator_check_on_set(item, updated, config):
         print(line)
     return 0
+
+
+def _closing_record(item: Item, updated: Item, changes: Mapping[str, Any]) -> dict[str, Any]:
+    """The fields that say how `item` closed, emptied where this write reopens it (`PL-XHLZ`).
+
+    `closed:` and `pr:` left on an open item made `docket trend` count it both
+    as closed and as open, and a second close kept the first date. `tests:` is
+    recorded only at the close, so `check` would refuse the write for keeping
+    it. `verify:` stays, because an open item may carry one. A field that the
+    command line names is left to what it asked for.
+    """
+    if item.is_open or not updated.is_open:
+        return {}
+    empty: dict[str, Any] = {"closed": None, "pr": "", "tests": ()}
+    return {
+        name: value
+        for name, value in empty.items()
+        if name not in changes and getattr(item, name) != value
+    }
 
 
 def _closing_pull_request(args: argparse.Namespace, item: Item) -> tuple[str | None, str]:
@@ -2200,6 +2232,33 @@ def _closing_pull_request(args: argparse.Namespace, item: Item) -> tuple[str | N
     if item.pr:
         return None, ""
     return number, f"pr: {number}, the pull request open on {branch}"
+
+
+def _say_claim_ended(args: argparse.Namespace, item: Item, updated: Item) -> None:
+    """Say that reopening an item leaves this branch without the claim it had on it.
+
+    A commit that closed or blocked the item ended the branch's claim, and
+    setting the status back does not revive it (`PL-LQ6H`). A session that
+    went on working would then hold nothing, and `docket next` would offer the
+    item to another. Silent where the claim is still live, such as where the
+    closing was never committed. Read from the refs this checkout has, without
+    a fetch, since the claim asked about is this branch's own.
+    """
+    if item.status not in RELEASING_STATUSES or updated.status in RELEASING_STATUSES:
+        return
+    inv = _invocation(args)
+    if inv.git is None or not inv.tracked or item.identifier not in _claimed_here(args):
+        return
+    read = holdings(inv.root, now=_now(args), items_dir=inv.tracked, runner=inv.git)
+    if any(
+        hold.key == item.identifier and hold.ref == read.head and hold.released_by == BY_STATUS
+        for hold in read.holds
+    ):
+        print(
+            f"{item.identifier}: this branch's claim ended when a commit set the item to "
+            f"`{item.status}`. To go on working it here, commit this change, then run "
+            f"`bin/docket claim {item.identifier}`"
+        )
 
 
 def _say_contradicted(
@@ -3803,8 +3862,8 @@ class _Train:
     is the first live train claim on `HEAD`'s branch, and `closed` a train
     claim this branch released by closing its item, which a refusal names.
     `idle` is one on an item this branch's copy still holds open whose claim
-    is not live - lapsed, yielded, or released by `blocked` - which a fresh
-    claim revives, so it is the item to cut under rather than a reason to file
+    is not live - lapsed, yielded, or ended by a releasing status - which a
+    fresh claim replaces, so it is the item to cut under rather than a reason to file
     a second.
 
     Mine by branch name, not by `Hold.mine`'s session token, as `arming` and
@@ -3970,7 +4029,10 @@ def cmd_release(args: argparse.Namespace) -> int:
     empty_milestone = (
         None if ready.shippable or reclaim else due_milestone(_plan(root, items, config))
     )
-    if not ready.shippable and (empty_milestone is None or named != empty_milestone[0]):
+    # Nor is an interrupted cut that stamped no item: its notes are still owed
+    # (`PL-WWQR`).
+    empty_named = empty_milestone is not None and named == empty_milestone[0]
+    if not ready.shippable and not resuming and not empty_named:
         print(f"Nothing to release: no finished work since {current}.")
         if empty_milestone is not None:
             version_due, name_due = empty_milestone
@@ -4179,7 +4241,9 @@ def cmd_release(args: argparse.Namespace) -> int:
     notes = release_notes(milestone, args.today or date.today())
 
     already = sum(1 for item in ready.shippable if item.milestone)
-    if resuming:
+    if resuming and not already:
+        print(f"Resuming an interrupted cut of {resuming}: {interrupted_state(resuming, 0)}.\n")
+    elif resuming:
         print(
             f"Resuming an interrupted cut of {resuming}: {already} of these "
             f"{len(ready.shippable)} item(s) were stamped by the run that stopped, and "
@@ -4353,14 +4417,24 @@ def _unfinished_cut_refusal(resuming: str, ready: Readiness, requested: str) -> 
     already = sum(1 for item in ready.shippable if item.milestone)
     return "\n".join(
         [
-            f"A cut of {resuming} was interrupted and has not been finished: {already} "
-            f"item(s) carry `milestone: {resuming}` and",
-            f"{NOTES_DIR}/{notes_name(resuming)} was never written. Cutting v{requested} "
-            "on top would stamp a second release",
-            "onto work the first one already claims, and neither set of notes could then be right.",
-            "",
-            f"Finish {resuming} first - the re-run picks the stamped items back up, so it "
-            f"cuts all {len(ready.shippable)}:",
+            f"A cut of {resuming} was interrupted and has not been finished:",
+            f"{interrupted_state(resuming, already)}.",
+            *(
+                [
+                    f"Cutting v{requested} on top would stamp a second release onto work the "
+                    "first one already claims,",
+                    "and neither set of notes could then be right.",
+                    "",
+                    f"Finish {resuming} first - the re-run picks the stamped items back up, so "
+                    f"it cuts all {len(ready.shippable)}:",
+                ]
+                if already
+                else [
+                    f"Cutting v{requested} on top would leave {resuming} with no notes.",
+                    "",
+                    f"Finish {resuming} first - the re-run writes its notes:",
+                ]
+            ),
             "",
             f"  make release VERSION={resuming.lstrip('v')}",
         ]
@@ -4635,10 +4709,10 @@ def _untagged_warning(version: str, root: Path, git: Runner) -> str:
 
     `TAG_WORKFLOW` tags every cut on merge, so reaching here means its run
     failed or never ran, and the remedy is running it again rather than
-    reconstructing the tag by hand. Running it is the session's (`PL-F23S`):
-    a new dispatch on `main`, since a re-run of the red one runs the commit it
-    first ran on, and the owner keeps only the dispatch GitHub refuses a
-    session. The line beneath says which commit it will tag from here, so what
+    reconstructing the tag by hand. It has to be a new run on `main`, because a
+    re-run of the red one runs the commit that it first ran on. The project
+    owner starts it, because a session can neither start a workflow run nor
+    push a tag. The line beneath says which commit it will tag from here, so what
     is about to be tagged can be seen before it is. It once printed a `--grep`
     for a subject no cut is written with and a `RELEASE_COMMIT` to fill from it
     (`PL-QHCW`), and until `PL-2FY6` the four lines the owner pasted after
@@ -4650,18 +4724,17 @@ def _untagged_warning(version: str, root: Path, git: Runner) -> str:
             f"{name} shipped and carries no tag, so no commit in its span can be",
             "mapped to the release it went out in. That gap cannot be closed later",
             f"with any confidence. {TAG_WORKFLOW} tags a cut once it merges,",
-            "so its run failed or never ran, and its log says which. Once the cause is",
-            "fixed the session runs it again, as a new run on main rather than a re-run",
-            "of the red one: actions_run_trigger with method run_workflow, workflow_id",
-            "tag-release.yml and ref main, then reads the tag back:",
-            "",
-            f"  {tag_confirmation(name)}",
-            "",
-            "Where GitHub refuses that dispatch, the project owner runs it from Actions >",
-            "tag-release > Run workflow, or from a clone on the Mac; a session's tag push",
-            "is dropped without an error (PL-N936), and the script reads the tag back:",
+            "so its run failed or never ran, and its log says which. A session cannot",
+            "start a workflow run, and its tag push is dropped without an error (PL-N936).",
+            "So once the cause is fixed, ask the project owner to start a new run on main",
+            "from Actions > tag-release > Run workflow, not a re-run of the red one, or to",
+            "run this from a clone on the Mac:",
             "",
             f"  python3 {TAG_SCRIPT} --apply",
+            "",
+            "Then the session reads the tag back:",
+            "",
+            f"  {tag_confirmation(name)}",
             "",
             _cut_seen_here(name, root, git),
         ]

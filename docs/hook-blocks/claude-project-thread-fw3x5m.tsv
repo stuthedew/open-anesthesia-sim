@@ -1,0 +1,8 @@
+time	session	guard	rule
+2026-12-26T11:18:15.739029+00:00	6f7f940b-5f6a-5cbc-8b28-7cb318ffb9d9	gate-status-guard	status-swallowed:pytest
+2026-12-26T11:23:51.273798+00:00	6f7f940b-5f6a-5cbc-8b28-7cb318ffb9d9	gate-status-guard	status-swallowed:make docket
+2026-12-26T11:45:38.868331+00:00	6f7f940b-5f6a-5cbc-8b28-7cb318ffb9d9	gate-status-guard	status-swallowed:tools/doc_check.py
+2026-12-26T12:27:58.021113+00:00	6f7f940b-5f6a-5cbc-8b28-7cb318ffb9d9	gate-status-guard	status-swallowed:bin/docket check
+2026-12-26T12:28:47.636551+00:00	6f7f940b-5f6a-5cbc-8b28-7cb318ffb9d9	gate-status-guard	status-swallowed:bin/docket check
+2026-12-26T12:48:34.374236+00:00	6f7f940b-5f6a-5cbc-8b28-7cb318ffb9d9	gate-status-guard	status-swallowed:tools/config_home_check.py
+2026-12-26T12:52:13.197778+00:00	6f7f940b-5f6a-5cbc-8b28-7cb318ffb9d9	gate-status-guard	status-swallowed:ruff

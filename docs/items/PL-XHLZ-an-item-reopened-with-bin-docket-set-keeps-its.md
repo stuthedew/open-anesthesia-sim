@@ -3,13 +3,16 @@ id: PL-XHLZ
 title: An item reopened with bin/docket set keeps its closing date and pull request, so reports still count it as closed
 priority: P2
 effort: S
-status: ready
+status: done
 classes: defect
 feature: implicit-state-machines
-touches: subprojects/docket/src/docket/cli.py, subprojects/docket/src/docket/checks.py, subprojects/docket/tests
+touches: subprojects/docket/src/docket/cli.py, subprojects/docket/src/docket/checks.py, subprojects/docket/README.md, subprojects/docket/tests/test_cli.py, subprojects/docket/tests/test_checks.py
 deferred-from: v0.8.0 - found on 2026-12-26 by the search for implicit state machines; not safety or science, and connected to no entry on this gate's list, so it does not refill the gate
 added: 2026-12-26
+closed: 2026-12-26
+pr: 2487
 payoff: reports count a reopened item as open
+tests: subprojects/docket/tests/test_cli.py::test_set_empties_what_records_the_close_when_it_reopens_an_item, subprojects/docket/tests/test_checks.py::test_an_open_item_records_neither_a_closing_date_nor_its_pull_request
 ---
 
 **Problem.** An item reopened with bin/docket set keeps its closing date and pull request, so reports still count it as closed
@@ -25,3 +28,15 @@ payoff: reports count a reopened item as open
 **Done when.** `bin/docket set` clears `closed:` and `pr:` when it reopens an item, `bin/docket check` refuses them on an open item, and a test reopens an item, closes it a second time and finds the second date and number.
 
 **How it was found.** The search under `PL-Q370` (implicit state machines, 2026-12-26) ran this at commit `3f332290` (v0.7.5), in throwaway repositories, with the real command line.
+
+**Built 2026-12-26, with one addition to the design.** `bin/docket set` also
+empties `tests:` when it reopens an item. `bin/docket check` already refuses
+that field on an open item, because it names the tests that showed the close.
+A write that kept it would have been refused.
+
+A field that the same command sets is left as the command asked. The command
+prints the fields that it emptied.
+
+**Documents checked:** `subprojects/docket/README.md` (changed), and
+`close-out.md` and `release.md` under `.claude/skills/docket/modes/`, which say
+nothing about these fields when an item is reopened.

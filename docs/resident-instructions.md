@@ -3135,3 +3135,25 @@ running and says what to use instead (`PL-789W`). The sentence on product focus
 now names `bin/docket next` without a lane, because that command ranks the lane
 that `docket.toml` declares (`PL-2X23`). No check covers the check-in before a
 wait or the `uptime` after a gap, so both stay (`PL-V2BK`).
+
+## The measured cut of the rules and skills that load on demand, 2026-12-26
+
+These files load only with a certain file or task, so the cap on the launch text
+does not cover them. The same test was used (`PL-19YP`, `PL-L2BN`). Fresh agents
+answered 136 new situations, each written so that a sentence marked for cutting would
+decide it. With the full text they met 135 of the 136 criteria, with the shortened
+text 135, and with no text 102. Two graders who did not know which text an agent
+had agreed on every criterion.
+
+**The path-scoped rules** went from 93,791 bytes to 44,863 (`PL-L2BN`). What went
+was the history behind a rule, a second copy of a rule, and text that a check now
+enforces. `PL-L2BN` lists what was cut from each file and holds the history that
+had no other home.
+
+**The docket skill** went from 201,245 bytes to 101,042 (`PL-FW2H`). What went
+was the history, a second copy of a rule, and text that a command prints when a
+session runs it.
+
+**The pull-request, run-the-app and scope-milestone skills** went from 36,178
+bytes to 31,572 (`PL-2LJ6`). The run-the-app skill then lost its two scripts to
+`tests/benchmarks/dashboard_screenshot.py`, which a test runs (`PL-PNCY`).

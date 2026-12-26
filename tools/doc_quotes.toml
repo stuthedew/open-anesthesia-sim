@@ -77,11 +77,6 @@ page = "memory"
 text = "How Claude remembers your project"
 
 [[quote]]
-file = ".claude/skills/docket/SKILL.md"
-page = "skills"
-text = "keeping the first 5,000 tokens of each"
-
-[[quote]]
 file = ".claude/hooks/webfetch-quote-note.sh"
 page = "tools-reference"
 text = "For most fetches, it then runs the prompt against the content in a separate model call, and Claude receives the result of that call rather than the raw page"

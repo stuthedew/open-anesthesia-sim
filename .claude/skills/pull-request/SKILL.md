@@ -5,49 +5,30 @@ description: Open, arm, update and merge this repository's pull requests, and ac
 
 # pull-request
 
-This skill holds the pull request procedure that `CLAUDE.md` loaded in every
-session until `PL-S2NL` moved it here on 2026-10-24. A session needs it only at
-a push or a pull request. So `CLAUDE.md` keeps one sentence that names those
-moments, and the hooks
-point here when they arrive: `.claude/hooks/push_check_guard.py` after a push of
-this repository, and `.claude/hooks/gh_write_guard.py` after a `gh api` call that
-sends a pull request's title or body (`PL-NGFW`). `PL-SN2Z` measured why both carriers are kept. A skill named by a
-resident sentence started on every test request that named its moment, but
-nothing measured a moment that arrives in the middle of a task, as a push does.
-
 ## Open the pull request with the work
 
 **Once the owner has approved a piece of work, the pull request opens as soon
 as that work is finished and its checks are green** (project owner,
-2026-08-31). Do not ask first, because the approval *was* the invitation.
+2026-08-31). Do not ask first, because the approval *was* the invitation. This
+rule also answers a web harness that says not to open one unless the owner
+explicitly asks, and a session-level auto-pull-request switch set *off*
+(project owner, 2026-09-19, ratified, over asking per pull request while it is
+off).
 
-Where the **web harness says not to open one unless the owner explicitly
-asks**, this rule is that ask, standing rather than per pull request, so a
-session reading both proceeds rather than stalls. A session-level
-auto-pull-request switch set *off* is that same case and not a third: it stops
-the harness opening one unasked and does not withdraw this ask (project owner,
-2026-09-19, ratified, over treating the switch as a withdrawal and asking per
-pull request while it is off).
-
-**A branch carrying only item files opens its pull request at its first push
-and arms auto-merge**, so a capture reaches `main` even when its session ends
-before any work does (project owner, 2026-09-23, ratified, over "a branch
-carrying only captured items is not a pull request", `PL-WNCT`).
-`.github/workflows/update-armed.yml` brings `main` in if `main` moves past it
-first (`PL-S5MF`). Where a claim rides that first push, open the pull request as
-a draft, as `.claude/skills/docket/modes/start.md` explains.
-
-**A claimed item's pull request is already open, as a draft.** `bin/docket
-claim` opened it when it published the claim, so that the closing commit can
-carry the number (`PL-86DN`). For that work, opening the pull request means
-rewriting its placeholder title and body and marking it ready. Where `claim`
-said it opened none, open it as a draft yourself before any work.
-
-**A headless worker's branch opens its pull request only after its review**
-(`PL-GZFR`). Run `bin/docket verify <id>` on the branch. Open the pull request
-when the work holds up, after any fix. When the work is sent back, name the
-branch to the owner for deletion, because a session cannot delete a branch,
-and `bin/docket next` treats its item as in flight until it is gone.
+- **A claimed item's pull request is already open, as a draft**, because
+  `bin/docket claim` opened it (`PL-86DN`). For that work, opening the pull
+  request means rewriting its placeholder title and body and marking it ready.
+  Where `claim` said it opened none, open it as a draft yourself before any
+  work.
+- **A branch carrying only item files opens its pull request at its first push
+  and arms auto-merge**, so a capture reaches `main` even when its session ends
+  before any work does (project owner, 2026-09-23, ratified, over "a branch
+  carrying only captured items is not a pull request", `PL-WNCT`).
+- **A headless worker's branch opens its pull request only after its review**
+  (`PL-GZFR`). Run `bin/docket verify <id>` on the branch, and open the pull
+  request when the work holds up. When the work is sent back, name the branch to
+  the owner for deletion, because `bin/docket next` treats its item as in flight
+  until the branch is gone.
 
 ## Write the title and body
 
@@ -57,7 +38,7 @@ what the owner should look at, or that nothing needs a review. Then give the
 result of the checks in a sentence. Keep the body short by being selective:
 leave out each detail that does not change what the owner does next. The item
 file holds the record of the work, and the diff shows each edit, so the body
-repeats neither. Two bodies show how much one holds.
+repeats neither. The two bodies below show how much one holds.
 
 **Write it in the owner's words, not in the words of the files the branch
 changes.** A body tends to copy the vocabulary of its diff, and the owner has
@@ -104,116 +85,84 @@ repository already knows, such as a CI job, a check or a panel, not a term
 coined while building the change. Give each number the thing it counts. When a
 branch closes several items, name what they change together.
 
-**A pull request title.** The project owner chose this one, on `#1523`, on
-2026-10-17: "PL-ZWQS: rebalance the CI test split to offset part 1's lint
-steps". It names the change, what it changes and why.
+The project owner chose this title, on `#1523`: "PL-ZWQS: rebalance the CI test
+split to offset part 1's lint steps".
 
 ## Run the blind review passes before a simulator pull request is ready
 
 **A simulator pull request is not marked ready or armed until its blind
 generalist review passes have run and their findings are dealt with.**
-`python3 tools/blind_review.py` says how many it owes: one, or two where it
-changes the model's code, its parameter files, `docs/MODEL.md` or
-`docs/INTERFACE.md`. Close-out
-step 9 in `.claude/skills/docket/modes/close-out.md` says how to run them and
-where their findings go: fixed on the branch, filed as items, or rejected,
-each listed in the pull request body (`PL-TDV9`). `bin/docket arm` holds the
-pull request until a `Blind-review:` trailer records the passes (`PL-HDRN`).
+`python3 tools/blind_review.py` says how many it owes, and step 9 of
+`.claude/skills/docket/modes/close-out.md` says how to run them and where their
+findings go (`PL-TDV9`).
 
 ## Ask `bin/docket arm` before arming and before every later push
 
 **Whether a pull request arms is `bin/docket arm`'s answer, asked before
-arming and before every later push while a pull request is open.** **The owner
-reads only a real decision or a high-risk change, and housekeeping merges on
-green** (project owner, 2026-10-17, `PL-DKBG`). Which one a change is stays
-your call. Record it as an `Owner-read:` trailer, whose form and test `arm`
-prints. **A rewrite of a specification document is housekeeping when it changes
-no value, equation, code span or citation** (project owner, 2026-11-02,
-ratified, `PL-ZTZF`). `docket.arming.SPECIFICATION_DOCS` lists those
-documents. `python3 tools/model_rewrite.py lost` decides that part. It must
-add nothing, and each fact it lists as dropped must be history or a duplicate
-the document still holds. A number it marks as restated, such as 4e-4 written
-as 0.04%, has the same value, so it counts as kept and its new form does not
-count as added (`PL-TZ7R`). The owner then reads only a sentence whose meaning
-needs a clinician's judgment, such as what a hazard row promises, and the ask
-quotes it. **A change of on-screen wording is housekeeping unless it changes
-clinical meaning.** The session rewrites the approved wording list itself, and
-the docstring of `tests/integration/test_interface_wording.py` names the four
-kinds of change that need the owner (`PL-NRP7`). Workflow items need no merge confirmation (project owner, 2026-10-12,
-`PL-KPM2`). `arm` gives one of three answers:
+arming and before every later push while a pull request is open.** It gives one
+of three answers, and says what to do next:
 
 - **`arm`**: mark the pull request ready and arm auto-merge. Name in the report
   each path outside the store that it armed.
-- **`hold`**: leave it unarmed. `arm` holds for a claim, for a simulator change
-  that no `Owner-read:` record covers, for a record saying `needed`, and for an
-  edit to a test that pins `arm`'s answers. A change to the code of a
-  test under `tests/reference/`, which compares the model with published
-  data, holds for the owner's read whatever your `Owner-read:` record says
-  (`PL-XSRG`). Adding lines there does not, and neither does an edit only to
-  comments, docstrings or `assert` failure messages, which `arm` finds by
-  comparing the parsed file on both sides of the change (`PL-V9KN`). Disarm the pull request before the
-  push that brings the hold. The required `merge-hold` check refuses to merge a
-  held pull request, but it does not count the blind review passes, so a
-  simulator change that still owes one would merge on green (`PL-KH7Y`). While the hold
-  is a claim, keep the pull request a draft. Once no claim holds it, record the
-  judgment or ask the owner, as `arm` says. A pull request held for the owner
-  waits for their answer. Record that answer on a commit that changes nothing
-  else, as `Owner-read: given - <date>, "<their words>"`, and push it. `arm`
-  then answers `arm`, and the `merge-hold` check on the pull request passes
-  (`PL-39Y1`). Record only what the owner said, and never a go-ahead they did
-  not give. The ask quotes the text the owner is to judge,
-  before and after and with its surrounding paragraph, in the reply itself,
-  and never sends them into a file to find it (project owner, 2026-11-02,
-  `PL-77QB`, `PL-BGN1`).
+- **`hold`**: leave it unarmed, and disarm it before the push that brings the
+  hold. The required `merge-hold` check refuses to merge a held pull request,
+  but it does not count the blind review passes, so a simulator change that
+  still owes one would merge on green (`PL-KH7Y`).
 - **`behind N`**: bring `origin/main` in and ask again.
 
-`subprojects/docket/src/docket/arming.py` carries the rules and the decisions
-behind them (`PL-QP9Z`, `PL-1MCK`, `PL-KWCY`, `PL-3FYK`, `PL-H14W`).
+**The owner reads only a real decision or a high-risk change, and housekeeping
+merges on green** (project owner, 2026-10-17, `PL-DKBG`). Which one a simulator
+change is stays your call. Record it as an `Owner-read:` trailer, whose form
+`arm` prints. Two kinds of change have a rule of their own:
+
+- **A rewrite of a specification document is housekeeping when it changes no
+  value, equation, code span or citation** (project owner, 2026-11-02, ratified,
+  `PL-ZTZF`). `python3 tools/model_rewrite.py lost` decides that part. It must
+  add nothing, and each fact it lists as dropped must be history or a duplicate
+  the document still holds. The owner then reads only a sentence whose meaning
+  needs a clinician's judgment, such as what a hazard row promises.
+- **A change of on-screen wording is housekeeping unless it changes clinical
+  meaning.** The session rewrites the approved wording list itself, and the
+  docstring of `tests/integration/test_interface_wording.py` names the four
+  kinds of change that need the owner (`PL-NRP7`).
+
+**An ask quotes the text the owner is to judge**, before and after and with its
+surrounding paragraph, in the reply itself (project owner, 2026-11-02,
+`PL-77QB`). Record the answer on a commit that changes nothing else, as
+`Owner-read: given - <date>, "<their words>"`, and push it. Record only what the
+owner said, and never a go-ahead they did not give.
 
 **A question in a reply's closing block whose answer will produce a commit
-waits on a draft.** A line whose answer will produce a commit says so, and
-sorts as work rather than as a question. Where that commit belongs in a branch
-another line would merge or close, the decision line comes first. And while a
-pull request is open on that branch, the item the answer goes into stays
-claimed there at `needs-decision`, and the pull request is a draft, until the
-answer is committed. `bin/docket arm` keeps a branch with an open claim
-unarmed, so a merge from the pull request page cannot land first and leave the
-answer on a merged branch (`PL-JHHC`).
+waits on a draft.** Say on its line that the answer produces a commit, and put
+it before any line whose answer would merge or close the branch that commit
+belongs in. The item stays claimed on the branch at `needs-decision`, and the
+pull request stays a draft, until the answer is committed (`PL-JHHC`).
 
 ## Bring `origin/main` in once
 
 **Bring `origin/main` into an open pull request once, when it is armed or being
 merged and `behind` is all that stops it; again only if another merge lands
-first.** `main` refuses a branch that is not up to date (project owner,
-2026-09-23, ratified, over a merge queue, which a user-owned repository cannot
-have). Each base merge re-runs `quality.yml`, so a merge taken while the pull
-request waits on review is stale by its merge and paid again. A pull request
-that is behind while it waits on review is neither red nor conflicted, and is
-not work.
-
-At merge time the owner's *Update branch* brings `main` in
-(`docs/maintainer.md`). An armed pull request is brought up to date by
-`.github/workflows/update-armed.yml` on each push to `main` (`PL-S5MF`), since
-auto-merge never updates a branch. The refusal binds an admin too. A session's
-GitHub calls are the owner's, so a session squash-merges a pull request that
-GitHub will not arm because it is already green and current (project owner,
-2026-10-03, ratified, over the owner's click, `PL-NXRJ`).
-It asks the owner nothing first. A direct merge needs exactly what an armed
-auto-merge needs: green checks, a current branch and `bin/docket arm`
-answering arm. Merging directly instead of through auto-merge is never a
-reason to ask. A harness permission check that refuses the call is a blocked
-tool call, reported as blocked, and never a question for the owner (project
-owner, 2026-10-26, `PL-D902`).
+first** (project owner, 2026-09-23, ratified, over a merge queue, which a
+user-owned repository cannot have). Each base merge runs the checks again, so
+one taken while the pull request waits on review is paid for twice. A pull
+request that is behind while it waits is neither red nor conflicted, and is not
+work. `.github/workflows/update-armed.yml` brings an armed one up to date
+(`PL-S5MF`).
 
 Bring `main` in sooner only on a genuine conflict, on a notice that `main` is
-green again, or before editing work the session will push anyway, as
-`bin/docket branch` prints (`PL-6MW8`, revising `PL-WC72`).
+green again, or before editing work the session will push anyway (`PL-6MW8`).
+
+**Squash-merge directly a pull request that GitHub will not arm because it is
+already green and current, without asking** (project owner, 2026-10-03,
+ratified, over the owner's click, `PL-NXRJ`; 2026-10-26, `PL-D902`). It needs
+exactly what an armed auto-merge needs: green checks, a current branch and
+`bin/docket arm` answering arm. Where a harness permission check refuses the
+call, report it as a blocked tool call.
 
 ## When a check fails
 
 **`main` red for a reason outside the item stops the session.** Say so to the
-owner before any retry, and wait (project owner, 2026-09-25, ratified, in the
-Projects trial's instructions, `PL-NZC0`).
+owner before any retry, and wait (project owner, 2026-09-25, ratified, `PL-NZC0`).
 
 **A check that fails again on the same pull request stops it too, unless the
 session reproduced the new failure and found a cause no earlier failure of
@@ -233,17 +182,14 @@ owner's own, `PL-M44T`).
 ## Read the published body back
 
 **After creating or updating a pull request, read the published title and body
-back and compare them with what was sent.** The server rewrites bodies silently
-and still returns success. An angle-bracket placeholder such as `<id>` is taken
+back and compare them with what was sent.** The note beside a body sent with
+`-F body=@/absolute/path` gives the command that compares it. The server can change a body and
+still return success. An angle-bracket placeholder such as `<id>` is taken
 for an HTML tag and vanishes, in a code span or not (`PL-1DN9`).
 
-**Every create and update rewrites the end of the body, so no line of your own
-can be its last** (`PL-1RB0`, measured on three bodies on 2026-12-24). The
-rewrite removes a `🤖 Generated with [Claude Code]` line, and it adds a `---`
-rule and a `_Generated by [Claude Code]_` footer at the end whether the body you
-sent carried one or not. A read-back that shows that footer is therefore the
-expected result, and sending the `🤖` line again only costs another round trip.
-Leave the `🤖` line out and put the session link on a line of its own. A
-link below a `🤖` line is removed with it, as it was on `#2442` (`PL-RK4Y`). The
-attribution lines at the top survive. A trailer such as `Co-authored-by` cannot ride the body, because the
-footer will follow it.
+**Leave the `🤖 Generated with [Claude Code]` line out, and put the session link
+on a line of its own.** Every create and update removes that line and a link
+below it, and adds a `---` rule and a `_Generated by [Claude Code]_` footer at
+the end (`PL-1RB0`, `PL-RK4Y`). So a read-back that shows the footer is the
+expected result, and a trailer such as `Co-authored-by` cannot ride the body.
+The attribution lines at the top survive.

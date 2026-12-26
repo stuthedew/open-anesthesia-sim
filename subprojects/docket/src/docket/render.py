@@ -78,13 +78,12 @@ from .plan import (
     set_aside,
 )
 from .release import (
-    NOTES_DIR,
     PATCH,
     PLANNED,
     RESERVED,
     Readiness,
     ReleaseOffer,
-    notes_name,
+    interrupted_state,
     release_offer,
 )
 from .roadmap import CLEAR, FREEZE, IMPLEMENT, RELEASE, STEP_SEPARATOR, GateStatus, Scope, Wave
@@ -4058,10 +4057,9 @@ def _interrupted_cut(report: Report, ready: Readiness | None, version: str) -> s
     stamped = sum(1 for item in report.items if item.milestone.strip() == version)
     total = stamped + (len(ready.shippable) if ready is not None else 0)
     return (
-        f"a cut of {version} was interrupted: {stamped} item(s) carry "
-        f"`milestone: {version}` and {NOTES_DIR}/{notes_name(version)} was never written. "
+        f"a cut of {version} was interrupted: {interrupted_state(version, stamped)}. "
         f"Finish it before offering another - `make release VERSION={version.lstrip('v')}` "
-        f"cuts all {total}."
+        f"{f'cuts all {total}' if total else 'writes the notes'}."
     )
 
 
