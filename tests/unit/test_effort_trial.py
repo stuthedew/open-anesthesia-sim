@@ -367,6 +367,26 @@ def test_record_writes_a_row_once_and_says_what_it_read(tmp_path: Path) -> None:
     assert len(arms.read_text().splitlines()) == 2
 
 
+def test_record_derives_a_threads_arm_from_the_one_hook_id_in_its_events(tmp_path: Path) -> None:
+    """A thread's events hold no printed line, so its arm is the hash rule's (`PL-3H3M`)."""
+    arms = tmp_path / "arms.tsv"
+    page = json.dumps({"result": {"session_id": XHIGH_ID, "subtype": "success"}})
+    escaped = json.dumps([{"type": "text", "text": page}])
+    for name, text in (("session_a", page), ("session_b", escaped)):
+        said = effort_trial.record(name, [text], arms, "2026-12-26", derive=True)
+        assert said == (0, f"{name}: xhigh")
+    # Two ids could be two arms, and none is no arm, so neither is guessed.
+    for text in (page + json.dumps({"session_id": HIGH_ID}), "nothing"):
+        status, said_no = effort_trial.record("session_c", [text], arms, "2026-12-26", derive=True)
+        assert status == 1
+        assert "hook session ids" in said_no
+    # A printed line is still what counts where there is one.
+    line = effort_trial.arm_line("high") + page
+    assert effort_trial.record("session_d", [line], arms, "2026-12-26", derive=True)[1] == (
+        "session_d: high"
+    )
+
+
 def test_record_refuses_events_with_no_line_unless_told_none(tmp_path: Path) -> None:
     """A missing line may be a page the review did not save, so it is never guessed."""
     arms = tmp_path / "arms.tsv"
