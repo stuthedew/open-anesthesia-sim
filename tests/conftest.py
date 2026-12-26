@@ -132,6 +132,12 @@ becomes the active window, so a test that moves the keyboard focus cannot run th
 `pytest_collection_modifyitems` deselects it under `cocoa`, which pytest
 counts in its summary.
 
+**The shared application's look** (`PL-X54B`). Every test in a worker shares
+one `QApplication`, so a style or a palette that one test leaves on it changes
+what every later test draws. `--dist worksteal` decides which tests those are,
+so the failure moves from run to run and names the wrong test. So
+`pytest_runtest_teardown` fails the test that left the application changed.
+
 **A supported-range constant set to a wrong value, on request** (`PL-0Z0F`).
 `tools/restated_constants.py` runs the suite with one constant of
 `anesthesia_sim.core.supported_ranges` moved, to find the tests that copy the
@@ -212,7 +218,7 @@ from collections.abc import Callable, Collection, Hashable, Iterator, Mapping, S
 from itertools import islice
 from pathlib import Path
 from types import CodeType, ModuleType
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import TYPE_CHECKING, Any, NamedTuple, Protocol
 
 import pytest
 from _pytest.approx import ApproxScalar
@@ -956,6 +962,83 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
         window.deleteLater()
 
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+class ApplicationLook(NamedTuple):
+    """What every widget on the shared application is drawn with."""
+
+    #: The style's own name for itself. Every style that Qt supplies has a name.
+    #: The interface's own style (`app/qt_style.py`) has an empty one.
+    style: str
+    #: A copy of the application's `QPalette`.
+    palette: Any
+
+
+def application_look() -> ApplicationLook | None:
+    """Return the look of the running `QApplication`, or None where none is running.
+
+    Nothing from Qt is imported for a run that has not imported it.
+    """
+
+    widgets = sys.modules.get("PySide6.QtWidgets")
+    application = None if widgets is None else widgets.QApplication.instance()
+
+    if application is None:
+        return None
+
+    from PySide6.QtGui import QPalette
+
+    return ApplicationLook(application.style().name(), QPalette(application.palette()))
+
+
+def look_left_behind(before: ApplicationLook | None, after: ApplicationLook | None) -> str | None:
+    """Return what a test left changed on the shared application, or None for nothing.
+
+    Args:
+        before: The look before the test's own setup, or None where no
+            application was running yet.
+        after: The look after the test's teardown.
+
+    A test that starts the application has no look before it to compare with.
+    Its application must then carry a style that Qt supplies.
+    """
+
+    if after is None:
+        return None
+
+    if before is None:
+        return None if after.style else "a style that Qt does not supply"
+
+    if after.style != before.style:
+        return f"the style {after.style!r} in place of {before.style!r}"
+
+    return None if after.palette == before.palette else "a different palette"
+
+
+_LOOK_BEFORE = pytest.StashKey[ApplicationLook | None]()
+
+
+@pytest.hookimpl(wrapper=True, tryfirst=True)
+def pytest_runtest_setup(item: pytest.Item) -> Iterator[None]:
+    """Record the shared application's look before any fixture of the test runs (`PL-X54B`)."""
+
+    item.stash[_LOOK_BEFORE] = application_look()
+    yield
+
+
+@pytest.hookimpl(wrapper=True, tryfirst=True)
+def pytest_runtest_teardown(item: pytest.Item) -> Iterator[None]:
+    """Fail a test that leaves the shared application drawing differently (`PL-X54B`)."""
+
+    yield
+    left = look_left_behind(item.stash[_LOOK_BEFORE], application_look())
+
+    if left is not None:
+        pytest.fail(
+            f"this test left {left} on the QApplication that every later test in this "
+            "process shares; put back the style and the palette that it found",
+            pytrace=False,
+        )
 
 
 @pytest.fixture(autouse=True)

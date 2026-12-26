@@ -34,6 +34,7 @@ Adding an `__init__.py` here would break both.
 """
 
 import math
+from collections.abc import Iterator
 
 import pytest
 from frame_cost import (
@@ -64,6 +65,21 @@ _FRAMES = 2
 
 #: Every stage that a `FrameSample` records, including the control stage.
 _STAGES = ("advance_s", "present_s", "paint_s", "settled_s")
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _plain_application() -> Iterator[QApplication]:
+    """Start the shared `QApplication` before the harness can, so that it stays plain.
+
+    When no application is running, the harness starts one and installs the
+    interface's own style and palette on it for the rest of the process. That is
+    right for a measurement, which has the process to itself. Here, every later
+    test in the worker would be drawn in them (`PL-X54B`).
+    """
+
+    existing = QApplication.instance()
+
+    yield existing if isinstance(existing, QApplication) else QApplication([])
 
 
 @pytest.fixture(scope="module")
