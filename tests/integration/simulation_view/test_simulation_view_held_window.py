@@ -19,6 +19,7 @@ from anesthesia_sim.app import simulation_view as simulation_view_module
 from anesthesia_sim.app.chart_frame import ChartFrame
 from anesthesia_sim.app.chart_time_base import (
     CHART_LIVE_HEADROOM_FRACTION,
+    FIT_RUN_KEY,
     ChartWindow,
     time_base_for_span,
 )
@@ -30,6 +31,7 @@ from tests.integration.simulation_view.simulation_view_support import (
     _advance,
     _branched_case,
     _case_view,
+    _chosen_time_base,
     _concentration,
     _failing_assembly,
     _select_agent,
@@ -392,3 +394,123 @@ def test_a_held_window_is_not_saved(application: QApplication) -> None:
 
     assert set(saved) == {"state_version", "time_base_s"}
     assert saved["time_base_s"] == 900.0
+
+
+@pytest.mark.parametrize("control", ["pick", "earlier", "later", "follow"])
+def test_a_window_whose_frame_fails_is_not_kept(
+    application: QApplication, monkeypatch: pytest.MonkeyPatch, control: str
+) -> None:
+    """`PL-C8FY`: after a failed frame, the control, the plot and what is saved name one window.
+
+    The control already went back to the window on the plot. The chart kept
+    the window that was asked for, so that window was saved, and the chart
+    moved to it at the next frame that could be drawn.
+    """
+
+    view = _case_view(application, _branched_case(3000))
+    _select_time_base(view, "900.0")
+    chart_view = _concentration(view)
+    window = chart_view._window
+    window.earlier_button.click()
+    drawn = chart_view.frame_request()
+    saved = chart_view.save_state()
+    assert drawn is not None
+    assert drawn.window.held_start_s is not None
+    monkeypatch.setattr(simulation_view_module, "assemble_chart_frame", _failing_assembly)
+
+    if control == "pick":
+        _select_time_base(view, "1800.0")
+    else:
+        buttons = {
+            "earlier": window.earlier_button,
+            "later": window.later_button,
+            "follow": window.follow_button,
+        }
+        buttons[control].click()
+
+    assert chart_view.frame_request() == drawn
+    assert chart_view.save_state() == saved
+    assert chart_view.time_base_selector.currentData() == "900.0"
+    assert not chart_view.owes_a_frame
+
+
+def test_a_window_picked_while_the_chart_is_withheld_is_the_next_one_drawn(
+    application: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A withheld chart shows no window to go back to, so the control and the chart keep the pick.
+
+    `PL-C8FY`: the control went back to the window drawn last, which was no
+    longer on screen, while the chart kept the pick.
+    """
+
+    view = _case_view(application, _branched_case(3000))
+    chart_view = _concentration(view)
+
+    with monkeypatch.context() as failing:
+        failing.setattr(simulation_view_module, "assemble_chart_frame", _failing_assembly)
+        _take_fork(view, 0.0)
+        _settle(application)
+        assert chart_view.chart.frame is None
+
+        _select_time_base(view, "900.0")
+
+        assert chart_view.time_base_selector.currentData() == "900.0"
+        assert _chosen_time_base(view) == time_base_for_span(900.0)
+
+    view.runs[0]._reset_button.click()
+    _settle(application)
+    frame = chart_view.chart.frame
+
+    assert frame is not None
+    assert frame.time_base == time_base_for_span(900.0)
+    assert not frame.fitted
+
+
+def test_a_window_is_put_back_where_showing_the_halt_fails_too(
+    application: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The control, the plot and what is saved name one window even when the request raises."""
+
+    view = _case_view(application, _branched_case(3000))
+    _select_time_base(view, "900.0")
+    chart_view = _concentration(view)
+    drawn = chart_view.frame_request()
+
+    def fail() -> None:
+        raise RuntimeError("the halt could not be shown")
+
+    monkeypatch.setattr(chart_view._window, "_request_frame", fail)
+
+    with pytest.raises(RuntimeError, match="could not be shown"):
+        chart_view._window._choose(time_base_for_span(1800.0))
+
+    assert chart_view.frame_request() == drawn
+    assert chart_view.save_state()["time_base_s"] == 900.0
+    assert chart_view.time_base_selector.currentData() == "900.0"
+
+
+def test_fit_run_picked_while_the_chart_is_withheld_ends_the_hold(
+    application: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A window picked after "Fit run" follows the run, though no frame drew in between."""
+
+    view = _case_view(application, _branched_case(3000))
+    _select_time_base(view, "900.0")
+    chart_view = _concentration(view)
+    chart_view._window.earlier_button.click()
+
+    with monkeypatch.context() as failing:
+        failing.setattr(simulation_view_module, "assemble_chart_frame", _failing_assembly)
+        _take_fork(view, 0.0)
+        _settle(application)
+        assert chart_view.chart.frame is None
+        assert chart_view._window.held_start_s is not None, "the chart must hold a window"
+
+        _select_time_base(view, FIT_RUN_KEY)
+        _select_time_base(view, "900.0")
+
+    request = chart_view.frame_request()
+
+    assert request is not None
+    assert request.window.time_base == time_base_for_span(900.0)
+    assert request.window.held_start_s is None

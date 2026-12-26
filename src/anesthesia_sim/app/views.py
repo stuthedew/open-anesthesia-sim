@@ -517,9 +517,11 @@ class _TimeWindow:
 
     Each chart holds its window (project owner, 2026-10-19, `PL-L59K`). The
     window starts from the saved state, or from "Fit run" where none was
-    saved. A user's pick sets it and asks for a frame at once. The control
-    shows the window that the plot last drew, so where a frame fails, the
-    control goes on naming what is on the plot (`PL-G3K7`).
+    saved. A user's pick sets it and asks for a frame at once. Where that
+    frame fails and the plot still shows the window it drew before, the pick
+    is undone. The control, the plot and the saved state then all name that
+    window (`PL-G3K7`, `PL-C8FY`). A chart that the failed frame leaves
+    without a plot (`_withholds`) keeps the pick.
 
     At a chosen width, the arrows either side of the selector move the window
     one gridline earlier or later (`PL-Z7LY`). A window moved earlier holds
@@ -547,14 +549,17 @@ class _TimeWindow:
         time_base: The width the chart draws next, or None for "Fit run".
         held_start_s: The held window's left edge the chart draws next, or
             None while it follows the run.
-        notice_text: The notice to show because the saved state could not be
-            read, or None.
+        notice: The line that says the saved state could not be read, so the
+            chart shows its default window. It is hidden where the state was
+            read, and from the user's first pick on, because the chart then
+            shows the window that the user picked.
     """
 
     _NOT_DRAWN: Final = object()
 
     def __init__(self, context: ViewContext, controls: _PlotControls) -> None:
-        self.time_base, self.notice_text = _read_time_base(context.saved_state)
+        self.time_base, unreadable = _read_time_base(context.saved_state)
+        self.notice = _state_notice(unreadable)
         self.held_start_s: CaseInstant | None = None
         self._drawn: object = self._NOT_DRAWN
         self._frame: ChartFrame | None = None
@@ -674,38 +679,72 @@ class _TimeWindow:
         self.held_row.setHidden(notice is None)
 
     def _choose(self, time_base: ChartTimeBase | None) -> None:
-        self.time_base = time_base
+        held_start_s = None
 
         # A held window keeps its place at another width, moved back onto
-        # that width's gridlines so both edges stay on labeled times.
+        # that width's gridlines so both edges stay on labeled times. "Fit
+        # run" ends the hold.
         if time_base is not None and self.held_start_s is not None:
-            self.held_start_s = gridline_at_or_before(time_base, self.held_start_s)
+            held_start_s = gridline_at_or_before(time_base, self.held_start_s)
 
-        self._request_frame()
-
-        # A frame that drew has already shown the pick. One that failed drew
-        # nothing, so the control goes back to the window still on the plot.
-        if self._drawn is not self._NOT_DRAWN:
-            self.selector.show_time_base(cast(ChartWindow, self._drawn).time_base)
+        if self._ask_for(time_base, held_start_s):
+            _show_notice(self.notice, None)
 
     def _step_earlier(self) -> None:
         if self._frame is None or self._frame.start_s <= 0.0:
             return
 
-        self.held_start_s = earlier_start_s(self._frame.time_base, self._frame.start_s)
-        self._request_frame()
+        self._ask_for(self.time_base, earlier_start_s(self._frame.time_base, self._frame.start_s))
 
     def _step_later(self) -> None:
         if self._frame is None or not self._frame.held:
             return
 
         frame = self._frame
-        self.held_start_s = later_start_s(frame.time_base, frame.start_s, frame.newest_instant_s)
-        self._request_frame()
+        self._ask_for(
+            self.time_base, later_start_s(frame.time_base, frame.start_s, frame.newest_instant_s)
+        )
 
     def _follow(self) -> None:
-        self.held_start_s = None
-        self._request_frame()
+        self._ask_for(self.time_base, None)
+
+    def _ask_for(self, time_base: ChartTimeBase | None, held_start_s: CaseInstant | None) -> bool:
+        """Ask for a frame at this window, and return whether the chart keeps the window.
+
+        A frame that failed drew nothing, so the plot still shows the window
+        drawn before it. The chart then goes back to that window. A chart
+        that shows no plot, because nothing is drawn yet or its frame is
+        withheld, keeps the window for the next frame that it draws. The
+        window is put back even where the request raises, as it does when
+        showing the halt fails too.
+        """
+
+        self.time_base = time_base
+        self.held_start_s = held_start_s
+
+        try:
+            self._request_frame()
+        finally:
+            kept = self._keep_or_undo()
+
+        return kept
+
+    def _keep_or_undo(self) -> bool:
+        """Go back to the window on the plot if the one asked for was not drawn there.
+
+        Returns:
+            Whether the window asked for is kept.
+        """
+
+        if self._frame is None or not self.owes_a_frame:
+            return True
+
+        drawn = cast(ChartWindow, self._drawn)
+        self.time_base = drawn.time_base
+        self.held_start_s = drawn.held_start_s
+        self.selector.show_time_base(drawn.time_base)
+
+        return False
 
 
 def _state_notice_for(context: ViewContext) -> QLabel:
@@ -1031,7 +1070,7 @@ class ConcentrationView(QWidget):
             "", color=MUTED, size_px=METRIC_QUALIFIER_SIZE, italic=True, wrap=True
         )
         self.capped_traces_text.setHidden(True)
-        self.state_notice = _state_notice(self._window.notice_text)
+        self.state_notice = self._window.notice
         self.ceiling_notice = _state_notice(None)
         self.withheld_text = _withheld_frame_notice()
         self.off_scale = _RunLines(WARNING, italic=True)
@@ -1223,7 +1262,7 @@ class WashInView(QWidget):
         self.chart = WashInChart()
         self.legend = WashInLegend()
         self.time_base_selector = self._window.selector
-        self.state_notice = _state_notice(self._window.notice_text)
+        self.state_notice = self._window.notice
         self.withheld_text = _withheld_frame_notice()
         self.states = _RunLines(MUTED, italic=False)
         self.preview_notes = _RunLines(MUTED, italic=True)
