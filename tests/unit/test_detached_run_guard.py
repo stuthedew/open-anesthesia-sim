@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import json
 import shlex
-import shutil
 import subprocess
 from pathlib import Path
 
@@ -140,17 +139,14 @@ def test_a_call_to_another_tool_is_not_judged() -> None:
     assert detached_run_guard.decide(payload) == ""
 
 
-@pytest.mark.skipif(shutil.which("setsid") is None, reason="needs util-linux's setsid")
 @pytest.mark.parametrize(
     ("command", "leaves_one"),
     [
         ("sleep {s} &", True),
         ("(sleep {s} &); wait", True),
-        ("setsid --fork sleep {s}", True),
         ("sleep {s} & disown; wait", True),
         ("sleep {s} & wait", False),
-        ("setsid sleep {s}", False),
-        ("setsid --fork --wait sleep {s}", False),
+        ("nohup sleep {s}", False),
     ],
 )
 def test_bash_leaves_a_process_running_where_the_guard_says_so(

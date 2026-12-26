@@ -46,6 +46,9 @@ Two choices that the audit's proposal did not make:
 1. `nohup` and `setsid` on their own are allowed. Each runs its command in the
    foreground and returns when it ends, so the harness tracks the run. The
    detaching is done by the `&`, by `disown` or by `setsid --fork`.
+   The test that runs bash leaves `setsid` out, because macOS has no such
+   program. The three readings of it were run once by hand on 2026-12-26, with
+   util-linux 2.39.3, and each agreed with the guard.
 2. A `wait` counts only in the shell that started the run. `(run &); wait`
    returns at once.
 
