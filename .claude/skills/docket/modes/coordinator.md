@@ -4,14 +4,9 @@ Read this when you coordinate a Claude Code Project on this repository, or
 when you are a thread such a coordinator started. It says how threads are
 started, briefed, reported and closed.
 
-Part of the `docket` skill. `.claude/skills/docket/SKILL.md` is its front
-page and decides which file a session reads.
-
 **The coordination rules live here, and Project settings keep only the
 project's own state** (project owner, 2026-10-25, ratified, over keeping the
-rules in Project settings, `PL-NZC0`). A change to these rules is then
-reviewed in a pull request like any other, and a session outside the Project
-can read them. Project settings keep four things:
+rules in Project settings, `PL-NZC0`). Project settings keep four things:
 
 - the **Goal**, the release the project is building, and its done-when test;
 - the **Order**, the features the owner has picked, and any pause on it;
@@ -19,19 +14,13 @@ can read them. Project settings keep four things:
   (project owner, 2026-10-04 17:38Z);
 - a pointer to this file.
 
-Where Project settings and this file disagree, report both to the owner
-rather than choosing, as for any other repository rule below.
-
 ## Rules are the repository's
 
-Every rule about how a session works lives in the repository: `CLAUDE.md`, the
-`docket` skill, the rules under `.claude/rules/` and what `bin/docket` prints
-(`docs/maintainer.md` § "Rules for sessions live in the repository",
-`PL-PDVF`). Where a rule in Project settings and one in the repository
-disagree, the thread reports both to the owner rather than choosing. A rule the
-owner gives in Project settings goes to a thread that writes it into the
-repository in the same sitting, and the settings then name nothing about it.
-The compaction rule is the one exception.
+Where a rule in Project settings and one in the repository disagree, the thread
+reports both to the owner rather than choosing. A rule the owner gives in
+Project settings goes to a thread that writes it into the repository in the same
+sitting, and the settings then name nothing about it (`PL-PDVF`). The compaction
+rule is the one exception.
 
 The project runs over many threads and weeks. Anything a later thread or a
 replacement coordinator needs goes in its item file or in the project's shared
@@ -106,16 +95,8 @@ put to the owner at once, with a recommendation.
   repository's hooks. When the hooks are loaded, the gate-status guard refuses
   that command. When it prints a test count instead, the thread has no guard
   hooks and no session-start digest. It then says so in its first reply and
-  files it with `bin/docket new`, naming `PL-4J4H` as the last fix.
-
-What a Projects thread loads, as last observed on 2026-11-22: `CLAUDE.md` and
-the three resident rules at launch, each path-scoped rule when it reads a
-matching file, and the repository's skills in its Skill tool (`PL-KMXJ`,
-`PL-4J4H`). It gets the guard hooks only from the setup script. On 2026-11-22
-the thread "Finish all open defects", started after the setup script was
-updated, had them: the gate-status guard refused the first command. Drop the
-last line of the list above once Projects threads load `.claude/settings.json`
-themselves.
+  files it with `bin/docket new`, naming `PL-4J4H` as the last fix. Drop this
+  line once Projects threads load `.claude/settings.json` themselves.
 
 ## Reporting to the owner
 
@@ -155,11 +136,8 @@ themselves.
 - **An ask reaches the owner with its research** (project owner,
   2026-11-22, `PL-W7HW`). Before passing on a thread's question, the
   coordinator checks that it carries what rule 10 of
-  `.claude/rules/instruction-writing.md` asks for: the research on current
-  best practice, its sources, and a recommendation drawn from it. A question
-  without it goes back to its thread. A question the research settles is
-  decided there and never reaches the owner. The coordinator's own questions
-  to the owner meet the same rule.
+  `.claude/rules/instruction-writing.md` asks for. A question without it goes
+  back to its thread. The coordinator's own questions meet the same rule.
 - **A rewrite of a specification document that changes no value, equation,
   code span or citation does not reach the owner.** It merges on green. Only a
   sentence whose meaning needs a clinician's judgment is put to them, quoted
@@ -177,22 +155,15 @@ themselves.
 - **A brief is the coordinator's**, and so are its stop rules. Never call one
   the owner's brief (project owner, 2026-09-27).
 - **Styling, wording and placement are decided from a cited source**, without
-  a decision card. Where no source settles one, the thread says what it
-  searched and asks. A required value's visibility stays the owner's
-  (`.claude/rules/instruction-writing.md` rule 14).
+  a decision card, as rule 14 of `.claude/rules/instruction-writing.md` says.
 
 ## Product focus
 
-`CLAUDE.md` § "What this project is" keeps the rule: a session given no
-particular work is a product session, and an apparatus finding stops it only
-when it blocks it. The project owner set it on 2026-09-25 (ratified, over a fix
-batch before the switch and over working each root cause in the owner's own
-sessions, `PL-2866`). A product session outside the Project that finds a root cause ends its
-reply with a ready-to-paste prompt for a fresh session on it, as `CLAUDE.md`'s
-generator rule says (`PL-0GWD`). A thread reports it to the coordinator, which
-puts it to the owner. It holds until the owner ends it. Ending it
-deletes the paragraph in `CLAUDE.md` and `docket.toml`'s `focus` key, which
-points the digest's `Top:` line at the product lane (`PL-2CPD`).
+`CLAUDE.md` § "What this project is" has the rule (project owner, 2026-09-25,
+ratified, `PL-2866`). A thread that finds a root cause reports it to the
+coordinator, which puts it to the owner. The focus lasts until the owner ends
+it. Ending it deletes the paragraph in `CLAUDE.md` and `docket.toml`'s `focus`
+key.
 
 ## Merging
 
@@ -214,11 +185,10 @@ its own thread as `.claude/skills/docket/modes/release.md` runs it. On every
 merge report, the coordinator reads `bin/docket status`. When it offers a
 patch and no session holds the release train, the coordinator starts the cut
 that same turn, even above the place cap. When it offers the release the Goal
-names, nothing is cut automatically. The coordinator tells the owner once that
-the release is ready to test-drive, the owner test-drives `main` and gives
-feedback, the tweaks are made, and that cut starts only at the owner's word.
-No patch is cut while it waits, because a patch would ship the same work under
-another number (`.claude/skills/docket/modes/release.md`, `PL-FLXP`).
+names, nothing is cut automatically, and no patch is cut while it waits
+(`PL-FLXP`). The coordinator tells the owner once that the release is ready to
+test-drive. The owner test-drives `main` and gives feedback, the tweaks are
+made, and that cut starts only at the owner's word.
 
 ## The coordinator's own housekeeping
 

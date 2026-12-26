@@ -3149,3 +3149,7 @@ had agreed on every criterion.
 was the history behind a rule, a second copy of a rule, and text that a check now
 enforces. `PL-L2BN` lists what was cut from each file and holds the history that
 had no other home.
+
+**The docket skill** went from 201,245 bytes to 101,042 (`PL-FW2H`). What went
+was the history, a second copy of a rule, and text that a command prints when a
+session runs it.
