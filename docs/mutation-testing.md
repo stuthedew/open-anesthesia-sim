@@ -202,7 +202,10 @@ key of the source, the tests and the commit the branch is compared against, so a
 run of any other comparison builds the trees again. The directory goes once the
 comparison has an answer. `bin/docket verify` says so in the message it prints
 when the command runs past its limit, from `mutation_timeout_note` in
-`docket.toml` (`PL-1BC0`). A branch that changes a test reaching most of the
+`docket.toml` (`PL-1BC0`). A run that stopped while mutmut was still generating
+mutants starts again from nothing, because mutmut tests no mutant until it has
+generated them all. A comparison that recorded no mutant is refused rather than
+passed (`PL-XMTB`). A branch that changes a test reaching most of the
 model takes two or three runs, each inside the two hours, and every one of them
 has to be in the same container, because the trees go with it.
 
