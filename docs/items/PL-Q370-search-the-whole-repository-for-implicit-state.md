@@ -9,6 +9,7 @@ feature: implicit-state-machines
 touches: docs/items
 added: 2026-12-26
 closed: 2026-12-26
+pr: 2458
 payoff: the owner can pick which hidden state machines to make explicit from a list that was checked by running
 verify: grep -qF '**Searched 2026-12-26, at commit' docs/items/PL-Q370-*.md
 sweep: every implicit state machine in the simulator, the interface and the tooling, and files each wrong state that can be reached
