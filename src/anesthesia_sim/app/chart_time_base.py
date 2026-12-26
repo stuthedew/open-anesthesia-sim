@@ -1,7 +1,8 @@
 """How wide the chart's visible window is, and how that window is ruled.
 
 This module does pure arithmetic over simulated time. It is independent of any
-toolkit and of the scientific core. Nothing here reads simulation state, builds
+toolkit. From the scientific core it takes only the length of a step and the
+check that a case's instant is in range. Nothing here reads simulation state, builds
 a control, or formats a string. Given the newest instant on the chart and a
 choice, it returns a width, a pair of axis bounds and a list of tick positions,
 and `app/qt_chart.py` draws them.

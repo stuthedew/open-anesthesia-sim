@@ -10,10 +10,6 @@ and a judgment on every hit, run at the end of a session, by hand. It leaks:
 The failure modes the sweep looks for that need no judgment at all are
 checked here, and never left to a session to remember:
 
-- **Package map.** Every module under `src/anesthesia_sim/` appears in the
-  matching tree in `docs/ARCHITECTURE.md`, every module under `tools/` in
-  the one in `docs/apparatus.md`, and every path those trees name still
-  exists.
 - **Provenance table.** Every scientific constant in a `data/**/*.json` file
   has exactly one row in `docs/PARAMETERS.md`'s provenance table, and every row
   names a key that file actually holds, carrying the value the table states.
@@ -427,9 +423,9 @@ ON_DEMAND_ROOTS = (SKILLS_DIR, RULES_DIR, WORKER_DOC)
 # than read; `measure_digest` carries why, and what it costs.
 DIGEST_HOOK = ".claude/hooks/docket-digest.sh"
 # Generous, because what is being bounded is a hung remote rather than the
-# hook's own work: it measured 4.2 s here, of which about 2 s is a fetch. The
-# hook bounds its own `--unshallow` at 60 s, so anything past this is a
-# failure rather than a slow container, and the measurement declines.
+# hook's own work, whose cost `measure_digest` gives. The hook bounds its own
+# `--unshallow` at 60 s, so anything past this is a failure rather than a slow
+# container, and the measurement declines.
 DIGEST_TIMEOUT = 120
 
 #: The most characters the instruction files may hold: `CLAUDE.md` and each
@@ -439,8 +435,9 @@ DIGEST_TIMEOUT = 120
 #: the size to the rule that each edit names what it replaces). The files had
 #: grown from 60,199 characters on 2026-09-19 to 92,660 on 2026-11-20 under
 #: that rule. Only lower it: `check_resident_cap` refuses a value above the
-#: default branch's (`PL-G3KZ`).
-RESIDENT_CAP = 55120
+#: default branch's (`PL-G3KZ`). It was lowered on 2026-12-26, when the files
+#: were shortened to 38,062 characters (`PL-19YP`).
+RESIDENT_CAP = 38100
 #: The file that holds `RESIDENT_CAP`, read at the default branch to see
 #: whether a change raised it.
 RESIDENT_CAP_HOME = "tools/doc_check.py"
@@ -474,12 +471,9 @@ GIT_UNAVAILABLE = (OSError, subprocess.SubprocessError)
 # clause itself.
 UNREADABLE = (OSError, UnicodeDecodeError)
 
-# Where the package maps live, and where the provenance table lives. The
-# simulator's map and the apparatus's are separate documents since `PL-KRGY`,
-# and each is held to the tree on its own, so neither can pass on the other's.
+# The simulator's map and the apparatus's, which are separate documents since `PL-KRGY`.
 ARCHITECTURE = Path("docs/ARCHITECTURE.md")
 APPARATUS_MAP = Path("docs/apparatus.md")
-PACKAGE_MAPS = (ARCHITECTURE, APPARATUS_MAP)
 MODEL = Path(MODEL_DOC)
 # What the interface must show and do, which was part of `docs/MODEL.md` until
 # `PL-CTXZ` moved it out.
@@ -522,8 +516,8 @@ PACKAGE_ROOT = PurePosixPath(PACKAGE_DIR)
 # (`PL-KXTL`).
 NON_PARAMETER_DATA_DIRS = frozenset({"workspaces"})
 
-# Directories that hold no reviewable source, so nothing in them belongs in a
-# package map and nothing in them answers a path citation.
+# Directories that hold no reviewable source, so nothing in them answers a path
+# citation.
 IGNORED_DIRS = frozenset(
     {
         ".git",
@@ -537,12 +531,6 @@ IGNORED_DIRS = frozenset(
         "dist",
     }
 )
-
-# What a package map is expected to account for. `__init__.py` is excluded
-# because it carries no behavior here and listing five of them would bury the
-# modules that do.
-MAPPED_SUFFIXES = frozenset({".py", ".json"})
-UNMAPPED_NAMES = frozenset({"__init__.py"})
 
 # Suffixes that make a code span a claim about a file in this repository.
 # A span without one of these is prose or an identifier (`Entry.model_guidance`,
@@ -568,18 +556,11 @@ NON_PARAMETER_KEYS = frozenset({"schema_version", "sources", "provenance_gap"})
 # and `tests/unit/test_parameters.py` fails if the two ever disagree.
 SOURCE_TIERS = ("primary", "secondary", "reference-implementation")
 
-# regex: a root line of a hand-drawn directory tree is a flat token, a path that ends in a slash,
-# and no parser reads these trees.
-TREE_ROOT_RE = re.compile(r"^(?P<path>[\w./-]+/)$")
 #: A source file's name as the reference index writes one, the whole of a code
 #: span: `name.pdf`.
 # regex: a reference file's name is a flat token of a fixed shape, a name with one of four
 # extensions.
 REFERENCE_FILE_RE = re.compile(r"[\w][\w.-]*\.(?:pdf|txt|csv|json)")
-# regex: a line of a drawn tree is a flat run of drawing characters before a name, and no parser
-# reads these trees.
-TREE_ENTRY_RE = re.compile(r"^(?P<indent>(?:(?:│   )|(?:    ))*)(?:├──|└──) (?P<name>\S+)")
-
 # A soft break (CommonMark 0.31.2 § 6.8) is `markdown.SOFT_BREAK`, imported
 # above. Every reader of a phrase the documents may wrap takes its whitespace
 # from it, rather than each meeting the wrap one capture at a time
@@ -1669,26 +1650,6 @@ class ResidentInstructions:
         return [row for row in self.deltas() if abs(row[1]) >= MATERIAL_RESIDENT_DELTA]
 
 
-@dataclass(frozen=True)
-class TreeMap:
-    """One package-map tree, as drawn in `docs/ARCHITECTURE.md` or `docs/apparatus.md`."""
-
-    root: PurePosixPath
-    line: int
-    files: frozenset[PurePosixPath]
-    # Directories drawn without any children beneath them. Such an entry
-    # stands for its whole subtree — a unit documented by its own README
-    # rather than module by module — so files under it are covered without
-    # being listed. No live tree draws one, so the two tests named in
-    # `docs/apparatus.md` hold both directions of it; the mechanism is kept
-    # because a subtree with its own documentation is the case it exists for.
-    covered_dirs: frozenset[PurePosixPath]
-
-    @property
-    def entries(self) -> frozenset[PurePosixPath]:
-        return self.files | self.covered_dirs
-
-
 def _line_of(text: str, offset: int) -> int:
     return text.count("\n", 0, offset) + 1
 
@@ -1704,6 +1665,11 @@ def _expand_braces(token: str) -> list[str]:
     return expanded
 
 
+def _tracked_under(root: Path, tree: str | PurePath, suffix: str = "") -> list[Path]:
+    """`tracked_under`, which asks git once for all the readers of a run (`_ask_git`)."""
+    return tracked_under(root, tree, suffix, runner=_ask_git)
+
+
 def _walk(root: Path, under: str | PurePath = "") -> Iterator[Path]:
     """Yield every file the repository holds at or below `under`, skipping `IGNORED_DIRS`.
 
@@ -1712,7 +1678,7 @@ def _walk(root: Path, under: str | PurePath = "") -> Iterator[Path]:
     worktree-isolated agent's copy failed this check in the main checkout
     (`PL-2P5L`).
     """
-    for path in tracked_under(root, under):
+    for path in _tracked_under(root, under):
         if not IGNORED_DIRS.intersection(path.relative_to(root).parts):
             yield path
 
@@ -1765,110 +1731,6 @@ def _from_column(line: str, column: int) -> str:
             return line[index:]
         width = width + 4 - width % 4 if character == "\t" else width + 1
     return ""
-
-
-def parse_tree(root: Path, start_line: int, block: list[str]) -> TreeMap | None:
-    """Read one fenced block as a package-map tree, or decline it.
-
-    A block is a tree when its first line is a lone directory path that
-    exists. That is what separates the package maps from the layering and
-    data-flow diagrams drawn in the same file with the same fence.
-    """
-    body = [line for line in block if line.strip()]
-    if not body:
-        return None
-    match = TREE_ROOT_RE.match(body[0].strip())
-    if match is None:
-        return None
-    tree_root = PurePosixPath(match.group("path").rstrip("/"))
-    if not (root / tree_root).is_dir():
-        return None
-
-    files: set[PurePosixPath] = set()
-    directories: set[PurePosixPath] = set()
-    parents: set[PurePosixPath] = set()
-    stack: list[str] = []
-
-    for line in body[1:]:
-        entry = TREE_ENTRY_RE.match(line)
-        if entry is None:
-            continue
-        depth = len(entry.group("indent")) // 4
-        name = entry.group("name")
-        del stack[depth:]
-        stack.append(name.rstrip("/"))
-        for expanded in _expand_braces("/".join(stack)):
-            path = tree_root / expanded
-            if name.endswith("/"):
-                directories.add(path)
-            else:
-                files.add(path)
-            if depth:
-                parents.add(path.parent)
-
-    return TreeMap(
-        root=tree_root,
-        line=start_line,
-        files=frozenset(files),
-        covered_dirs=frozenset(directories - parents),
-    )
-
-
-def _mapped_candidates(root: Path, tree_root: PurePosixPath) -> list[PurePosixPath]:
-    """Files under a mapped root that a package map is expected to account for."""
-    base = root / tree_root
-    return [
-        tree_root / PurePosixPath(path.relative_to(base).as_posix())
-        for path in _walk(root, tree_root)
-        if path.suffix in MAPPED_SUFFIXES and path.name not in UNMAPPED_NAMES
-    ]
-
-
-def check_package_maps(root: Path, report: Report) -> None:
-    """Hold each `PACKAGE_MAPS` document's trees to the tree on disk, both ways.
-
-    Each document is read on its own and each must draw a tree, so one that
-    loses its map fails rather than passing on the other's. Read from
-    `docs/ARCHITECTURE.md` alone, as it was, the `tools/` tree would have gone
-    unchecked the moment `PL-KRGY` moved it to `docs/apparatus.md`.
-    """
-    for document in PACKAGE_MAPS:
-        _check_package_map(root, document, report)
-
-
-def _check_package_map(root: Path, document: Path, report: Report) -> None:
-    """Hold one document's trees to the tree on disk, both ways."""
-    path = root / document
-    if not path.is_file():
-        report.errors.append(f"{document}: missing; the package map cannot be checked")
-        return
-
-    text = path.read_text(encoding="utf-8")
-    trees = [
-        tree
-        for start, block in _fenced_blocks(text)
-        if (tree := parse_tree(root, start, block)) is not None
-    ]
-    if not trees:
-        report.errors.append(
-            f"{document}: no package-map tree found; either the file lost its map or the "
-            "tree format changed and this check has gone blind"
-        )
-        return
-
-    for tree in trees:
-        where = f"{document} (package map at line {tree.line})"
-
-        for entry in sorted(tree.entries):
-            if not (root / entry).exists():
-                report.errors.append(f"{where}: lists {entry}, which does not exist")
-
-        for candidate in _mapped_candidates(root, tree.root):
-            if candidate in tree.files:
-                continue
-            if any(parent in tree.covered_dirs for parent in candidate.parents):
-                continue
-            report.errors.append(f"{where}: does not list {candidate}")
 
 
 def _leaf_numbers(node: object, prefix: str = "") -> Iterator[tuple[str, float]]:
@@ -3073,7 +2935,7 @@ def stored_values(root: Path) -> list[StoredValue]:
             if value:
                 found.append(StoredValue(relative, key, value, _unit_of(key)))
 
-    for module in tracked_under(root, PACKAGE_ROOT, ".py"):
+    for module in _tracked_under(root, PACKAGE_ROOT, ".py"):
         relative = module.relative_to(package).as_posix()
         try:
             constants = module_constants(module)
@@ -3816,6 +3678,23 @@ class _Store:
 _RUN_STORES: ContextVar[dict[Path, _Store | None] | None] = ContextVar(
     "doc_check_run_stores", default=None
 )
+#: The runner each check of a run asks git through, while `analyze` runs, and
+#: `None` outside a run. `_ask_git` explains why.
+_RUN_GIT: ContextVar[GitRunner | None] = ContextVar("doc_check_run_git", default=None)
+
+
+def _ask_git(args: list[str], root: Path) -> str:
+    """Git's answer to `args`, through the one `GitRunner` a run of `analyze` holds.
+
+    That runner asks git for the list of tracked files once, where each of
+    about 25 readers of the tree asked for it, and it reads the default
+    branch's files from one git process, where each file had its own. In a
+    project container a git read costs about 55 ms, and those two sets were 97
+    of the 129 git calls this tool made for itself (`PL-52VK`, measured
+    2026-12-24). A check that a test calls on its own asks git each time.
+    """
+    run = _RUN_GIT.get()
+    return call_git(args, root).answer if run is None else run(args, root)
 
 
 def _read_store(root: Path) -> _Store | None:
@@ -4267,6 +4146,7 @@ def check_named_tests(root: Path, documents: Mapping[Path, str], report: Report)
     # the every-run noise `CLAUDE.md` calls a defect in the check itself.
     if not seen:
         return
+    cited = {name for _, name in seen}
     defined: set[str] = set()
     refused: dict[Path, tuple[str, str]] = {}  # each file the tokenizer refused: its text, why
     searched = False
@@ -4275,8 +4155,11 @@ def check_named_tests(root: Path, documents: Mapping[Path, str], report: Report)
         if not directory.is_dir():
             continue
         searched = True
-        for path in tracked_under(root, relative, ".py"):
+        for path in _tracked_under(root, relative, ".py"):
             text = path.read_text(encoding="utf-8-sig")
+            # No file defines a test without spelling its name.
+            if not any(name in text for name in cited):
+                continue
             try:
                 defined |= _defined_tests(text)
             except UNTOKENIZABLE as error:
@@ -4768,7 +4651,7 @@ def _defined_code(root: Path) -> DefinedCode:
     for relative in CODE_ROOTS:
         if not (root / relative).is_dir():
             continue
-        for path in tracked_under(root, relative, ".py"):
+        for path in _tracked_under(root, relative, ".py"):
             text = ""
             try:
                 text = path.read_text(encoding="utf-8-sig")
@@ -6966,11 +6849,10 @@ def _code_spans(text: str) -> list[re.Match[str]]:
     The prose is read a statement at a time (`_statement_spans`), so a span
     wrapped across a line break is one span, a fence's own backticks open none,
     and a stray backtick pairs with nothing past its own statement. CommonMark
-    reads no span inside a fence, but a package map's comments cite paths as
-    spans, and the maps in `docs/ARCHITECTURE.md` and `docs/apparatus.md` are
-    held to the tree that way; so each fenced line is then read on its own, as
-    every line was read before
-    `PL-9L39`. Offsets are the document's either way.
+    reads no span inside a fence, but the summaries in the package maps of
+    `docs/ARCHITECTURE.md` and `docs/apparatus.md` cite paths as spans; so each
+    fenced line is then read on its own, as every line was read before `PL-9L39`.
+    Offsets are the document's either way.
     """
     spans = list(_statement_spans(text))
     fenced = _fenced_lines(text)
@@ -6980,6 +6862,11 @@ def _code_spans(text: str) -> list[re.Match[str]]:
             spans.extend(code_spans(text, offset, offset + len(line.removesuffix("\n"))))
         offset += len(line)
     return sorted(spans, key=lambda span: span.start())
+
+
+#: The blocks CommonMark reads no inline markup in, whose code spans
+#: `_statement_spans` reads all the same.
+UNMARKED_BLOCKS = frozenset({CODE, HTML})
 
 
 def _statement_spans(text: str) -> Iterator[re.Match[str]]:
@@ -6997,9 +6884,19 @@ def _statement_spans(text: str) -> Iterator[re.Match[str]]:
     `code_spans`, as a fence's lines are. Offsets are the document's.
     """
     spans = list(_inline(text)[0])
-    for start, end in _statement_offsets(text, (CODE, HTML)):
+    for start, end in _statement_offsets(text, UNMARKED_BLOCKS):
         spans.extend(code_spans(text, start, end))
     yield from sorted(spans, key=lambda span: span.start())
+
+
+@lru_cache(maxsize=16)
+def _literals(text: str) -> tuple[tuple[int, int], ...]:
+    """Where each of `_statement_spans`' code spans starts and ends in `text`.
+
+    Asked for once a mark is found that a span may hold, since most of the
+    20,000 passages `check_quoted_sources` reads hold none.
+    """
+    return tuple((span.start(), span.end()) for span in _statement_spans(text))
 
 
 def _links(text: str) -> tuple[Link, ...]:
@@ -7007,7 +6904,7 @@ def _links(text: str) -> tuple[Link, ...]:
     return _inline(text)[1]
 
 
-@lru_cache(maxsize=8)
+@lru_cache(maxsize=256)
 def _inline(text: str) -> tuple[tuple[re.Match[str], ...], tuple[Link, ...]]:
     """The code spans, links and images of a document's prose, a statement at a time.
 
@@ -7073,15 +6970,21 @@ def _cells(text: str, start: int, end: int) -> list[tuple[int, int]]:
     return [(start + first, start + stop) for first, stop in cell_spans(text[start:end])]
 
 
+@lru_cache(maxsize=16)
 def _statement_offsets(
-    text: str, kinds: Collection[str] | None = None
-) -> Iterator[tuple[int, int]]:
-    """Each statement `_statements` cuts `text` into, as offsets into it."""
+    text: str, kinds: frozenset[str] | None = None
+) -> tuple[tuple[int, int], ...]:
+    """Each statement `_statements` cuts `text` into, as offsets into it.
+
+    Kept for the last few texts, because `check_quoted_sources` matches five
+    patterns in each text it reads.
+    """
     starts = [0]
     for line in split_lines(text, keepends=True):
         starts.append(starts[-1] + len(line))
-    for first, end in _statements(split_lines(text), kinds):
-        yield starts[first], starts[end]
+    return tuple(
+        (starts[first], starts[end]) for first, end in _statements(split_lines(text), kinds)
+    )
 
 
 def _statements(
@@ -7154,7 +7057,7 @@ def _as_passages(pieces: Iterable[tuple[int, str]]) -> Iterator[tuple[int, str]]
 
 
 def _statement_matches(
-    pattern: re.Pattern[str], text: str, kinds: Collection[str] | None = None
+    pattern: re.Pattern[str], text: str, kinds: frozenset[str] | None = None
 ) -> Iterator[re.Match[str]]:
     """Every match of `pattern` in `text`, each within one statement `statement_lines` cuts.
 
@@ -7746,6 +7649,24 @@ def _docstrings(tree: ast.Module, source: bytes) -> Iterator[tuple[int, str]]:
             yield node.lineno, _source_lined(node, strings)
 
 
+@lru_cache(maxsize=2)
+def _prose_tokens(source: bytes) -> tuple[tuple[tokenize.TokenInfo, ...], Exception | None]:
+    """The strings and comments in `source`, and what stopped the tokenizer, if anything did.
+
+    Kept for the file being read, whose docstrings and comments are read one
+    after the other. An error token is kept too, for the reader that refuses
+    one. The strings and comments ahead of the refusal are kept with it.
+    """
+    found: list[tokenize.TokenInfo] = []
+    try:
+        for token in tokenize.tokenize(io.BytesIO(source).readline):
+            if token.type in (tokenize.STRING, tokenize.COMMENT, tokenize.ERRORTOKEN):
+                found.append(token)
+    except UNTOKENIZABLE as error:
+        return tuple(found), error
+    return tuple(found), None
+
+
 def _string_tokens(source: bytes) -> dict[int, list[tokenize.TokenInfo]]:
     """Every string token in `source`, by the row it starts on, or none where it will not tokenize.
 
@@ -7754,12 +7675,12 @@ def _string_tokens(source: bytes) -> dict[int, list[tokenize.TokenInfo]]:
     it did before this was read.
     """
     found: dict[int, list[tokenize.TokenInfo]] = {}
-    try:
-        for token in tokenize.tokenize(io.BytesIO(source).readline):
-            if token.type == tokenize.STRING:
-                found.setdefault(token.start[0], []).append(token)
-    except UNTOKENIZABLE:
-        return {}
+    tokens, refused = _prose_tokens(source)
+    if refused is not None:
+        return found
+    for token in tokens:
+        if token.type == tokenize.STRING:
+            found.setdefault(token.start[0], []).append(token)
     return found
 
 
@@ -8136,9 +8057,8 @@ def check_quoted_sources(root: Path, documents: dict[Path, str], report: Report)
             elif not _cites_heading(quoted, titles_of(cited) or []):
                 report.errors.append(unheaded(f"{path}:{line}", cited, quoted))
 
-        literals = [(span.start(), span.end()) for span in _statement_spans(text)]
         for match in _statement_matches(MODULE_SECTION_RE, prose, kinds):
-            if _inside(match.start("mark"), literals):
+            if _inside(match.start("mark"), _literals(text)):
                 continue
             cited = match["module"]
             line = offset + _line_of(text, match.start()) - 1
@@ -8203,10 +8123,9 @@ def check_quoted_sources(root: Path, documents: dict[Path, str], report: Report)
         # headings for one. A module has none, so the mark names a section of
         # the document the passage named last before it, or of some document
         # where it named none.
-        spans = [(span.start(), span.end()) for span in _statement_spans(text)]
         for match in _statement_matches(CITATION_RE, prose, kinds):
             before = match.string[max(match.pos, match.start() - 200) : match.start() + 1]
-            if _inside(match.start(), spans) or QUALIFIED_RE.search(before):
+            if _inside(match.start(), _literals(text)) or QUALIFIED_RE.search(before):
                 continue
             line = offset + _line_of(text, match.start()) - 1
             if match["unclosed"] is not None:
@@ -9870,6 +9789,17 @@ GATE_ONLY: dict[str, tuple[str, str]] = {
         "title and skips silently with no token, no network or no pull request, so it "
         "can never be the merge gate's answer, and CI reads the event instead (`PL-J3BB`)",
     ),
+    "tools/package_map_check.py": (
+        "ci",
+        "the refusing mode: a gate that wrote the maps it checks would pass a branch whose "
+        "committed maps are stale, so CI refuses one, and `make check` runs `--write` below "
+        "(`PL-RNPK`)",
+    ),
+    "tools/package_map_check.py --write": (
+        "local",
+        "the writing mode: it rewrites each package map from the files' own summaries, so a "
+        "new module needs no second edit, and CI runs the refusing mode above (`PL-RNPK`)",
+    ),
     "tools/rules_paths_check.py": (
         "ci",
         "the refusing mode: CI must not rewrite the apparatus standard's `paths:`, "
@@ -10247,6 +10177,10 @@ def check_math_delimiters(root: Path, report: Report) -> None:
             text = path.read_text(encoding="utf-8")
         except UNREADABLE:
             continue
+        # Blanking code adds no character, so a file that holds none of these
+        # marks has none to report and need not be parsed. Few hold one.
+        if not (TEX_DELIMITER_RE.search(text) or MATH_EDGE_RE.search(text)):
+            continue
         relative = path.relative_to(root)
         # GitHub does not render frontmatter as prose - it hides it or shows
         # it as a table - so there is no math there to render wrongly. Scanning
@@ -10539,7 +10473,7 @@ def measure_resident(root: Path) -> list[ResidentFile]:
     """
     measured: list[ResidentFile] = []
     names = [name for name in RESIDENT_ROOTS if (root / name).is_file()]
-    for found in (rule_files(root), tracked_under(root, SKILLS_DIR, ".md")):
+    for found in (rule_files(root, _ask_git), _tracked_under(root, SKILLS_DIR, ".md")):
         names += [path.relative_to(root).as_posix() for path in found]
     for name in names:
         row = _measure(name, (root / name).read_text(encoding="utf-8"))
@@ -10592,9 +10526,12 @@ def measure_digest(root: Path) -> ResidentFile | None:
     hand-maintained entries - silent both times, and silent in the direction
     that hurts. Running the file itself cannot drift from the file itself.
 
-    **What it costs, counted rather than guessed.** About 4.2 s on a `make
-    check` measured at 2 m 24 s, so roughly 3%, and no hook runs `doc_check`
-    on an edit - `make check`, `make doc-check` and CI are the only callers.
+    **What it costs depends on the machine.** It took about 4.2 s of a `make
+    check` that took 2 m 24 s when it was built, and 30 s of this tool's 90 s
+    in a project container on 2026-12-24, where each of the digest's git reads
+    costs about 55 ms. The guard that checks a push has 100 s for all of its
+    checks, so it passes `--no-digest`: the size decides nothing a push could
+    be refused for (`PL-52VK`). `make check`, `make doc-check` and CI measure it.
     Two of the hook's lines reach the network: `docket branch --brief`
     fetches, and `main_ci_status.py` reads a check verdict. That is a real
     change to what `make check` does and is the reason this is worth a
@@ -10645,7 +10582,7 @@ def measure_on_demand(root: Path) -> list[ResidentFile]:
     what makes both halves of the move visible in one place.
     """
     measured: list[ResidentFile] = []
-    for name in _markdown_under(root, ON_DEMAND_ROOTS):
+    for name in _markdown_under(root, ON_DEMAND_ROOTS, _ask_git):
         row = _measure_on_demand(name, (root / name).read_text(encoding="utf-8"))
         if row is not None:
             measured.append(row)
@@ -10656,13 +10593,13 @@ def _git_text(root: Path, *args: str) -> str | None:
     """Git's stdout verbatim, or `None` when it could not answer.
 
     `_git` drops blank lines, which is right for listing refs and wrong for
-    counting the lines of a file, so the two readers are kept apart. Read by
-    `vcs.call_git`, as docket reads the same question (`PL-S9JK`): a blob comes
+    counting the lines of a file, so the two readers are kept apart. Read
+    through `docket.vcs`, as docket reads the same question (`PL-S9JK`): a blob comes
     back translated as `read_text` translates its file, and one the revision
     does not hold as `""` rather than `None`, which is the file's absence and
     measures as no file.
     """
-    text = call_git(args, root).answer
+    text = _ask_git(list(args), root)
     return text if answered(text) else None
 
 
@@ -10694,7 +10631,7 @@ def _baseline(
     loop over the candidates this held before `PL-S9JK` measured against the
     local copy unmarked, where every docket command marks that answer a guess.
     """
-    ref = default_base(root)
+    ref = default_base(root, runner=_ask_git)
     if not resolved(ref):
         return None
     listing = _git_text(root, "ls-tree", "-r", "-z", "--name-only", ref, "--", *roots)
@@ -10769,7 +10706,7 @@ def check_resident_cap(root: Path, resident: ResidentInstructions, report: Repor
         )
 
 
-def check_resident_instructions(root: Path, report: Report) -> None:
+def check_resident_instructions(root: Path, report: Report, *, digest: bool = True) -> None:
     """Report what every session loads before it has read anything.
 
     Claude Code's memory documentation ties instruction-file size to adherence
@@ -10817,10 +10754,11 @@ def check_resident_instructions(root: Path, report: Report) -> None:
     if not files:
         return
     baseline = _resident_baseline(root)
-    digest = measure_digest(root)
-    if digest is None and (root / DIGEST_HOOK).is_file():
+    emitted = measure_digest(root) if digest else None
+    if emitted is None and (root / DIGEST_HOOK).is_file():
+        why = "it would not run here" if digest else "`--no-digest` says not to run it"
         report.declined.append(
-            f"what {DIGEST_HOOK} adds to every session: it would not run here, so the "
+            f"what {DIGEST_HOOK} adds to every session: {why}, so the "
             "resident total below counts the instruction files alone and is short by "
             "whatever the digest emits"
         )
@@ -10828,7 +10766,7 @@ def check_resident_instructions(root: Path, report: Report) -> None:
         files=tuple(files),
         baseline_ref=None if baseline is None else baseline[0],
         baseline_files=None if baseline is None else baseline[1],
-        runtime=() if digest is None else (digest,),
+        runtime=() if emitted is None else (emitted,),
     )
     check_resident_cap(root, report.resident, report)
     deltas = report.resident.deltas()
@@ -10968,10 +10906,11 @@ HOST_REFUSAL_RE = re.compile(
 HOST_BLOCK_RE = re.compile(r"\bblocks?\b", re.IGNORECASE)
 #: Every stem `HOST_REFUSAL_RE` and `HOST_BLOCK_RE` read, so a source holding
 #: none of them, nor a host, is passed over unparsed: it cannot carry a claim in
-#: any comment or docstring however they are joined.
+#: any comment or docstring however they are joined. A passage holding none is
+#: passed over for the same reason.
 # regex: this finds any stem that the two patterns above look for, so that a Python file
-# holding none is not parsed. It reads no meaning and reports nothing itself, and it must
-# match wherever either of them does (`PL-CLW5`).
+# or a passage holding none is not parsed. It reads no meaning and reports nothing itself, and it
+# must match wherever either of them does (`PL-CLW5`).
 HOST_REFUSAL_STEM_RE = re.compile(r"block|refus|den(?:y|i)|reach", re.IGNORECASE)
 
 
@@ -11042,6 +10981,8 @@ def _undated_host_claims(
     (`PL-WX79`). A name that a file in the tree carries is that file, so a
     hook's `.sh` is never a host.
     """
+    if not HOST_REFUSAL_STEM_RE.search(text):
+        return
     lines = split_lines(text)
     unlinked = split_lines(_unmarked(_without_destinations(text), _body_lines(lines)))
     for first, end in _statements(lines, PROSE):
@@ -11111,12 +11052,15 @@ def _python_comments(source: bytes) -> Iterator[tuple[int, str]]:
     """
 
     def found() -> Iterator[tuple[int, str, bool]]:
-        for token in tokenize.tokenize(io.BytesIO(source).readline):
+        tokens, refused = _prose_tokens(source)
+        for token in tokens:
             if token.type == tokenize.ERRORTOKEN:
                 raise tokenize.TokenError(f"an error token at {token.string!r}", token.start)
             if token.type == tokenize.COMMENT:
                 row, column = token.start
                 yield row, token.string, not token.line[:column].strip()
+        if refused is not None:
+            raise refused
 
     yield from _comment_runs(found())
 
@@ -11374,27 +11318,31 @@ def check_raising_docstrings(root: Path, report: Report) -> None:
             )
 
 
-def analyze(root: Path) -> Report:
+def analyze(root: Path, *, digest: bool = True) -> Report:
     """Run every mechanical documentation check over a checkout.
 
     The checks share one read of the item store for the whole run, which
-    `_read_store` explains (`PL-LYH3`).
+    `_read_store` explains (`PL-LYH3`), and one git runner, which `_ask_git`
+    does (`PL-52VK`). Where `digest` is false, the session-start digest is not
+    run, and the report says that its size was not measured.
     """
-    run = _RUN_STORES.set({})
-    try:
-        return _analyze(root)
-    finally:
-        _RUN_STORES.reset(run)
+    stores = _RUN_STORES.set({})
+    with GitRunner() as run:
+        git = _RUN_GIT.set(run)
+        try:
+            return _analyze(root, digest=digest)
+        finally:
+            _RUN_GIT.reset(git)
+            _RUN_STORES.reset(stores)
 
 
-def _analyze(root: Path) -> Report:
+def _analyze(root: Path, *, digest: bool) -> Report:
     """`analyze`'s checks, in the order they report."""
     report = Report()
     documents = read_docs(root)
     if not documents:
         report.errors.append("no documentation files found; is this a repository checkout?")
         return report
-    check_package_maps(root, report)
     check_provenance(root, report)
     check_source_tiers(root, report)
     check_prose_provenance(root, report)
@@ -11429,7 +11377,7 @@ def _analyze(root: Path) -> Report:
     check_wrapped_list_items(root, report)
     check_host_claims(root, report)
     check_raising_docstrings(root, report)
-    check_resident_instructions(root, report)
+    check_resident_instructions(root, report, digest=digest)
     check_on_demand_instructions(root, report)
     _check_reference_files_exist(root, report)
     return report
@@ -11513,7 +11461,7 @@ def format_check(report: Report) -> str:
         lines.extend(f"  {message}" for message in report.declined)
     if not report.errors and not report.advisories and not report.declined:
         lines.append(
-            "Package map, provenance table, citations, release train, current "
+            "Provenance table, citations, release train, current "
             "baseline, release tags, documented make targets and CI paths all resolve, as do "
             "the citations in the documentation, the queue and the source docstrings."
         )
@@ -11568,7 +11516,7 @@ def adds_a_file(patch: str) -> bool:
 
 
 # A term's shape decides how it is searched for, because the two shapes carry
-# different risk. `doc_check.py`, `changed_tokens` and `TreeMap` cannot be
+# different risk. `doc_check.py`, `changed_tokens` and `BoundFamily` cannot be
 # written by accident in an English sentence, so they are searched for as bare
 # words wherever they appear. A term that is *also* an ordinary word -
 # `settle`, `render`, `check`, `model` - is searched for only where the line
@@ -12107,6 +12055,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         default="HEAD",
         help="candidates mode: diff from where HEAD forked from this revision",
     )
+    parser.add_argument(
+        "--no-digest",
+        action="store_true",
+        help="check mode: do not run the session-start digest to measure its size",
+    )
     args = parser.parse_args(argv)
 
     root = (args.root or Path(__file__).resolve().parent.parent).resolve()
@@ -12124,7 +12077,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1
         return 0
 
-    report = analyze(root)
+    report = analyze(root, digest=not args.no_digest)
     print(format_check(report))
     return 1 if report.errors else 0
 

@@ -1,4 +1,4 @@
-"""Every slot of a view that holds a run is called through the halt gate in this module.
+"""The halt gate, which every slot that reads or changes a run is called through.
 
 A run whose snapshot rejects a value must stop, and the screen must say that
 it stopped (`PL-7DJK`). Qt calls a slot from its event loop. When a slot
@@ -13,7 +13,8 @@ without one, each in a separate review (`PL-YK2V`, `PL-7DJK`, `PL-V2HC`,
 exception raised inside a slot becomes a halt.
 `test_every_slot_that_touches_a_run_passes_the_halt_gate` reads the source of
 `RunView` and `SimulationView`. It fails on a connected slot that is not
-wrapped in the gate. This module imports no GUI toolkit.
+wrapped in the gate, unless the test lists the slot with the reason that it
+needs no gate. This module imports no GUI toolkit.
 """
 
 from __future__ import annotations

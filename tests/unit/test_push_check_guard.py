@@ -116,7 +116,10 @@ def test_a_push_whose_doc_check_fails_is_refused(project: Path) -> None:
     assert decision is not None
     assert decision["permissionDecision"] == "deny"
     reason = decision["permissionDecisionReason"]
-    assert "`doc_check` failed (`python3 tools/doc_check.py check` re-runs it)" in reason
+    # The re-run names the check as the guard ran it, without the digest it only sizes.
+    assert (
+        "`doc_check` failed (`python3 tools/doc_check.py check --no-digest` re-runs it)" in reason
+    )
     assert DOC_ERROR in reason
     # The bypass is offered for the one push CI never sees, and it leaves the
     # pre-push hook's screens to run (`PL-5R11`).
@@ -474,6 +477,48 @@ def test_a_check_killed_at_the_deadline_is_named(
     note = output["additionalContext"]
     assert "this push was not checked against them: `doc_check` (stopped at the 2-second" in note
     assert ".claude/skills/pull-request/SKILL.md" in note
+
+
+def test_a_check_that_finished_behind_a_slow_one_keeps_its_answer(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`PL-52VK`: one check stopped at the limit does not discard the answers of the others.
+
+    The guard reads its checks in order, the slowest first. Before, every check
+    after one that used up the limit was reported as stopped too, though it had
+    finished long before, and a push that the store check refuses went out.
+    """
+    monkeypatch.setenv("PUSH_CHECK_GUARD_DEADLINE", "2")
+    _stub(project, doc="import time\ntime.sleep(30)", store=STORE_FAILS)
+    decision = _decision("git push -u origin claude/x", cwd=project, project=project)
+    assert decision is not None
+    reason = decision["permissionDecisionReason"]
+    assert STORE_ERROR in reason
+    assert "not checked against them: `doc_check` (stopped at the 2-second limit). Run" in reason
+
+    _stub(project, doc="import time\ntime.sleep(30)", store=STORE_PASS)
+    output = _output("git push -u origin claude/x", cwd=project, project=project)
+    assert output is not None
+    assert "permissionDecision" not in output
+    note = output["additionalContext"]
+    assert "not checked against them: `doc_check` (stopped at the 2-second limit). Run" in note
+
+
+def test_a_check_with_a_long_report_finishes_behind_a_slow_one(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A report larger than a pipe holds does not stall its check until the guard reads it.
+
+    A Linux pipe holds 65,536 bytes, and a program that writes more waits for a
+    reader. The guard reads nothing from the second check while it waits for
+    the first (`PL-52VK`).
+    """
+    monkeypatch.setenv("PUSH_CHECK_GUARD_DEADLINE", "2")
+    long_report = "head -c 200000 /dev/zero | tr '\\0' 'x'\n" + STORE_FAILS
+    _stub(project, doc="import time\ntime.sleep(30)", store=long_report)
+    decision = _decision("git push -u origin claude/x", cwd=project, project=project)
+    assert decision is not None
+    assert STORE_ERROR in decision["permissionDecisionReason"]
 
 
 def test_a_check_that_crashes_is_named(project: Path) -> None:

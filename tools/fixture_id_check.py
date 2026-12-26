@@ -1,5 +1,4 @@
-"""Refuse a `PL-` literal the store could never have minted, or a second spelling
-of the grammar that decides what one is.
+"""Refuse a `PL-` literal the store could never have minted, or a second spelling of its grammar.
 
 `read_items` takes the `id` field verbatim, so `PL-STUV` parses and behaves
 like any other item right up to the moment it reaches something that applies

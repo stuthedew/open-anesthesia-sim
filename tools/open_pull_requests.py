@@ -50,6 +50,13 @@ It is a question of its own because it reads each base's required checks and
 each armed head's check runs, which the plain listing that `claim` also reads
 should not wait on.
 
+**`--auto-merge NUMBER` says when that pull request's auto-merge was last
+switched**, for `docket arm` through `auto_merge_command` (`PL-8TPV`). It
+prints `on TIME` or `off TIME`, or nothing where it was never switched on.
+`arm` holds the pull request where the last switch was off and no commit made
+since records that a session made it, because the owner switches auto-merge off
+to choose the order in which pull requests merge.
+
 **The contract is the exit status, and it is the whole point of the script.**
 Exit 0 means the forge was asked and these - possibly none - are the branches
 with something open. Exit 1 means it could not be asked, and stdout is then

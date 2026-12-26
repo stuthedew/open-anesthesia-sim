@@ -1,4 +1,7 @@
-"""The first-order approach toward a constant input, used by every compartment's closed form.
+"""One compartment's own approach toward a constant input, which is not how a run advances.
+
+`AgentUptakeSystem.advance()` is a run's step, and it advances every
+compartment together (`core/__init__.py`).
 
 `TissueGroup.advance()` and `VenousBloodCompartment.advance()` each solve one
 balance that `docs/MODEL.md` § "Equations" states, against an input held

@@ -420,11 +420,13 @@ every builder's brief, since no checked-in brief carries them.
    parent's to run, under the next rule.
 3. **Run one full suite at a time.** One `make check` already runs pytest on
    twice as many workers as the container has cores. Four builders running it
-   at once drove a 4-core container's load average to about 30, and
-   `verify --self` hit its fixed 1,800 s limit with no verdict on three of the
-   four branches (`PL-GH8L`). So builders iterate on the tests their change
-   reaches and on the fast linters, and never run the full suite. The parent
-   runs `make check` and `bin/docket verify --self` on each finished branch
-   itself, one branch after another. This is a written rule rather than a
-   lock, because a lock held while queued builders wait would count against
-   the same 1,800 s limit it is meant to protect.
+   at once drove a 4-core container's load average to about 30, and three of
+   the four audits passed the total time limit that `verify --self` had then
+   and gave no verdict (`PL-GH8L`). The audit now stops a check only once it
+   has printed nothing for ten minutes (`PL-RBMY`), but four suites at once
+   still take longer than four in turn. So builders iterate on the tests their
+   change reaches and on the fast linters, and never run the full suite. The
+   parent runs `make check` and `bin/docket verify --self` on each finished
+   branch itself, one branch after another. This is a written rule rather than
+   a lock, because a check that waits for a lock prints nothing, and the audit
+   would stop it after ten minutes.

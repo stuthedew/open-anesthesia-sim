@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: perf
 feature: frame-cost-harness
+milestone: v0.7.4
 touches: src/anesthesia_sim/app/controller.py, src/anesthesia_sim/app/chart_frame.py
 deferred-from: v0.7.0 - captured after the freeze, and not safety or science
 added: 2026-12-08

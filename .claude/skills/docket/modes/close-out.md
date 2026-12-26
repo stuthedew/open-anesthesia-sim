@@ -92,8 +92,8 @@ page and decides which file a session reads.
    it - say in the reply which way you called it and why (`PL-ZF2G`, `PL-JFQ3`).
    And where the closure releases several, say so as one group rather than as a
    list of ids: `PL-1FT6` holds eight.
-2. **Sweep the docs.** `make doc-check` decides the package-map,
-   provenance-table, marked-prose-value, dangling-citation, math-rendering and
+2. **Sweep the docs.** `make check` writes the package maps.
+   `make doc-check` decides the provenance-table, marked-prose-value, dangling-citation, math-rendering and
    release-train questions outright, and
    `python3 tools/doc_check.py candidates --base <ref>` prints the
    documentation lines naming anything the diff touched *as code* - a term

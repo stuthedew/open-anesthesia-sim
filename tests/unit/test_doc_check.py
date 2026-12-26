@@ -19,8 +19,7 @@ import sys
 import textwrap
 import tomllib
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from functools import cache
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import Any
 
 import core_vocabulary_check
@@ -70,17 +69,7 @@ from docket.verify import (
 
 ARCHITECTURE = """# Architecture overview
 
-The map lists each module under `src/anesthesia_sim/`.
-
-## Package map
-
-```text
-src/anesthesia_sim/
-├── core/
-│   └── thing.py
-└── data/
-    └── agents/demo.json
-```
+The simulator's code is under `src/anesthesia_sim/`.
 """
 
 #: The interface study's last chapter, which is a bound family since `PL-BLN0`.
@@ -92,15 +81,10 @@ INTERFACE_PROVENANCE = """# Interface provenance
 Each Area holds one View, built by `core/thing.py`.
 """
 
-#: The apparatus's map, a document of its own since `PL-KRGY`.
-APPARATUS = """# Apparatus map
+#: The apparatus's document, separate since `PL-KRGY`.
+APPARATUS = """# Developer tooling
 
-## Developer tooling
-
-```text
-tools/
-└── harness/
-```
+The scripts are under `tools/`.
 """
 
 #: The test the default `MODEL` fixture's bound family names. `_repo` defines
@@ -396,15 +380,28 @@ def test_clean_repository_reports_nothing(tmp_path: Path) -> None:
     assert _errors(_repo(tmp_path)) == []
 
 
-@cache
-def _this_repository() -> doc_check.Report:
-    """The real tree's report, analyzed once in each process that asks for it.
+@pytest.fixture(scope="session")
+def this_repository(
+    computed_once: Callable[[str, Callable[[], object]], object],
+) -> doc_check.Report:
+    """The real tree's report, analyzed once in a test run.
 
-    Three tests read the real tree, and one analysis of it took 46 to 51 s in
-    an eight-worker run on four cores, so analyzing it for each was about 150
-    test-seconds of CI's pytest step (`PL-H9KW`). Each reads the report and
-    none changes it. It reads the families and the provenance table's document
-    as `tools/doc_check.py` defines them, not as
+    One analysis took 46 to 51 s in an eight-worker run on four cores
+    (`PL-H9KW`), and about 150 s in a project container. Kept for one process
+    alone, it was made twice, because the tests that read it ran in different
+    workers (`PL-52VK`). Each reads the report and none changes it.
+    """
+    report = computed_once("doc_check-this-repository", _analyze_this_repository)
+    assert isinstance(report, doc_check.Report)
+    return report
+
+
+def _analyze_this_repository() -> doc_check.Report:
+    """The real tree's report, without the size of the session-start digest.
+
+    No test here reads that size, and running the digest took 30 s in a
+    project container. It reads the families and the provenance table's
+    document as `tools/doc_check.py` defines them, not as
     `_bound_families_in_one_fixture_document` re-points them.
     """
 
@@ -413,7 +410,8 @@ def _this_repository() -> doc_check.Report:
     doc_check.BOUND_FAMILIES = REPOSITORY_BOUND_FAMILIES
     doc_check.PARAMETERS = REPOSITORY_PARAMETERS
     try:
-        return doc_check.analyze(Path(doc_check.__file__).resolve().parent.parent)
+        root = Path(doc_check.__file__).resolve().parent.parent
+        return doc_check.analyze(root, digest=False)
     finally:
         doc_check.BOUND_FAMILIES = fixture_families
         doc_check.PARAMETERS = fixture_parameters
@@ -441,89 +439,9 @@ def test_the_interface_document_is_one_numeric_family_from_its_first_heading() -
 
 
 @pytest.mark.reads_item_store
-def test_this_repository_is_clean() -> None:
+def test_this_repository_is_clean(this_repository: doc_check.Report) -> None:
     """The real tree must satisfy its own checker, not only a fixture."""
-    assert _this_repository().errors == []
-
-
-# --- package map ------------------------------------------------------------
-
-
-def test_module_missing_from_package_map_is_an_error(tmp_path: Path) -> None:
-    root = _repo(tmp_path, modules=("core/thing.py", "core/undocumented.py"))
-    assert any("does not list src/anesthesia_sim/core/undocumented.py" in e for e in _errors(root))
-
-
-def test_package_map_entry_that_no_longer_exists_is_an_error(tmp_path: Path) -> None:
-    architecture = ARCHITECTURE.replace("│   └── thing.py", "│   ├── thing.py\n│   └── deleted.py")
-    root = _repo(tmp_path, architecture=architecture)
-    assert any("lists src/anesthesia_sim/core/deleted.py" in e for e in _errors(root))
-
-
-def test_childless_directory_covers_its_whole_subtree(tmp_path: Path) -> None:
-    """`tools/harness/` is drawn without children, so `run.py` needs no line."""
-    assert not any("harness/run.py" in e for e in _errors(_repo(tmp_path)))
-
-
-def test_a_childless_directory_covers_nothing_outside_its_own_subtree(tmp_path: Path) -> None:
-    """`covered_dirs` holds `tools/harness`, and a sibling named like it is not under it.
-
-    The positive half is the test above. Without this one, a covered-directory
-    match by string prefix rather than by path parent would pass every test
-    while letting `tools/harness_old/` go unmapped (`PL-S5YM`).
-    """
-    root = _repo(tmp_path)
-    (root / "tools" / "harness_old").mkdir()
-    (root / "tools" / "harness_old" / "run.py").write_text("", encoding="utf-8")
-    block = APPARATUS.split("```text\n", 1)[1].split("```", 1)[0].splitlines()
-    tree = doc_check.parse_tree(root, 1, block)
-
-    assert tree is not None
-    assert tree.covered_dirs == frozenset({PurePosixPath("tools/harness")})
-    assert any(e.endswith("does not list tools/harness_old/run.py") for e in _errors(root))
-    assert not any("harness/run.py" in e for e in _errors(root))
-
-
-def test_init_files_are_not_required_in_the_map(tmp_path: Path) -> None:
-    assert not any("__init__.py" in e for e in _errors(_repo(tmp_path)))
-
-
-def test_a_file_with_no_tree_at_all_fails_rather_than_passing_silently(tmp_path: Path) -> None:
-    root = _repo(tmp_path, architecture="# Architecture overview\n\nNo trees here.\n")
-    assert any("no package-map tree found" in e for e in _errors(root))
-
-
-def test_the_apparatus_map_is_held_to_the_tree_too(tmp_path: Path) -> None:
-    """`tools/` is mapped in `docs/apparatus.md`, which is read beside `docs/ARCHITECTURE.md`.
-
-    Read from the simulator's map alone, as the check was until `PL-KRGY` moved
-    the apparatus's out of it, a tool added without a line would pass.
-    """
-    root = _repo(tmp_path)
-    (root / "tools" / "undocumented.py").write_text("", encoding="utf-8")
-    assert any(
-        error.startswith("docs/apparatus.md (package map at line ")
-        and error.endswith("does not list tools/undocumented.py")
-        for error in _errors(root)
-    )
-
-
-@pytest.mark.parametrize(
-    ("apparatus", "expected"),
-    [
-        (None, "docs/apparatus.md: missing; the package map cannot be checked"),
-        ("# Apparatus map\n\nNo trees here.\n", "docs/apparatus.md: no package-map tree found"),
-    ],
-    ids=["missing", "treeless"],
-)
-def test_each_map_document_answers_for_its_own_tree(
-    tmp_path: Path, apparatus: str | None, expected: str
-) -> None:
-    """The simulator's map drawing its tree does not excuse the apparatus's losing one."""
-    root = _repo(tmp_path, apparatus=apparatus or "")
-    if apparatus is None:
-        (root / "docs" / "apparatus.md").unlink()
-    assert any(error.startswith(expected) for error in _errors(root))
+    assert this_repository.errors == []
 
 
 # --- provenance table -------------------------------------------------------
@@ -954,8 +872,7 @@ def test_a_derived_figure_says_to_recompute_when_an_input_moves(tmp_path: Path) 
 def _run_length_errors(tmp_path: Path, constant: str, *prose: str) -> list[str]:
     """The `docs/MODEL.md` errors of a repository whose run length is `constant`.
 
-    The miniature package map does not list `core/supported_ranges.py`, so
-    only the specification's own errors are returned.
+    Only the specification's own errors are returned.
     """
     root = _repo(
         tmp_path, model=_model_with(*prose), modules=("core/thing.py", "core/supported_ranges.py")
@@ -4104,9 +4021,7 @@ def test_a_tag_whose_tree_yields_no_version_is_declined_rather_than_refused(tmp_
 
 
 # PL-W5LG: a workflow step names repository scripts by path exactly as the
-# documentation does, and nothing held it to them until this check. The
-# scripts live under `tools/harness/`, which the fixture's apparatus map draws
-# as a covered directory, so adding one does not trip the map check as well.
+# documentation does, and nothing held it to them until this check.
 
 WORKFLOW = """\
 name: quality
@@ -6064,14 +5979,14 @@ def test_a_one_character_file_is_reported_in_the_singular(tmp_path: Path) -> Non
 
 
 @pytest.mark.reads_item_store
-def test_this_repository_reports_its_own_resident_total() -> None:
+def test_this_repository_reports_its_own_resident_total(this_repository: doc_check.Report) -> None:
     """The real tree, not only a fixture: the number has to be about this file.
 
     `apparatus-standard.md` is the path-scoped exemplar rather than any other:
     `CLAUDE.md` requires it to stay out of the resident set (`PL-6SBB`), so it
     cannot drift into it the way `expert-review.md` did (`PL-WWDT`).
     """
-    resident = _this_repository().resident
+    resident = this_repository.resident
 
     assert resident is not None
     measured = {row.name: row for row in resident.files}
@@ -6223,6 +6138,58 @@ def test_a_digest_that_will_not_run_is_declined_rather_than_dropped(tmp_path: Pa
     assert "1 not checked" in doc_check.format_check(report)
 
 
+def test_no_digest_leaves_the_hook_unrun_and_says_its_size_was_not_measured(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The guard on a push asks for this, because the digest took 30 of its 100 s (`PL-52VK`)."""
+    root = _with_digest(_instructed(_repo(tmp_path)))
+    ran = root / "ran"
+    hook = root / doc_check.DIGEST_HOOK
+    hook.write_text(f'#!/usr/bin/env bash\ntouch "{ran}"\necho "queue: 3 open"\n', encoding="utf-8")
+
+    assert doc_check.main(["check", "--root", str(root), "--no-digest"]) == 0
+
+    printed = capsys.readouterr().out
+    assert not ran.exists()
+    assert (
+        "what .claude/hooks/docket-digest.sh adds to every session: `--no-digest` says not to "
+        "run it, so the resident total below counts the instruction files alone"
+    ) in printed
+
+    assert doc_check.main(["check", "--root", str(root)]) == 0
+    assert ran.exists()
+
+
+def test_a_run_asks_git_once_for_the_tracked_files_and_for_the_default_branch_s_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each git process costs about 55 ms in a project container (`PL-52VK`).
+
+    One process per reader of the tree and one per instruction file came to 97
+    of the 129 this tool started for itself on this repository.
+    """
+    root = _instructed(_repo(tmp_path), scoped=SCOPED_RULE, always=UNSCOPED_RULE)
+    _on_main(root)
+    started: list[list[str]] = []
+    popen = subprocess.Popen
+
+    class Counted(popen):  # type: ignore[valid-type, misc]
+        def __init__(self, args: Sequence[str], *rest: Any, **options: Any) -> None:
+            started.append(list(args))
+            super().__init__(args, *rest, **options)
+
+    monkeypatch.setattr(subprocess, "Popen", Counted)
+
+    report = doc_check.analyze(root)
+
+    asked = [args[1] for args in started if args[0] == "git"]
+    assert asked.count("ls-files") == 1
+    assert asked.count("cat-file") == 1
+    assert "show" not in asked
+    assert report.resident is not None
+    assert report.resident.growth == 0
+
+
 def test_a_tree_with_no_digest_hook_claims_nothing_about_one(tmp_path: Path) -> None:
     """Most projects have no such hook; that is not a reading that went missing."""
     report = doc_check.analyze(_instructed(_repo(tmp_path)))
@@ -6342,14 +6309,16 @@ def test_the_two_totals_are_reported_separately_and_never_summed(tmp_path: Path)
 
 
 @pytest.mark.reads_item_store
-def test_this_repository_measures_its_own_skill_on_demand() -> None:
+def test_this_repository_measures_its_own_skill_on_demand(
+    this_repository: doc_check.Report,
+) -> None:
     """Run against the real tree: the `docket` skill is the text this was built for.
 
-    Marked like the other two tests that read `_this_repository()`. The first
-    of them to run in a process does the analysis, which reads the store, and
-    which test that is depends on how the run deals them (`PL-DXD4`).
+    Marked like the other two tests that read `this_repository`. The first of
+    them to run does the analysis, which reads the store, and which test that
+    is depends on how the run deals them (`PL-DXD4`).
     """
-    on_demand = _this_repository().on_demand
+    on_demand = this_repository.on_demand
 
     assert on_demand is not None
     measured = {row.name: row for row in on_demand.files}
@@ -8746,8 +8715,8 @@ def test_candidates_gives_the_range_of_a_bound_paragraph_that_names_a_change(
 ) -> None:
     """A stale sentence is often a line away from the name that changed."""
     architecture = ARCHITECTURE.replace(
-        "The map lists each module under `src/anesthesia_sim/`.\n",
-        "The map lists each module under `src/anesthesia_sim/`. A run steps\n"
+        "The simulator's code is under `src/anesthesia_sim/`.\n",
+        "The simulator's code is under `src/anesthesia_sim/`. A run steps\n"
         "through `advance_thing`, which\nholds the clock.\n",
     )
     root = _repo(tmp_path, architecture=architecture)

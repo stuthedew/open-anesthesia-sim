@@ -1034,11 +1034,29 @@ def _part_on_page(page: QScrollArea, widget: QWidget) -> QRect:
 
     part = _on_page(page, widget)
 
-    for box in [page, *page.findChildren(QScrollArea)]:
-        if box.isAncestorOf(widget):
-            part = part.intersected(_on_page(page, box.viewport()))
+    for box in _boxes_around(page, widget):
+        part = part.intersected(_on_page(page, box.viewport()))
 
     return part
+
+
+def _boxes_around(page: QScrollArea, widget: QWidget) -> Iterator[QScrollArea]:
+    """Return each scroll box that holds `widget`, from the nearest one out to the page itself.
+
+    A `widget` that is a scroll box is returned first, because what it shows
+    is cut to its own viewport as well.
+    """
+
+    holder: QWidget | None = widget
+
+    while holder is not None:
+        if isinstance(holder, QScrollArea):
+            yield holder
+
+        if holder is page:
+            return
+
+        holder = holder.parentWidget()
 
 
 def _on_page(page: QScrollArea, widget: QWidget) -> QRect:
@@ -1053,13 +1071,12 @@ def _wholly_in_every_box(page: QScrollArea, widget: QWidget) -> bool:
     if not widget.isVisible():
         return False
 
-    for box in [page, *page.findChildren(QScrollArea)]:
-        if box.isAncestorOf(widget):
-            viewport = box.viewport()
-            placed = QRect(widget.mapTo(viewport, QPoint(0, 0)), widget.size())
+    for box in _boxes_around(page, widget):
+        viewport = box.viewport()
+        placed = QRect(widget.mapTo(viewport, QPoint(0, 0)), widget.size())
 
-            if not viewport.rect().contains(placed):
-                return False
+        if not viewport.rect().contains(placed):
+            return False
 
     return True
 

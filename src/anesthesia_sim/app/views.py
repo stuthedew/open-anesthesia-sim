@@ -22,6 +22,10 @@ hands it on every frame (`PL-TH35`).
 - `AgentCostView` is every displayed run's delivered agent, in milliliters of
   liquid equivalent or liters of vapor, as the user's preferences say
   (`PL-B396`).
+- `BookmarksView` is the case's bookmarks, each with a Remove button, and the
+  forms that add one.
+- `BranchView` is where a user opens a branch of the case: the point to open it
+  at, and the buttons.
 
 A View that shows a run's values builds its own widget for each displayed run.
 On every tick it writes each widget whole from that run's `RunPresentation`

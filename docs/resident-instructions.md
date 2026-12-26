@@ -221,7 +221,7 @@ errors, is about what a user is shown, and stays. Its pattern went to
 `.claude/rules/core-domain.md` on the same split, because it fires with a
 `core/` file already open.
 
-*Extended 2026-09-16, +1420 characters (`PL-GDB0`, project owner).* § "Say
+*Extended 2026-09-16, +1420 characters (`PL-GDB0`, project owner).* The section "Say
 what would falsify it, then record the instance rather than the rule": before
 writing a rule into `ROADMAP.md` or `docs/MODEL.md`, name what would make the
 sentence stop being true, and where the answer is already on the roadmap,
@@ -229,7 +229,7 @@ record an instance with its condition rather than a rule. Three instances in
 one session bought it, each caught by the owner and none by any gate.
 
 *Extended 2026-09-21, +2348 characters (`PL-0GMC`, the durable-versus-cheap
-trade, project owner).* § "Count what undoing it would cost, before taking the
+trade, project owner).* The section "Count what undoing it would cost, before taking the
 cheaper route": where two routes reach one end state and one of them will have
 to be redone, name what would have to change to switch later and count what is
 already downstream of the choice, then take the cheap route only when that
@@ -270,7 +270,7 @@ Build it once the store holds a run of items written under this rule to
 calibrate the shape against, and this block goes when it does.
 
 *Extended 2026-10-18, +995 characters (`PL-YJY3`, waiting for another
-instance).* § "Count what undoing it would cost" now says that a
+instance).* The section "Count what undoing it would cost" now says that a
 recommendation to build the durable route only once another instance turns up
 is the cheap route, so the count applies to it. It also says when the rule of
 three applies. Nothing was cut to pay for it. The section's opening frame, "two
@@ -452,8 +452,8 @@ been recorded.
 - **A check that fails when a resident block has no row in this file.** It is
   decidable, and it would keep this ledger honest. Refused because it would key
   on bold-lead prose, which gets reworded often enough that the check would
-  fire without changing a decision — the defect `CLAUDE.md` § "A check earns its
-  place every run" names. The pointer in the growth advisory does the same job
+  fire without changing a decision — the defect `.claude/rules/apparatus-standard.md`
+  § "A check earns its place every run, or it is retired" names. The pointer in the growth advisory does the same job
   at the same moment for no upkeep.
 
 ## When a resident rule is retired
@@ -471,6 +471,12 @@ move. `PL-NJTZ` is the counterweight, and this is the test it points at.
 deterministically** — by a check, a hook, or a command that prints the rule at
 the moment it fires. Not when it is long, not when it is old, and not to reach a
 number. Wordiness is still never a reason; obsolescence is.
+
+**Or when a measurement shows that sessions do the same without it.** The
+project owner asked on 2026-12-26 for proof of "what text actually earns its
+context window". `PL-19YP` holds the method: fresh agents answer the same
+situations with the text and without it, the answers are graded blind, and a
+cut is tested on new situations before it merges.
 
 Three things this deliberately does not become:
 
@@ -2948,7 +2954,7 @@ argument that a limit is met by deleting a rule to reach a number. The new
 evidence was the growth under that rule: the four files went from 60,199
 characters on 2026-09-19 to 92,660 on 2026-11-20.
 
-The cap is 55,120 characters, the total once the five moves of § "The sort of
+The cap was set at 55,120 characters, the total once the five moves of § "The sort of
 2026-11-21, and the history it moved here" had merged. It is a count of
 characters, where the owner was asked about a count of lines. Lines in the four
 files ran from 80 to 1,264 characters, so a line count does not bound what a
@@ -3074,3 +3080,48 @@ question is written in a reply, which no read precedes. In dry runs of the
 scoping conversation, four of seven moments failed under the rules as they
 were, and all seven passed in each of three runs with the skill and this
 sentence (`PL-V51P` records the runs).
+
+## The measured cut, 2026-12-26
+
+Fresh agents answered 168 situations with the launch text and without it. They
+met 164 criteria with it and 149 without it, so the text as a whole changes what
+a session does. `PL-19YP` has the method, the counts for each behaviour, and the
+test of the shortened text on new situations.
+
+**What was cut.** For ten behaviours no agent failed in either arm. Their text is
+now one or two sentences that state the rule or a name a session cannot guess.
+They are: reopening a decision, doing the unasked routine parts, capturing an
+idea, putting decidable work in a script, one home for each fact, waiting on a
+long run, counting before a rule is tightened, the width of a rule, the closing
+block, and checking a state before it is repeated. For the other behaviours an
+agent failed only without the text, and their rules stay in fewer words. In both
+groups the history behind a rule went first, because the item that each rule
+names holds it.
+
+**What was not cut.** Six behaviours were not measured: Central clock times, the
+two halves of `.claude/rules/plain-writing.md`, and the three that protect
+clinical values. Their text is unchanged.
+
+**The test of the shortened text.** Fresh agents answered 92 new situations with
+the full text, the shortened text or no text, and met 91, 90 and 82 of them. No
+behaviour failed two more times with the shortened text than with the full one,
+which was the rule set in advance for putting text back, so nothing went back.
+
+**The cap.** `RESIDENT_CAP` in `tools/doc_check.py` went from 55,120 characters
+to 38,100, because the four files now hold 38,062. The owner's cap was set the
+same way, at the total once the text had moved out.
+
+**What the text could not do.** Over both tests, agents put a few plain words
+beside every id in 7 of 12 answers with the full text and 4 of 12 without it.
+`PL-K3T5` builds a check for that.
+
+**The whole-file sentence, changed 2026-12-26.** "Read the whole file when
+editing it" would load 524,000 bytes for one edit to `docs/INTERFACE.md`. The
+sentence now asks for the whole of a source file. In a large document it asks for
+the whole section and the lines that `tools/doc_check.py candidates` lists.
+
+**A reply can be checked in a Projects thread.** Two sections above, "Rule 14's
+refresh bullet, added 2026-09-19" and the paragraph before "Rule 15, clock times
+in Central, added 2026-09-27", keep a rule resident because "No check can read a
+reply". `.claude/hooks/owner_ask_guard.py` has read the replies of Projects
+threads since 2026-10-19. The reason still applies to every other session.

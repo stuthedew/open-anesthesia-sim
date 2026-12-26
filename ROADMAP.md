@@ -27,33 +27,41 @@ explicit out-of-scope list.
   the cause produced point back to it. A head is live while the cause still
   produces items, and spent once it no longer does.
 
-## Current baseline: v0.7.3
+## Current baseline: v0.7.5
 
-v0.7.3 records what v0.8.0, the next milestone, will be, and changes nothing a
-user of the simulator sees. The project owner chose its direction: a user will
-set an adult patient's age, sex, height and weight, and the model will build
-the body from them (`PL-VZHT`). Three changes set how later milestones are
-chosen. A session now groups the owner's captured ideas into candidate releases
-and asks the owner to pick one (`PL-R9GW`). It records the owner's answers, and
-`make check` refuses a planned milestone's section that has no complete record
-(`PL-V51P`). The design rules now say to recommend the most realistic model
-that the sources support (`PL-N7N7`). In the tests, a
-`pytest.approx` comparison that gives only a relative limit now fails where
-pytest's own allowance of 1e-12 would decide the result instead (`PL-73TD`).
-The release has 5 items. It is a patch, because v0.8.0 is given to a milestone
-section, so no patch may take that number. v0.7.3 finishes two features,
-`owner-rules-in-repo` and `planning-cadence`.
+v0.7.5 stops two sets of checks from running out of time in the cloud
+containers that sessions work in. It changes nothing a user of the simulator
+sees.
 
-**No equation, step or stored value changed.** The model's code and its stored
-values are the trees v0.7.2 shipped, so every computed value is the same:
+Before each push, a session's container runs six checks and gives them 100
+seconds. The slowest one used all of that time, and the results of the other
+five were then lost, so a push went out unchecked. Each check now keeps its own
+result, and the slowest one no longer repeats work. All six finished in 50
+seconds in one run and in 55 in another (`PL-52VK`).
 
-| Tree | v0.7.2 tag | This cut | What moved |
+The audit that closes an item ran the whole test suite under a limit of 30
+minutes. In a container the suite can take longer than that, so the audit
+refused work with nothing wrong in it. It now stops the suite only once nothing
+has been printed for ten minutes, and it reports how long the suite took
+(`PL-RBMY`). Two slow simulator tests now do their repeated work once, and
+check what they checked before.
+
+The release has 2 items. It is a patch, because v0.8.0 is given to a milestone
+section, so no patch may take that number. v0.7.5 finishes one feature,
+`verify-false-reject`, which v0.7.4 had also finished before `PL-RBMY` was
+filed under it.
+
+**No equation, step or stored value changed.** The model's code, its stored
+values and its reference tests are the trees v0.7.4 shipped, so every computed
+value is the same:
+
+| Tree | v0.7.4 tag | This cut | What moved |
 | --- | --- | --- | --- |
-| `src/anesthesia_sim/core/` | `513b792` | `513b792` | nothing |
+| `src/anesthesia_sim/core/` | `794efd5` | `794efd5` | nothing |
 | `src/anesthesia_sim/data/` | `2c18351` | `2c18351` | nothing |
-| `tests/reference/` | `4fdbf10` | `77f6d24` | two comparisons, each now held to its relative limit alone |
+| `tests/reference/` | `77f6d24` | `77f6d24` | nothing |
 
-No file under `src/` changed, so every readout shows what it showed in v0.7.2.
+No file under `src/` changed, so every readout shows what it showed in v0.7.4.
 
 § "What a tag ships that its notes may not name" says how work ships that
 merges on `main` after a release is cut and before its pull request lands.
@@ -241,7 +249,9 @@ so no release's notes name it (`PL-KRS6`).
 | v0.7.0 | Completed | **The release where the compartment schematic shows where the agent is, each compartment a container filled to its tension and labeled with its amount and its share of the agent, and where the agent cost View gives the agent delivered as liquid and, at a price the user sets, as money, with every amount naming the temperature and pressure it is stated at.** | 163 items | `PL-P21M` |
 | v0.7.1 | Completed | **The release where the chart names the 1 MAC line beside the line itself, and where the model refuses a state or a step's matrix that its checks have not passed.** | 3 items | `PL-5XQ2` |
 | v0.7.2 | Completed | **The release where an "i" button beside the agent selector names the agent's ISO 5360 color, where the concentration plot gets back the height that empty rows of run lines took, and where the layout tests also run on macOS.** | 3 items | `PL-R3VK` |
-| v0.7.3 | Completed / current baseline | **The release where v0.8.0 is scoped, on the direction the project owner chose, as a patient whose body the model builds from age, sex, height and weight, and where the simulator itself is unchanged.** | 5 items | `PL-K1Z5` |
+| v0.7.3 | Completed | **The release where v0.8.0 is scoped, on the direction the project owner chose, as a patient whose body the model builds from age, sex, height and weight, and where the simulator itself is unchanged.** | 5 items | `PL-K1Z5` |
+| v0.7.4 | Completed | **The release where the charts redraw faster when two long runs are compared, where one press of Tab reaches the issue-page link after a run fails, and where the tests catch nine screen faults that no test caught before.** | 10 items | `PL-H8HQ` |
+| v0.7.5 | Completed / current baseline | **The release where the checks before each push and the audit that closes an item no longer run out of time in a session's cloud container, and where the simulator itself is unchanged.** | 2 items | `PL-Z17C` |
 
 There is no active v0.0.3 milestone. Any guide that labels the first patient
 sevoflurane build as v0.0.3 is superseded by this roadmap.
@@ -2116,6 +2126,13 @@ are fixed by one change, so § "What a frozen entry may take in" lets it onto
 the list beside the entry it completes rather than leaving it to be worked
 afterwards. Both closed on 2026-12-24.
 
+**Five entries joined the frozen list on 2026-12-26, after the freeze.** A
+search for implicit state machines (`PL-Q370`) found `PL-0VY7`, `PL-DV2W`,
+`PL-P9SG`, `PL-SZ8Y` and `PL-TFLW`. Each is classed `safety`, and each fault was
+in the code before 2026-12-10, so § "Which findings re-enter the gate" brings
+them in. Each item holds its design. The search's other 15 findings are not
+`safety` or `science`. Each carries `deferred-from: v0.8.0` with its reason.
+
 **Beat 3's staleness sweep is `PL-KJP0`.** It runs before any entry on this
 list is worked.
 
@@ -2132,9 +2149,10 @@ list is worked.
 - PL-XXWY (M) Re-run the wash-in, elimination and 24-hour washout comparisons with measured human data on the five-compartment model, beside the four-compartment results, and check the new equations against an independent calculation
 - PL-Z2L5 (M) Show the intertissue compartment the way Eger and Saidman draw it, and label its tension and amount apart from bulk fat
 
-**Cleared before v0.8.0's implementation begins, unless deferred - 16 entries**
+**Cleared before v0.8.0's implementation begins, unless deferred - 21 entries**
 
 - PL-07T5 (M) Stepping a run costs about 60% more on main than at v0.6.24 (six simulated hours of one-second steps in 1.84 s against 1.15 s, measured while cutting v0.7.0); core/'s changes since are mostly PL-LHCL's checked types, and which change costs the time is unmeasured
+- PL-0VY7 (L) A setting keeps changing by itself after Return is pressed during a press on a slider's track
 - PL-1BC0 (M) The audit's comparison of a branch's changed tests runs past its 2-hour limit when the branch changes a test in the envelope sweep, so the audit has no answer for that branch
 - PL-1GMV (M) Two compared 24-hour runs still take 56 to 59 ms a frame on a GitHub macOS runner after PL-N7CP, above the 50 ms that keeps a dragged dial's preview within 0.1 s; the rest of the 24-hour cost is the extra points drawn and each run's fraction series
 - PL-1RB0 (S) An update of a pull request's body on 2026-12-08 replaced its closing robot line with a 'Generated by' footer, where the pull-request skill says an update strips that footer
@@ -2146,8 +2164,12 @@ list is worked.
 - PL-B4P7 (M) A run opening at the teaching-default fresh gas flow records nothing saying so, so once a second machine profile can reach a run nothing can label that flow as the project's teaching choice rather than the machine's
 - PL-C14T (M) With two runs in the Maintenance Workspace at 1366 by 768, the schematic's Area is held at 110 px, so under its pinned names and units it shows about one line of a label at a time and never a whole container
 - PL-C5TS (M) A Workspace's lesson loses room whenever other content on the page grows with what it shows, and each such state is found by a defect before a test finds it
+- PL-DV2W (M) A setting preview stays on the charts after its drag has ended, when the Workspace or View changes during the drag
 - PL-LHCL (L) A number in core/ is known to be inside its valid range only where a checked type holds it, and 151 parameters and fields are still bare float or int, so each sweep (PL-ZGYX) finds the ones someone listed and the next arrives after it closes: a blood flow of 5e-324 L/min is accepted (PL-GKG4) and a restored Keyframe holds instant_s = -50.0 (PL-8W1Q)
+- PL-P9SG (M) Switching Workspace during a corner drag crashes the app or leaves a stray line across the chart
 - PL-R4W9 (S) Four tests of the refused-setting banner failed together on CI and passed on the next run, because each left the flow box with a Tab and a Tab moves the focus only while the box's window is the active window
+- PL-SZ8Y (M) An agent change that fails part way shows the new agent's name over the old agent's simulation
+- PL-TFLW (M) Ctrl-C in the terminal neither closes the app nor stops the run, and can leave the simulation half written
 - PL-VGVV (S) About a third of the effort trial's xhigh-arm sessions run at high, because a level picked when a cloud session is opened wins over the level the session-start hook writes: 18 of 53 by 2026-11-24, all opened at high from the desktop or iOS app, which weakens the comparison toward no difference
 - PL-WZVZ (M) Make an inter-machine difference attributable: which parameter differs, and what it does to the result
 

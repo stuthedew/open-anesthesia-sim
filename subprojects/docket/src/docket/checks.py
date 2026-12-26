@@ -1144,8 +1144,8 @@ def _check_notes_references(
     past that check can ship without.
 
     **Only what the store can actually supply is counted**, which is what stops
-    this becoming the advisory nobody reads (`CLAUDE.md` § "A check earns its
-    place every run"). A bullet whose item records neither a number nor a
+    this becoming the advisory nobody reads (`CLAUDE.md`: "A check earns
+    its place every run"). A bullet whose item records neither a number nor a
     commit is not a repair anyone is declining to make; it is provenance that
     does not exist, and `_check_closures` is where that is already reported
     against the item. So a store with nothing to add reports nothing, and every

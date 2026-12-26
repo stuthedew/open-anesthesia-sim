@@ -84,6 +84,14 @@ back. `PL-SN2Z` found that a moment arriving in the middle of a task needs a
 hook to name it (`PL-S2NL`). A push of another repository, or one that sends
 nothing, gets no note.
 
+**Each check's answer counts on its own.** The checks share one deadline, and
+a check that finished before it keeps its answer whatever the others did. Until
+`PL-52VK` the guard read the checks' output through pipes, one check after
+another, so once `doc_check` had used up the limit the other five were
+reported as stopped as well, and a push that one of them refused went out. So
+each check writes to a file, which also lets a check with a long report finish
+while the guard waits for another.
+
 Fails open in every error path - no python3, an unreadable payload, a check
 that crashes (a traceback, or an exit other than 1) or runs past its
 deadline - because a guard that blocks a correct push costs more than the red
@@ -97,9 +105,10 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import IO, TYPE_CHECKING, NamedTuple
 
 import hook_input
 import shell_split
@@ -126,9 +135,10 @@ SKIP_CHECKS = "PUSH_CHECKS=skip"
 # that the `uv run` steps of `make check` run under (`PL-3JG7`).
 PROJECT_PYTHON = ".venv/bin/python"
 # How long the checks may run, in seconds, before the guard stops them and lets
-# the push go with a note naming them. `doc_check` alone took 38 to 101 s on
-# 2026-11-03 (`PL-DST3`). The limit is kept short because the session waits on
-# it at every push. A test shortens it through `PUSH_CHECK_GUARD_DEADLINE`.
+# the push go with a note naming them. All six together took 50 to 55 s in a
+# project container on 2026-12-24, nearly all of it `doc_check` (`PL-52VK`). The
+# limit is kept short because the session waits on it at every push. A test
+# shortens it through `PUSH_CHECK_GUARD_DEADLINE`.
 DEADLINE = 100
 SKILL_NOTE = (
     "This was a push of this repository. Opening, arming, updating or merging "
@@ -147,7 +157,7 @@ def checks() -> tuple[tuple[str, tuple[str, ...]], ...]:
     as of the last fetch. `launch` says which interpreter runs each one.
     """
     return (
-        ("doc_check", ("python3", "tools/doc_check.py", "check")),
+        ("doc_check", ("python3", "tools/doc_check.py", "check", "--no-digest")),
         ("docket check", ("bin/docket", "check", "--no-fetch")),
         ("workflow_paths_check", (PROJECT_PYTHON, "tools/workflow_paths_check.py")),
         ("fixture_id_check", (PROJECT_PYTHON, "tools/fixture_id_check.py")),
@@ -165,6 +175,32 @@ def checks() -> tuple[tuple[str, tuple[str, ...]], ...]:
             ),
         ),
     )
+
+
+class Running(NamedTuple):
+    """One check the guard has started: what it is, its process, and where its output goes."""
+
+    top: str
+    name: str
+    argv: tuple[str, ...]
+    process: subprocess.Popen[bytes]
+    out: IO[bytes]
+    err: IO[bytes]
+
+
+def start(top: str, name: str, argv: tuple[str, ...], command: list[str]) -> Running:
+    """Start `command` in `top`, writing its output to files that go when they are closed."""
+    out, err = tempfile.TemporaryFile(), tempfile.TemporaryFile()
+    return Running(
+        top, name, argv, subprocess.Popen(command, cwd=top, stdout=out, stderr=err), out, err
+    )
+
+
+def written(file: IO[bytes]) -> str:
+    """What a finished check wrote to `file`, which is closed."""
+    with file:
+        file.seek(0)
+        return file.read().decode(errors="replace")
 
 
 def launch(top: str, argv: tuple[str, ...]) -> list[str] | None:
@@ -370,15 +406,12 @@ def decide(payload: str) -> str:
         if top and top not in trees:
             trees.append(top)
 
-    running: list[tuple[str, str, tuple[str, ...], subprocess.Popen[str]]] = []
+    running: list[Running] = []
     for top in trees:
         for name, argv in checks():
             command = launch(top, argv)
             if command is not None:
-                process = subprocess.Popen(
-                    command, cwd=top, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
-                )
-                running.append((top, name, argv, process))
+                running.append(start(top, name, argv, command))
 
     limit = float(os.environ.get("PUSH_CHECK_GUARD_DEADLINE") or DEADLINE)
     deadline = time.monotonic() + limit
@@ -386,14 +419,16 @@ def decide(payload: str) -> str:
     unfinished: list[str] = []
     readers: set[str] = set()
     read_trees: set[str] = set()
-    for top, name, argv, process in running:
+    for top, name, argv, process, out_file, err_file in running:
         try:
-            out, err = process.communicate(timeout=max(0.0, deadline - time.monotonic()))
+            # With no time left, this still returns for a check that has finished.
+            process.wait(timeout=max(0.0, deadline - time.monotonic()))
         except subprocess.TimeoutExpired:
             process.kill()
-            process.communicate()
+            process.wait()
             unfinished.append(f"`{name}` (stopped at the {limit:g}-second limit)")
             continue
+        out, err = written(out_file), written(err_file)
         crashed = "Traceback (most recent call last)" in err
         if crashed or process.returncode not in (0, 1):
             last = err.strip().rpartition("\n")[2]

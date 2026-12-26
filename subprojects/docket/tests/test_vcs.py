@@ -5525,6 +5525,16 @@ def test_tracked_files_raises_where_git_ran_in_a_checkout_and_did_not_list_it(
         tracked_files(tmp_path)
 
 
+def test_a_list_asked_through_a_runner_that_git_does_not_answer_raises_too(tmp_path: Path) -> None:
+    """`PL-52VK`: the caller's own runner is asked, and its silence is not an empty repository."""
+    (tmp_path / ".git").mkdir()
+    (tmp_path / "kept.md").write_text("x\n", encoding="utf-8")
+
+    for ask in (tracked_files, lambda root, **asked: tracked_under(root, "", ".md", **asked)):
+        with pytest.raises(Unlisted, match="did not answer"):
+            ask(tmp_path, runner=lambda args, root: SILENT)
+
+
 def test_tracked_files_walks_a_checkout_it_could_not_list_when_told_not_to_raise(
     tmp_path: Path,
 ) -> None:
