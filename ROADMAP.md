@@ -64,9 +64,9 @@ section, so no patch may take that number. Two of the items, `PL-0VY7` and
 `PL-DV2W`, were on the list of work to clear before v0.8.0. v0.7.7 finishes one
 feature, `pr-body-integrity`.
 
-**No equation, step or stored value changed.** `tools/ast_identity.py` shows
-that one file of the model's code changed, `core/parameters.py`, and its only
-change is the wording of the refusal above. So every computed value is the same:
+**No equation, step or stored value changed, and no compared run or drawn trace
+differs.** One line of the model's code changed, the wording of the refusal
+above, so the claim rests on comparing the two versions:
 
 | Tree | v0.7.6 tag | This cut | What moved |
 | --- | --- | --- | --- |
@@ -74,9 +74,13 @@ change is the wording of the refusal above. So every computed value is the same:
 | `src/anesthesia_sim/data/` | `61d68fe` | `61d68fe` | nothing |
 | `tests/reference/` | `7d1483e` | `6539564` | the two new tests of printed figures, and the docstring of the test that one of them reads |
 
-Under `src/anesthesia_sim/app/`, code changed only in the sliders, the Areas and
-the code that passes a preview between them. The modules that format each
-readout and draw each chart are the ones v0.7.6 shipped.
+**How far a run or a chart moved.** Both versions ran the same 81 cases and three
+runs of 24 hours, one for each agent. Every compartment fraction, every agent
+total and all 176,112 formatted readouts are identical, and all 271 stops on a
+marked crossing or a MAC target are at the same instant. Both also drew the same
+648 chart frames, with one run and with two, and with and without a dragged
+setting. Every drawn value, hover text and chart sentence compared is identical.
+`PL-HMCH` names the scripts.
 
 § "What a tag ships that its notes may not name" says how work ships that
 merges on `main` after a release is cut and before its pull request lands.
