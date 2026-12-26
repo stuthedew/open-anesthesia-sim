@@ -75,10 +75,11 @@ the parameter loader rejects a formula where a number is expected
 **What the import check rejects.** Under `core/`, it rejects `PySide6`,
 `pyqtgraph`, `numpy` and any import of `app/`. Under `layout/`, it rejects
 `PySide6`, `pyqtgraph` and any import of `app/`. Anywhere under `src/`, it
-rejects the former dependencies `flet` and `flet-charts`. § "Dependencies" says
-why each declared package is present. The check also enforces other
-boundaries, such as keeping the wall clock out of `core/`. The full list, each
-boundary with its reason, is `BOUNDARIES` in `tools/import_boundary_check.py`.
+rejects the former dependencies `flet` and `flet-charts`. A comment in
+`pyproject.toml` says why each declared package is present. The check also
+enforces other boundaries, such as keeping the wall clock out of `core/`. The
+full list, each boundary with its reason, is `BOUNDARIES` in
+`tools/import_boundary_check.py`.
 
 ## Package map
 
@@ -1237,9 +1238,9 @@ specifies what a price carries and what is refused. The project ships no price.
 
 ## Dependencies
 
-**`pyproject.toml` declares four runtime dependencies:** `PySide6-Essentials`,
-`pyqtgraph`, `numpy` and `pydantic`. pyqtgraph already depends on numpy, but
-the project declares numpy too, as it does every package that it imports. `flet`
+**`pyproject.toml` lists the runtime dependencies**, and a comment above each one
+says why the project needs it. pyqtgraph already depends on numpy, but the
+project declares numpy too, as it does every package that it imports. `flet`
 and `flet-charts` are former dependencies (`PL-3SQT`). The import check, not
 the list of declared dependencies, is what keeps them out of `src/`
 (§ "Layering").
