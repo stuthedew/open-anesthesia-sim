@@ -32,10 +32,10 @@ raising it again spends a reply re-deriving what this section already settles
 **That answers the level, not the trend.** Apparatus inflow should now decline,
 and if it does not, find what generates the work (`PL-04KR`, `PL-WXKD`).
 
-**Product focus, from 2026-09-25.** A session given no particular work picks
-from `bin/docket next product`. An apparatus finding stops it only when it
-blocks it: a hard gate refusing correct work, a state answer that would lose or
-duplicate work, or a gap in a safety-floor guard.
+**Product focus, from 2026-09-25.** A session given no particular work runs
+`bin/docket next`. An apparatus finding stops it only when it blocks it: a hard
+gate refusing correct work, a state answer that would lose or duplicate work, or
+a gap in a safety-floor guard.
 
 ## Working with the project owner
 
@@ -96,10 +96,9 @@ None of them overrides the safety-critical verification requirements below.
   stay out of the main context. Treat what they return as leads to verify
   against the source, not findings to rely on.
 - Use `pytest -q` while iterating, and run `make check` before committing.
-- **Wait on a long run only through the harness** (`PL-D1FD`): start it with the
-  Bash tool's `run_in_background`, never with `nohup`, a trailing `&` or
-  `setsid`. Before ending a turn to wait, schedule a `send_later` check-in.
-  After a gap, run `uptime` before trusting that a run is still going.
+- **Before ending a turn to wait on a long run**, schedule a `send_later`
+  check-in (`PL-D1FD`). After a gap, run `uptime` before trusting that a run is
+  still going.
 
 ## Prefer deterministic tooling over repeated model work
 
