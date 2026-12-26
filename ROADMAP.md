@@ -2163,7 +2163,7 @@ list is worked.
 - PL-XXWY (M) Re-run the wash-in, elimination and 24-hour washout comparisons with measured human data on the five-compartment model, beside the four-compartment results, and check the new equations against an independent calculation
 - PL-Z2L5 (M) Show the intertissue compartment the way Eger and Saidman draw it, and label its tension and amount apart from bulk fat
 
-**Cleared before v0.8.0's implementation begins, unless deferred - 23 entries**
+**Cleared before v0.8.0's implementation begins, unless deferred - 25 entries**
 
 - PL-07T5 (M) Stepping a run costs about 60% more on main than at v0.6.24 (six simulated hours of one-second steps in 1.84 s against 1.15 s, measured while cutting v0.7.0); core/'s changes since are mostly PL-LHCL's checked types, and which change costs the time is unmeasured
 - PL-0M7X (S) The vessel-rich group equilibrates about 2.4 times faster than the published fits, 2.67 min on sevoflurane against 6.17 +- 2.65 min, and no document records the disagreement
@@ -2181,21 +2181,25 @@ list is worked.
 - PL-C14T (M) With two runs in the Maintenance Workspace at 1366 by 768, the schematic's Area is held at 110 px, so under its pinned names and units it shows about one line of a label at a time and never a whole container
 - PL-C5TS (M) A Workspace's lesson loses room whenever other content on the page grows with what it shows, and each such state is found by a defect before a test finds it
 - PL-DV2W (M) A setting preview stays on the charts after its drag has ended, when the Workspace or View changes during the drag
+- PL-JD10 (S) The alveolar-ventilation input records no gas condition, so Lerou and Booij's 3.601 L/min and today's stored 4.0 L/min may differ by 10.7%
 - PL-LHCL (L) A number in core/ is known to be inside its valid range only where a checked type holds it, and 151 parameters and fields are still bare float or int, so each sweep (PL-ZGYX) finds the ones someone listed and the next arrives after it closes: a blood flow of 5e-324 L/min is accepted (PL-GKG4) and a restored Keyframe holds instant_s = -50.0 (PL-8W1Q)
 - PL-P9SG (M) Switching Workspace during a corner drag crashes the app or leaves a stray line across the chart
+- PL-SWLY (S) No agent data file holds a lung tissue:gas or tissue:blood coefficient, which v0.8.0's central compartment needs
 - PL-R4W9 (S) Four tests of the refused-setting banner failed together on CI and passed on the next run, because each left the flow box with a Tab and a Tab moves the focus only while the box's window is the active window
 - PL-SZ8Y (M) An agent change that fails part way shows the new agent's name over the old agent's simulation
 - PL-TFLW (M) Ctrl-C in the terminal neither closes the app nor stops the run, and can leave the simulation half written
 - PL-VGVV (S) About a third of the effort trial's xhigh-arm sessions run at high, because a level picked when a cloud session is opened wins over the level the session-start hook writes: 18 of 53 by 2026-11-24, all opened at high from the desktop or iOS app, which weakens the comparison toward no difference
 - PL-WZVZ (M) Make an inter-machine difference attributable: which parameter differs, and what it does to the result
 
-**Two entries re-entered on 2026-12-26** (`PL-5PNY`). Writing v0.8.0's
-specification turned up `PL-0M7X` and `PL-4173`, both classed `science`, so they
-re-enter this gate whether or not their problem was present at the freeze, as
-§ "Which findings re-enter the gate" says. Each carries a `deferred-from:`
-recording that its hazard is not live: no code reads the body equations, and the
-fitted time constant that `PL-0M7X` compares with rests on a volume and a flow
-that its own authors reject.
+**Four entries re-entered on 2026-12-26** (`PL-5PNY`). Writing v0.8.0's
+specification turned up `PL-0M7X` and `PL-4173`, both classed `science`, and its
+blind review passes turned up `PL-JD10`, classed `safety`, and `PL-SWLY`, classed
+`science`. All four re-enter this gate whether or not their problem was present
+at the freeze, as § "Which findings re-enter the gate" says. Each carries a
+`deferred-from:` recording that its hazard is not live: no code reads the body
+equations, nothing yet stores the specified ventilation, no central compartment
+holds lung tissue, and the fitted time constant that `PL-0M7X` compares with
+rests on a volume and a flow that its own authors reject.
 
 ### Required scope
 

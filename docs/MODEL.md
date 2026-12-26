@@ -1634,11 +1634,21 @@ lung's own tissue and the blood in the pulmonary circulation join the alveolar
 gas as one store, which § "Lung tissue and pulmonary blood" records as missing
 today.
 
-The equations of § "Equations" do not change. Each tissue group still
-exchanges with blood as a well-mixed, perfusion-limited compartment, agent is
-still conserved to the same tolerance, and cardiac output and alveolar
-ventilation are still controls the user can move. What changes is where their
-starting values come from.
+Two of the equations of § "Equations" change, and the rest do not. The
+alveolar equation gains the two extra stores of the central compartment, so the
+agent it holds becomes
+
+```math
+M_A = \left(V_A + \lambda_{b:g} V_{pb} + \lambda_{lt:g} V_{lt}\right) F_A
+```
+
+for a pulmonary blood volume $`V_{pb}`$ and a lung tissue volume $`V_{lt}`$, and
+the conservation check counts both. The tissue-group equation
+gains the intertissue terms given below. Everything else holds: each tissue
+group is still a well-mixed, perfusion-limited compartment, agent is still
+conserved to the same tolerance, and cardiac output and alveolar ventilation are
+still controls the user can move. What changes besides is where their starting
+values come from.
 
 ### The five compartments
 
@@ -1656,7 +1666,10 @@ the agent it arrived with. Eger and Saidman treat the vessel-poor group the
 same way: it "does not contribute to uptake because of its minimal or absent
 perfusion" (p. 1023). Davis and Mapleson give the same device a name and a
 size, a peripheral shunt of 979 mL/min, 15.1% of cardiac output in their
-standard man (Table I, p. 401).
+standard man (Table I, p. 401). **That 15.1% is their figure and not this
+model's**, which is 7.86% at the reference patient and falls to 1.21% in the
+leanest patient the range accepts; § "The body built from age, sex, height and
+weight" gives what makes it up.
 
 ### The intertissue group
 
@@ -1680,29 +1693,60 @@ it the fat group's tissue:blood and tissue:gas coefficients, and calls it "a
 subset of the FG".
 
 **It is filled two ways.** It is perfused like the rest of the fat, at the
-patient's own adipose blood flow per litre of tissue, and it also receives
-agent by diffusion from the vessel-rich and muscle groups. Writing $`D`$ for
-the diffusion conductance in L/min, the agent entering it is
+patient's own adipose blood flow per litre of tissue, and it also receives agent
+by diffusion from the vessel-rich and muscle groups. Each route has its own
+driving difference: the perfused part follows the arterial fraction, and each
+diffusing part follows the fraction in the group that agent comes from. Writing
+$`D_V`$ and $`D_M`$ for the two diffusion conductances in L/min,
 
 ```math
-\frac{dM_{ITG}}{dt} = (Q_{ITG} + D)\,\lambda_{b:g}\,(F_a - F_{ITG})
+\frac{dM_{ITG}}{dt} = \lambda_{b:g}\left[\,Q_{ITG}(F_a - F_{ITG})
+  + D_V(F_{VRG} - F_{ITG}) + D_M(F_{MG} - F_{ITG})\,\right]
 ```
 
-where $`Q_{ITG}`$ is its share of the fat blood flow. The diffusion part
-leaves the vessel-rich and muscle groups rather than the arterial blood, split
-between them in proportion to their blood flows, so the same agent is never
-delivered twice and the blood flows still sum to cardiac output. This is the
-mechanism both papers describe. **The split between the two source groups is a
-construction and not a published figure**; see § "What no source read in full
-covers".
+and the two source groups lose exactly what it gains:
+
+```math
+\frac{dM_{VRG}}{dt} = \lambda_{b:g}\left[\,Q_{VRG}(F_a - F_{VRG})
+  - D_V(F_{VRG} - F_{ITG})\,\right]
+```
+
+```math
+\frac{dM_{MG}}{dt} = \lambda_{b:g}\left[\,Q_{MG}(F_a - F_{MG})
+  - D_M(F_{MG} - F_{ITG})\,\right]
+```
+
+$`Q_{ITG}`$ is the group's share of the fat blood flow, and $`D_V`$ and $`D_M`$
+divide the diffusion conductance between the two source groups in proportion to
+their blood flows. **Writing the diffusing part against the arterial fraction
+instead would be wrong.** Early in an elimination the vessel-rich group sits
+above the intertissue group and the arterial blood sits below both, so an
+arterial difference would empty the intertissue group at the moment the measured
+compartment is still filling. Taking each difference from the group the agent
+comes from also makes the transfer stop of itself as that group empties, and no
+agent is delivered twice, so the blood flows still sum to cardiac output. This
+is the mechanism both papers describe. **The split between the two source groups
+is a construction and not a published figure**; see § "What no source read in
+full covers".
 
 **Its conductance is set so that it equilibrates as fast as it is measured
 to.** Eger and Saidman's Table 3 gives the group 12.6 mL of delivery per 100 mL
-of tissue per minute. $`D`$ is whatever makes the total delivery reach that
-rate, and is zero where the patient's own adipose blood flow already exceeds
+of tissue per minute. The perfusion and the two diffusion conductances together
+are whatever makes the total delivery reach that rate, and the diffusion
+conductances are zero where the patient's own adipose blood flow already exceeds
 it. At the reference patient below, that is 0.07 L/min of perfusion and 0.25
-L/min of diffusion, and the diffusion draws 5.4% of the blood flow to the
-vessel-rich and muscle groups.
+L/min of diffusion, and the diffusion is 5.4% of the blood flow to the
+vessel-rich and muscle groups. The two extremes of the supported range stated
+below bracket that share: in a short, lean young patient the adipose blood flow
+already reaches 12.44 of the 12.6 mL and the diffusing part all but disappears,
+and in a short, heavy old patient the diffusion reaches 46% of that blood flow.
+
+**Setting the delivery per litre fixes the group's speed for every patient**,
+because the time constant $`V\lambda_{t:b}/(0.126\,V)`$ cancels the volume.
+Only the group's capacity changes with the patient. No source read in full gives
+the delivery rate a dependence on body size, so the table below holds at every
+patient by construction. It is not a check of the model against measurement at
+more than one body size, and no such check is available.
 
 The time constants this produces, beside the two measurements:
 
@@ -1764,7 +1808,13 @@ from Davis and Mapleson's Table I, 464 mL of lung parenchyma and 506 mL of
 blood in the pulmonary circulation, both net of residual blood, scaled with
 height by Berton's lung-mass equation. The alveolar gas is Lerou and Booij's
 alveolar space, the functional residual capacity plus half a tidal volume
-(equation 27, p. 24).
+(equation 27, p. 24). **These three volumes are not added together.** Each is
+multiplied by its own partition coefficient to give a capacity in gas-equivalent
+litres, as the alveolar equation above states, and the pulmonary blood's
+coefficient is the agent's blood:gas value. **No agent data file holds a lung
+tissue:gas coefficient and no source read in full gives one for all three
+agents**, so building this compartment needs that value first; § "What no source
+read in full covers" states the gap.
 
 **Cardiac output** combines two sources, because neither covers both of what
 the simulator needs. Berton's equation gives it from heart rate, end-diastolic
@@ -1774,15 +1824,39 @@ for a man from 3.23 L/min/m² at 30 years to 2.36 at 80. The specified cardiac
 output is Berton's value times Schlender's cardiac index at the patient's age
 divided by Schlender's value at 40 years, so Berton's behaviour with size is
 kept and Schlender's with age is added. **Neither source makes this
-combination.** Below 30 years the age factor holds at its 30-year value,
-because Schlender's table starts there.
+combination.** Berton's equation needs a heart rate, which the specification
+sets at 80 beats per minute, the mean of the distribution her Table 1 gives.
+Schlender's table is printed by decade, and the index is interpolated linearly
+between the two decades either side of the patient's age, as Schlender's own
+authors did between their bins. Below 30 years the age factor holds at its
+30-year value, because Schlender's table starts there.
 
-**Blood flows** are Berton's Table 1 percentages of cardiac output. The
-vessel-rich group takes the brain, heart, kidney and liver percentages; the
-gut, spleen and pancreas are left out of that sum because their blood reaches
-the liver through the portal vein and is already inside the liver's figure.
-The muscle group takes muscle and skin, and the fat compartments take adipose.
-What is left over is the unassigned flow of § "The five compartments".
+Across the supported range this gives cardiac outputs from 3.415 to 9.807 L/min,
+the top at a man of 18 years, 2.00 m and 240 kg. The simulator refuses a cardiac
+output above 10 L/min, so the range as scoped fits with 0.193 L/min to spare,
+and widening the range would have to be checked against that limit. Alveolar
+ventilation peaks at 7.094 L/min over the same range, against a limit of 12.
+<!-- provenance: core/supported_ranges.py MAXIMUM_CARDIAC_OUTPUT_L_MIN = 10 -->
+
+**Blood flows** are Berton's Table 1 percentages of cardiac output. Most of
+those percentages are themselves functions of the patient, through body mass
+index, fat mass or body surface area, so the shares and the remainder below
+move with the patient and are not fixed numbers. The vessel-rich group takes
+the brain, heart, kidney and liver percentages. **The gut, spleen and pancreas
+are left out of that sum**, because their blood reaches the liver through the
+portal vein and is already inside the liver's figure. Berton's table states this
+nowhere, so it is the specification's reading of it, and the arithmetic supports
+the reading: at the reference patient her listed percentages sum to 119.75 of
+cardiac output, which no patient can supply, and leaving out those three brings
+the sum to 98.69. The muscle group takes muscle and skin, and the fat
+compartments take adipose.
+
+What is left is the unassigned flow of § "The five compartments". At the
+reference patient it is 7.86% of cardiac output: 6.55% to the bone, thymus and
+gonads that Berton's table lists and no compartment represents, and 1.31% that
+her percentages leave unnamed. Across the supported range it falls as low as
+1.21% and is never negative, so the flow budget closes at every patient the
+specification accepts.
 
 **Alveolar ventilation** comes from Lerou and Booij's equations 22 to 26
 (p. 24). Oxygen uptake is DuBois and DuBois's surface area times a basal
@@ -1795,6 +1869,16 @@ Functional residual capacity is their equation 28, from height, age and sex,
 multiplied by 0.65, a factor that "reflects the impact of the supine position
 and the anaesthetized state".
 <!-- not-restated: 0.65 -->
+
+**Their ventilation is at body temperature and saturated with water vapour, and
+the model's gas volumes are at 20 °C and dry** (§ "Units and symbols"). Lerou
+and Booij's own conversion factor of 0.89273 puts their 3.601 L/min at 3.215
+L/min in the model's condition, 10.7% lower. Today's 4.0 L/min sits in the same
+slot with no condition recorded for it, so which condition that slot takes is
+not settled by this specification and has to be settled before the value is
+used; § "What no source read in full covers" states it.
+<!-- provenance: data/patients/reference_adult.json default_alveolar_ventilation_l_min = 4 -->
+<!-- not-restated: 20 °C -->
 
 ### The reference patient this produces
 
@@ -1834,10 +1918,16 @@ names.
 
 § "Wash-in at 30 minutes: agrees" is the model's only agreement with published
 human measurements, and it is sensitive to both of the flows this section
-changes. Run at the specified reference patient, with the intertissue group and
-the unassigned flow left out because neither is built yet, the model stays
-inside one standard deviation of all four cohorts and moves closer to three of
-them:
+changes. The comparison below was run on today's three-group model at the
+specified reference patient's volumes, ventilation and flows, because the
+intertissue group is not built yet. **The unassigned flow was taken out of
+cardiac output rather than shared among the three groups**: the perfused cardiac
+output was cut to 5.062 L/min, the assigned 92.15% of 5.494, so that each
+group's blood flow in L/min is the one this section specifies. Sharing the
+remainder among the three instead would have raised every tissue flow by 8.5%
+and shortened every time constant by the same amount. On that basis the model
+stays inside one standard deviation of all four cohorts and moves closer to
+three of them:
 
 | Cohort | Published | Today | Specified patient |
 | --- | --- | ---: | ---: |
@@ -1853,8 +1943,38 @@ up agent, which would lower every ratio further, and the unassigned flow
 returns arterial blood to the venous pool, which would raise them. The built
 model has to be compared again.
 
+### The patient range, and what the model refuses
+
+`ROADMAP.md` § "v0.8.0 — the patient, on the five-compartment model" sets the
+range the specification is supported over: ages 18 to 80, heights 1.45 to 2.00 m,
+weights 35 to 300 kg and body mass indices 18.5 to 60. Every figure in this
+section was checked over a grid covering it.
+
+**The body cannot always be built inside that range.** Berton's organ-mass
+equations are fitted separately, so nothing holds their sum below the entered
+weight, and at the tall, light corner the sum exceeds it: for a woman of 2.00 m
+at a body mass index of 18.5, 74.0 kg entered, the organ masses come to 76.61
+kg, 2.61 kg more than the patient. At the reference patient they come to 67.89
+of 70 kg instead, leaving 2.11 kg unnamed. **A patient whose organ masses exceed
+the entered weight is refused rather than built**, because a body heavier than
+the patient would give compartment volumes and time constants that look ordinary
+and are not the patient's. The refusal names the entered weight and the modelled
+mass.
+<!-- not-restated: 70 kg -->
+
 ### What no source read in full covers
 
+- **Which gas condition the alveolar-ventilation input takes.** Lerou and
+  Booij's figure is at body temperature and saturated; the model's gas volumes
+  are at 20 °C and dry; and today's stored 4.0 L/min records no condition. The
+  two differ by 10.7%, which is larger than the wash-in shifts in the table
+  above, so this has to be settled before the specified value is stored.
+  <!-- provenance: data/patients/reference_adult.json default_alveolar_ventilation_l_min = 4 -->
+  <!-- not-restated: 20 °C -->
+- **A lung tissue:gas or tissue:blood coefficient.** The central compartment
+  needs one for each agent to turn its 464 mL of lung tissue into a capacity.
+  Lerou and Booij's Table 5 gives a lung tissue:blood value for desflurane and
+  isoflurane but not for sevoflurane, and no agent data file holds one.
 - **Berton's kidney-weight equation cannot be used for a woman as printed.**
   It is $`-0.11 - 0.48\,S + 0.003\,\mathrm{Age} + 0.18\,\mathrm{BSA}`$. For a
   woman at 40 years that is negative for any body surface area below 2.611 m²,

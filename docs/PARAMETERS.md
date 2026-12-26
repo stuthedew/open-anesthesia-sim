@@ -2150,6 +2150,25 @@ would move each equation off the data it was fitted to. At the specified
 reference patient the two differ by 3%: 1.829 m² by Ashby-Thompson and 1.886 m²
 by DuBois and DuBois.
 
+### Two values the sources do not supply
+
+**The gas condition of the alveolar ventilation.** Lerou and Booij's 3.601
+L/min is at body temperature and saturated with water vapour. `docs/MODEL.md`
+§ "Units and symbols" states that the model's gas volumes and flows are at 20 °C
+and dry, and the stored 4.0 L/min in `data/patients/reference_adult.json`
+records no condition at all. Lerou and Booij's own conversion factor of 0.89273
+(Table 1, p. 15) puts their figure at 3.215 L/min in the model's stated
+condition. Which condition this slot takes has to be settled before the value is
+stored, and `PL-JD10` holds that.
+<!-- provenance: data/patients/reference_adult.json default_alveolar_ventilation_l_min = 4 -->
+<!-- not-restated: 20 °C -->
+
+**A partition coefficient for lung tissue.** The central compartment holds the
+lung's own tissue, so its capacity needs a lung tissue:gas or tissue:blood
+value for each agent. Lerou and Booij's Table 5 (p. 22) gives one for
+desflurane and isoflurane and not for sevoflurane, and no file under
+`src/anesthesia_sim/data/agents/` holds one. `PL-SWLY` holds that.
+
 ### How these sources were read
 
 Ashby-Thompson et al. 2020, Berton et al. 2022 and Schlender et al. 2016 were

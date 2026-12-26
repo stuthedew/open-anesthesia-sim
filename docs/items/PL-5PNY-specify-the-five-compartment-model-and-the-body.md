@@ -130,13 +130,36 @@ specification therefore draws the diffusion part from the vessel-rich and muscle
 groups, split in proportion to their blood flows, and only the group's own share
 of the adipose flow from arterial blood. That is both papers' stated mechanism,
 it keeps the blood flows summing to cardiac output at every patient in range,
-and it holds the group's time constant inside Yasuda's measured spread at every
-body size. The split between the two source groups is a construction and
-`PL-SMJV` should measure what it is worth.
+and it keeps the group's time constant inside Yasuda's measured spread.
+Because the delivery rate is set per litre of tissue, the volume cancels out of
+the time constant, so that agreement is one comparison against measurement and
+not one per body size. The split between the two source groups is a construction
+and `PL-SMJV` should measure what it is worth.
 
-**Filed and not fixed:** `PL-4173` (Berton's kidney equation gives no usable
-mass for a woman), `PL-J9NQ` (the core refuses a flow-fraction set that does not
-sum to 1, so the unassigned flow cannot be written), `PL-0M7X` (the vessel-rich
+**Corrected after the blind review passes, 2026-12-26.** Both passes found that
+the printed equation drove the diffusing part from the arterial fraction while
+the prose said the agent leaves the vessel-rich and muscle groups. They were
+right, and an arterial difference would have moved agent out of the intertissue
+group early in an elimination, when the vessel-rich group sits above it and the
+arterial blood below both. The equation now takes each diffusing part from the
+fraction in its source group, and the two source groups' equations carry the
+matching losses. Five other findings were acted on: the alveolar equation is
+written out rather than said not to change, the missing lung tissue:gas
+coefficient and the ventilation's gas condition are stated as gaps and filed, the
+supported range and a refusal for a body heavier than the patient are stated, the
+wash-in comparison says how cardiac output was handled, and the blood-flow
+paragraph says the percentages depend on the patient and gives the arithmetic
+behind leaving the portal organs out. Two findings were checked and not acted on:
+`PL-J9NQ` is a defect and needs no roadmap entry, which `bin/docket check`
+confirms, and Berton's percentages are functions of the patient rather than
+fixed, so a varying remainder is not a contradiction.
+
+**Filed and not fixed:** `PL-JD10` (the alveolar ventilation's gas condition is
+not recorded, and the two figures differ by 10.7%), `PL-SWLY` (no agent file
+holds a lung tissue coefficient, which the central compartment needs), `PL-4173`
+(Berton's kidney equation gives no usable mass for a woman), `PL-J9NQ` (the core
+refuses a flow-fraction set that does not sum to 1, so the unassigned flow cannot
+be written), `PL-0M7X` (the vessel-rich
 group equilibrates about 2.4 times faster than the published fits and no
 document says so).
 
