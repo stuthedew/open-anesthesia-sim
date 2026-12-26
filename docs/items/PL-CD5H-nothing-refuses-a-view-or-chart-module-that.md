@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: infra
 feature: executable-instructions
+milestone: v0.7.6
 touches: tools/import_boundary_check.py, tests/unit/test_import_boundary_check.py, .claude/rules/run-is-its-definition.md, .claude/rules/ui-calculations.md
 added: 2026-12-26
 closed: 2026-12-26
