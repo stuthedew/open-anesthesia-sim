@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: docs, defect
 feature: executable-instructions
+milestone: v0.7.6
 touches: docs/ARCHITECTURE.md, pyproject.toml
 deferred-from: v0.8.0 - filed 2026-12-26, after the 2026-12-10 freeze
 added: 2026-12-26

@@ -27,41 +27,52 @@ explicit out-of-scope list.
   the cause produced point back to it. A head is live while the cause still
   produces items, and spent once it no longer does.
 
-## Current baseline: v0.7.5
+## Current baseline: v0.7.6
 
-v0.7.5 stops two sets of checks from running out of time in the cloud
-containers that sessions work in. It changes nothing a user of the simulator
-sees.
+v0.7.6 fixes a crash, and it compares this simulator with Gas Man's own
+program for the first time.
 
-Before each push, a session's container runs six checks and gives them 100
-seconds. The slowest one used all of that time, and the results of the other
-five were then lost, so a push went out unchecked. Each check now keeps its own
-result, and the slowest one no longer repeats work. All six finished in 50
-seconds in one run and in 55 in another (`PL-52VK`).
+A user could drag an Area's corner to split, join or swap Areas, and switch
+Workspace before letting go. The app then either crashed and lost the case, or
+left a line drawn across the new Workspace, which on a chart looked like a mark
+at a simulated time. Switching Workspace now ends the drag (`PL-P9SG`).
 
-The audit that closes an item ran the whole test suite under a limit of 30
-minutes. In a container the suite can take longer than that, so the audit
-refused work with nothing wrong in it. It now stops the suite only once nothing
-has been printed for ten minutes, and it reports how long the suite took
-(`PL-RBMY`). Two slow simulator tests now do their repeated work once, and
-check what they checked before.
+Gas Man's source is now public, so the same five cases were run in both
+programs. During the first minute the two differ by up to a third, while every
+tension that differs that much is still close to zero. From ten minutes to the
+end of the hour they differ by at most 3.3%. `docs/MODEL.md` § "This simulator
+against Gas Man's own program" gives the two causes: Gas Man advances one
+breath at a time, and it has no venous blood compartment. A new reference test
+compares this simulator with Gas Man's stored output (`PL-64NJ`). The
+comparison is between two programs, so it does not show that either one agrees
+with a patient.
 
-The release has 2 items. It is a patch, because v0.8.0 is given to a milestone
-section, so no patch may take that number. v0.7.5 finishes one feature,
-`verify-false-reject`, which v0.7.4 had also finished before `PL-RBMY` was
-filed under it.
+The other nine items change how the project is worked on. Sessions load 31%
+less instruction text at launch. The package maps in `docs/ARCHITECTURE.md` and
+`docs/apparatus.md` are written from the files' own descriptions. New checks
+refuse a color whose contrast nobody has measured or exempted, and refuse a View
+that runs the model itself. A search of the whole repository for state that can
+contradict itself filed 20 faults (`PL-Q370`), and the crash above was one of
+them.
 
-**No equation, step or stored value changed.** The model's code, its stored
-values and its reference tests are the trees v0.7.4 shipped, so every computed
-value is the same:
+The release has 11 items. It is a patch, because v0.8.0 is given to a milestone
+section, so no patch may take that number. Two of the items, `PL-64NJ` and
+`PL-P9SG`, were on the list of work to clear before v0.8.0. v0.7.6 finishes one
+feature, `gas-man-open-source`.
 
-| Tree | v0.7.4 tag | This cut | What moved |
+**No equation, step or stored value changed.** In the model's code only
+docstrings changed, which `tools/ast_identity.py` shows, and no stored parameter
+file changed, so every computed value is the same:
+
+| Tree | v0.7.5 tag | This cut | What moved |
 | --- | --- | --- | --- |
-| `src/anesthesia_sim/core/` | `794efd5` | `794efd5` | nothing |
-| `src/anesthesia_sim/data/` | `2c18351` | `2c18351` | nothing |
-| `tests/reference/` | `77f6d24` | `77f6d24` | nothing |
+| `src/anesthesia_sim/core/` | `794efd5` | `8c89cfb` | docstrings in four modules |
+| `src/anesthesia_sim/data/` | `2c18351` | `61d68fe` | the docstring of `__init__.py` |
+| `tests/reference/` | `77f6d24` | `7d1483e` | the two files of the Gas Man comparison, which are new |
 
-No file under `src/` changed, so every readout shows what it showed in v0.7.4.
+Under `src/anesthesia_sim/app/`, code changed only in `area_layout.py` and
+`simulation_view.py`, which arrange the Areas and Workspaces. The code that
+computes and formats each readout is the code v0.7.5 shipped.
 
 § "What a tag ships that its notes may not name" says how work ships that
 merges on `main` after a release is cut and before its pull request lands.
@@ -251,7 +262,8 @@ so no release's notes name it (`PL-KRS6`).
 | v0.7.2 | Completed | **The release where an "i" button beside the agent selector names the agent's ISO 5360 color, where the concentration plot gets back the height that empty rows of run lines took, and where the layout tests also run on macOS.** | 3 items | `PL-R3VK` |
 | v0.7.3 | Completed | **The release where v0.8.0 is scoped, on the direction the project owner chose, as a patient whose body the model builds from age, sex, height and weight, and where the simulator itself is unchanged.** | 5 items | `PL-K1Z5` |
 | v0.7.4 | Completed | **The release where the charts redraw faster when two long runs are compared, where one press of Tab reaches the issue-page link after a run fails, and where the tests catch nine screen faults that no test caught before.** | 10 items | `PL-H8HQ` |
-| v0.7.5 | Completed / current baseline | **The release where the checks before each push and the audit that closes an item no longer run out of time in a session's cloud container, and where the simulator itself is unchanged.** | 2 items | `PL-Z17C` |
+| v0.7.5 | Completed | **The release where the checks before each push and the audit that closes an item no longer run out of time in a session's cloud container, and where the simulator itself is unchanged.** | 2 items | `PL-Z17C` |
+| v0.7.6 | Completed / current baseline | **The release where switching Workspace during a drag no longer crashes the app or leaves a line across a chart, and where the model document says how far this simulator's curves differ from Gas Man's own program, and why.** | 11 items | `PL-PSMP` |
 
 There is no active v0.0.3 milestone. Any guide that labels the first patient
 sevoflurane build as v0.0.3 is superseded by this roadmap.
