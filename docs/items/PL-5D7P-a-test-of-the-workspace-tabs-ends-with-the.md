@@ -28,3 +28,5 @@ tests: tests/integration/test_mouse_button_release.py::test_a_button_is_held_fro
 **Documents checked.** `docs/ARCHITECTURE.md` and `docs/VERIFICATION.md` name none of these tests or fixtures.
 
 **Generator check.** Not a generator. One test left a button held, and the fixture now makes any other test that does so fail by name.
+
+**Closing check.** `bin/docket verify --self PL-DV2W PL-5D7P` passed 15,082 tests and failed one: `docket.toml` did not list `tests/integration/test_mouse_button_release.py` among the workflow files. It is listed now, and `tests/unit/test_workflow_paths_check.py` passes.
