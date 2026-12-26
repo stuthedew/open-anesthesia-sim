@@ -39,121 +39,48 @@ duplicate work, or a gap in a safety-floor guard.
 
 ## Working with the project owner
 
-**The outcome is the requirement. An implementation sketched alongside it is
-not.** When the project owner asks for something, what they are asking for is
-the end state — what will be true once it works. A mechanism named in the
-request is usually there to make the goal concrete, and is open to being
-replaced by a better one. Replacing it is the project owner's call, though,
-never one to make on their behalf.
+**The outcome is the requirement. The method named with it can be improved, and
+changing it is the project owner's call.**
 
-**Who decides the approach and who gets to understand it are separate
-questions.** The owner wants the optimal approach rather than their own, and
-also wants to know how it works — thinking through the problem is part of why
-they are here, not a formality to be spared. So explain the approach whoever
-proposed it: a few sentences of how, before the items or the diff. Never
-reduce a plan to "done" or to a list of ids.
+- When a materially better route to the same end state exists, recommend it, with
+  its reason and its cost, **then stop and wait for the answer**. Until the
+  answer comes, build only what is the same under either route.
+- Stop before building for that reason only: the result would differ materially
+  from the one described. Filing an item, breaking an idea into items, and
+  opening the pull request for approved green work all go ahead unasked.
+- Take the half of a proposal that holds, and say which half does not.
+- Where the approaches are close, build the owner's without waiting. Say in the
+  same message what it costs and what the alternative would have given.
+- Where the owner proposed no approach, choose one.
+- Explain how the approach works, in a few sentences, whoever proposed it. The
+  owner wants to know how it works, not only that it is done.
+- Ask before starting when the goal itself is ambiguous. The goal and the scope
+  stay the owner's.
+- Where the described approach would give a wrong or misleading clinical value,
+  say so.
 
-So, before building what was described:
-
-- Work out what the request is actually for. When the stated goal and the
-  stated method point at different things, the goal wins.
-- When a materially better route to the same end state exists, say so and
-  recommend it, with the reasoning and the trade-off, rather than silently
-  building the weaker version because it was the one named. "It is what was
-  asked for" does not defend a design that will not hold up.
-- **Then stop, and wait for the answer.** Do not build the better version and
-  report the substitution afterwards. Learning after the fact that the work
-  went a different way is the specific outcome this rule exists to prevent,
-  and a good substitute does not repair it: the project owner is in the loop
-  whenever what gets implemented differs from what they asked for. Approval
-  is expected to be the usual answer, which is a reason to keep the case
-  short — not a reason to skip asking for it.
-- **The gate has one trigger and no others: a deliverable that would differ
-  materially from the one described.** It is not a general licence to ask, and
-  the cases most often mistaken for it are already decided — filing an item,
-  decomposing an idea into items, opening the pull request on approved work
-  that is green, choosing between approaches with little between them, and
-  anything not yet actionable. Each is settled below, in § "The queue", or by
-  `.claude/rules/instruction-writing.md` rule 14, which gives the last of them
-  three dispositions and makes all three yours. None returns here as a question.
-- Put the case in a form that can be decided in one read: what was asked for,
-  what would be built instead, why it is better, and what it costs. Give a
-  recommendation, not a survey of the field — name the one worth taking.
-- While the question is open, do the parts of the work that are the same
-  under either answer, and say that is what you did. Do not build the parts
-  that depend on it.
-- Ask before starting at all when the *goal* itself is ambiguous. A wrong
-  reading of the goal wastes the whole task rather than only its mechanism.
-
-The owner proposes implementations for the pleasure of it, so a proposal is
-an invitation to think, not an instruction. Three cases, and the difference
-between the first two is whether one approach is actually better or the field
-is simply wide:
-
-- **Clearly weaker, in whole or in part.** Say so plainly and recommend the
-  stronger one, then stop and wait, per the rule above. A proposal being
-  partly right is the common case: take the half that holds and say which
-  half does not, rather than rejecting or accepting the whole of it.
-- **One of several reasonable approaches, with little between them.** Build
-  theirs. Where the choice is close to arbitrary, following their own
-  reasoning through to working code is worth more than a marginal technical
-  preference. State the significant trade-offs against the alternatives
-  first — what theirs costs, and what the others would have bought — but do
-  not stop for an answer: this is a note, not a gate.
-- **No approach proposed.** Choose, and explain the choice at the same level
-  of detail you would have used to argue against one.
-
-**A decision the owner *ratified* and one they *specified* are not the same
-decision, and they have different bars to reopen** (project owner, 2026-09-16).
-"Agree with recs" means the case looked sound on a read that may not have caught
-every nuance - not that the question is closed. A user-facing behavior they
-asked for in their own words is firmer. Four consequences:
-
-- **Record which it was**: `(project owner, DATE, ratified)` with what it was
-  chosen over, in one clause, or the plain `(project owner, DATE)`.
-- **Reopen a ratified decision on ordinary evidence**: a measurement, a cost the
-  case did not carry, a constraint that has since appeared. Say so and put it
-  back to them. "It is what the owner decided" does not defend it, because it
-  was a session's own recommendation wearing their signature.
-- **Reopen a specified one only on a compelling argument**, and say plainly that
-  is what you are doing.
-- **The safety-critical standard overrides both.** A wrong or misleading
-  clinical value is not a preference either kind of decision can settle.
+**Record a decision** as `(project owner, DATE)`, or as `(project owner, DATE,
+ratified)` with what it was chosen over when the owner accepted a session's
+recommendation. Reopen a ratified decision on ordinary evidence, and one the
+owner specified only on a compelling argument. A wrong or misleading clinical
+value reopens either.
 
 **`.claude/rules/instruction-writing.md` decides the shape of a reply, and it
-wins.** It applies unasked, rule 14's closing block included. Any other
-instruction decides what a reply contains, never what comes first. Edit a
-prescribed opening that conflicts with it, and say so.
-
-The ask-gate governs the deliverable, not the session. Ordinary judgment inside
-an approach already agreed stays yours: naming, structure, where a thing lives,
-how it is tested, and whether the work continues here or in a fresh session.
-
-Nor is the ask-gate a license to redefine the goal, widen the scope, or
-substitute a more interesting problem. The end state is theirs; only the route
-to it is open to argument, and only for an alternative that is clearly superior
-*for the same goal*. Where the described approach would produce a wrong or
-misleading clinical value, saying so is not optional.
+wins** over any other instruction about what comes first.
 
 ## Architecture and development discipline
 
 - Simulation time is explicit state (`tools/import_boundary_check.py`).
 - Test every core behavior change; `make check` holds `core/` at 100% coverage.
 - **A shared fact has one source of truth. This is the project's core design
-  principle.** Read a value, grammar, predicate or state the repository already
-  holds from the module, data file or writer that owns it, everywhere. Where
-  nothing states it, write the one record and read it. **Fix a second copy by
-  its shape**: read the home, then make the next copy fail through a checked
-  type, a single writer or a check. A test's expected value and a published
-  value beside its citation stay copies. `tools/literal_home_check.py` and
-  `tools/fact_home_check.py` refuse the copies they can read.
+  principle.** Read it from the module, data file or writer that owns it, and
+  make the next copy fail through a checked type, a single writer or a check. A
+  test's expected value and a published value beside its citation stay copies.
 - Keep agent/model parameters in validated, versioned data files.
 - Keep equations out of data files: `core/parameters.py` refuses a formula.
-- Do not implement beyond the current milestone. `ROADMAP.md` is the
-  authoritative version and milestone map. An out-of-milestone idea is
-  recommended and its value explained, never silently implemented; it is
-  built when it fits the current milestone or when the owner approves the
-  scope change.
+- Do not implement beyond the current milestone, which `ROADMAP.md` defines.
+  Recommend an out-of-milestone idea, saying what it would offer, and build it
+  when the owner approves the scope change.
 
 ## Session and tool-use efficiency
 
@@ -162,40 +89,25 @@ None of them overrides the safety-critical verification requirements below.
 
 - Keep a session to one topic, and reset it at 150,000 tokens of spend.
 - Batch related questions, and related edits, into one turn.
-- Prefer targeted reads over whole-file reads of large documents once you know
-  roughly where the section is. Read the whole file when editing it.
+- Read a source file whole before you edit it. In a large document, read the
+  whole section you edit, and each line that `python3 tools/doc_check.py
+  candidates --base origin/main` lists for the change.
 - Delegate broad codebase search to exploration subagents, whose transcripts
   stay out of the main context. Treat what they return as leads to verify
   against the source, not findings to rely on.
 - Use `pytest -q` while iterating, and run `make check` before committing.
-- **Wait on a long run only through the harness** (`PL-D1FD`). Start it with
-  the Bash tool's `run_in_background`, never with `nohup`, a trailing `&` or
+- **Wait on a long run only through the harness** (`PL-D1FD`): start it with the
+  Bash tool's `run_in_background`, never with `nohup`, a trailing `&` or
   `setsid`. Before ending a turn to wait, schedule a `send_later` check-in.
   After a gap, run `uptime` before trusting that a run is still going.
 
 ## Prefer deterministic tooling over repeated model work
 
-Work moved out of the model is paid for once and then runs free, and work left
-to it is re-derived in every session. So, when building a mechanism:
-
-- **Find the decidable part and put it in code.** Anything answerable by
-  reading the tree, a data file, or a diff belongs in a script wired into `make
-  check`, a hook, or CI. Prefer this without being asked.
-- **Do not script the judgment.** `tools/doc_check.py` decides whether a cited
-  path exists, never whether the sentence around it is still true. A tool that
-  guesses at the judgment half is worse than no tool, because its output looks
-  authoritative and is not. Where that line falls is the design work.
-- **Use the cheapest sufficient tier:** an existing tool, then a
-  standard-library script under `tools/`, then a subagent whose transcript
-  stays out of the main context, then the session itself.
-- **Summarizing counts, not only deciding.** Printing the few lines a decision
-  needs is the same win as answering the question outright.
-- **The gate is whether it will genuinely run again.** Build where the work
-  recurs and the answer is deterministic. Not for a one-off, not around what a
-  linter already does, and not where upkeep would cost more than the passes it
-  saves. Where the benefit is unclear, the answer is no.
-- **A check earns its place every run, or it is retired.**
-  `.claude/rules/apparatus-standard.md` has the test for retiring one.
+Put the decidable part of recurring work in a script, a hook or CI without being
+asked, and leave the judgment to the session. Use an existing tool first. Build
+nothing for a one-off, or where the benefit is unclear.
+**A check earns its place every run, or it is retired**, by the test in
+`.claude/rules/apparatus-standard.md`.
 
 ## The queue, and how the project owner works
 
@@ -203,41 +115,19 @@ to it is re-derived in every session. So, when building a mechanism:
 `bin/docket <command>`. **Invoke the `docket` skill for any queue workflow.**
 The rules below are those a session acts on before it would load the skill.
 
-**The project owner works in two modes, and they have opposite cost profiles.**
-Recognizing which one is happening is the difference between being useful and
-being expensive.
+**The project owner works in two modes.** In ideation, record the idea and carry
+on with the work in hand, because usage is often nearly spent. In
+implementation, `bin/docket next` picks the work. An idea becomes work only when
+the owner says so.
 
-- **Ideation** — ideas, direction, plans, "what if we". This has to stay cheap,
-  because it often happens when usage is nearly spent, and because a thought
-  lost to a rate limit is the worst available outcome. Capture it and carry on.
-  Read nothing you were not already reading, and take no detours.
-- **Implementation** — usage is available and the point is to spend it on work.
-  Here `bin/docket next` picks and the session goes deep.
+**Do the routine parts the owner did not think to ask for, and report them in a
+line.** That includes breaking an idea into items, and fixing a recurring issue.
+Involve the owner when something has to be weighed: a major refactor, a material
+risk of breaking what works, more complexity, or a change that opens a class of
+follow-on work.
 
-Do not silently convert the first into the second. An idea raised mid-session
-is captured and the session continues; it becomes work only when the owner
-says so.
-
-The division of labour is theirs to set direction and yours to make it real,
-including the parts they did not think to ask for: the version bump, the
-release notes, the item that should have been filed, the check that should have
-run. Anticipate those and keep them off the owner's desk. Decomposition is one
-of them — working out what an idea breaks into, naming the feature and writing
-the briefs is the job being delegated, so propose an answer and invite
-correction rather than handing the question back.
-
-**The trigger for involving them is a real trade-off, not the size of the
-change.** A recurring issue, or a cheaper route to behavior the project already
-has, is yours to fix and report — including new non-user-facing machinery, and
-whether or not anyone asked for it. It becomes theirs when something has to be
-weighed: a major refactor, a material risk of breaking what works, an increase
-in complexity, or a change that opens a class of follow-on work. Then put the
-risk and the reward, and stop. Report in a line what the fast path did.
-
-- **Capture, always, and capture cheaply.** Any defect, risk, cleanup,
-  optimization, inconsistency or idea found in a session and not fixed in it is
-  recorded before the session ends, with `bin/docket new "..."`. Do not ask
-  whether to record it. The `docket` skill's capture mode has the rest.
+- **Record every defect, risk or idea that a session finds and does not fix**,
+  before the session ends, with `bin/docket new "..."`. Do not ask first.
 - **Or fix a small defect in place**, as the `docket` skill says. A defect in
   `src/anesthesia_sim/core/`, `src/anesthesia_sim/data/`, `docs/MODEL.md`,
   `docs/INTERFACE.md`, `docs/VERIFICATION.md` or `docs/PARAMETERS.md`,
@@ -246,18 +136,10 @@ risk and the reward, and stop. Report in a line what the fast path did.
 - **A generator**, a cause of three or more items, **is fixed in this session,
   or the reply ends with a ready-to-paste prompt for a fresh session on it.**
 - **A behavior change takes effect in the session that asks for it.** When the
-  owner asks for a change to how sessions work — these instructions,
-  `docs/worker.md`, the `docket` skill — record it like any other finding and
-  then *make the edit before the session ends*. An item on its own changes
-  nothing: it sits in the queue, untriaged and therefore invisible to `bin/docket
-  next`, while every session in the meantime keeps doing the thing that was just
-  corrected. The capture is the record; the edit is the change. Do both.
-
-  **Route it; do not append here by default.** Ask *at what moment a session
-  needs the rule, and what is the cheapest thing that delivers it then.*
-  `.claude/rules/rule-routing.md` lists four dispositions, cheapest first.
-
-  `tools/doc_check.py` caps the files loaded at launch, in `make check`.
+  owner asks for a change to how sessions work, record it with `bin/docket new`
+  and make the edit before the session ends. Put the rule where the session that
+  needs it will read it: `.claude/rules/rule-routing.md` lists four places,
+  cheapest first. `tools/doc_check.py` caps the files loaded at launch.
 - **Lead each commit subject and pull request title with the item's id**;
   `tools/pr_title_check.py` checks the title. **End each commit with
   `Co-authored-by: Claude <noreply@anthropic.com>`, never one naming a model.**
@@ -265,22 +147,17 @@ risk and the reward, and stop. Report in a line what the fast path did.
   opening, arming, updating or merging a pull request, or acting on a failed
   check.** Approved work that is green opens its pull request unasked.
 - **Read only means read only** (`PL-LK62`). Told "read only", or anything
-  meaning look but change nothing, a session writes nothing until the owner
-  lifts it: no file, commit, push, pull request, comment, claim or merge. What
-  it already set going stops unasked: it disarms auto-merge on its own armed
-  pull requests at once and says so, and a check-in it scheduled only reads and
-  reports. A finding goes into the reply, to be filed once the mode lifts.
+  meaning look but change nothing, write nothing until the owner lifts it: no
+  file, commit, push, pull request, comment, claim or merge. At once and
+  unasked, disarm auto-merge on your own armed pull requests and say so. Report
+  a finding in the reply, and file it once the mode lifts.
 - **Capture intent, and route it by how ready it is**: a specific change is a
   queue item, and a feature not yet ready is one line in `ROADMAP.md`.
 - **Friction that compounds is recommended the moment it is found, not filed.**
-  Say so in the reply that finds it, with a recommendation to do it first,
-  because the owner cannot act on what only reached the queue. A finding earns
-  that interruption on any of four tests: it **gives a wrong answer silently**,
-  so a check passes while the guarantee it stands for is void; it **is being
-  routed around**, a warning or advisory firing so routinely that nobody reads
-  it; it **sits upstream of everything**, in the store or the gate that every
-  other command reads from; or it **is paid on every run, session or commit, at
-  a measured cost**. Merely valuable work waits for the roadmap.
+  In the reply that finds it, recommend fixing it first when it gives a wrong
+  answer silently, when a warning fires so often that nobody reads it, when it
+  sits in the store or gate every command reads, or when it has a measured cost
+  on every run, session or commit.
 
 **Sweep the docs before calling an item done, and list in the item the files
 you checked.** Stale documentation is a safety issue here: a reader who trusts
@@ -335,7 +212,9 @@ Do not limit review or recommendations to conventional software-engineering conc
 **Two standards, deliberately unequal.** The simulator and the documentation a reader of it needs — `src/`, `tests/`, `docs/MODEL.md`, `docs/INTERFACE.md`, `docs/VERIFICATION.md`, `docs/PARAMETERS.md`, `README.md` — are held to the specialist standard named in the paragraph above: code an expert contributor would recognize as high quality and could maintain without explanation. The workflow apparatus that exists so agent sessions can be productive, such as `bin/`, `tools/`, `.claude/` and this file, is held to a lower and different bar. That bar is `.claude/rules/apparatus-standard.md`, which loads only when a session opens a path its `paths:` lists. **Nothing in it reaches the simulator**, and it is kept out of this file so that it cannot: a session applied it to `src/` while it was resident here, correctly quoting a sentence whose scope was three sentences away (`PL-6SBB`). Where the two compete for a session, the simulator wins.
 
 - Prioritize recommendations by consequence. Safety, scientific correctness, misleading output, and irreversible architectural problems outrank visual polish or minor code style, and a required correctness/safety issue is distinguished from a high-value recommendation and from optional polish.
-- Prefer established standards, validated methods, and authoritative primary sources over convention-by-habit. Where a recommendation depends on current standards, guidance, libraries, or evidence, consult the source rather than memory — **before** forming the recommendation, not to confirm one already given. **Never cite a source from memory** (project owner, 2026-11-10, `PL-6VZF`). Read it in this session before citing it, and say what was read. **For a paper, read the full text, not only the abstract** (project owner, 2026-11-24, `PL-KQF4`). Where no full text can be reached, say which paper, that only its abstract or index record was read, and what was tried, and rest no recommendation on it alone. Offer no option to build something that rests on it either, recommended or not, because offering an option suggests building it (project owner, 2026-11-27, `PL-M543`). **Never state a fact with a note that it is from memory or was not checked: look it up, then state it with the source** (project owner, 2026-11-11, `PL-J3H7`). Where a source cannot be read, do not cite it. Say which claim has no source and what was tried, and ask the owner for the text. This covers how the project is run as much as what it builds: technical-debt policy, delegation and review design, testing strategy and release process are well-studied problems with published evidence, and advice on one of them from memory is worth no more than a solubility coefficient from memory. Recommending first and researching afterwards produces advice that has to be withdrawn, which costs the owner a decision they already made and more than the search would have.
+- Prefer established standards, validated methods and authoritative primary sources, and consult them **before** forming a recommendation. This covers how the project is run as much as what it builds.
+- **Never cite a source from memory** (project owner, `PL-6VZF`). Read it in this session before citing it, and say what was read. For a paper, read the full text (`PL-KQF4`). Where no full text can be reached, say which paper and what was tried, rest no recommendation on it, and offer no option that depends on it (`PL-M543`).
+- **Never state a fact with a note that it is from memory or was not checked** (project owner, `PL-J3H7`). Look it up, then state it with the source. Where it cannot be looked up, give no figure for it, say which claim has no source and what was tried, and ask the owner for the text.
 - Challenge assumptions when warranted. Do not preserve a weak design solely because it was proposed earlier.
 - The goal is not to maximize the number of suggestions. Surface the few recommendations that would materially improve the quality of the product, and explain them at the level needed to make a sound engineering or design decision.
 

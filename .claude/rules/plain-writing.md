@@ -18,7 +18,7 @@ reader does next. The last column of the table says what each reader does. Do
 not shorten a text by writing fragments, abbreviations or jargon. What the
 session did, tried, measured and checked is the record of the work, and it
 goes in the item file. A text for any other reader takes from that record only
-what its reader acts on. § "Examples" shows how much each kind of text holds
+what its reader acts on. § "Examples" shows how much a reply holds
 (project owner, 2026-11-11, ratified, over a copy edit of each branch's text
 after it is written, `PL-J1ZM`).
 
