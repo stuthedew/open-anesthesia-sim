@@ -6,6 +6,7 @@ These tests cover its constructor, transport, sliders and playback.
 """
 
 import re
+from collections.abc import Callable
 from enum import Enum
 
 import pytest
@@ -42,7 +43,13 @@ from anesthesia_sim.app.qt_widgets import ParameterSlider
 from anesthesia_sim.app.run_view import RunView
 from anesthesia_sim.app.simulation_view import SimulationView
 from anesthesia_sim.app.theme import ACCENT_TEXT, INK, MUTED, PANEL
-from anesthesia_sim.app.views import CompartmentSchematicView
+from anesthesia_sim.app.view_registry import (
+    AGENT_ACCOUNTING,
+    CONCENTRATION_CHART,
+    PARAMETER_CONTROLS,
+)
+from anesthesia_sim.app.views import CompartmentSchematicView, ConcentrationView, WashInView
+from anesthesia_sim.app.workspace_tabs import DUPLICATE_LABEL
 from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
 from anesthesia_sim.core.supported_ranges import (
     MAXIMUM_ALVEOLAR_VENTILATION_L_MIN,
@@ -53,13 +60,19 @@ from anesthesia_sim.core.supported_ranges import (
     MINIMUM_FRESH_GAS_FLOW_L_MIN,
     FreshGasFlow,
 )
+from anesthesia_sim.layout.model import LayoutModel
+from anesthesia_sim.layout.shipped import shipped_workspaces
+from anesthesia_sim.layout.tree import Area, AreaId, Orientation, Split, Window
+from anesthesia_sim.layout.workspace import Origin, Workspace, WorkspaceName, WorkspaceSet
 from tests.integration.simulation_view.simulation_view_support import (
+    _EVERY_VIEW,
     _advance,
     _branched_case,
     _case_view,
     _concentration,
     _dials,
     _drag,
+    _hold_thumb,
     _leave_the_box,
     _select_agent,
     _select_playback_rate,
@@ -839,7 +852,7 @@ def _handle_rect(slider: QSlider) -> tuple[int, int, int]:
 
 
 def _flow_slider_at_four(
-    application: QApplication, platform: _Platform
+    application: QApplication, platform: _Platform, workspaces: WorkspaceSet = _EVERY_VIEW
 ) -> tuple[SimulationController, SimulationView, RunView, ParameterSlider, list[object]]:
     """A run paused at 300 s at 4.0 L/min, its flow slider styled, and a list of its signals."""
 
@@ -847,7 +860,7 @@ def _flow_slider_at_four(
     controller.start()
     _advance(controller, 300)
     controller.pause()
-    view = _shown_view(application, controller)
+    view = _shown_view(application, controller, workspaces=workspaces)
     run = view.runs[0]
     control = _dials(run)._fresh_gas_flow_slider
     _style_slider(control.slider, platform)
@@ -1097,6 +1110,237 @@ def test_a_thumb_held_when_the_run_starts_over_is_let_go_and_its_release_applies
     ]
     assert "preview ended" not in signals
     assert _concentration(view).chart.preview_label(0) is None
+
+
+def _next_workspace(view: SimulationView) -> None:
+    """Press the shortcut that shows the next Workspace, as the window receives it."""
+
+    QTest.keyClick(view.windowHandle(), Qt.Key.Key_PageDown, Qt.KeyboardModifier.ControlModifier)
+
+
+def _a_copy_of_the_workspace(view: SimulationView) -> None:
+    """Duplicate the Workspace, which switches to a copy that draws the same Views."""
+
+    duplicate = next(
+        operation
+        for operation in view.tab_strip.operations(view.workspaces.active)
+        if operation.label == DUPLICATE_LABEL
+    )
+    view.tab_strip.choose(duplicate)
+
+
+def _another_view_for_the_dials(view: SimulationView) -> None:
+    """Choose another View for the Area that shows the dials."""
+
+    view.layout_container.choose_view(_area_of_the_dials(view), AGENT_ACCOUNTING)
+
+
+def _another_view_beside_the_dials(view: SimulationView) -> None:
+    """Choose another View for an Area other than the dials', which keep their View."""
+
+    beside = next(
+        area.id
+        for area in view.layout_container.model.areas()
+        if area.id != _area_of_the_dials(view) and area.view != AGENT_ACCOUNTING
+    )
+    view.layout_container.choose_view(beside, AGENT_ACCOUNTING)
+
+
+def _area_of_the_dials(view: SimulationView) -> AreaId:
+    return next(
+        area.id for area in view.layout_container.model.areas() if area.view == PARAMETER_CONTROLS
+    )
+
+
+@pytest.mark.parametrize(
+    "replace_the_areas",
+    [
+        _next_workspace,
+        _a_copy_of_the_workspace,
+        _another_view_for_the_dials,
+        _another_view_beside_the_dials,
+    ],
+    ids=["Workspace switch", "switch to a copy", "View change", "View change in another Area"],
+)
+def test_a_thumb_held_when_the_areas_are_replaced_is_let_go_and_leaves_no_preview(
+    application: QApplication, replace_the_areas: Callable[[SimulationView], None]
+) -> None:
+    """`PL-DV2W`: a drag cut short by a change of the Areas applies nothing and previews nothing.
+
+    The pointer drags the flow handle, and the Areas change before the button
+    is released. Before the fix, the preview of the dragged flow stayed on
+    every chart, because the slider that would have ended it was deleted. The
+    events go to the window, as a platform sends them, because the slider may
+    not outlive the change.
+    """
+
+    controller, view, run, control, signals = _flow_slider_at_four(
+        application, _Platform.FUSION, shipped_workspaces()
+    )
+    view.activateWindow()
+    slider = control.slider
+    window = view.windowHandle()
+    _, handle_centre, _ = _handle_rect(slider)
+    pressed = slider.mapTo(view, QPoint(handle_centre, slider.height() // 2))
+    dragged = pressed + QPoint(40, 0)
+    left, none = Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier
+
+    QTest.mousePress(window, left, none, pressed)
+    QTest.mouseMove(window, dragged)
+    view.render_tick()
+    while_held = _preview_labels(view)
+
+    replace_the_areas(view)
+    _settle(application)
+    view.render_tick()
+    after_the_change = (run.preview, _preview_labels(view))
+    QTest.mouseMove(window, dragged + QPoint(20, 0))
+    QTest.mouseRelease(window, left, none, dragged + QPoint(20, 0))
+    _settle(application)
+    view.render_tick()
+
+    assert while_held != set(), "the drag must preview a flow before the Areas change"
+    assert after_the_change == (None, set())
+    assert (run.preview, _preview_labels(view)) == (None, set())
+    assert signals[-1] == "preview ended"
+    assert not controller.has_failed
+    assert controller.settings().fresh_gas_flow_l_min == 4.0
+    assert controller.record().control_timeline == ()
+
+
+def test_a_thumb_held_in_a_second_controls_view_on_a_second_run_is_let_go(
+    application: QApplication,
+) -> None:
+    """`PL-DV2W`: every dial of every run in every setting controls View is let go.
+
+    Two runs are compared, and two Areas show the setting controls. The
+    alveolar ventilation handle of the second run is held in the second of
+    them, and another Area's View changes. The dial's preview ends, nothing is
+    applied, and no run stops.
+    """
+
+    tree = Split(
+        Orientation.ROW,
+        (0.3, 0.3, 0.4),
+        (
+            Area(AreaId(1), PARAMETER_CONTROLS),
+            Area(AreaId(2), PARAMETER_CONTROLS),
+            Area(AreaId(3), CONCENTRATION_CHART),
+        ),
+    )
+    layout = LayoutModel((Window(tree),), AreaId(4))
+    workspaces = WorkspaceSet((Workspace(WorkspaceName("Two"), Origin.mine(), layout),), 0)
+    controllers = (SimulationController(), SimulationController())
+    view = _shown_view(application, *controllers, workspaces=workspaces)
+    second = view._dials_views()[1].rows[1].controls
+    assert second is not None
+    control = second._alveolar_ventilation_slider
+    in_force = controllers[1].settings()
+
+    _hold_thumb(control, 6.0, FLOW_DISPLAY_DECIMALS)
+    view.render_tick()
+    while_held = view.runs[1].preview
+    view.layout_container.choose_view(AreaId(3), AGENT_ACCOUNTING)
+    _settle(application)
+    view.render_tick()
+
+    assert while_held is not None and "Alveolar ventilation 6.0" in while_held.label
+    assert [run.preview for run in view.runs] == [None, None]
+    assert not control.slider.isSliderDown()
+    assert controllers[1].settings() == in_force
+    assert not any(controller.has_failed for controller in controllers)
+
+
+def test_letting_go_of_one_dial_keeps_the_preview_of_the_value_typed_for_another(
+    application: QApplication,
+) -> None:
+    """`PL-DV2W`: a dial ends only its own preview, and the charts then draw the other dial's.
+
+    With the flow handle held, 8 is typed in the cardiac output box, so the
+    charts preview a cardiac output of 8.0 L/min. The handle then moves by one
+    step, so they preview the flow. Before the fix, letting go of the flow
+    handle left no preview, moved or not, while the box still held 8.
+    """
+
+    controller, view, run, control, _ = _flow_slider_at_four(application, _Platform.FUSION)
+    output = _dials(run)._cardiac_output_slider
+    slider = control.slider
+    _, handle_centre, _ = _handle_rect(slider)
+    pressed = QPoint(handle_centre, slider.height() // 2)
+    left, none = Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier
+    typed = {"Preview: Cardiac output 8.0 L/min, not applied"}
+
+    QTest.mousePress(slider, left, none, pressed)
+    QTest.mouseMove(slider, pressed + QPoint(40, 0))
+    _enter_flow(output, "8")
+    view.render_tick()
+    while_held = _preview_labels(view)
+    QTest.mouseMove(slider, pressed + QPoint(60, 0))
+    view.render_tick()
+    moved_again = _preview_labels(view)
+    QTest.mouseRelease(slider, left, none, pressed + QPoint(60, 0))
+    view.render_tick()
+    after_release = (output.entry.text(), _preview_labels(view))
+    flow_applied = controller.settings().fresh_gas_flow_l_min
+    QTest.keyClick(output.entry, Qt.Key.Key_Return)
+    view.render_tick()
+
+    assert while_held == typed
+    assert len(moved_again) == 1 and "Fresh gas flow" in moved_again.pop()
+    assert after_release == ("8", typed)
+    assert flow_applied > 4.0
+    assert controller.settings().cardiac_output_l_min == 8.0
+    assert _preview_labels(view) == set()
+
+
+def test_a_typed_value_that_ends_gives_the_charts_back_to_the_handle_still_held(
+    application: QApplication,
+) -> None:
+    """`PL-DV2W`: Return in one dial's box leaves the preview of the handle held on another.
+
+    The flow handle is held, 8 is typed in the cardiac output box, and Return
+    applies it. The handle still stands at a flow that nothing has applied, so
+    the charts preview that flow again.
+    """
+
+    controller, view, run, control, _ = _flow_slider_at_four(application, _Platform.FUSION)
+    output = _dials(run)._cardiac_output_slider
+    slider = control.slider
+    _, handle_centre, _ = _handle_rect(slider)
+    pressed = QPoint(handle_centre, slider.height() // 2)
+    left, none = Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier
+
+    QTest.mousePress(slider, left, none, pressed)
+    QTest.mouseMove(slider, pressed + QPoint(40, 0))
+    view.render_tick()
+    held = _preview_labels(view)
+    _enter_flow(output, "8")
+    view.render_tick()
+    typed = _preview_labels(view)
+    QTest.keyClick(output.entry, Qt.Key.Key_Return)
+    view.render_tick()
+    after_return = _preview_labels(view)
+    applied = controller.settings()
+    QTest.mouseRelease(slider, left, none, pressed + QPoint(40, 0))
+    view.render_tick()
+
+    assert len(held) == 1
+    assert typed == {"Preview: Cardiac output 8.0 L/min, not applied"}
+    assert (applied.cardiac_output_l_min, applied.fresh_gas_flow_l_min) == (8.0, 4.0)
+    assert after_return == held
+    assert _preview_labels(view) == set()
+
+
+def _preview_labels(view: SimulationView) -> set[str]:
+    """The preview labels that the charts in the Areas draw for the first run."""
+
+    labels = (
+        drawn.chart.preview_label(0)
+        for drawn in view.layout_container.views()
+        if isinstance(drawn, ConcentrationView | WashInView)
+    )
+
+    return {label for label in labels if label is not None}
 
 
 def _enter_flow(control: ParameterSlider, text: str) -> None:

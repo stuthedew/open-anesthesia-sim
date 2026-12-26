@@ -1073,3 +1073,41 @@ def _restore_package_log_handlers() -> Iterator[None]:
         if handler not in before:
             package.removeHandler(handler)
             handler.close()
+
+
+def mouse_button_held() -> bool:
+    """Whether Qt counts a mouse button as held down.
+
+    A run that never started an application holds none, and nothing from Qt is
+    imported for it.
+    """
+
+    gui = sys.modules.get("PySide6.QtGui")
+    if gui is None or gui.QGuiApplication.instance() is None:
+        return False
+
+    from PySide6.QtCore import Qt
+
+    return bool(gui.QGuiApplication.mouseButtons() != Qt.MouseButton.NoButton)
+
+
+@pytest.fixture(autouse=True)
+def _mouse_button_released() -> Iterator[None]:
+    """Fail a test that ends with a mouse button held which it did not start with.
+
+    Qt keeps one record of the held buttons for the whole process, so the next
+    tests in the same worker would run as if a user were holding the button. A
+    typed setting's refusal waits for the release, for example, and is never
+    shown. `test_a_double_click_renames_in_place_and_return_takes_the_name`
+    failed another test in this way on the few runs that dealt the two together.
+    """
+
+    held_before = mouse_button_held()
+    yield
+
+    if mouse_button_held() and not held_before:
+        pytest.fail(
+            "this test ended with a mouse button held, which the next tests would inherit: "
+            "end it with QTest.mouseRelease",
+            pytrace=False,
+        )

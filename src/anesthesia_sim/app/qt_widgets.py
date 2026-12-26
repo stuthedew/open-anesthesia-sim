@@ -2760,8 +2760,9 @@ class ParameterSlider(QWidget):
             differs from the setting in force.
         preview_ended: Emitted when a held thumb that started a preview is
             released, after `value_changed` has applied the value. It is
-            also emitted when the box's preview ends, after any value the
-            box applies.
+            also emitted when the program lets go of the thumb, which applies
+            nothing (`let_go`), and when the box's preview ends, after any
+            value the box applies.
         entry_refused: Emitted with the banner's first half after the box
             has dropped what it held. That is a refusal
             (`typed_setting_refusal`) when the box held text that is not a
@@ -3011,6 +3012,26 @@ class ParameterSlider(QWidget):
         self._previewing = False
         self.slider.cancel_hold()
         self._drop_entry(emit=False)
+
+    def let_go(self) -> None:
+        """Let go of a held thumb without applying its value, and end the preview it drew.
+
+        The dashboard calls this before it replaces the Areas, because the
+        slider may be deleted or hidden with its View, and would then never
+        see the mouse button released (`PL-DV2W`). The run goes on, so
+        `preview_ended` is emitted for a preview the thumb had started. A
+        thumb that is not held is left as it is, and so is an open box, which
+        ends when the focus leaves it (`_on_entry_left`).
+        """
+
+        if not self.slider.isSliderDown():
+            return
+
+        previewing, self._previewing = self._previewing, False
+        self.slider.cancel_hold()
+
+        if previewing:
+            self.preview_ended.emit()
 
     def open_entry(self) -> None:
         """Open the box in the slider's place, with the setting in force selected and the focus.

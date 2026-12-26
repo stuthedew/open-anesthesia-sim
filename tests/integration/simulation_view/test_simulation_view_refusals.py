@@ -7,8 +7,11 @@ These tests cover refusals shown as notices, and the halt.
 
 import dataclasses
 import logging
+from collections.abc import Callable
 
 import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from anesthesia_sim.app import simulation_view as simulation_view_module
@@ -33,6 +36,7 @@ from tests.integration.simulation_view.simulation_view_support import (
     _dials,
     _failing_assembly,
     _hold_thumb,
+    _paused_run_with_history,
     _settle,
     _shown_view,
     _take_fork,
@@ -267,6 +271,142 @@ def test_a_preview_rebuilt_on_changed_data_names_the_dial_in_the_banner_until_th
 
     assert controller.settings().fresh_gas_flow_l_min == 7.0
     assert run._notice_text.isHidden() is True
+
+
+def test_a_refused_preview_s_notice_ends_only_with_the_dial_it_names(
+    application: QApplication, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """`PL-DV2W`: letting go of one dial keeps the notice about a value typed for another.
+
+    The patient file changed after the run began, so the run refuses every
+    preview. With the flow handle held, 8 is typed in the cardiac output box,
+    and the banner names the cardiac output. Letting go of the flow handle
+    ends the flow's preview alone, so the banner keeps naming the cardiac
+    output until Escape drops the typed value. The failure log holds one
+    record for each dial.
+    """
+
+    controller = _paused_run_with_history(300)
+    view = _shown_view(application, controller)
+    run = view.runs[0]
+    flow, output = _dials(run)._fresh_gas_flow_slider, _dials(run)._cardiac_output_slider
+    on_file = load_reference_adult_parameters()
+    edited = dataclasses.replace(
+        on_file, muscle_volume_l=CompartmentVolume(on_file.muscle_volume_l + 1.0)
+    )
+    monkeypatch.setattr(uptake_system, "load_reference_adult_parameters", lambda: edited)
+
+    with caplog.at_level(logging.ERROR, logger="anesthesia_sim"):
+        _hold_thumb(flow, 6.0, FLOW_DISPLAY_DECIMALS)
+        output.open_entry()
+        output.entry.insert("8")
+        view.render_tick()
+        flow.slider.setSliderDown(False)
+        view.render_tick()
+
+    notice = run._notice_text.notice()
+    assert notice is not None
+    assert notice.startswith("Preview not drawn — the cardiac output preview would not start")
+    assert len(caplog.records) == 2
+
+    QTest.keyClick(output.entry, Qt.Key.Key_Escape)
+
+    assert run._notice_text.notice() is None
+
+
+def _press_escape_in_the_output_box(flow: ParameterSlider, output: ParameterSlider) -> None:
+    QTest.keyClick(output.entry, Qt.Key.Key_Escape)
+
+
+def _press_return_in_the_output_box(flow: ParameterSlider, output: ParameterSlider) -> None:
+    QTest.keyClick(output.entry, Qt.Key.Key_Return)
+
+
+def _release_the_flow_handle(flow: ParameterSlider, output: ParameterSlider) -> None:
+    flow.slider.setSliderDown(False)
+
+
+@pytest.mark.parametrize(
+    ("end_the_other", "still_previewed"),
+    [
+        (_press_escape_in_the_output_box, "fresh gas flow"),
+        (_press_return_in_the_output_box, "fresh gas flow"),
+        (_release_the_flow_handle, "cardiac output"),
+    ],
+    ids=["Escape in the box", "Return in the box", "release of the handle"],
+)
+def test_a_preview_shown_again_on_changed_data_is_refused_and_stops_no_run(
+    application: QApplication,
+    monkeypatch: pytest.MonkeyPatch,
+    end_the_other: Callable[[ParameterSlider, ParameterSlider], None],
+    still_previewed: str,
+) -> None:
+    """`PL-DV2W`: a preview is checked again when the one drawn over it ends.
+
+    The flow handle is held and 8 is typed in the cardiac output box, so both
+    dials have a preview. The patient file then changes, and one of the two
+    ends. The other's preview would now be of another patient. The banner says
+    so, and the run goes on. Without the second check, the frame raised that
+    refusal and halted every run.
+    """
+
+    controller = _paused_run_with_history(300)
+    view = _shown_view(application, controller)
+    run = view.runs[0]
+    flow, output = _dials(run)._fresh_gas_flow_slider, _dials(run)._cardiac_output_slider
+    on_file = load_reference_adult_parameters()
+    edited = dataclasses.replace(
+        on_file, muscle_volume_l=CompartmentVolume(on_file.muscle_volume_l + 1.0)
+    )
+
+    _hold_thumb(flow, 6.0, FLOW_DISPLAY_DECIMALS)
+    output.open_entry()
+    output.entry.insert("8")
+    view.render_tick()
+    before = _concentration(view).chart.preview_label(0)
+    monkeypatch.setattr(uptake_system, "load_reference_adult_parameters", lambda: edited)
+    end_the_other(flow, output)
+    view.render_tick()
+
+    notice = run._notice_text.notice()
+    assert before is not None
+    assert not controller.has_failed
+    assert notice is not None
+    assert notice.startswith(f"Preview not drawn — the {still_previewed} preview would not start")
+    assert _concentration(view).chart.preview_label(0) is None
+
+
+def test_a_preview_held_while_another_dial_is_set_on_changed_data_stops_no_run(
+    application: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`PL-DV2W`: a setting applied during a drag has the held dial's preview checked again.
+
+    The preview is computed from the settings in force, so an arrow key on the
+    cardiac output slider has the flow's preview built again. The patient file
+    changed after the flow handle was pressed, so that preview is refused.
+    """
+
+    controller = _paused_run_with_history(300)
+    view = _shown_view(application, controller)
+    run = view.runs[0]
+    flow, output = _dials(run)._fresh_gas_flow_slider, _dials(run)._cardiac_output_slider
+    output_before = controller.settings().cardiac_output_l_min
+    on_file = load_reference_adult_parameters()
+    edited = dataclasses.replace(
+        on_file, muscle_volume_l=CompartmentVolume(on_file.muscle_volume_l + 1.0)
+    )
+
+    _hold_thumb(flow, 6.0, FLOW_DISPLAY_DECIMALS)
+    view.render_tick()
+    monkeypatch.setattr(uptake_system, "load_reference_adult_parameters", lambda: edited)
+    QTest.keyClick(output.slider, Qt.Key.Key_Right)
+    view.render_tick()
+
+    notice = run._notice_text.notice()
+    assert controller.settings().cardiac_output_l_min > output_before
+    assert not controller.has_failed
+    assert notice is not None
+    assert notice.startswith("Preview not drawn — the fresh gas flow preview would not start")
 
 
 @pytest.mark.parametrize(
