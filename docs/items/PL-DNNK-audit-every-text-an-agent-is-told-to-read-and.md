@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: session-cost
 feature: executable-instructions
+milestone: v0.7.6
 touches: docs/resident-instructions.md, CLAUDE.md, docs/features.toml
 deferred-from: v0.8.0 - it changes how sessions are instructed, not the patient model, so the release does not wait on it
 added: 2026-12-26
