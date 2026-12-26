@@ -38,7 +38,7 @@ import subprocess
 import tomllib
 import warnings
 from collections import Counter
-from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from time import monotonic, sleep
@@ -53,6 +53,7 @@ from .model import (
     _front_matter_pairs,
     is_under,
     parse_front_matter,
+    parse_item,
     pr_number,
     recurrence_entry_reads,
     split_list,
@@ -1361,6 +1362,34 @@ def _listed_copy(root: Path, spec: str) -> str | None:
     call = vcs.call_git(["show", spec], root)
     text = call.answer
     return text if call.code == 0 and vcs.answered(text) else None
+
+
+def closed_here(root: Path, base: str, items_dir: str, items: Iterable[Item]) -> tuple[Item, ...]:
+    """The items this branch closes: closed in the checkout, and not closed on `base`.
+
+    Both ends are read, so an item that arrived closed by a merge of the base is
+    not taken for this branch's own. Only the item files the branch changed are
+    compared, since a closure changes one.
+
+    Raises `GitUnanswered` where git cannot give the base's copies, so a read
+    that failed is never a branch that closes nothing.
+    """
+    changed = {
+        Path(path).name for path in changed_paths(root, base) if is_under(path, (items_dir,))
+    }
+    held = vcs._items_at(base, root, items_dir, _git)
+    closing: list[Item] = []
+    for item in items:
+        if item.is_open or not item.identifier or Path(item.path).name not in changed:
+            continue
+        if (path := held.get(item.identifier)) is not None:
+            text = _listed_copy(root, f"{base}:{path}")
+            if text is None:
+                raise GitUnanswered(f"git did not give {base}'s copy of {path}")
+            if not parse_item(text, path).is_open:
+                continue
+        closing.append(item)
+    return tuple(closing)
 
 
 def sanctioned_queue_edit(root: Path, base: str, commits: tuple[str, ...], path: str) -> str:

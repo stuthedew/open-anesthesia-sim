@@ -1265,6 +1265,91 @@ def test_verify_names_self_when_the_claim_is_this_sessions_own(
     assert "this session's own" not in capsys.readouterr().out
 
 
+def _branch_closing_one(tmp_path: Path, token: str) -> tuple[Path, list[str]]:
+    """A branch that closes `PL-K7QX` under a claim by session `token`, and the run auditing it.
+
+    `PL-C2C2` is closed on the base and edited here, so it is changed and not
+    this branch's closure. `PL-D3D3` is edited and stays open.
+    """
+    root = tmp_path / "repo"
+    store = root / "docs" / "items"
+    store.mkdir(parents=True)
+
+    def git(*args: str) -> None:
+        subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
+
+    def closed(text: str) -> str:
+        return text.replace("status: ready", "status: done").replace(
+            "added:", "closed: 2026-08-24\nadded:"
+        )
+
+    git("-c", "init.defaultBranch=main", "init", "-q")
+    git("config", "user.email", "t@example.com")
+    git("config", "user.name", "T")
+    (root / "docket.toml").write_text('[docket]\ncheck_command = "true"\n', encoding="utf-8")
+    texts = {key: READY.replace("PL-B1B1", key) for key in ("PL-K7QX", "PL-C2C2", "PL-D3D3")}
+    texts["PL-C2C2"] = closed(texts["PL-C2C2"])
+    for key, text in texts.items():
+        (store / f"{key}-x.md").write_text(text, encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-qm", "base")
+    git("checkout", "-q", "-b", "claude/work")
+    claim = f"PL-K7QX: start\n\nClaim: PL-K7QX claude/work {token}"
+    git("commit", "-q", "--allow-empty", "-m", claim)
+    built = "\n**Built 2026-08-24.** The value is set.\n"
+    texts["PL-K7QX"] = closed(texts["PL-K7QX"]) + built
+    for key, text in texts.items():
+        (store / f"{key}-x.md").write_text(f"{text}\nA line more.\n", encoding="utf-8")
+    (root / "a.py").write_text("VALUE = 1\n", encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-qm", "PL-K7QX: do the thing and close it")
+    return root, ["verify", "--items", str(store), "--base", "main", "--today", "2026-08-24"]
+
+
+@pytest.mark.parametrize("flag", [(), ("--self",)])
+def test_verify_with_no_id_audits_what_this_branch_closes(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    flag: tuple[str, ...],
+) -> None:
+    """`PL-XNJ5`: the branch records which items it closes and whose claim holds them."""
+    _, ran = _branch_closing_one(tmp_path, "cse_ours")
+    monkeypatch.setenv(SESSION_VARIABLE, "cse_ours")
+
+    assert main([*ran, *flag]) == 0
+    by_itself = capsys.readouterr().out
+    assert main([*ran, "PL-K7QX", "--self"]) == 0
+
+    assert by_itself == ("Auditing what this branch closes: PL-K7QX.\n\n" + capsys.readouterr().out)
+
+
+def test_verify_with_no_id_refuses_a_branch_another_session_claimed(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, ran = _branch_closing_one(tmp_path, "cse_theirs")
+    monkeypatch.setenv(SESSION_VARIABLE, "cse_ours")
+
+    assert main(ran) == 1
+
+    out = capsys.readouterr().out
+    assert "another session claimed PL-K7QX on this branch" in out
+    assert "`bin/docket verify PL-K7QX` reviews its work" in out
+    assert "ACCEPT" not in out
+
+
+def test_verify_with_no_id_refuses_a_branch_that_closes_nothing(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Exit 1, since an audit of nothing must not read as one that passed."""
+    root, ran = _branch_closing_one(tmp_path, "cse_ours")
+    subprocess.run(["git", "checkout", "-q", "main"], cwd=root, check=True)
+
+    assert main(ran) == 1
+
+    assert "this branch closes no item that main holds open" in capsys.readouterr().out
+
+
 def test_digest_is_silent_on_an_empty_store(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
