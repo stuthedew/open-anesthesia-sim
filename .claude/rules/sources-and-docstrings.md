@@ -81,11 +81,10 @@ shape — it names what it rejects and points at
 
 **A refusal names what was refused.** An error message states the condition,
 the value that failed it, and where to read why the limit sits where it does.
-`src/anesthesia_sim/core/supported_ranges.py` is the worked example, and
-`src/anesthesia_sim/core/validation.py` is what it is being contrasted with: a
-message naming only the parameter leaves a rejected setting untraceable to the
-input that produced it, which `CLAUDE.md`'s safety-critical standard treats as
-part of the value rather than as presentation.
+`src/anesthesia_sim/core/supported_ranges.py` is the worked example, and `shown`
+in `src/anesthesia_sim/core/checked_number.py` writes the value. With the value
+in the message, a reader can trace a rejected setting to the input that produced
+it, which `CLAUDE.md`'s safety-critical standard requires.
 
 **A refusal a user reads also says what to do next**, such as the range a
 setting must fall in, or the action that clears the state. NUREG-0700 Rev. 3
