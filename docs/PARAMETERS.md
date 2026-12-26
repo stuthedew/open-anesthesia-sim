@@ -1616,8 +1616,10 @@ limitations.
 ### Desflurane's washout through the circle system
 
 **For developers.** Four tests in
-`tests/reference/test_published_wash_in_and_elimination.py` pin the figures of
-`docs/MODEL.md` § "Elimination at five minutes: does not agree".
+`tests/reference/test_published_wash_in_and_elimination.py` pin the model's
+ratios behind `docs/MODEL.md` § "Elimination at five minutes: does not agree",
+and `tests/reference/test_published_comparison_tables.py` holds every figure
+that section prints to those ratios.
 `test_desflurane_washout_at_the_default_fresh_gas_flow_regression_pin` pins
 desflurane's washout at the default fresh gas flow, reading that flow from the
 circuit's parameter file.
