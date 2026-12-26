@@ -1822,7 +1822,14 @@ def test_early_wash_in_matches_published_human_measurement(point: PublishedTimeP
     | Sevoflurane, n=7 | -0.54 to -0.69 SD | -0.22 SD | +0.48 to +0.77 SD |
     | Isoflurane, n=7 | -0.69 to -0.83 SD | -0.18 SD | +0.34 to +0.76 SD |
     | Isoflurane, n=8 | -0.59 to -0.67 SD | +0.08 SD | +0.32 to +1.06 SD |
-    | Desflurane, n=8 | +1.80 to +1.83 SD | +1.83 SD | +2.10 SD at 10 min, then +0.95 to +0.28 SD |
+    | Desflurane, n=8 | +1.80 to +1.83 SD | +1.83 SD | +0.28 to +2.10 SD |
+
+    Desflurane's last window does not move in one direction. It is +1.71 SD
+    at 7.5 minutes and +2.10 SD at 10 minutes, then falls to +0.95 SD at 12.5
+    minutes and +0.28 SD at 25 minutes. `docs/MODEL.md` § "The first 25
+    minutes of wash-in" prints the same four cohorts, and
+    `tests/reference/test_published_comparison_tables.py` holds every figure
+    it prints to the same runs this test makes.
 
     The table was first measured on 2026-10-18, when the driver kept the
     shipped circuit and set it back every 0.1 s. Seven of its figures were
