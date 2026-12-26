@@ -33,6 +33,7 @@ from .claims import (
     BY_YIELD,
     LAPSED,
     LIVE,
+    RELEASING_STATUSES,
     Hold,
     Holdings,
     claimed_here,
@@ -1582,14 +1583,16 @@ def _idle_state(hold: Hold) -> str:
     if hold.state == LAPSED:
         return "lapsed"
     if hold.released_by == BY_STATUS:
-        return "released by its `blocked` status"
+        if hold.status == "blocked":
+            return "released by its `blocked` status"
+        return "ended by a commit that closed or blocked the item"
     return "yielded"
 
 
 def _reclaim(hold: Hold) -> str:
     """The command that makes an idle train claim hold again."""
     claim = f"`bin/docket claim {hold.key}`"
-    if hold.released_by == BY_STATUS:
+    if hold.released_by == BY_STATUS and hold.status == "blocked":
         return f"Move {hold.key} out of `blocked`, commit that, then {claim}."
     return f"{claim} revives it."
 
@@ -2147,6 +2150,7 @@ def cmd_set(args: argparse.Namespace) -> int:
         print(f"{item.identifier}: {numbered}")
     print(f"  {path}")
     _say_unblocked(item, updated, changes, items, after, milestones)
+    _say_claim_ended(args, item, updated)
     _say_contradicted(changes, items, after, today)
     for line in render.generator_check_on_set(item, updated, config):
         print(line)
@@ -2200,6 +2204,33 @@ def _closing_pull_request(args: argparse.Namespace, item: Item) -> tuple[str | N
     if item.pr:
         return None, ""
     return number, f"pr: {number}, the pull request open on {branch}"
+
+
+def _say_claim_ended(args: argparse.Namespace, item: Item, updated: Item) -> None:
+    """Say that reopening an item leaves this branch without the claim it had on it.
+
+    A commit that closed or blocked the item ended the branch's claim, and
+    setting the status back does not revive it (`PL-LQ6H`). A session that
+    went on working would then hold nothing, and `docket next` would offer the
+    item to another. Silent where the claim is still live, such as where the
+    closing was never committed. Read from the refs this checkout has, without
+    a fetch, since the claim asked about is this branch's own.
+    """
+    if item.status not in RELEASING_STATUSES or updated.status in RELEASING_STATUSES:
+        return
+    inv = _invocation(args)
+    if inv.git is None or not inv.tracked or item.identifier not in _claimed_here(args):
+        return
+    read = holdings(inv.root, now=_now(args), items_dir=inv.tracked, runner=inv.git)
+    if any(
+        hold.key == item.identifier and hold.ref == read.head and hold.released_by == BY_STATUS
+        for hold in read.holds
+    ):
+        print(
+            f"{item.identifier}: this branch's claim ended when a commit set the item to "
+            f"`{item.status}`. To go on working it here, commit this change, then run "
+            f"`bin/docket claim {item.identifier}`"
+        )
 
 
 def _say_contradicted(
@@ -3803,8 +3834,8 @@ class _Train:
     is the first live train claim on `HEAD`'s branch, and `closed` a train
     claim this branch released by closing its item, which a refusal names.
     `idle` is one on an item this branch's copy still holds open whose claim
-    is not live - lapsed, yielded, or released by `blocked` - which a fresh
-    claim revives, so it is the item to cut under rather than a reason to file
+    is not live - lapsed, yielded, or ended by a releasing status - which a
+    fresh claim replaces, so it is the item to cut under rather than a reason to file
     a second.
 
     Mine by branch name, not by `Hold.mine`'s session token, as `arming` and

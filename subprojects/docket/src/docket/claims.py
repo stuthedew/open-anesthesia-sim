@@ -44,9 +44,15 @@ releases the claim it names and sorts immediately ahead of it, so a successor
 inherits the dead claim's place rather than queueing behind claims made while
 it stood.
 
-**A claim ends in one of five ways**: a `Yield:` on its branch, the branch's
-own copy of the item reaching a status in `RELEASING_STATUSES` (`releases`), a
-takeover, a lapse, or landing. Landing is derived, at two levels. A branch the
+**A claim ends in one of five ways, and no ended claim comes back**: a `Yield:`
+on its branch, the branch's own copy of the item reaching a status in
+`RELEASING_STATUSES` (`releases`), a takeover, a lapse, or landing. Setting the
+item back to an open status does not revive the claim that its closing or
+blocking ended, because another session may have claimed the item in between.
+The branch then needs a new `Claim:`, as it does after a yield or a lapse. So
+the status is read at each commit that wrote the item's file since the claim,
+and not only at the branch's tip (`_status_ends`, `PL-LQ6H`). Landing is
+derived, at two levels. A branch the
 base contains holds nothing. A branch whose content the base holds is read for
 its live claims alone, because a branch that took another pull request's head
 and then claimed holds nothing of its own until it commits work, and the base
@@ -93,7 +99,7 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Callable, Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -437,6 +443,9 @@ class _Commit:
     paths: tuple[str, ...]
     #: The blobs the commit wrote: the new side of each change but a deletion.
     added: tuple[str, ...] = ()
+    #: Each change as its path, the blob it replaced and the blob it wrote, with
+    #: `""` for the side that an added or deleted file does not have.
+    changes: tuple[tuple[str, str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -460,13 +469,15 @@ class _Claim:
 
 
 @dataclass(frozen=True)
-class _Yield:
-    """One `Yield:` bound to its branch."""
+class _End:
+    """One commit that ends its branch's claim on an item: a `Yield:`, or a releasing status."""
 
     key: str
     branch: str
     committed: datetime
     position: int
+    #: `BY_YIELD` or `BY_STATUS`.
+    by: str
 
 
 def named_id(name: str, stored: Callable[[str], bool]) -> str:
@@ -569,7 +580,6 @@ def holdings(
             claimed_histories[branch] = history
 
     claims, yields, malformed = _events(claimed_histories, claimed, remotes)
-    episodes = _episodes(claims, yields)
     successors = _takeovers(claims, remotes)
     superseded = set(successors.values())
     by_identity = {claim.identity: claim for claim in claims}
@@ -599,13 +609,24 @@ def holdings(
     copies[base] = _items_at(base, root, items_dir, run)
     on_base = set(copies[base])
 
+    # Where the branch's copy shows a releasing status now, the loop below reads
+    # the claim as ended from the tip alone, so its commits are not read.
+    reopened = [
+        claim
+        for claim in claims
+        if not releases(status(tips[claim.branch], claim.key), status(base, claim.key))
+    ]
+    episodes = _episodes(
+        claims, [*yields, *_status_ends(reopened, claimed_histories, prefix, root, run)]
+    )
+
     def stored(ref: str) -> Callable[[str], bool]:
         """Whether the base's copy of the store or `ref`'s holds an id: whether it names an item."""
         return lambda key: key in on_base or key in _copy(ref, items_dir, root, run, copies)
 
     landed: dict[str, dict[int, bool]] = {}
     ranked: list[tuple[tuple[datetime, str, int, datetime, str], str, str, Hold]] = []
-    for (key, branch), (episode, yielded) in episodes.items():
+    for (key, branch), (episode, ended) in episodes.items():
         standing = [claim for claim in episode if claim.identity not in superseded]
         unspent = [
             claim
@@ -620,7 +641,7 @@ def holdings(
                 landed.setdefault(branch, {}),
             )
         ]
-        end = moment if yielded is None else yielded
+        end = moment if ended is None else ended.committed
         # The earliest claim whose lease is unbroken holds; any later claim in
         # the same chain is a renewal of it. Where every chain broke, the last
         # claim made stands for the episode, lapsed.
@@ -640,8 +661,8 @@ def holdings(
         current = fields.get("status", "")
         if not standing:
             state, released_by = RELEASED, BY_OVER
-        elif yielded is not None:
-            state, released_by = RELEASED, BY_YIELD
+        elif ended is not None:
+            state, released_by = RELEASED, ended.by
         elif releases(current, status(base, key)):
             state, released_by = RELEASED, BY_STATUS
         elif is_closed_status(status(base, key)):
@@ -1182,7 +1203,7 @@ def _history(names: list[str], base: str, root: Path, run: Runner) -> list[_Comm
         ),
         root,
     )
-    entries: list[tuple[list[str], list[str], list[str]]] = []
+    entries: list[tuple[list[str], list[tuple[str, str, str]]]] = []
     # Split on the NUL `-z` ends every field with, never `splitlines()`: that
     # also breaks at `\x1e`, the separator between one key's values, and read
     # that way a commit claiming two items lost both claims and itself. Git
@@ -1196,15 +1217,17 @@ def _history(names: list[str], base: str, root: Path, run: Runner) -> list[_Comm
             path = next(words, "")
             parts = word.split()
             if entries:
-                entries[-1][1].append(path)
-                if len(parts) == 5 and set(parts[3]) != {"0"}:
-                    entries[-1][2].append(parts[3])
+                # git writes a blob of zeros for the side an added or deleted
+                # file does not have.
+                sides = parts[2:4] if len(parts) == 5 else ["", ""]
+                before, after = ("" if set(side) == {"0"} else side for side in sides)
+                entries[-1][1].append((path, before, after))
             continue
         fields = word.split("\x1f", _FIELDS - 1)
         if len(fields) == _FIELDS:
-            entries.append((fields, [], []))
+            entries.append((fields, []))
     history: list[_Commit] = []
-    for fields, paths, added in entries:
+    for fields, changes in entries:
         commit, authored, committed, parents, claims, yields, subject = fields
         if not parents.strip():
             return None
@@ -1221,8 +1244,9 @@ def _history(names: list[str], base: str, root: Path, run: Runner) -> list[_Comm
                 claims=_values(claims),
                 yields=_values(yields),
                 subject=subject,
-                paths=tuple(paths),
-                added=tuple(added),
+                paths=tuple(path for path, _, _ in changes),
+                added=tuple(after for _, _, after in changes if after),
+                changes=tuple(changes),
             )
         )
     return history
@@ -1235,7 +1259,7 @@ def _values(field: str) -> tuple[str, ...]:
 
 def _events(
     histories: dict[str, list[_Commit]], branches: dict[str, list[str]], remotes: frozenset[str]
-) -> tuple[list[_Claim], list[_Yield], tuple[str, ...]]:
+) -> tuple[list[_Claim], list[_End], tuple[str, ...]]:
     """Every claim and yield bound to the branch it was read on, and each unparsed trailer.
 
     A commit speaks only through its trailers, and each binds to a branch only
@@ -1245,7 +1269,7 @@ def _events(
     which carries no trailer, claims nothing at all (`PL-CH3Z`).
     """
     claims: dict[tuple[str, str, str], _Claim] = {}
-    yields: list[_Yield] = []
+    yields: list[_End] = []
     malformed: dict[tuple[str, str], str] = {}
     for branch, history in histories.items():
         for position, entry in enumerate(history):
@@ -1258,11 +1282,12 @@ def _events(
                     malformed.setdefault((entry.commit, text), f"{where}: Yield: {text}")
                 elif _head_name(parsed_yield[1], remotes) == branch:
                     yields.append(
-                        _Yield(
+                        _End(
                             key=parsed_yield[0],
                             branch=branch,
                             committed=entry.committed,
                             position=position,
+                            by=BY_YIELD,
                         )
                     )
             for text in entry.claims:
@@ -1344,36 +1369,91 @@ def _takeovers(
     return named
 
 
-def _episodes(
-    claims: list[_Claim], yields: list[_Yield]
-) -> dict[tuple[str, str], tuple[list[_Claim], datetime | None]]:
-    """Per item and branch, the claims of the latest episode and when a yield ended it.
+def _status_ends(
+    claims: Collection[_Claim],
+    histories: Mapping[str, list[_Commit]],
+    prefix: str,
+    root: Path,
+    run: Runner,
+) -> list[_End]:
+    """Each commit after a claim that moved the claimed item to a releasing status.
 
-    A yield ends the episode open when it is read, and a claim after it opens
-    the next; a yield with no episode open ends nothing. Within one commit a
-    yield is read before a claim, so a commit carrying both leaves the branch
-    holding the item - the reading that errs toward a hold. Earlier episodes all
-    ended in a yield, and nothing about who holds the item now depends on them.
+    Such a commit ends the claim for good, whatever a later commit sets the
+    item to (`PL-LQ6H`). The branch's tip alone cannot say so: once the item is
+    set back to `ready`, its tip reads as if the item had never been closed.
+
+    The status is compared with the one the same commit replaced, and not with
+    the base's copy as `releases` compares the tip's. A commit that edits an
+    item somebody else blocked leaves the status as it was, so it ends nothing.
+    A comparison with the base would change its answer when the base blocks the
+    item later, and the ended claim would come back.
     """
-    events: dict[tuple[str, str], list[tuple[int, int, _Claim | _Yield]]] = {}
-    for ended in yields:
-        events.setdefault((ended.key, ended.branch), []).append((ended.position, 0, ended))
+    since: dict[tuple[str, str], int] = {}
+    for claim in claims:
+        held = (claim.key, claim.branch)
+        since[held] = min(claim.position, since.get(held, claim.position))
+    ends: list[_End] = []
+    for (key, branch), start in since.items():
+        history = histories[branch]
+        for position in range(start + 1, len(history)):
+            entry = history[position]
+            sides = [
+                (before, after)
+                for path, before, after in entry.changes
+                if path.startswith(prefix) and _item_named(path) == key
+            ]
+            wrote = _written_status((after for _, after in sides), root, run)
+            if wrote not in RELEASING_STATUSES:
+                continue
+            if wrote != _written_status((before for before, _ in sides), root, run):
+                ends.append(_End(key, branch, entry.committed, position, BY_STATUS))
+    return ends
+
+
+def _written_status(blobs: Iterable[str], root: Path, run: Runner) -> str:
+    """The `status:` in the first of these item file blobs, or `""` where there is none.
+
+    More than one path carries an item's id only where a commit renamed its
+    file, and then one side of each change is empty.
+    """
+    blob = next((blob for blob in blobs if blob), "")
+    if not blob:
+        return ""
+    fields, _body, _declined = parse_front_matter(run(["show", blob], root))
+    return fields.get("status", "").strip()
+
+
+def _episodes(
+    claims: list[_Claim], ends: list[_End]
+) -> dict[tuple[str, str], tuple[list[_Claim], _End | None]]:
+    """Per item and branch, the claims of the latest episode and what ended it.
+
+    A yield, or a commit that moved the item to a releasing status, ends the
+    episode open when it is read, and a claim after it opens the next; an end
+    with no episode open ends nothing. Within one commit an end is read before
+    a claim, so a commit carrying both leaves the branch holding the item - the
+    reading that errs toward a hold. Earlier episodes have all ended, and
+    nothing about who holds the item now depends on them.
+    """
+    events: dict[tuple[str, str], list[tuple[int, int, _Claim | _End]]] = {}
+    for end in ends:
+        events.setdefault((end.key, end.branch), []).append((end.position, 0, end))
     for claim in claims:
         events.setdefault((claim.key, claim.branch), []).append((claim.position, 1, claim))
-    episodes: dict[tuple[str, str], tuple[list[_Claim], datetime | None]] = {}
+    episodes: dict[tuple[str, str], tuple[list[_Claim], _End | None]] = {}
     for held, found in events.items():
         episode: list[_Claim] = []
-        yielded: _Yield | None = None
+        ended: _End | None = None
         for _, _, event in sorted(found, key=lambda entry: (entry[0], entry[1])):
-            if isinstance(event, _Yield):
-                if episode and yielded is None:
-                    yielded = event
+            if isinstance(event, _End):
+                if episode and ended is None:
+                    ended = event
             else:
-                if yielded is not None:
-                    episode, yielded = [], None
+                if ended is not None:
+                    episode, ended = [], None
                 episode.append(event)
         if episode:
-            episodes[held] = (episode, None if yielded is None else yielded.committed)
+            episodes[held] = (episode, ended)
     return episodes
 
 
@@ -1452,10 +1532,16 @@ def _touched(history: list[_Commit], prefix: str) -> dict[str, tuple[int, str]]:
         for path in entry.paths:
             if not path.startswith(prefix):
                 continue
-            match = ITEM_FILE_RE.match(path.rsplit("/", 1)[-1])
-            if match is not None:
-                found[match.group(1).upper()] = (position, path)
+            key = _item_named(path)
+            if key:
+                found[key] = (position, path)
     return found
+
+
+def _item_named(path: str) -> str:
+    """The id at the head of an item file's name, or `""` where the name carries none."""
+    match = ITEM_FILE_RE.match(path.rsplit("/", 1)[-1])
+    return "" if match is None else match.group(1).upper()
 
 
 def _landed_through(
