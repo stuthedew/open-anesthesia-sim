@@ -25,7 +25,7 @@ verify: grep -qF 'the numbers are not the order' .claude/skills/docket/modes/clo
 
 | File | What was wrong | What showed it |
 | --- | --- | --- |
-| `ui-reader.md` | Two function names that do not exist | `format_mac_reference` and `format_mac_awake_reference` in `app/formatting.py` |
+| `ui-reader.md` | Two function names that do not exist, and the MAC-awake line was said to give the divisor | `format_mac_reference` and `format_mac_awake_reference` in `app/formatting.py`; only the first gives the divisor |
 | `sources-and-docstrings.md` | Most stored values were said to come from a reference implementation | `tools/source_tier_counts.py` counts 13 of 49 |
 | `test-oracles.md` | A 10% MAC-awake error was said to pass today | `test_mac_awake_matches_its_adopted_primary_source` catches it since `PL-H1JH` |
 | `run-is-its-definition.md` | `predicted_states` was said to split the preview | `preview_window` in `app/controller.py` splits it |
@@ -33,7 +33,7 @@ verify: grep -qF 'the numbers are not the order' .claude/skills/docket/modes/clo
 | `scope-milestone/writing.md` | CI was said to fail while the scoping item stays open | Only `bin/docket set` reads an open item's search |
 | `pull-request/SKILL.md` | A session link was said to survive below the robot line | `#2442` lost it (`PL-RK4Y`) |
 | `pull-request/SKILL.md` | Green CI was said to merge half the work of a held pull request | `merge-hold` refuses that, except for a missing blind review pass (`PL-KH7Y`) |
-| `docket/SKILL.md` | `make docket` was said to be only `docket check` | The Makefile also runs `tools/generator_check.py` |
+| `docket/SKILL.md` | `make docket` was said to be only `docket check` | Its Makefile target also runs `tools/generator_check.py`, which `make check` does not |
 | `picking.md`, `start.md`, `coordinator.md` | A Projects trial was described as running | `PL-NZC0` closed on 2026-10-25 |
 | `picking.md` | An item no milestone places was said to print nothing | `plan.py` prints "Placed by no section of" |
 | `picking.md` | Safety work was said to run at high effort | `docket.toml` sets `xhigh` |

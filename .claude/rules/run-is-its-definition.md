@@ -76,8 +76,9 @@ a stored state passes the terms stored beside it
 so the record holds no state for it. It calls `predicted_states` in
 `src/anesthesia_sim/core/prediction.py`, which takes one-second steps from the
 state stored at the reach, for the first `PREVIEW_EXACT_S` seconds. After that
-it calls `predicted_states_at` for the drawn seconds alone. The predicted states go only into the window the
-chart draws. `RunDefinition` holds only the run's settings, as stretches, and
+`preview_window` calls `predicted_states_at` for the drawn seconds and for any
+second at which a drawn ratio crosses equilibrium between them. The predicted
+states go only into the window the chart draws. `RunDefinition` holds only the run's settings, as stretches, and
 computes no state (`PL-Z6C8`).
 
 ## `RecordedQuantity` and `RecordedSeries` name a trace
