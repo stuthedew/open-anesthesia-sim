@@ -136,7 +136,7 @@ import re
 import sys
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path, PurePosixPath
 
 from .claiming import _git
@@ -421,18 +421,21 @@ REPAIR_EXCEPTION = (
 )
 
 #: The commit trailer a session records its own switch of auto-merge off in,
-#: with the value `AUTO_MERGE_OFF - <why>`. GitHub names the owner's account
+#: with the value `AUTO_MERGE_OFF <time of the switch> - <why>`. GitHub names the owner's account
 #: as the actor of every arm and every disarm, the ones a session makes
 #: through its tools included, so nothing the forge keeps says who switched it
 #: off (`PL-8TPV`, checked on `#1478` and `#1586`, 2026-10-18). A session
 #: switches it off only before a push that brings a hold, or when told to
 #: change nothing, so it records that in the next commit it makes; a switch no
-#: record covers is the owner's.
+#: record covers is the owner's. The time says which switch the record is for.
+#: Without it, a session's late record of its own switch covered one that the
+#: owner had made since (`PL-G65L`).
 AUTO_MERGE = "Auto-merge"
 AUTO_MERGE_OFF = "off"
 
 #: What a `hold` tells a session when auto-merge was switched off and no
-#: commit records this session doing it. The owner switches it off to choose
+#: commit records this session doing it, with `{at}` for the time of the
+#: switch as the forge gives it. The owner switches it off to choose
 #: the order pull requests merge in, so a session that armed it again, or
 #: merged it once CI was green, would override that choice: ten switches on
 #: five pull requests on 2026-10-17 were the owner's, and the sessions read
@@ -440,9 +443,9 @@ AUTO_MERGE_OFF = "off"
 OWNER_OFF = (
     "  The owner switched auto-merge off to hold it back, most often so that another pull "
     "request merges first. Leave it off, and arm or merge it only on the owner's word. If "
-    "this session switched it off itself, as its own transcript shows, record that as "
-    f"`{AUTO_MERGE}: {AUTO_MERGE_OFF} - <why>` in the last paragraph of a commit made after "
-    "the switch, and ask again."
+    "this session made that switch itself, as its own transcript shows, put "
+    f"`{AUTO_MERGE}: {AUTO_MERGE_OFF} {{at}} - <why>` in the last paragraph of its next "
+    "commit, and ask again."
 )
 
 #: The commit trailer a session records close-out step 9's blind generalist
@@ -1385,8 +1388,8 @@ class Verdict:
             return (
                 f"behind {self.behind} - {self.base} has {self.behind} {commits} {self.branch} "
                 "lacks, and main merges only an up-to-date branch",
-                f"  Bring it in once - `update_pull_request_branch`, or merge {self.base} and "
-                "push - then ask again.",
+                f"  Bring it in once - `git fetch`, `git merge {self.base}`, `git push` - "
+                "then ask again.",
             )
         if self.answer == ARM:
             said = [
@@ -1477,13 +1480,14 @@ class Verdict:
             said.append(f"  {self._shown(self.read)}")
         said.append(
             "  Leave auto-merge off, disarming it before the push that brings this if it is "
-            f"armed and recording that as `{AUTO_MERGE}: {AUTO_MERGE_OFF} - <why>` in the next "
-            "commit"
+            "armed"
             + (
-                ", and keep the pull request a draft while a claim holds it."
+                ", and keep the pull request a draft while a claim holds it. "
                 if self.claims
-                else "."
+                else ". "
             )
+            + "After disarming it, ask again for the line that records the switch as this "
+            "session's."
         )
         # A session never arms a held pull request, so one that held before
         # this push and is armed was armed by the owner, and the repair rides
@@ -1491,7 +1495,7 @@ class Verdict:
         if not self.claims:
             said.append(REPAIR_EXCEPTION)
         if self.switched_off:
-            said.append(OWNER_OFF)
+            said.append(OWNER_OFF.format(at=self.switched_off))
         # A claim keeps the pull request a draft, which nobody is asked to read.
         if self.unjudged and not self.claims:
             said.append(JUDGE_ASK)
@@ -1559,7 +1563,7 @@ class Verdict:
         if self.switched_off:
             reasons.append(
                 f"auto-merge was switched off at {self.switched_off}, after it was armed, and "
-                "no commit since records this session doing it"
+                "no commit records this session making that switch"
             )
         if self.moved:
             reasons.append(
@@ -1637,7 +1641,7 @@ def arm(
     **And its auto-merge may have been switched off by the owner** (`PL-8TPV`).
     `auto_merge` asks the forge for the latest switch on an open pull request,
     given its number. A switch off holds the pull request unless an
-    `AUTO_MERGE` record on a commit made since covers it. A forge that could
+    `AUTO_MERGE` record that carries its time covers it. A forge that could
     not be asked counts as unread.
 
     **And its blind review passes may never have run** (`PL-HDRN`).
@@ -1795,7 +1799,7 @@ def _read_forge(
     """Ask the forge whether the pull request merged, and whether its auto-merge was switched off.
 
     A merge returns at once, since nothing else changes the answer then. A
-    switch off counts only where no commit since records it as the session's
+    switch off counts only where no commit records that switch as the session's
     own (`AUTO_MERGE`).
     """
     pull, merged, unread = _newest_merge(
@@ -2327,28 +2331,37 @@ def _switched_off_here(
 ) -> tuple[bool, tuple[str, ...]]:
     """Whether a commit of the branch records this session switching auto-merge off at `at`.
 
-    A record counts when its commit's committer date is `at` or later: a
-    session switches it off and then commits, so a record made before the
-    switch cannot be for it. A time that does not parse leaves the answer
-    unread, and so does a commit date that does not.
+    A record counts when it carries the time of that switch, whenever its commit
+    was made. A commit's date cannot say which switch a record is for, because
+    a session may record its own switch after the owner has made a later one
+    (`PL-G65L`). A record with no time, or with one that does not parse, covers
+    nothing, so the pull request is held. A switch whose own time does not
+    parse leaves the answer unread.
     """
     try:
-        switched = datetime.fromisoformat(at.replace("Z", "+00:00"))
+        switched = _instant(at)
     except ValueError:
         return False, (f"the forge's time for the switch, {at!r}, is not a time",)
-    fmt = f"--format=%cI%x1f%(trailers:key={AUTO_MERGE},valueonly,unfold,separator=%x1e)"
-    for line in split_lines(run(["log", fmt, f"{base}..{tip}", "--"], root)):
-        when, _, values = line.partition("\x1f")
-        said = [value for value in values.split("\x1e") if value.strip()]
-        if not any(value.partition(" - ")[0].strip().lower() == AUTO_MERGE_OFF for value in said):
+    fmt = f"--format=%(trailers:key={AUTO_MERGE},valueonly,unfold)"
+    for value in split_lines(run(["log", fmt, f"{base}..{tip}", "--"], root)):
+        state, _, time = value.partition(" - ")[0].strip().partition(" ")
+        if state.lower() != AUTO_MERGE_OFF:
             continue
         try:
-            committed = datetime.fromisoformat(when)
+            if _instant(time.strip()) == switched:
+                return True, ()
         except ValueError:
-            return False, (f"a commit's date, {when!r}, is not a time",)
-        if committed >= switched:
-            return True, ()
+            continue
     return False, ()
+
+
+def _instant(text: str) -> datetime:
+    """The time `text` names in ISO 8601, taken as UTC where it gives no offset.
+
+    `ValueError` where it names none.
+    """
+    found = datetime.fromisoformat(text)
+    return found if found.tzinfo else found.replace(tzinfo=UTC)
 
 
 def _since_change(
