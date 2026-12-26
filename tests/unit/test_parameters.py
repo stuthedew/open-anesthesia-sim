@@ -25,6 +25,7 @@ from anesthesia_sim.core.parameters import (
     MAC_STORED_AT_AGE_YEARS,
     MACHINE_DATA_FILENAMES,
     MACHINE_SCHEMA_VERSIONS,
+    READ_DEPTHS,
     SOURCE_TIERS,
     AgentParameters,
     MacAwakeReference,
@@ -49,7 +50,7 @@ REFUSAL_REASON = r", and [^ ]+ is (?:not finite|not greater than zero|negative)$
 
 def _valid_agent_payload() -> dict[str, object]:
     return {
-        "schema_version": 5,
+        "schema_version": 6,
         "id": "test-agent",
         "display_name": "Test Agent",
         "blood_gas_partition_coefficient": 0.5,
@@ -74,6 +75,7 @@ def _valid_agent_payload() -> dict[str, object]:
                 "tier": "primary",
                 "adopted": True,
                 "authority_for": ["blood_gas_partition_coefficient"],
+                "read_depth": "full-text",
                 "note": "Test source only",
             }
         ],
@@ -82,7 +84,7 @@ def _valid_agent_payload() -> dict[str, object]:
 
 def _valid_patient_payload() -> dict[str, object]:
     return {
-        "schema_version": 3,
+        "schema_version": 4,
         "id": "test-patient",
         "display_name": "Test Patient",
         "weight_kg": 70.0,
@@ -102,6 +104,7 @@ def _valid_patient_payload() -> dict[str, object]:
                 "tier": "primary",
                 "adopted": True,
                 "authority_for": ["weight_kg"],
+                "read_depth": "full-text",
                 "note": "Test source only",
             }
         ],
@@ -110,7 +113,7 @@ def _valid_patient_payload() -> dict[str, object]:
 
 def _valid_breathing_circuit_payload() -> dict[str, object]:
     return {
-        "schema_version": 3,
+        "schema_version": 4,
         "id": "test-circle-system",
         "display_name": "Test circle system",
         "circuit_volume_l": 7.0,
@@ -122,6 +125,7 @@ def _valid_breathing_circuit_payload() -> dict[str, object]:
                 "tier": "reference-implementation",
                 "adopted": False,
                 "authority_for": [],
+                "read_depth": "full-text",
                 "note": "test only",
             }
         ],
@@ -414,7 +418,7 @@ def test_loads_reference_adult_parameters() -> None:
 
 def test_rejects_unknown_schema_version() -> None:
     payload = _valid_agent_payload()
-    payload["schema_version"] = 6
+    payload["schema_version"] = 7
 
     with pytest.raises(SimulationConfigurationError, match="unsupported schema_version"):
         parse_agent_parameters(payload)
@@ -1963,6 +1967,74 @@ def test_every_shipped_source_declares_a_tier_and_an_adoption() -> None:
             assert isinstance(source.adopted, bool), (parameters.id, source.citation)
 
 
+def test_every_shipped_source_says_how_much_of_it_was_read() -> None:
+    """Every `sources` entry has a `read_depth`, and one document has the same one in every file.
+
+    Five notes gave no reading depth until 2026-12-26, so a reader could not
+    tell whether their figures came from a paper or from its abstract
+    (`PL-Q4B2`). The same paper is cited in several files, so two depths for one URL mean
+    that one of the entries is out of date.
+    """
+
+    parameter_sets: list[Any] = [
+        *(load_agent_parameters(agent_id) for agent_id in AGENT_DATA_FILENAMES),
+        load_reference_adult_parameters(),
+        *(load_machine_parameters(machine_id) for machine_id in MACHINE_DATA_FILENAMES),
+    ]
+    depths: dict[str, set[str | None]] = {}
+
+    for parameters in parameter_sets:
+        for source in parameters.sources:
+            assert source.read_depth in READ_DEPTHS, (parameters.id, source.citation)
+            depths.setdefault(source.url, set()).add(source.read_depth)
+
+    assert {url: found for url, found in depths.items() if len(found) > 1} == {}
+
+
+@pytest.mark.parametrize(
+    ("parse", "valid_payload"),
+    (
+        (parse_agent_parameters, _valid_agent_payload),
+        (parse_reference_adult_parameters, _valid_patient_payload),
+        (parse_breathing_circuit_parameters, _valid_breathing_circuit_payload),
+    ),
+)
+def test_a_file_at_its_current_version_must_say_how_much_of_each_source_was_read(
+    parse: Callable[[object], Any], valid_payload: Callable[[], dict[str, Any]]
+) -> None:
+    """The version before the current one has no such field, and its entries load as None.
+
+    None says that the file does not say. A reader never sees a depth that
+    nobody recorded (`PL-Q4B2`).
+    """
+
+    payload = valid_payload()
+    assert parse(payload).sources[0].read_depth == "full-text"
+
+    del _source_entries(payload)[0]["read_depth"]
+    with pytest.raises(
+        SimulationConfigurationError,
+        match=rf"sources\[0\] .* has no read_depth, which schema_version "
+        rf"{payload['schema_version']} and later require",
+    ):
+        parse(payload)
+
+    payload["schema_version"] -= 1
+    assert parse(payload).sources[0].read_depth is None
+
+
+@pytest.mark.parametrize("read_depth", ["skimmed", "", None, True])
+def test_rejects_a_read_depth_outside_the_vocabulary(read_depth: object) -> None:
+    payload = _valid_agent_payload()
+    _source_entries(payload)[0]["read_depth"] = read_depth
+
+    with pytest.raises(
+        SimulationConfigurationError,
+        match=r"(?s)sources\.0\.read_depth.*must be one of \['full-text', 'part', 'abstract'",
+    ):
+        parse_agent_parameters(payload)
+
+
 def test_the_reference_patient_records_its_provenance_gap() -> None:
     """The reference patient adopts no primary measurement for any of its eleven parameters.
 
@@ -2447,8 +2519,8 @@ def test_a_second_machine_profile_loads_by_its_id_and_a_run_built_for_it_uses_it
     assert shipped_circuit.time_constant_s == pytest.approx(90.0)
 
 
-def _machine_window_widened_to_4(monkeypatch: Any) -> None:
-    """Widen the machine family's window to versions 3 and 4, as a first real widening might."""
+def _machine_window_widened_to_5(monkeypatch: Any) -> None:
+    """Widen the machine family's window to versions 3 to 5, as the next real widening might."""
 
     monkeypatch.setattr(
         parameters_module,
@@ -2456,8 +2528,8 @@ def _machine_window_widened_to_4(monkeypatch: Any) -> None:
         SupportedSchemaVersions(
             data_files=MACHINE_SCHEMA_VERSIONS.data_files,
             minimum=3,
-            current=4,
-            widened_because="test only: a version 4 in which every version 3 key keeps its meaning",
+            current=5,
+            widened_because="test only: a version 5 in which every earlier key keeps its meaning",
         ),
     )
 
@@ -2471,16 +2543,16 @@ def test_a_machine_only_schema_bump_leaves_the_agent_files_loading(monkeypatch: 
     the patient file fail to load. Each then had to be edited for a change that
     had nothing to do with it. The last assertion checks that the families
     really are independent. The machine family accepting version 3 must not
-    make the agent family accept it too, now that agent files are at version 5
+    make the agent family accept it too, now that agent files start at version 5
     (`PL-KZ99`, `PL-LBVN`).
     """
 
-    _machine_window_widened_to_4(monkeypatch)
+    _machine_window_widened_to_5(monkeypatch)
 
     newer_machine = _valid_breathing_circuit_payload()
-    newer_machine["schema_version"] = 4
+    newer_machine["schema_version"] = 5
 
-    assert parse_breathing_circuit_parameters(newer_machine).schema_version == 4
+    assert parse_breathing_circuit_parameters(newer_machine).schema_version == 5
     assert load_reference_circle_system_parameters().id == "reference_circle_system"
 
     for agent_id in AGENT_DATA_FILENAMES:
@@ -2492,19 +2564,20 @@ def test_a_machine_only_schema_bump_leaves_the_agent_files_loading(monkeypatch: 
 
     with pytest.raises(
         SimulationConfigurationError,
-        match=re.escape("agent files (data/agents/) at schema_version 5 (see"),
+        match=re.escape("agent files (data/agents/) at schema_version 5 to 6 (see"),
     ):
         parse_agent_parameters(older_agent)
 
 
-@pytest.mark.parametrize("offset", (-1, 1))
+@pytest.mark.parametrize("newer", (False, True), ids=("too old", "too new"))
 @pytest.mark.parametrize(
-    ("parse", "valid_payload", "data_files", "current"),
+    ("parse", "valid_payload", "data_files", "oldest"),
     (
         # Agent files moved to version 4 when they gained the liquid's density
         # and molar mass (`PL-KZ99`), and to version 5 when the MAC key was
-        # renamed for the age it holds (`PL-LBVN`). The other two families are
-        # still at 3.
+        # renamed for the age it holds (`PL-LBVN`). Each family's next version
+        # added a source's reading depth and still accepts the one before
+        # (`PL-Q4B2`).
         (parse_agent_parameters, _valid_agent_payload, "agent files (data/agents/)", 5),
         (
             parse_reference_adult_parameters,
@@ -2524,39 +2597,42 @@ def test_each_family_refuses_a_version_outside_its_window_and_names_itself(
     parse: Callable[[object], object],
     valid_payload: Callable[[], dict[str, object]],
     data_files: str,
-    current: int,
-    offset: int,
+    oldest: int,
+    newer: bool,
 ) -> None:
     """A reader of the error can tell a machine-schema problem from an agent one.
 
-    The test covers versions below the window as well as above it. Exact
-    equality refused both, and a window one version wide still does, so
-    nothing that loads today changes.
+    The test covers the version just below each window and the one just above.
+    Both versions inside the window load.
     """
 
-    version = current + offset
+    version = oldest + 2 if newer else oldest - 1
     payload = valid_payload()
+    for accepted in (oldest, oldest + 1):
+        payload["schema_version"] = accepted
+        parse(payload)
     payload["schema_version"] = version
 
     with pytest.raises(
         SimulationConfigurationError,
         match=re.escape(
             f"unsupported schema_version: {version}; this build reads {data_files} "
-            f"at schema_version {current} (see SupportedSchemaVersions in core/parameters.py)"
+            f"at schema_version {oldest} to {oldest + 1} "
+            "(see SupportedSchemaVersions in core/parameters.py)"
         ),
     ):
         parse(payload)
 
 
 def test_a_widened_window_names_both_of_its_ends_when_it_refuses(monkeypatch: Any) -> None:
-    _machine_window_widened_to_4(monkeypatch)
+    _machine_window_widened_to_5(monkeypatch)
 
     payload = _valid_breathing_circuit_payload()
-    payload["schema_version"] = 5
+    payload["schema_version"] = 6
 
     with pytest.raises(
         SimulationConfigurationError,
-        match=re.escape("machine profiles (data/machines/) at schema_version 3 to 4 (see"),
+        match=re.escape("machine profiles (data/machines/) at schema_version 3 to 5 (see"),
     ):
         parse_breathing_circuit_parameters(payload)
 
