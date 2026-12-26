@@ -239,6 +239,21 @@ def _page(view: SimulationView) -> tuple[QScrollArea, QWidget]:
     return scroll, page
 
 
+def _scroll_into_view(widget: QWidget) -> None:
+    """Scroll every box around `widget` to it, because a pointer can rest only on what is in view.
+
+    An Area scrolls its View, and the page scrolls its Areas.
+    """
+
+    ancestor = widget.parentWidget()
+
+    while ancestor is not None:
+        if isinstance(ancestor, QScrollArea):
+            ancestor.ensureWidgetVisible(widget)
+
+        ancestor = ancestor.parentWidget()
+
+
 def _drawn_frame(view: SimulationView) -> ChartFrame:
     frame = _concentration(view).chart.frame
     assert frame is not None
@@ -680,6 +695,7 @@ def test_the_hover_box_stays_inside_the_plot_at_every_edge(
             assert value < quarter, name
 
     for name, (plot, (time_s, value)) in cases.items():
+        _scroll_into_view(plot)
         beneath = _painted_with_the_pointer_off(plot)
         _hover_on(plot, time_s, value)
         unpainted = plot.hover_box()

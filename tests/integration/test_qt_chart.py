@@ -34,7 +34,7 @@ from PySide6.QtGui import (
     QPen,
 )
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QCheckBox, QLabel, QWidget
+from PySide6.QtWidgets import QApplication, QCheckBox, QLabel, QScrollArea, QVBoxLayout, QWidget
 
 from anesthesia_sim.app.chart_frame import (
     CHART_COLUMN_BUDGET_PER_SERIES,
@@ -72,6 +72,7 @@ from anesthesia_sim.app.formatting import (
     mac_awake_band_percent,
     mac_axis_ticks,
 )
+from anesthesia_sim.app.pinned_heading import PinnedHeadingSection, in_view, pin_on_scroll
 from anesthesia_sim.app.qt_chart import (
     CONTROL_MARK_LEGEND_LABEL,
     EQUILIBRIUM_LEGEND_LABEL,
@@ -1557,6 +1558,140 @@ def test_the_hover_hides_when_the_pointer_leaves_and_a_later_frame_does_not_brin
         _move_pointer(chart, back)
 
         assert chart.hover_text() is not None
+
+
+@pytest.mark.parametrize("build", [ConcentrationChart, WashInChart])
+def test_a_frame_drawn_after_the_page_scrolls_answers_for_what_the_pointer_is_over_now(
+    application: QApplication, build: type[ConcentrationChart] | type[WashInChart]
+) -> None:
+    """`PL-386P`: the box follows what lies under a resting pointer when the page scrolls.
+
+    Scrolling moves the plot under a pointer that is still, and Qt sends the
+    plot no event for that. The box kept answering for the place on the plot
+    that the pointer had been over, and its values moved on with the run.
+    """
+
+    frame = _frame(_run_with_a_dial_change())
+    chart = build()
+    chart.setFixedSize(1200, 480)
+    page = QWidget()
+    column = QVBoxLayout(page)
+    column.setContentsMargins(0, 0, 0, 0)
+    # The page has room above the plot and below it, so it can scroll either way.
+    column.addSpacing(500)
+    column.addWidget(chart)
+    column.addSpacing(1500)
+    area = QScrollArea()
+    area.setWidget(page)
+    area.resize(700, 700)
+    area.show()
+    down, across = area.verticalScrollBar(), area.horizontalScrollBar()
+    down.setValue(500)
+    application.processEvents()
+    chart.draw(frame)
+    application.processEvents()
+    first, second = _two_points(chart, frame)
+
+    _move_pointer(chart, first)
+    at_first = chart.hover_text()
+    assert at_first is not None, "the hover must have answered for this to test it"
+
+    # The page scrolls past the plot, which ends 980 pixels down it. The next
+    # frame clears the box.
+    down.setValue(1100)
+    assert down.value() == 1100, "the plot must be out of view for this to test it"
+    chart.draw(frame)
+
+    assert chart.hover_text() is None
+
+    # The page scrolls back. The pointer has not moved, so it is over the
+    # first point again, and the next frame answers for that point.
+    down.setValue(500)
+    chart.draw(frame)
+
+    assert chart.hover_text() == at_first
+
+    # The page scrolls just far enough to bring the second point under the
+    # pointer. The next frame answers for that point.
+    step = second - first
+    down.setValue(500 + step.y())
+    across.setValue(step.x())
+    assert (across.value(), down.value()) == (step.x(), 500 + step.y())
+    chart.draw(frame)
+    at_second = chart.hover_text()
+
+    assert at_second != at_first
+
+    # The user moves the pointer by nothing, which the hover has always
+    # answered from where the pointer then is.
+    _leave(chart, second)
+    _move_pointer(chart, second)
+
+    assert at_second is not None
+    assert chart.hover_text() == at_second
+
+
+@pytest.mark.parametrize("build", [ConcentrationChart, WashInChart])
+def test_the_hover_answers_only_in_the_part_of_the_plot_in_view(
+    application: QApplication, build: type[ConcentrationChart] | type[WashInChart]
+) -> None:
+    """`PL-386P`: a pinned heading's cover counts as out of view, and the box stays in view.
+
+    A heading pinned over the plot hides the points under it, and Qt still
+    counts them as visible. The scroll box then shows only part of the plot,
+    and a box placed by the whole plot lost the end of its lines at that
+    part's edge.
+    """
+
+    frame = _frame(_run_with_a_dial_change())
+    chart = build()
+    chart.setFixedSize(1200, 480)
+    heading = QWidget()
+    QVBoxLayout(heading).addSpacing(40)
+    section = PinnedHeadingSection(heading, "testHeading")
+    section.column.addWidget(chart)
+    section.column.addSpacing(1500)
+    area = QScrollArea()
+    area.setWidget(section)
+    area.resize(700, 700)
+    pin_on_scroll(area)
+    area.show()
+    application.processEvents()
+    chart.draw(frame)
+    application.processEvents()
+    first, _ = _two_points(chart, frame)
+    down, across = area.verticalScrollBar(), area.horizontalScrollBar()
+
+    _move_pointer(chart, first)
+    at_first = chart.hover_text()
+    assert at_first is not None, "the hover must have answered for this to test it"
+
+    # The page scrolls until the heading stands over the point, and the pointer
+    # then moves onto the heading, where the point is under it.
+    down.setValue(first.y() + 20)
+    assert section.heading_place().contains(first + chart.pos())
+    _move_pointer(chart, first)
+
+    _wait_for_hover(chart, None)
+    assert chart.hover_text() is None
+
+    # The point is in view near the right edge of the part in view, where the
+    # box would cross that edge if it were placed by the whole plot.
+    down.setValue(0)
+    across.setValue(0)
+    area.resize(first.x() + 30, 700)
+    application.processEvents()
+    _move_pointer(chart, first)
+    _wait_for_hover(chart, at_first)
+    box = chart.hover_box()
+
+    assert box is not None
+    seen = in_view(chart)
+    assert seen.width() < chart.width(), "part of the plot must be out of view to test this"
+    assert box.right() <= seen.right() + 1
+    assert box.left() >= seen.left()
+    assert box.top() >= seen.top()
+    assert box.bottom() <= seen.bottom() + 1
 
 
 def test_a_chart_let_go_is_freed_at_once_rather_than_by_the_collector(
