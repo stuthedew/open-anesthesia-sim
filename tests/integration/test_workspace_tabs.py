@@ -361,7 +361,9 @@ def test_a_reset_the_set_refuses_is_shown_unavailable(application: QApplication)
 
 
 def test_a_double_click_renames_in_place_and_return_takes_the_name(owner: _Owner) -> None:
-    QTest.mouseDClick(owner.strip.tab_at(1), Qt.MouseButton.LeftButton)
+    tab = owner.strip.tab_at(1)
+    QTest.mouseDClick(tab, Qt.MouseButton.LeftButton)
+    QTest.mouseRelease(tab, Qt.MouseButton.LeftButton)
     editor = owner.strip.editor
 
     assert editor is not None

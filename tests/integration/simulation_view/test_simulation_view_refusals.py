@@ -9,6 +9,8 @@ import dataclasses
 import logging
 
 import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from anesthesia_sim.app import simulation_view as simulation_view_module
@@ -33,6 +35,7 @@ from tests.integration.simulation_view.simulation_view_support import (
     _dials,
     _failing_assembly,
     _hold_thumb,
+    _paused_run_with_history,
     _settle,
     _shown_view,
     _take_fork,
@@ -267,6 +270,47 @@ def test_a_preview_rebuilt_on_changed_data_names_the_dial_in_the_banner_until_th
 
     assert controller.settings().fresh_gas_flow_l_min == 7.0
     assert run._notice_text.isHidden() is True
+
+
+def test_a_refused_preview_s_notice_ends_only_with_the_dial_it_names(
+    application: QApplication, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """`PL-DV2W`: letting go of one dial keeps the notice about a value typed for another.
+
+    The patient file changed after the run began, so the run refuses every
+    preview. With the flow handle held, 8 is typed in the cardiac output box,
+    and the banner names the cardiac output. Letting go of the flow handle
+    ends the flow's preview alone, so the banner keeps naming the cardiac
+    output until Escape drops the typed value. The failure log holds one
+    record for each dial.
+    """
+
+    controller = _paused_run_with_history(300)
+    view = _shown_view(application, controller)
+    run = view.runs[0]
+    flow, output = _dials(run)._fresh_gas_flow_slider, _dials(run)._cardiac_output_slider
+    on_file = load_reference_adult_parameters()
+    edited = dataclasses.replace(
+        on_file, muscle_volume_l=CompartmentVolume(on_file.muscle_volume_l + 1.0)
+    )
+    monkeypatch.setattr(uptake_system, "load_reference_adult_parameters", lambda: edited)
+
+    with caplog.at_level(logging.ERROR, logger="anesthesia_sim"):
+        _hold_thumb(flow, 6.0, FLOW_DISPLAY_DECIMALS)
+        output.open_entry()
+        output.entry.insert("8")
+        view.render_tick()
+        flow.slider.setSliderDown(False)
+        view.render_tick()
+
+    notice = run._notice_text.notice()
+    assert notice is not None
+    assert notice.startswith("Preview not drawn — the cardiac output preview would not start")
+    assert len(caplog.records) == 2
+
+    QTest.keyClick(output.entry, Qt.Key.Key_Escape)
+
+    assert run._notice_text.notice() is None
 
 
 @pytest.mark.parametrize(

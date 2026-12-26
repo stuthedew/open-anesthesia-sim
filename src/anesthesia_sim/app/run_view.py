@@ -88,7 +88,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Mapping
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from time import monotonic
 from typing import Final
 
@@ -322,6 +322,19 @@ _HEADER_BADGE_NAME: Final = "agentHeaderBadge"
 _RUNNING_AGENT_DISPLAY_NAME: Final = "runningAgentDisplay"
 
 
+@dataclass(frozen=True, slots=True)
+class _RefusedPreview:
+    """A preview that the run refused, for the banner to state while the thumb is held.
+
+    Attributes:
+        control: The control whose preview was refused.
+        notice: The banner's words (`dashboard_frame.refused_preview_notice`).
+    """
+
+    control: ControlInput
+    notice: str
+
+
 class RunView(QWidget):
     """One run's widgets, controller, handlers, refresh and halt.
 
@@ -464,7 +477,7 @@ class RunView(QWidget):
         # because the run it was rebuilt as differs from this run, or None
         # (`request_preview`, `PL-412F`). It is held here for the same reason
         # as the preview, and it ends with the drag.
-        self._refused_preview_notice: str | None = None
+        self._refused_preview: _RefusedPreview | None = None
         self._playback_rate: PlaybackRate = DEFAULT_PLAYBACK_RATE
         self._owed_time = OwedSimulatedTime()
         self._pace = TickPace(SIMULATION_TICK_INTERVAL_MS)
@@ -905,7 +918,9 @@ class RunView(QWidget):
             and not comparing
             and self.controller.fork_refusal is None,
             rejected_setting_notice=self._rejected_setting_notice,
-            refused_preview_notice=self._refused_preview_notice,
+            refused_preview_notice=(
+                None if self._refused_preview is None else self._refused_preview.notice
+            ),
             refused_reset_notice=self._refused_reset_notice,
             refused_reset_reason=self._refused_reset_reason,
             pending_agent_name=(
@@ -1437,16 +1452,16 @@ class RunView(QWidget):
         try:
             self.controller.preview_settings(setting)
         except PreviewOfAnotherCase as refusal:
-            if self._refused_preview_notice is None:
+            if self._refused_preview is None or self._refused_preview.control != control:
                 _LOG.error("Preview refused: %s", "\n".join(refusal.__notes__))
 
             self._preview = None
-            self._refused_preview_notice = refused_preview_notice(refusal)
+            self._refused_preview = _RefusedPreview(control, refused_preview_notice(refusal))
         except SimulationConfigurationError, SimulationExecutionError:
             self._preview = None
-            self._refused_preview_notice = None
+            self._refused_preview = None
         else:
-            self._refused_preview_notice = None
+            self._refused_preview = None
             self._preview_name = self._name(self.run_id)
             self._preview = PreviewRequest(
                 setting,
@@ -1461,19 +1476,30 @@ class RunView(QWidget):
         self.input_presentation_requested.emit()
 
     @halt_gate
-    def end_preview(self) -> None:
-        """Drop the preview when the held thumb is released, and redraw at once.
+    def end_preview(self, control: ControlInput) -> None:
+        """Drop the preview that `control` asked for, and redraw at once.
 
-        The dashboard calls this method when a View says that a held dial of
-        this run was released. A preview that outlived the drag could be mistaken for a run that
+        The dashboard calls this method when a View says that a dial's preview
+        is over. The four dials share this run's one preview, and each new
+        request replaces the last. So a preview that another dial has asked
+        for since stays, because that dial has not ended it (`PL-DV2W`). A
+        preview that outlived the drag could be mistaken for a run that
         happened, so it is gone from the frame drawn at the release. The slider
         has applied the released value by then (`ParameterSlider`), so that
         frame shows the run under its new setting (`PL-5B1N`). A notice that
-        the preview was refused ends with it (`PL-412F`).
+        the preview was refused ends with it, on the same rule (`PL-412F`).
+
+        Args:
+            control: The control whose handle was let go, or whose box no
+                longer holds a step to preview.
         """
 
-        self._preview = None
-        self._refused_preview_notice = None
+        if self._preview is not None and self._preview.setting.control == control:
+            self._preview = None
+
+        if self._refused_preview is not None and self._refused_preview.control == control:
+            self._refused_preview = None
+
         self.presentation_requested.emit(False)
 
     @halt_gate
@@ -1876,7 +1902,7 @@ class RunView(QWidget):
         """
 
         self._preview = None
-        self._refused_preview_notice = None
+        self._refused_preview = None
         self._typed_refusal = None
         self._owed_time.clear()
         self._pace.restart()

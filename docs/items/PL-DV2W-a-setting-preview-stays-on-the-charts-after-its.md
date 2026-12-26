@@ -3,12 +3,15 @@ id: PL-DV2W
 title: A setting preview stays on the charts after its drag has ended, when the Workspace or View changes during the drag
 priority: P1
 effort: M
-status: ready
+status: done
 classes: defect, safety
 feature: implicit-state-machines
-touches: src/anesthesia_sim/app/run_view.py, src/anesthesia_sim/app/run_surfaces.py, src/anesthesia_sim/app/views.py, src/anesthesia_sim/app/simulation_view.py, src/anesthesia_sim/app/qt_widgets.py, src/anesthesia_sim/app/area_layout.py, docs/INTERFACE.md, tests/integration/simulation_view
+touches: src/anesthesia_sim/app/run_view.py, src/anesthesia_sim/app/run_surfaces.py, src/anesthesia_sim/app/views.py, src/anesthesia_sim/app/view_contract.py, src/anesthesia_sim/app/simulation_view.py, src/anesthesia_sim/app/qt_widgets.py, src/anesthesia_sim/app/area_layout.py, docs/INTERFACE.md, tests/integration
 added: 2026-12-26
+closed: 2026-12-26
+pr: 2466
 payoff: a user never sees a predicted curve for a setting that nobody is choosing
+tests: tests/integration/simulation_view/test_simulation_view_controls.py::test_a_thumb_held_when_the_areas_are_replaced_is_let_go_and_leaves_no_preview, tests/integration/simulation_view/test_simulation_view_controls.py::test_letting_go_of_one_dial_keeps_the_preview_of_the_value_typed_for_another, tests/integration/simulation_view/test_simulation_view_refusals.py::test_a_refused_preview_s_notice_ends_only_with_the_dial_it_names
 ---
 
 **Problem.** A setting preview stays on the charts after its drag has ended, when the Workspace or View changes during the drag
@@ -33,3 +36,15 @@ payoff: a user never sees a predicted curve for a setting that nobody is choosin
 **Done when.** A preview ends only for the control that made it, and tests hold a handle with the mouse through a Workspace switch, through a View change and while another dial's box is typed in. Each finds no preview left on any chart, no failed run, the setting in force unchanged and, in the last, the other dial's preview still drawn.
 
 **How it was found.** The search under `PL-Q370` (implicit state machines, 2026-12-26) ran this at commit `3f332290` (v0.7.5), with the real dashboard on Qt's offscreen platform under the Fusion style. It was not tried on a Mac.
+
+**Built 2026-12-26.** As designed, in these steps:
+
+1. `preview_ended` carries its `ControlInput` from `ParameterControls` through `ViewRequests.preview_end` to `RunView.end_preview`, which drops the preview, or the notice of a refused one, only for that control. The notice is now a `_RefusedPreview`, which holds the control beside the words.
+2. `AreaLayout.end_gestures` is the shared first step. It replaces `end_drag` and `_end_drag_and_resize`, which `PL-P9SG` added, and emits `gestures_ended` while the Areas are still whole. `load`, `_apply`, `set_model` and `SimulationView._change_workspaces` call it first. On the signal, the dashboard calls `ParameterSlider.let_go` for every dial that is drawn, which applies nothing and ends a preview that the handle had started.
+3. The box for typing is left as it was.
+
+**Shown to fail without the fix.** The new tests were run with `src/` as it is on `main` at `4ea1ad56`: `uv run pytest -q tests/integration/simulation_view/test_simulation_view_controls.py tests/integration/simulation_view/test_simulation_view_refusals.py -k "held_when_the_areas or letting_go_of_one_dial or ends_only_with_the_dial"`. All 6 failed. The four that replace the Areas under a held handle found the flow's preview, "Preview: Fresh gas flow 8.8 L/min, not applied", still drawn. The one that types in another dial's box found no cardiac output preview.
+
+**Effort.** The build ran at `high`, because the thread was started at that level. The blind review ran at `xhigh`.
+
+**Documents checked.** `docs/INTERFACE.md` § "A preview of an unapplied setting" now says that a change of the Areas lets go of the handle, and that a handle ends only its own preview. `docs/VERIFICATION.md`'s hazard table, `docs/ARCHITECTURE.md`, `docs/interface-provenance.md` and `ROADMAP.md`, at each line that `tools/doc_check.py candidates` listed for the branch, needed no change.

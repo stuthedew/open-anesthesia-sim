@@ -3,13 +3,16 @@ id: PL-5D7P
 title: A test of the Workspace tabs ends with the mouse button held, so a later test of a typed setting can fail
 priority: P3
 effort: S
-status: ready
+status: done
 classes: defect
 touches: tests/integration/test_workspace_tabs.py, tests/conftest.py, tests/integration/test_mouse_button_release.py
 deferred-from: v0.8.0 - found on 2026-12-26 in a failed check of PL-P9SG; a fault in a test, not safety or science, and connected to no entry on this gate's list, so it does not refill the gate
 added: 2026-12-26
+closed: 2026-12-26
+pr: 2466
 filed-pr: 2466
 payoff: a test that leaves a mouse button held fails itself, not a later test
+tests: tests/integration/test_mouse_button_release.py::test_a_button_is_held_from_its_press_to_its_release, tests/integration/test_workspace_tabs.py::test_a_double_click_renames_in_place_and_return_takes_the_name
 ---
 
 **Problem.** A test of the Workspace tabs ends with the mouse button held, so a later test of a typed setting can fail
@@ -23,3 +26,5 @@ payoff: a test that leaves a mouse button held fails itself, not a later test
 **Built 2026-12-26.** The test releases the button. An autouse fixture in `tests/conftest.py`, `_mouse_button_released`, fails any test that ends with a button held, so the next one is named where it is made. With the release taken out again, the fixture fails the test that left the button held. All 1,924 integration tests passed with the fixture in place, so no other test leaves a button held.
 
 **Documents checked.** `docs/ARCHITECTURE.md` and `docs/VERIFICATION.md` name none of these tests or fixtures.
+
+**Generator check.** Not a generator. One test left a button held, and the fixture now makes any other test that does so fail by name.

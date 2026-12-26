@@ -197,7 +197,7 @@ from anesthesia_sim.app.view_contract import (
     ViewRequests,
     ViewScope,
 )
-from anesthesia_sim.app.views import BranchView, ConcentrationView
+from anesthesia_sim.app.views import BranchView, ConcentrationView, ParameterControlsView
 from anesthesia_sim.app.workspace_tabs import WorkspaceTabs
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.units import MILLISECONDS_PER_SECOND
@@ -833,6 +833,7 @@ class SimulationView(QWidget):
         )
         current = self._workspaces.current
         self._areas = AreaLayout(current.layout, requests, states=current.view_state)
+        self._areas.gestures_ended.connect(self._let_go_of_held_dials)
         self._areas.views_changed.connect(self._owe_focus_order)
         self._areas.views_changed.connect(partial(self.present, False))
         middle_column.addWidget(self._tabs)
@@ -986,11 +987,12 @@ class SimulationView(QWidget):
         Views, such as a rename or a pin. Such a change keeps the drawn Views
         and only draws a new frame, because a pin changes which runs the Views
         show. So does a switch to a copy that still matches the Workspace it
-        was made from. A drag on the Areas ends in every case, so that it
-        cannot change a Workspace other than the one it began in.
+        was made from. A drag on the Areas and a held dial both end in every
+        case, before the set changes, so that no gesture goes on in a
+        Workspace other than the one it began in (`AreaLayout.end_gestures`).
         """
 
-        self._areas.end_drag()
+        self._areas.end_gestures()
         drawn = self.workspaces.current
         current = workspaces.current
         self._workspaces = workspaces
@@ -2926,15 +2928,30 @@ class SimulationView(QWidget):
         self._run_with(run_id).request_preview(control, value)
 
     @halt_gate
-    def _handle_preview_end_request(self, run_id: RunId) -> None:
-        """Tell the run named by a View that its held dial was released.
+    def _handle_preview_end_request(self, run_id: RunId, control: ControlInput) -> None:
+        """Tell the run named by a View that the preview `control` asked for is over.
 
         Raises:
             ValueError: If the dashboard holds no such run (`_run_with`). The
                 halt gate then halts every run.
         """
 
-        self._run_with(run_id).end_preview()
+        self._run_with(run_id).end_preview(control)
+
+    @halt_gate
+    def _let_go_of_held_dials(self) -> None:
+        """Let go of every held dial in the Areas, applying nothing, and end its preview.
+
+        The Areas ask for this before they are replaced
+        (`AreaLayout.gestures_ended`). The dial that is held may be deleted
+        with its View, and only that dial says when its preview is over. A
+        preview left behind would show the future of a setting that nobody is
+        choosing (`PL-DV2W`).
+        """
+
+        for view in self._areas.views():
+            if isinstance(view, ParameterControlsView):
+                view.let_go()
 
     @halt_gate
     def _handle_typed_setting_refusal(self, run_id: RunId, refusal: str) -> None:

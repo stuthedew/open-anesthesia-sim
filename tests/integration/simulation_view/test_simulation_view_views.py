@@ -483,7 +483,9 @@ _REQUESTS_THAT_NAME_A_RUN: Final[Mapping[str, Callable[[SimulationView, RunId], 
     "a preview": lambda view, run_id: view._handle_preview_request(
         run_id, ControlInput.FRESH_GAS_FLOW, 7.0
     ),
-    "a preview ended": lambda view, run_id: view._handle_preview_end_request(run_id),
+    "a preview ended": lambda view, run_id: view._handle_preview_end_request(
+        run_id, ControlInput.FRESH_GAS_FLOW
+    ),
 }
 
 

@@ -7137,11 +7137,20 @@ pattern, because those tell the six compartments apart.
    the handle, so the rest of the drag moves nothing and its release applies
    nothing to the new run (`PL-HPD0`). The drag began on a run that is gone,
    and each platform's own input system cancels a gesture whose target is
-   taken away in the same way. A start-over drops a typed value in the same
+   taken away in the same way. A Workspace switch lets go of the handle too,
+   and so does any change of the Areas, such as another View chosen for one
+   of them. The slider may be gone before the user releases the button, and
+   its preview would then stay on the charts with nobody choosing that
+   setting (`PL-DV2W`). A start-over drops a typed value in the same
    way: it applies nothing, and the box shows the new run's setting. A press
    on Reset, on the agent selector or on a branch button is a click outside
    the box, though, so it applies a typed step before the run starts over, as
    Return and then Reset would.
+   The four controls of a run share one preview, which shows the control that
+   the user moved or typed in last. Letting go of a handle ends the preview
+   only if that handle's control made it. So a value typed for the cardiac
+   output while the flow handle is held keeps its preview when the flow
+   handle is let go.
 
 **The preview comes from the same model and version as the run.** It starts from
 the run's state at its current time, as § "Each second has one stored state"
@@ -7388,6 +7397,13 @@ refused setting
 in `tests/unit/test_dashboard_frame.py`). The centered time window comes from
 `chart_time_base.preview_window`, and the wording of the off-scale notice from
 `dashboard_frame.PREVIEW_OFF_SCALE_NOTICE_TEMPLATE`.
+
+`AreaLayout.end_gestures` lets go of a held handle before the Areas change
+(`test_a_thumb_held_when_the_areas_are_replaced_is_let_go_and_leaves_no_preview`),
+and `RunView.end_preview` names the control whose preview is over
+(`test_letting_go_of_one_dial_keeps_the_preview_of_the_value_typed_for_another`).
+Both tests are in
+`tests/integration/simulation_view/test_simulation_view_controls.py`.
 
 `tests/benchmarks/frame_cost.py` measures how long a frame takes to draw. A
 24-hour window holds 86,400 seconds, so the controller searches them for peaks,

@@ -1573,6 +1573,13 @@ class ParameterControlsView(_RunPanelsView[RunDials]):
 
         return self._run_widgets.widgets
 
+    def let_go(self) -> None:
+        """Let go of any held dial, applying nothing, and end its preview."""
+
+        for row in self.rows:
+            if row.controls is not None:
+                row.controls.let_go()
+
 
 class _CasePanelView[W: QWidget, S](QWidget):
     """A View that shows one copy of a panel of the case, written whole from every tick.
