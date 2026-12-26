@@ -53,11 +53,18 @@ import tokenize
 from collections.abc import Sequence
 from pathlib import Path
 
-from workflow_paths_check import tracked_under
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "subprojects" / "docket" / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from docket.config import load  # noqa: E402
+
+from workflow_paths_check import tracked_under  # noqa: E402
 
 #: The trees `[tool.mypy] files` excludes, and the only place this repository
-#: has ever carried a `type: ignore`.
-TREES = ("tests", "subprojects/docket/tests")
+#: has ever carried a `type: ignore`: the test trees that pytest collects, as
+#: `docket.toml` lists them.
+TREES = load(ROOT).collected_test_paths
 
 #: Not optional, and not a convenience: without the first three, six live
 #: directives report as unused. See the module docstring. The next two hold
@@ -230,7 +237,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=None, help="path to the repository")
     args = parser.parse_args(argv)
 
-    code, printed = evaluate((args.root or Path(__file__).resolve().parent.parent).resolve())
+    code, printed = evaluate((args.root or ROOT).resolve())
     print(printed)
     return code
 

@@ -37,10 +37,12 @@ from collections.abc import Mapping, Sequence
 from itertools import combinations
 from pathlib import Path
 
+from product_paths import SOURCE_DIR
+
 ROOT = Path(__file__).resolve().parent.parent
 
 #: The trees pylint reads: the simulator, the tools and docket.
-PYLINT_TREES = ("src", "tools", "subprojects/docket/src")
+PYLINT_TREES = (SOURCE_DIR, "tools", "subprojects/docket/src")
 
 #: The pylint arguments that leave only the duplicate-code check running, with
 #: its settings written out and no rc file read. pylint otherwise reads
