@@ -319,8 +319,10 @@ class World:
         """Each live row `flight` prints: the item, the ref, and what holds it there."""
         _, out = self.docket(who, "flight")
         # regex: a row of the printed report, whose columns only spacing separates.
-        row = r"^(\S+)  (\S+)\s+live\s+(claim|status disposition|branch name)\b"
-        return [found.group(1, 2, 3) for found in re.finditer(row, out, re.M)]
+        found = re.findall(
+            r"^(\S+)  (\S+)\s+live\s+(claim|status disposition|branch name)\b", out, re.M
+        )
+        return [(item, ref, kind) for item, ref, kind in found]
 
     def flight_live(self, who: str) -> dict[str, list[str]]:
         """Each item `flight` lists as held live, and the refs holding it."""
