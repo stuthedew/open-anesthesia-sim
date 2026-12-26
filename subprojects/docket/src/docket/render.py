@@ -602,7 +602,7 @@ def format_digest(
     label = f"Top, {focus} focus" if focus else "Top"
     if focus and top is None:
         lines.append(
-            f"  {label}: nothing in the {focus} lane can start; `docket next` ranks every lane."
+            f"  {label}: nothing in the {focus} lane can start; `docket next all` ranks every lane."
         )
     if top is not None and top.item.priority != "P0":
         marks = _marks(top.item, flight.ids, delegation)

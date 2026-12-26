@@ -323,10 +323,10 @@ class Config:
     workflow_paths: tuple[str, ...] = ()
     #: The lane that a session given no particular work takes, where the
     #: project has declared one: `product` or `workflow`. The digest's `Top:`
-    #: line then ranks that lane alone. Without it, the first pick a session
-    #: reads at launch is the top of the whole queue, which can be work the
-    #: focus tells it not to take (`PL-2CPD`). Empty by default, and the line
-    #: then ranks every lane.
+    #: line (`PL-2CPD`) and a `docket next` given no lane (`PL-2X23`) then rank
+    #: that lane alone. Without it, the first pick a session reads is the top
+    #: of the whole queue, which can be work the focus tells it not to take.
+    #: Empty by default, and both then rank every lane.
     focus: str = ""
     #: Paths holding the machinery that identifies and ranks *generators* -
     #: the `root-cause-of:` field, the predicate that decides a claim is
