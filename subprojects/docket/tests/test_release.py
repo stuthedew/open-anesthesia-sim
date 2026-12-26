@@ -225,7 +225,21 @@ def test_a_release_cut_before_the_project_wrote_notes_is_not_judged() -> None:
 
     items = [_item("PL-1111", milestone="v0.2.2")]
 
-    assert unrecorded_milestones(items, {"v0.2.3": frozenset()}, "0.4.15") == []
+    notes = {"v0.2.3": frozenset[str](), "v0.4.15": frozenset[str]()}
+
+    assert unrecorded_milestones(items, notes, "0.4.15") == []
+
+
+def test_a_current_version_with_no_notes_is_an_interrupted_cut_of_no_items() -> None:
+    """`PL-WWQR`: with nothing stamped, the version is the only trace of the cut."""
+    from docket.release import unrecorded_milestones
+
+    before = {"v0.2.5": frozenset[str]()}
+
+    assert unrecorded_milestones([], before, "0.3.0") == ["v0.3.0"]
+    assert unrecorded_milestones([], {**before, "v0.3.0": frozenset[str]()}, "0.3.0") == []
+    assert unrecorded_milestones([], {"v0.4.0": frozenset[str]()}, "0.3.0") == []
+    assert unrecorded_milestones([], {}, "0.3.0") == []
 
 
 def test_a_first_release_interrupted_before_any_notes_exist_is_still_found() -> None:
