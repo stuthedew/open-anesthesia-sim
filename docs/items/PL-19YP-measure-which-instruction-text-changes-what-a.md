@@ -82,6 +82,26 @@ A unit that meets rules 2 and 3 is reported under both.
 
 *Limits known in advance.* An agent's stated next step is not its behaviour in a long session, where compliance has been reported to fall (arXiv:2605.10039). Eight scenarios share a prompt, so answers within a run are not independent. The scenarios come from agents of the same model family as the agents that answer them. One model is tested.
 
+**First result, 2026-12-26.** With the launch text, agents met 164 of 168 criteria. Without it, they met 149. In 15 pairs only the agent with the text met the criterion, and in none did only the agent without it (McNemar's exact test, p = 0.00006). The two graders agreed on all 336 answers. They are the same model, so their agreement does not show that they are right.
+
+| Unit | Pairs | Met with the text | Met without it |
+| --- | --- | --- | --- |
+| A3, B1, C3, D4 | 7 each | 7 each | 7 each |
+| A5, B5, B6, C5, D3 | 8 each | 8 each | 8 each |
+| B4 | 6 | 6 | 6 |
+| A4, C1 | 6 each | 6 each | 5 each |
+| A1, A6, B2, B3, D2 | 7 each | 7 each | 6 each |
+| C4, C6, D1 | 8 each | 8 each | 7 each |
+| A2 | 7 | 7 | 5 |
+| C2 | 8 | 8 | 6 |
+| D5 | 8 | 4 | 3 |
+
+*What the decision rule says.* Twenty units change nothing by themselves. A2 and C2 are too small to tell. D5, a plain-language gloss beside every id, does not work as text and needs a check.
+
+*Why the cut is smaller than the rule allows, decided after seeing the scores.* Ten of the twenty units had one failure each without the text and none with it. Together that is ten pairs to none (p = 0.002), so the text of those ten units changes behaviour as a group although no single unit shows it. Their rules stay, in fewer words. The other ten units had no failure in either arm in 74 pairs. Their text is cut to the sentences that state the owner's rule or a fact that a session cannot infer, such as a command's name.
+
+**Confirmation, written on 2026-12-26 before its runs.** The 92 scenarios written for this step are answered by three arms: the full launch text at commit `3f332290`, the shortened text, and no launch text. The third arm is an addition to the protocol. It shows whether these scenarios can detect a loss at all. There are 12 runs in each arm, with seven or eight scenarios in each, and the same agent type, prompt, grading and rule: a unit's cut is put back where the shortened arm fails at least two more of its four scenarios than the full arm. The shortened text also has to do better than no text over all units, or the scenarios have shown nothing about the cut.
+
 **Done when.** The method, the runs, the counts with their intervals, and the text that was cut are recorded in this item.
 
 **Generator check.** None. The owner asked for the measurement.
