@@ -40,7 +40,8 @@ def test_rejects_perfusion_sum_outside_tolerance() -> None:
     )
 
     with pytest.raises(
-        SimulationConfigurationError, match="^tissue perfusion fractions must sum to 1$"
+        SimulationConfigurationError,
+        match="^tissue perfusion fractions must sum to 1, and these sum to ",
     ):
         PatientCompartments.from_parameters(agent=agent, patient=invalid_parameters)
 
@@ -287,7 +288,8 @@ def test_a_perfusion_fraction_written_on_a_built_patient_is_refused() -> None:
         patient.fat = 1.0  # type: ignore[assignment]
 
     with pytest.raises(
-        SimulationConfigurationError, match="^tissue perfusion fractions must sum to 1$"
+        SimulationConfigurationError,
+        match="^tissue perfusion fractions must sum to 1, and these sum to ",
     ):
         patient.vessel_rich = replace(vessel_rich, perfusion_fraction=PerfusionFraction(0.5))
 

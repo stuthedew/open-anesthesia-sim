@@ -266,9 +266,13 @@ another.
 
 A script reads every `authority_for` and prints the source and tier behind each
 stored value, file by file and in total (`python3 tools/source_tier_counts.py`).
-Its output gives the counts that `docs/PARAMETERS.md` states, but the script does not
-check them. It never blocks a change, by the project owner's decision
-recorded on `PL-9LXK`.
+Its output gives the counts that `docs/MODEL.md` and `docs/PARAMETERS.md` state,
+but the script does not check them. `tests/reference/test_source_tier_count_figures.py`
+does: it compares the tier counts both documents state, and the counts of rows
+they split by file and by source, with the ones the script works out, so one of
+those left behind fails the test suite. The counts inside the list of kinds in
+`docs/PARAMETERS.md` § "Where this project stands" are not among them. The script itself never blocks
+a change, by the project owner's decision recorded on `PL-9LXK`.
 
 `data/workspaces/` holds the shipped Workspaces. These are layout rather than
 parameters: `layout/shipped.py` reads them, and nothing in `core/` does, so

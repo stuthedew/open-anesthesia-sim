@@ -124,6 +124,7 @@ GROUPS: dict[str, tuple[Guard, ...]] = {
         Guard("owner_ask_guard", "owner_ask_guard", deadline_s=55),
     ),
     "post-bash": (Guard("docket-branch-guard", "docket_branch_guard", deadline_s=60),),
+    "post-message": (Guard("reply-words-note", "reply_words_note"),),
 }
 
 #: Seconds a wiring's `timeout` allows beyond its guards' deadlines, for
