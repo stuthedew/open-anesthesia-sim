@@ -3,11 +3,10 @@ id: PL-5PNY
 title: Specify the five-compartment model and the body built from age, sex, height and weight, before any code changes
 priority: P1
 effort: L
-status: blocked
+status: ready
 classes: science, docs
 feature: patient-model
 touches: docs/MODEL.md, docs/PARAMETERS.md
-blocked-by: PL-64NJ
 deferred-from: v0.7.0 - filed 2026-11-27 as v0.8.0's Required scope (PL-8NDZ), after Gate 3 froze. Not live: checked 2026-11-27 at 009da829, the tree has no patient age or weight input and no fifth compartment, so no displayed value is wrong until this work starts
 added: 2026-11-27
 payoff: the five-compartment model and the body built from the patient's characteristics are specified from sources read in full before any code changes
@@ -63,3 +62,11 @@ every new value a source read in full, with its page.
 **Re-scoped 2026-12-24** by `PL-VZHT`, from the owner's confirmed record. What changed is named above.
 
 **Generator check.** None: filed by the v0.8.0 scoping round (`PL-8NDZ`) from its approved scope, not by a finding.
+
+**Promoted 2026-12-26**, when `PL-64NJ` closed. That comparison with Gas Man's
+own engine was the only recorded blocker, and nothing else in the tree holds
+this item: `docs/MODEL.md` still names intertissue diffusion only as a
+limitation it does not model, `docs/PARAMETERS.md` still gives values for one
+reference adult, and no module under `src/anesthesia_sim/core/` carries a fifth
+compartment. The debt gate for v0.8.0 is still open, which decides when this
+item is picked up and not whether it can be.

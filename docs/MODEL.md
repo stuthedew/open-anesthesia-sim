@@ -1513,10 +1513,9 @@ tracked worse than 51% through the first fifteen minutes, against worse than
 end-expired sevoflurane "with better relative performance for simulating
 maintenance than wash-in".
 
-The study measures Gas Man and not this implementation, and nothing in this
-project has been compared with a Gas Man trajectory. It bounds what Gas Man's
-lineage is worth in patients, and it is worth least in the phase the simulator
-displays most: the first minutes of the $`F_A/F_I`$ rise. "Agrees with Gas
+The study measures Gas Man and not this implementation. It bounds what Gas
+Man's lineage is worth in patients, and it is worth least in the phase the
+simulator displays most: the first minutes of the $`F_A/F_I`$ rise. "Agrees with Gas
 Man" may not be read as "agrees with a patient" anywhere in a case, and least
 of all in the first fifteen minutes.
 
@@ -1526,6 +1525,94 @@ errors differ by a factor of about 1.6, with overlapping interquartile ranges
 in different patients. A percentage error is also most sensitive when its
 denominator is small and rising, which is the condition of wash-in. The study
 does not separate these.
+
+The next section compares this simulator with Gas Man's own program. That
+comparison is between two programs, so it says nothing about either one's
+agreement with a patient, which this section is the bound on.
+
+### This simulator against Gas Man's own program
+
+This comparison is between two programs and not between a program and a
+patient, so it belongs to neither kind of comparison above. It answers one
+question: a user who runs the same case in both programs sees two different
+curves, and this says how different and why.
+
+Gas Man's own program was published in 2026 at
+<https://github.com/rasman/gasmanonline>, so both programs can now be run on
+the same case. Five cases were run on 2026-12-26: a wash-in of each agent at
+Gas Man's own default settings, a wash-in at a fresh gas flow of 1 L/min, and a
+wash-out after thirty minutes of sevoflurane. Both programs ran the same
+patient, the same agent values and the same 6.0 L circuit. Each program's six
+tensions were read at six times in each case.
+<!-- provenance: data/machines/reference_circle_system.json circuit_volume_l = 6 -->
+
+**What a user of both programs sees.** The two curves differ by up to a third
+in the first minute, by up to 4.6% from five minutes, and by up to 3.3% from
+ten minutes to the end of an hour. In the first minute the muscle, fat and
+vessel-rich tensions differ most, by 32.1%, 32.0% and 30.6%, with the venous
+tension next at 22.4%; all four are still close to zero then, so a difference
+that is large as a percentage is small as a tension. The circuit is the
+closest, and the two programs agree on it to within 2.9% at every time in every
+case.
+
+**Almost all of the first-minute difference is Gas Man's own time step.** Gas
+Man advances each compartment one breath at a time, holding the others at the
+values they had when the breath began. This simulator advances all of them
+together, every second, and solves its equations exactly over each second. Gas
+Man accepts a shorter step, and running the same five cases at a tenth of a
+second changes Gas Man's own output by up to 24.7% in the first minute. So most
+of what a user sees in the first minute is the length of Gas Man's breath, in
+Gas Man, rather than a disagreement about the patient.
+
+**What is left is the venous compartment, and it is a real difference between
+the two models.** Gas Man has no venous blood compartment: it mixes the three
+tissue tensions by blood flow and calls the result the venous tension, which
+makes that tension respond instantly. This simulator fills a 1.222 L venous
+pool, which lags the same mixture by 14.7 s at a cardiac output of 5 L/min. At
+one minute into a wash-in the two venous tensions differ by about a fifth for
+every agent. Replacing this simulator's pool with a volume small enough to
+respond instantly brings the two programs to within 0.42% of each other at
+every time in every case, and within 0.16% from five minutes. So the venous
+pool accounts for the whole of the rest.
+<!-- provenance: data/patients/reference_adult.json venous_pool_volume_l = 1.222 -->
+<!-- provenance: data/patients/reference_adult.json default_cardiac_output_l_min = 5 -->
+
+Two consequences for reading a trace. The first is a direction: the venous pool
+holds agent back from the lungs, so during a wash-in this simulator's tensions
+sit below Gas Man's, and during a wash-out they sit above, because the pool is
+still returning agent. The pool's own effect reaches 7% at forty-five minutes
+of a wash-out; against Gas Man as it ships the difference there is 3.3%,
+because its breath step pushes its wash-out curve the other way and cancels
+part of it.
+
+The second is which compartment to distrust, and it depends on which question
+is being asked. A user comparing the two screens sees the muscle, fat and
+vessel-rich traces differ most in the first minute, as the figures above say.
+But that part of the difference is Gas Man's breath step rather than a
+disagreement about the patient: the venous tension is the only one of the six
+whose difference survives running Gas Man finely, and so the only one where the
+two programs genuinely model something different.
+
+**One difference is Gas Man's arithmetic rather than either model.** Gas Man
+keeps the numbers that set how fast each tissue fills to about seven digits,
+and this simulator keeps them to about sixteen. For the muscle and fat
+compartments, run at a tenth of a second, seven digits is not enough: Gas Man's
+fat compartment then fills up to 2.4% too fast for isoflurane and 1.7% too fast
+for desflurane. At the breath step Gas Man normally runs, the same calculation
+is out by less than 0.1%, so this affects nothing a user of Gas Man would see.
+It is recorded because it has to be allowed for before the two programs'
+muscle and fat tensions can be compared at all.
+
+**What this comparison cannot show.** It says nothing about either program's
+agreement with a patient, which the sections above cover and bound. It does not
+reach the MAC values, which the two programs do not share and which do not
+enter any tension. It covers one patient, one circuit and five cases, at six
+times each. And it cannot detect a change to this simulator's venous pool
+volume, because that pool is the difference being measured: a comparison cannot
+check the one thing it exists to describe.
+
+`tests/reference/test_gasman_engine.py` holds Gas Man's output and the figures
+above, and `docs/VERIFICATION.md` § "Required tests" states what it must hold.
 
 ## Known limitations
 
