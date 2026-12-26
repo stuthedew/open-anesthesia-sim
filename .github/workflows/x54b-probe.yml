@@ -1,0 +1,51 @@
+name: x54b-probe
+
+on:
+  push:
+    branches: [claude/project-thread-1pnro1]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        copy: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - run: sudo apt-get update && sudo apt-get install -y libegl1
+      - uses: astral-sh/setup-uv@v9.0.0
+        with:
+          enable-cache: true
+      - run: uv sync --locked --dev
+      - name: the check after every test, in the second part's order
+        env:
+          PYTHONUNBUFFERED: "1"
+          PYTHONPATH: .github/x54b
+          X54B_REPS: "3"
+          X54B_OUT: ${{ runner.temp }}/x54b
+        run: uv run pytest -q -p x54b_probe -n 8 --dist worksteal --part 2/2 tests/integration || true
+      - name: the check alone, many times under load
+        env:
+          QT_QPA_PLATFORM: offscreen
+          X54B_OUT: ${{ runner.temp }}/x54b-loop
+        run: |
+          mkdir -p "$X54B_OUT"
+          seq 12 | xargs -P 12 -I '{}' sh -c 'PYTEST_XDIST_WORKER=loop{} uv run --no-sync python .github/x54b/loop.py 2>/dev/null'
+          cat "$X54B_OUT"/*.json || true
+      - name: what it found
+        if: always()
+        run: cat "$RUNNER_TEMP"/x54b/*.json
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: x54b-${{ matrix.copy }}
+          path: ${{ runner.temp }}/x54b
+          retention-days: 3
