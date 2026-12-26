@@ -119,29 +119,17 @@ page and decides which file a session reads.
    frozen list does not name, such as a capture whose problem began after the
    freeze — end without a gate report. Listing the remaining entries then is work arriving
    in a discussion that was not about it.
-5. **Audit the branch: `bin/docket verify --self <id>`**, naming every id the
-   closing commit leads with, since the diff is selected per id from the
-   commits that name it. **Do step 8's check of the branch's text first.** Its fixes
+5. **Audit the branch: `bin/docket verify`**, which audits every item the branch
+   closes and names them. **Do step 8's check of the branch's text first.** Its fixes
    change files that this audit reads. It reads the tests or the text search the item
    records against the branch, runs no command the item holds, and runs `make
    check`, so it *is* the close-out's proof rather than a step beside one -
    re-run it until it says `ACCEPT`. A `REJECT` that stopped early ran
    neither.
 
-   **`--self` is not optional, and the bare command asks the wrong question.**
-   Without it, `verify` asks whether a *delegated* worker exceeded its
-   commission, and four of its guards then fire by construction on the path
-   this procedure prescribes: the capture and leading-id rules put other items'
-   files in the diff; an item whose declared work is a `.claude` file trips
-   `gate_paths`; an item non-delegable *because* it touches `protected_paths`
-   is one a session works itself; and step 1 edits the front matter the guard
-   watches. So a correct close-out gets `REJECT`, which trains a reader to skim
-   the block where a real protected-path failure is printed (`PL-69JZ`,
-   `PL-7XTS`).
-
-   It relaxes those four and nothing else. They still run and still name every
-   path, printed as `NOTE` with the reason they are not refusing - read them,
-   because a path you did not expect is the finding. The four integrity checks
+   Four of its checks print `NOTE` rather than refuse, because a session's own
+   close-out sets them off by construction (`PL-69JZ`). Read each one, because a
+   path you did not expect is the finding. The four integrity checks
    stay absolute: no suppression added, what the item records shows its work,
    the unit tests catch a mutation of each changed line, and `make check` passes.
    A session may re-scope its own commission; it may not weaken what measures
@@ -216,7 +204,7 @@ page and decides which file a session reads.
    not place a mutant on a line - fix that cause and re-run. Never read a
    missing answer as a pass.
 
-   Run the bare `bin/docket verify <id>` only when reviewing a branch somebody
+   Name an id, as `bin/docket verify <id>`, only when reviewing a branch somebody
    else was commissioned to write.
 
 6. **Review the diff adversarially before the pull request opens, where the

@@ -108,7 +108,8 @@ class ParameterControls(QWidget):
             writes the value in force.
         preview_requested: Emitted with the control and the value where a
             held thumb stands, so the charts can preview it (`PL-5B1N`).
-        preview_ended: Emitted when a held thumb is released.
+        preview_ended: Emitted with the control whose slider has ended the
+            preview it asked for (`ParameterSlider.preview_ended`).
         typed_setting_refused: Emitted with the banner's refusal when the
             user leaves a slider's box holding text that is not one of its
             steps (`ParameterSlider.entry_refused`, `PL-KCQX`).
@@ -117,7 +118,7 @@ class ParameterControls(QWidget):
     adjustment_started = Signal()
     setting_requested = Signal(object, float, object)
     preview_requested = Signal(object, float)
-    preview_ended = Signal()
+    preview_ended = Signal(object)
     typed_setting_refused = Signal(str)
 
     def __init__(self, settings: Sequence[SettingReadout]) -> None:
@@ -162,7 +163,9 @@ class ParameterControls(QWidget):
             slider.preview_moved.connect(
                 lambda value, control=setting.control: self.preview_requested.emit(control, value)
             )
-            slider.preview_ended.connect(self.preview_ended)
+            slider.preview_ended.connect(
+                lambda control=setting.control: self.preview_ended.emit(control)
+            )
             slider.entry_refused.connect(self.typed_setting_refused)
 
     @property
@@ -194,6 +197,12 @@ class ParameterControls(QWidget):
 
         for slider in self.sliders:
             slider.cancel_hold()
+
+    def let_go(self) -> None:
+        """Let go of any held thumb, applying nothing, and end its preview."""
+
+        for slider in self.sliders:
+            slider.let_go()
 
     def name_run(self, run_name: str | None) -> None:
         """Name the run in each control's accessible name while runs are compared.

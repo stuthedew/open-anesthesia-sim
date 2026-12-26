@@ -286,6 +286,37 @@ def test_a_push_that_deletes_a_branch_on_the_remote_is_refused_and_sends_nothing
     assert clone.remote_refs() == before
 
 
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git push origin v9.9.9",
+        "git push origin refs/tags/v9.9.9",
+        "git push origin HEAD:refs/tags/v9.9.9",
+        "git push --tags origin",
+        # A branch that would have gone with the tag is not sent either.
+        "git push --follow-tags origin main",
+    ],
+)
+def test_a_push_that_sends_a_tag_is_refused_and_sends_nothing(clone: Clone, command: str) -> None:
+    """The remote drops a session's tag and git still reads as having sent it (`PL-FK2B`)."""
+    clone.sh("git commit -q --allow-empty -m second && git tag -a -m v9.9.9 v9.9.9")
+    before = clone.remote_refs()
+
+    done = clone.sh(command)
+
+    assert done.returncode != 0, done.stderr
+    assert "Refused: this push would send a tag, and nothing was sent: v9.9.9" in done.stderr
+    assert "git ls-remote --tags origin" in done.stderr
+    assert clone.remote_refs() == before
+
+
+def test_the_owners_own_tag_is_pushed(clone: Clone) -> None:
+    done = clone.sh("git tag v9.9.9 && git push -q origin v9.9.9", agent=False)
+
+    assert done.returncode == 0, done.stderr
+    assert "refs/tags/v9.9.9" in clone.remote_refs()
+
+
 def test_a_push_the_owner_runs_is_left_alone(clone: Clone) -> None:
     clone.sh("git checkout -q -b other && git push -q origin other")
 

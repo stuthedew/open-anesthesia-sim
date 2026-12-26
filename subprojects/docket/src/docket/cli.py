@@ -240,7 +240,7 @@ from .vcs import (
     with_newest_pull_request,
     working_paths,
 )
-from .verify import GitUnanswered, Verification, changed_paths, verify_batch
+from .verify import GitUnanswered, Verification, changed_paths, closed_here, verify_batch
 
 # The one thing that is true at capture, and nothing else. Empty headings for a
 # session to write over were indistinguishable from headings a session had left
@@ -4820,6 +4820,11 @@ def cmd_verify(args: argparse.Namespace) -> int:
     before: four of the guards fire by construction on the path the project's
     own close-out prescribes. `verify_item`'s docstring carries which four and
     why. The integrity checks are unaffected either way.
+
+    With no id, the branch says what to audit (`PL-XNJ5`): every item it closes,
+    as `--self` does, because a session at its own close-out is who asks it that
+    way. A claim another session made on one of them refuses, since the branch
+    is then somebody else's work.
     """
     _, items, config = _load(args)
     wanted = []
@@ -4840,8 +4845,15 @@ def cmd_verify(args: argparse.Namespace) -> int:
     if not resolved(base):
         print(_guessed_base_refusal(base))
         return 1
-    reports = verify_batch(root, wanted, config, base, self_audit=args.self_audit)
-    own = frozenset() if args.self_audit else _own_branch_refused(args, reports)
+    self_audit = args.self_audit or not wanted
+    if not wanted:
+        wanted, refusal = _own_closures(args, items, base)
+        if refusal:
+            print(refusal)
+            return 1
+        print(f"Auditing what this branch closes: {', '.join(i.identifier for i in wanted)}.\n")
+    reports = verify_batch(root, wanted, config, base, self_audit=self_audit)
+    own = frozenset() if self_audit else _own_branch_refused(args, reports)
     print(
         "\n\n".join(
             (
@@ -4855,7 +4867,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
     )
     if len(reports) > 1:
         print(f"\n{config.check_command} ran once for the batch; it proves the tree, not an item.")
-    if args.self_audit:
+    if self_audit:
         print(
             "\nSelf-audit: the four commission checks reported rather than refused. "
             "A delegated review runs without `--self` and refuses on any of them."
@@ -4872,6 +4884,48 @@ _ASKED_AS_REVIEW = (
 )
 
 
+def _claims_on_head(args: argparse.Namespace) -> tuple[Hold, ...]:
+    """Each claim on the branch `HEAD` is on that names its session.
+
+    Read from this checkout's own branches alone and never fetched: the claim
+    in question is on the branch `HEAD` is on, and `verify` asks the remote
+    nothing.
+    """
+    inv = _invocation(args)
+    read = holdings(
+        inv.root, now=_now(args), items_dir=inv.tracked, include_remote=False, runner=inv.git
+    )
+    return tuple(hold for hold in read.holds if hold.session and hold.ref == read.head)
+
+
+def _own_closures(
+    args: argparse.Namespace, items: Sequence[Item], base: str
+) -> tuple[list[Item], str]:
+    """The items this session's branch closes, or why a `verify` with no id cannot audit them."""
+    inv = _invocation(args)
+    try:
+        closing = list(closed_here(inv.root, base, inv.tracked, items))
+    except GitUnanswered as error:
+        return [], f"verify: which items this branch closes could not be read: {error}"
+    if not closing:
+        return [], (
+            f"verify: this branch closes no item that {base} holds open, so there is nothing "
+            "to audit. Close the item first with `bin/docket set <id> --status done`, or name "
+            "an id to review a delegated branch."
+        )
+    mine = {hold.key for hold in _claims_on_head(args) if hold.mine}
+    others = {hold.key for hold in _claims_on_head(args)} - mine
+    theirs = [item.identifier for item in closing if item.identifier in others]
+    if theirs:
+        named = " ".join(theirs)
+        return [], (
+            f"verify: another session claimed {', '.join(theirs)} on this branch. "
+            f"`bin/docket verify {named}` reviews its work, and `bin/docket verify --self "
+            f"{named}` audits it as your own, where you have taken the branch over."
+        )
+    return closing, ""
+
+
 def _own_branch_refused(
     args: argparse.Namespace, reports: Sequence[Verification]
 ) -> frozenset[str]:
@@ -4886,10 +4940,6 @@ def _own_branch_refused(
     `Hold.mine` then falls back to whichever branch is checked out, which a
     reviewer reading the worker's branch is on too; and silent on a run no
     commission check refused, where the flag would change nothing.
-
-    Read from this checkout's own branches alone and never fetched: the claim
-    in question is on the branch `HEAD` is on, and `verify` asks the remote
-    nothing.
     """
     refused = {
         report.item.identifier
@@ -4898,14 +4948,8 @@ def _own_branch_refused(
     }
     if not refused:
         return frozenset()
-    inv = _invocation(args)
-    read = holdings(
-        inv.root, now=_now(args), items_dir=inv.tracked, include_remote=False, runner=inv.git
-    )
     return frozenset(
-        hold.key
-        for hold in read.holds
-        if hold.key in refused and hold.mine and hold.session and hold.ref == read.head
+        hold.key for hold in _claims_on_head(args) if hold.key in refused and hold.mine
     )
 
 
@@ -6663,7 +6707,12 @@ def build_parser() -> argparse.ArgumentParser:
     delegable.set_defaults(func=cmd_delegable)
 
     verify_cmd = add("verify", "prove an item's work stayed inside its commission")
-    verify_cmd.add_argument("item", nargs="+", help="one or more item ids, verified as a batch")
+    verify_cmd.add_argument(
+        "item",
+        nargs="*",
+        help="one or more item ids, verified as a batch; with none, every item this branch "
+        "closes, as `--self` does",
+    )
     verify_cmd.add_argument(
         "--base",
         default=None,

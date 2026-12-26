@@ -364,7 +364,9 @@ class ViewRequests:
             tick shows the setting in force.
         preview: Says where a held dial of the given run stands, so the
             charts can preview that value (`PL-5B1N`).
-        preview_end: Says that the held dial of the given run was released.
+        preview_end: Says that the preview the given control of the given run
+            asked for is over, because its handle was let go or its box no
+            longer holds a step to preview.
         typed_setting_refused: Says that the user left a box of the given
             run's dials holding text that is not one of the dial's steps, so
             the box dropped it. The run's banner then shows the given refusal
@@ -396,7 +398,7 @@ class ViewRequests:
     adjustment_start: Callable[[RunId], None]
     setting: Callable[[RunId, ControlInput, float, DialInput], None]
     preview: Callable[[RunId, ControlInput, float], None]
-    preview_end: Callable[[RunId], None]
+    preview_end: Callable[[RunId, ControlInput], None]
     typed_setting_refused: Callable[[RunId, str], None]
     mark_entry: Callable[[MarkEntry], None]
     mark_edit: Callable[[MarkButton, MarkEntry], None]
