@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect
 feature: implicit-state-machines
+milestone: v0.7.8
 touches: tools/diff_mutation.py, tests/unit/test_diff_mutation.py, docs/mutation-testing.md
 deferred-from: v0.8.0 - the resuming it corrects was built on 2026-12-24 under PL-1BC0, after the 2026-12-10 freeze, so the problem did not exist at the freeze
 added: 2026-12-26

@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect
 feature: one-source-of-truth
+milestone: v0.7.8
 touches: tools/fact_home_check.py, tools/doc_check.py, tools/duplicate_code_check.py, tools/type_ignore_check.py, tools/config_home_check.py, tools/us_spelling_check.py, tests/unit/test_fact_home_check.py
 deferred-from: v0.8.0 - filed on 2026-12-26, after the 2026-12-10 freeze; not safety or science, and connected to no entry on this gate's list, so it does not refill the gate
 added: 2026-12-26

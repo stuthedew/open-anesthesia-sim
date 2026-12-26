@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: defect
 feature: implicit-state-machines
+milestone: v0.7.8
 touches: .claude/hooks/stop_hook_patch.py, .claude/hooks/docket_branch_guard.py, tools/open_pull_requests.py, tools/headless_worker.py, subprojects/docket/src/docket/render.py, subprojects/docket/src/docket/config.py, subprojects/docket/README.md, docket.toml, subprojects/docket/tests/test_vcs.py, tests/unit/test_stop_hook_patch.py, tests/unit/test_docket_branch_guard.py, tests/unit/test_open_pull_requests.py, tests/unit/test_headless_worker.py
 deferred-from: v0.8.0 - found on 2026-12-26 by the search for implicit state machines; not safety or science, and connected to no entry on this gate's list, so it does not refill the gate
 added: 2026-12-26

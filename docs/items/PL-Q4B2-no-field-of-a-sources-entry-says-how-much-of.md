@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: docs
 feature: executable-instructions
+milestone: v0.7.8
 touches: src/anesthesia_sim/data, src/anesthesia_sim/core/parameters.py, tests/unit/test_parameters.py, docs/PARAMETERS.md, docs/ARCHITECTURE.md, .claude/rules/citing-sources.md
 added: 2026-12-26
 closed: 2026-12-26

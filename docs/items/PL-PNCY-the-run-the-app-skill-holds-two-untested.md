@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: infra, test
 feature: executable-instructions
+milestone: v0.7.8
 touches: tests/unit/test_bytecode_guard.py, tests/benchmarks/dashboard_screenshot.py, tests/benchmarks/test_dashboard_screenshot.py, tests/benchmarks/readme_screenshot.py, .claude/skills/run-the-app/SKILL.md
 added: 2026-12-26
 closed: 2026-12-26
