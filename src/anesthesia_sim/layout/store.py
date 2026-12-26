@@ -38,14 +38,26 @@ these steps in order:
    and `fsync`s it.
 2. It copies the current file to `workspaces.json.previous`, so that one prior
    generation survives a bad write of the new one. The copy goes through a
-   temporary file of its own and a replace, so the previous generation is
-   either whole or still the one before.
+   temporary file of its own, an `fsync` and a replace, so the previous
+   generation is either whole or still the one before, even after a power cut.
+   The one copy kept of a file from an older build is written the same way.
 3. It replaces the target with `os.replace`. That call is atomic on POSIX and,
    unlike `os.rename`, it is allowed to replace an existing file on Windows
    (CPython `Doc/library/os.rst`, read 2026-09-27).
 4. Last, it `fsync`s the directory, where the platform lets a directory be
    opened. This is a best effort, and it cannot fail a save once the file is
    written.
+
+**A save never overwrites work that this session has not seen** (`PL-MTBY`).
+Between steps 1 and 2, `save` reads the file again. If it holds anything other
+than what this store last read or wrote, a second open copy of the application
+or a newer version has written it. `save` then writes nothing and raises
+`LayoutRefused`. Every later save does the same, until a restart loads the file
+as it is or the user moves the file away. A file that already holds exactly
+what is being saved is not refused. The two sets are not merged, because two
+edited layouts have no meaningful union. `save` also refuses while the previous
+generation is one that a newer version wrote during the session, as a launch
+does.
 
 The previous generation is a copy rather than Blender's rename, so there is no
 moment at which the directory has no current file. A torn current file can
@@ -132,8 +144,11 @@ from anesthesia_sim.layout.serialization import (
     workspace_set_to_json,
 )
 from anesthesia_sim.layout.workspace import WorkspaceSet
+from anesthesia_sim.user_files import changed_file_refusal as _changed_file_refusal
+from anesthesia_sim.user_files import contents_if_present as _contents_if_present
 from anesthesia_sim.user_files import remove_quietly as _remove_quietly
 from anesthesia_sim.user_files import sync_directory_quietly as _sync_directory_quietly
+from anesthesia_sim.user_files import would_overwrite_a_change as _would_overwrite_a_change
 from anesthesia_sim.user_files import write_synced as _write_synced
 
 __all__ = [
@@ -159,6 +174,7 @@ WORKSPACES_FILE_NAME: Final = "workspaces.json"
 PREVIOUS_FILE_NAME: Final = f"{WORKSPACES_FILE_NAME}.previous"
 PENDING_FILE_NAME: Final = f"{WORKSPACES_FILE_NAME}.tmp"
 _PREVIOUS_PENDING_FILE_NAME: Final = f"{PREVIOUS_FILE_NAME}.tmp"
+_KEPT_PENDING_FILE_NAME: Final = "workspaces.kept.json.tmp"
 
 # How the moment a file was set aside is written into its name: UTC, to the
 # second, in the compact form of ISO 8601, so that the names sort in time order.
@@ -292,6 +308,9 @@ class WorkspaceStore:
         self._directory = directory
         self._clock = _utc_now if clock is None else clock
         self._loaded: Loaded | None = None
+        # What the file held when this store last read or wrote it, or `None`
+        # where there was no file.
+        self._last_seen: bytes | None = None  # pragma: no mutate
 
     @property
     def directory(self) -> Path:
@@ -339,7 +358,10 @@ class WorkspaceStore:
             TypeError: `workspaces` is not a `WorkspaceSet`.
             LayoutRefused: nothing has been loaded, or the load found a file
                 that a newer build wrote or that could not be read, so saving
-                is off for the session. The message says which.
+                is off for the session. The message says which. Or the file
+                has changed since this store last read or wrote it, or a
+                newer build has written the previous generation. Both are
+                left as they are.
             WorkspaceFileError: the directory could not be created, or a file
                 could not be written, copied or replaced. The message names
                 the path that the step was working on and the operating
@@ -362,6 +384,7 @@ class WorkspaceStore:
         pending = self._directory / PENDING_FILE_NAME
         previous = self._directory / PREVIOUS_FILE_NAME
         previous_pending = self._directory / _PREVIOUS_PENDING_FILE_NAME
+        kept_pending = self._directory / _KEPT_PENDING_FILE_NAME
         kept = self._pre_migration_keep()
 
         try:
@@ -371,15 +394,16 @@ class WorkspaceStore:
                 lambda: self._directory.mkdir(parents=True, exist_ok=True),
             )
 
+            _attempt("write", pending, lambda: _write_synced(pending, text))
+            _attempt("check", self.path, lambda: self._refuse_to_overwrite_a_change(text.encode()))
+
             if kept is not None:
                 source, target = kept
                 _attempt(
                     "keep the pre-migration file as",
                     target,
-                    lambda: shutil.copyfile(source, target),
+                    lambda: _copy_replacing(source, kept_pending, target),
                 )
-
-            _attempt("write", pending, lambda: _write_synced(pending, text))
 
             if self.path.exists():
                 _attempt(
@@ -389,10 +413,13 @@ class WorkspaceStore:
                 )
 
             _attempt("replace", self.path, lambda: os.replace(pending, self.path))
-        except WorkspaceFileError:
+        except LayoutRefused, WorkspaceFileError:
             _remove_quietly(pending)
+            _remove_quietly(kept_pending)
             _remove_quietly(previous_pending)
             raise
+
+        self._last_seen = text.encode()
 
         self._loaded = Loaded(
             workspaces, Source.FILE, True, None, self._loaded.set_aside, LAYOUT_SCHEMA_VERSION
@@ -401,13 +428,37 @@ class WorkspaceStore:
 
         return self.path
 
+    def _refuse_to_overwrite_a_change(self, to_write: bytes) -> None:
+        """Stop a save of `to_write` that would lose work that this store has not seen.
+
+        Raises:
+            LayoutRefused: the file has changed since this store last read or
+                wrote it, and does not already hold `to_write`. Or a newer
+                build has written the previous generation since the launch,
+                which turns saving off when a launch finds it.
+            OSError: the file could not be read.
+        """
+
+        if _would_overwrite_a_change(self.path, self._last_seen, to_write):
+            raise LayoutRefused(_changed_file_refusal(self.path, "save again"))
+
+        previous = self._read_previous()
+
+        if isinstance(previous, UnsupportedSchemaVersion):
+            raise LayoutRefused(
+                f"{self._directory / PREVIOUS_FILE_NAME} was written at schema version "
+                f"{previous.found} by a newer version of the application, and saving from this "
+                "version would lose it. To save what this window has, move that file out of its "
+                "folder, then save again"
+            )
+
     def _load(self, shipped: WorkspaceSet) -> Loaded:
+        self._last_seen = None  # pragma: no mutate
+
         try:
-            text = self.path.read_text(encoding="utf-8")
-        except FileNotFoundError, NotADirectoryError:
-            return self._without_current_file(shipped)
-        except UnicodeDecodeError as error:
-            return self._set_aside(shipped, f"the file is not UTF-8 text: {error}")
+            contents = _contents_if_present(self.path)
+        except NotADirectoryError:
+            contents = None
         except OSError as error:
             return Loaded(
                 shipped,
@@ -418,6 +469,14 @@ class WorkspaceStore:
                 None,
                 None,
             )
+
+        if contents is None:
+            return self._without_current_file(shipped)
+
+        try:
+            text = contents.decode()
+        except UnicodeDecodeError as error:
+            return self._set_aside(shipped, f"the file is not UTF-8 text: {error}")
 
         try:
             read = workspace_set_from_json(text)
@@ -435,6 +494,7 @@ class WorkspaceStore:
         except LayoutFormatError as error:
             return self._set_aside(shipped, str(error))
 
+        self._last_seen = contents
         previous = self._read_previous()
 
         if isinstance(previous, UnsupportedSchemaVersion):
@@ -641,9 +701,18 @@ def _attempt(doing: str, path: Path, action: Callable[[], object]) -> None:
 
 
 def _copy_replacing(source: Path, pending: Path, target: Path) -> None:
-    """Copy `source` over `target` via `pending`, so `target` is whole or still the one before."""
+    """Copy `source` over `target` via `pending`, so `target` is whole or still the one before.
+
+    The copy is on the disk before it takes `target`'s name. Without the
+    `fsync`, a power cut just after a save could leave an empty file under
+    that name.
+    """
 
     shutil.copyfile(source, pending)
+
+    with pending.open("rb+") as copy:
+        os.fsync(copy.fileno())
+
     os.replace(pending, target)
 
 

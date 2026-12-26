@@ -445,6 +445,50 @@ def test_a_failed_save_says_so_and_still_names_the_refused_price(
     assert "Your sevoflurane price: " in notice
 
 
+def test_a_refused_save_names_no_entry_that_another_copy_has_replaced(
+    application: QApplication, shown: list[SimulationView], tmp_path: Path
+) -> None:
+    """The other copy set a price in place of the refused one, so the file no longer holds it.
+
+    The offer to discard it goes too, and a later save does not write it back.
+
+    Moving the file away and then making any other change, as the notice
+    says, saves what this window has.
+    """
+
+    path = tmp_path / PREFERENCES_FILE_NAME
+    path.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "agent_cost_unit": "millilitres of liquid",
+                "agent_prices": [_REFUSED_PRICE],
+            }
+        ),
+        encoding="utf-8",
+    )
+    view = _dashboard(application, shown, SimulationController(), directory=tmp_path)
+    (cost_view,) = _cost_views(view)
+    other_copy = PreferencesStore(tmp_path)
+    price = AgentPrice("sevoflurane", 240.34, 250.0, "USD", date(2008, 3, 5))
+    other_copy.save(other_copy.load().preferences.with_price(price))
+
+    _pick(cost_view, AgentAmountUnit.LITRES_OF_VAPOUR)
+
+    notice = cost_view.preferences_notice.text()
+    assert "has changed since" in notice
+    assert "These saved settings could not be used" not in notice
+
+    assert cost_view.refused_discard.isHidden()
+
+    path.rename(tmp_path / "moved.json")
+    _pick(cost_view, AgentAmountUnit.MILLILITRES_OF_LIQUID)
+
+    assert cost_view.preferences_notice.isHidden()
+    assert path.exists()
+    assert not PreferencesStore(tmp_path).load().preferences.holds_refused_entries
+
+
 def test_a_pick_made_while_every_frame_fails_reaches_the_selector_and_the_amounts_together(
     application: QApplication, shown: list[SimulationView], monkeypatch: pytest.MonkeyPatch
 ) -> None:

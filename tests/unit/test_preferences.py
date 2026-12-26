@@ -1145,3 +1145,178 @@ def test_a_file_holding_text_beyond_ascii_is_read_whatever_the_platform_encoding
 
     assert loaded.writable
     assert [entry.raw for entry in loaded.preferences.refused_prices] == [refused]
+
+
+# ------------------------------------------- a file changed since it was read
+
+
+def test_a_save_refuses_to_overwrite_what_another_open_copy_saved(tmp_path: Path) -> None:
+    """The second copy to save is told, and the first copy's price stays in the file.
+
+    The last copy to save used to win with nothing said, so the other copy's
+    price was lost (`PL-MTBY`).
+    """
+
+    first = PreferencesStore(tmp_path)
+    second = PreferencesStore(tmp_path)
+    first.load()
+    second.load()
+    first.save(Preferences().with_price(ISOFLURANE_PRICE))
+    path = tmp_path / PREFERENCES_FILE_NAME
+    saved = path.read_bytes()
+
+    for _ in range(2):
+        with pytest.raises(PreferencesFileError) as refusal:
+            second.save(Preferences().with_agent_cost_unit(AgentAmountUnit.LITRES_OF_VAPOUR))
+
+        assert str(refusal.value) == (
+            f"{path} has changed since the application last read or saved it, and saving now "
+            "would lose that change. Another open copy of the application, or a newer version of "
+            "it, may have made it. To use the file as it is now, restart the application, or open "
+            "the newer version if that is what saved it. To keep what this window has instead, "
+            "move the file out of its folder, then change a price, the unit or the axis top, "
+            "which saves all your settings"
+        )
+        assert [entry.name for entry in tmp_path.iterdir()] == [PREFERENCES_FILE_NAME]
+        assert path.read_bytes() == saved
+
+    restarted = PreferencesStore(tmp_path)
+    assert restarted.load().preferences.price_for("isoflurane") == ISOFLURANE_PRICE
+    restarted.save(Preferences())
+
+
+def test_a_save_leaves_a_file_that_a_newer_build_wrote_during_the_session(tmp_path: Path) -> None:
+    """The file is newer than this build reads, so it is compared and never parsed."""
+
+    store = PreferencesStore(tmp_path)
+    store.load()
+    store.save(Preferences())
+    newer = b'{"schema_version": 999}'
+    (tmp_path / PREFERENCES_FILE_NAME).write_bytes(newer)
+
+    with pytest.raises(PreferencesFileError, match="has changed since"):
+        store.save(Preferences().with_price(ISOFLURANE_PRICE))
+
+    assert (tmp_path / PREFERENCES_FILE_NAME).read_bytes() == newer
+
+
+def test_a_save_works_after_one_that_failed_at_its_last_step(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The failed save did not change the file, so the next one does not take it for a change."""
+
+    store = PreferencesStore(tmp_path)
+    store.load()
+    store.save(Preferences())
+    priced = Preferences().with_price(ISOFLURANE_PRICE)
+
+    def refuse(source: Path, target: Path) -> None:
+        raise PermissionError(13, "refused for the test", str(target))
+
+    with monkeypatch.context() as refused:
+        refused.setattr(os, "replace", refuse)
+
+        with pytest.raises(PreferencesFileError, match="refused for the test"):
+            store.save(priced)
+
+    store.save(priced)
+
+    assert PreferencesStore(tmp_path).load().preferences == priced
+
+
+def test_a_file_that_cannot_be_read_again_is_not_overwritten(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Whether another copy changed the file is not known, so the save fails and says why."""
+
+    store = PreferencesStore(tmp_path)
+    store.load()
+    store.save(Preferences())
+    path = tmp_path / PREFERENCES_FILE_NAME
+    saved = path.read_bytes()
+
+    def refuse(self: Path) -> bytes:
+        raise PermissionError(13, "Permission denied", str(self))
+
+    with monkeypatch.context() as unreadable:
+        unreadable.setattr(Path, "read_bytes", refuse)
+
+        with pytest.raises(PreferencesFileError, match="Permission denied"):
+            store.save(Preferences().with_price(ISOFLURANE_PRICE))
+
+    assert [entry.name for entry in tmp_path.iterdir()] == [PREFERENCES_FILE_NAME]
+    assert path.read_bytes() == saved
+
+
+def test_only_the_refused_entries_still_in_the_file_are_named(tmp_path: Path) -> None:
+    """Another copy may have replaced an entry, or moved it to another place in the list."""
+
+    nameless = {key: value for key, value in SEVOFLURANE_PRICE_ENTRY.items() if key != "agent"}
+    free = {**SEVOFLURANE_PRICE_ENTRY, "bottle_price": 0}
+    refused_top = {"schema_version": 2, "chart_axis_top_mac": 7}
+    _write(tmp_path, {**_document([free, nameless], unit="mL"), **refused_top})
+    here = PreferencesStore(tmp_path).load().preferences
+    _write(tmp_path, _document([nameless]))
+    now = PreferencesStore(tmp_path).load().preferences
+
+    assert here.with_refused_entries_still_in(here) == here
+    named = here.with_refused_entries_still_in(now)
+    assert named.refused_prices == now.refused_prices
+    assert "Price 1 in the file: " in named.refused_prices[0].reason
+    assert here.refused_unit is not None
+    assert named.refused_unit is None
+    assert here.refused_chart_ceiling is not None
+    assert named.refused_chart_ceiling is None
+
+    cleared = here.without_refused_entries()
+    assert cleared.with_refused_entries_still_in(here) == cleared
+
+
+def test_a_save_writes_the_file_again_where_it_was_removed_during_the_session(
+    tmp_path: Path,
+) -> None:
+    """A file that is gone holds nobody's work, so refusing to save would only lose the user's."""
+
+    store = PreferencesStore(tmp_path)
+    store.load()
+    store.save(Preferences())
+    (tmp_path / PREFERENCES_FILE_NAME).unlink()
+
+    store.save(Preferences().with_price(ISOFLURANE_PRICE))
+
+    reloaded = PreferencesStore(tmp_path).load()
+    assert reloaded.preferences.price_for("isoflurane") == ISOFLURANE_PRICE
+
+
+def test_a_save_is_not_refused_where_the_file_already_holds_the_same_preferences(
+    tmp_path: Path,
+) -> None:
+    """Two copies that save the same preferences lose nothing, so neither is told of a change."""
+
+    first = PreferencesStore(tmp_path)
+    second = PreferencesStore(tmp_path)
+    first.load()
+    second.load()
+    first.save(Preferences().with_price(ISOFLURANE_PRICE))
+
+    second.save(Preferences().with_price(ISOFLURANE_PRICE))
+    second.save(Preferences())
+
+    assert PreferencesStore(tmp_path).load().preferences == Preferences()
+
+
+def test_reading_what_the_next_launch_loads_does_not_let_a_save_overwrite_it(
+    tmp_path: Path,
+) -> None:
+    """The window still holds its own preferences, so the other copy's price is still protected."""
+
+    first = PreferencesStore(tmp_path)
+    second = PreferencesStore(tmp_path)
+    first.load()
+    second.load()
+    first.save(Preferences().with_price(ISOFLURANE_PRICE))
+
+    assert second.next_launch().preferences.price_for("isoflurane") == ISOFLURANE_PRICE
+
+    with pytest.raises(PreferencesFileError, match="has changed since"):
+        second.save(Preferences())

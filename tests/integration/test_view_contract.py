@@ -818,6 +818,59 @@ def test_a_top_that_could_not_be_saved_is_named_on_every_chart_and_schematic(
         application.processEvents()
 
 
+def test_a_top_another_open_copy_replaced_in_the_file_is_named_as_not_kept(
+    application: QApplication, tmp_path: Path
+) -> None:
+    """A second copy of the application has saved another top, so this copy's top is not kept.
+
+    This copy saved 3 ×MAC with its own first change. The second copy then
+    saved 4.5 ×MAC, so this copy's later saves are refused. When the user goes
+    back to 3 ×MAC here, the next launch still opens at 4.5 ×MAC, and the line
+    says that 3 ×MAC lasts only until the application closes. Before the fix,
+    the line was cleared, because this copy compared the top with its own last
+    save (blind review of `PL-MTBY`). Picking 4.5 ×MAC clears it.
+    """
+
+    directory = tmp_path / "user"
+    directory.mkdir()
+    (directory / WORKSPACES_FILE_NAME).write_text(
+        workspace_set_to_json(_NO_AGENT_COST_VIEW), encoding="utf-8"
+    )
+    view = open_dashboard(
+        BranchedCase(SimulationController()), "", {USER_DIRECTORY_VARIABLE: str(directory)}
+    )
+
+    try:
+        view.resize(1600, 1000)
+        view.show()
+        application.processEvents()
+        view.present(False)
+        views = view.layout_container.views()
+        (chart,) = [shown for shown in views if isinstance(shown, ConcentrationView)]
+        (schematic,) = [shown for shown in views if isinstance(shown, CompartmentSchematicView)]
+        both = (chart, schematic)
+        _pick_ceiling(chart, ChartCeiling.STANDARD)
+        _assert_ceiling_line(both, None)
+
+        other_copy = PreferencesStore(directory)
+        other_copy.save(other_copy.load().preferences.with_chart_ceiling(ChartCeiling.HIGH))
+
+        _pick_ceiling(chart, ChartCeiling.LOW)
+        _assert_ceiling_line(both, _UNSAVED_TOP_LINE)
+
+        _pick_ceiling(chart, ChartCeiling.STANDARD)
+        _assert_ceiling_line(both, _UNSAVED_TOP_LINE)
+
+        _pick_ceiling(chart, ChartCeiling.HIGH)
+        _assert_ceiling_line(both, None)
+    finally:
+        view.stop_timers()
+        view.close()
+        view.deleteLater()
+        application.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        application.processEvents()
+
+
 def test_a_chart_keeps_its_plot_when_handed_the_kept_frame_it_already_shows(
     application: QApplication, dashboard: SimulationView, monkeypatch: pytest.MonkeyPatch
 ) -> None:
