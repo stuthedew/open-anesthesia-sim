@@ -551,9 +551,10 @@ still comes to you, and the ask quotes it before and after.
 The session decides which kind a change is. It records that decision on a
 commit as `Owner-read: needed - <why>` or `Owner-read: not needed - <why>`.
 `bin/docket arm` reads that record. Some changes wait until a record made
-after their newest change covers them. These are changes to `src/`, to a test
-under `tests/` that imports the simulator, to `docs/MODEL.md`, to
-`docs/INTERFACE.md`, to `src/anesthesia_sim/data/` or to `README.md`. So if a session never makes the
+after their newest change covers them. These are changes to the simulator's
+paths, which are `READ_PATHS` in `subprojects/docket/src/docket/arming.py`: its
+code and data, the tests that import it, the four specification documents and
+`README.md`. So if a session never makes the
 decision, the pull request waits, rather than merging a clinical change that
 nobody reviewed. `not needed` arms the pull request to merge on green, with
 the reason in the pull request body. `needed` holds it for you, whatever paths
@@ -1053,11 +1054,12 @@ now, so you can delete it.
 
 ## Have a strong model read the model document against the data, once
 
-A script, `tools/model_doc_review.py`, sends `docs/MODEL.md`, `docs/INTERFACE.md`
-and every data file
-under `src/anesthesia_sim/data/` through the Message Batches API, on the same
+A script, `tools/model_doc_review.py`, sends the four
+specification documents (`docs/MODEL.md`, `docs/INTERFACE.md`,
+`docs/VERIFICATION.md` and `docs/PARAMETERS.md`) and every data file under
+`src/anesthesia_sim/data/` through the Message Batches API, on the same
 API credit as the headless workers (`PL-5S71`). It sends one request per `##`
-section, 25 on 2026-10-25, and each request carries the whole document and the
+section, 25 on 2026-10-25, and each request carries all four documents and the
 data. The model reports each statement in the request's section that
 contradicts a stored value, another statement or its own units. A session then
 checks each one and files the confirmed ones.
@@ -1171,7 +1173,7 @@ The digest that starts each session names every `drift.yml` job whose newest
 run on `main` did not pass, and tells the session to fix what it found or
 record it as an item (`PL-JTWV`).
 
-The workflow runs four other report-only checks on its schedule, which test
+The workflow also runs report-only checks on its schedule that test
 something other than versions. The comment above each job in `drift.yml` says
 how it works.
 

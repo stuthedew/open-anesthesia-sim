@@ -42,7 +42,7 @@ Running them is optional — CI runs the same commands and will tell you.
 
 ### What CI actually checks
 
-One required job, `checks`, and it runs:
+The required job `checks` runs:
 
 - `ruff format --check` and `ruff check` — formatting and linting;
 - `mypy` — type checking over the paths named in `pyproject.toml`;
@@ -56,9 +56,13 @@ One required job, `checks`, and it runs:
   holds the Makefile's own invocations to CI's, so a failure about a `make`
   recipe means that recipe and its CI step disagree.
 
-A second job, `pr-title`, checks the pull request title **only when your branch
+A second required job, `pr-title`, checks the pull request title **only when your branch
 closes an item in `docs/items/`**. If it does not — and a contributor's branch
 will not — it passes and asks nothing of you.
+
+A third required job, `merge-hold`, fails while a change to the simulator, its
+tests or its specification waits for the maintainer to review it. You need to do
+nothing about it.
 
 ### What a change is held to
 

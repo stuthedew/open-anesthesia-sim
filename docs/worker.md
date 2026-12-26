@@ -72,7 +72,7 @@ to be picked up cold; if it is not enough, see **When a brief is unclear**.
 
 ## The loop
 
-1. Make **one branch** for the whole batch: `codex/batch-<id>-<id>-...`,
+1. Make **one branch** for the whole batch: `claude/batch-<id>-<id>-...`,
    carrying every item id you plan to work. A headless run that
    `tools/headless_worker.py` started has made its branch already, named for
    its one item, so work on that branch instead.
@@ -254,8 +254,8 @@ measured at 1. So read the table's `Exit` column as what it says, and check
 | Delete a remote branch | `error: RPC failed; HTTP 403 curl 22`, then `send-pack: unexpected disconnect`, then `fatal: the remote end hung up unexpectedly`, then `Everything up-to-date` | 1 | the project owner (`PL-ZM48`) |
 
 So a session **cannot delete a remote branch**, and cannot push a tag. There is
-no second route: the GitHub MCP server offers `create_branch` and
-`list_branches` and no deletion tool.
+no second route: `.claude/hooks/gh_write_guard.py` lets a session write to
+GitHub only through `gh api`, and only to this repository's pull requests.
 
 **A release's tag is pushed by `.github/workflows/tag-release.yml` instead**
 (`PL-2FY6`), which tags the release's cut once it lands on `main`.

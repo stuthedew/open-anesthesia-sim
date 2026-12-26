@@ -458,8 +458,9 @@ that they apply is a module of its own: `app/formatting.py`,
 `app/chart_frame.py` with `app/qt_chart.py`, `app/dashboard_frame.py` with
 `app/qt_widgets.py`, `app/control_timeline.py`, `app/playback.py` and
 `app/wash_in.py`. Each is separate because it decides presentation
-*correctness* rather than layout, and must be readable and testable with no
-toolkit loaded. § "Package map" gives each one's role. `app/formatting.py`
+*correctness* rather than layout. All but `app/qt_chart.py` and
+`app/qt_widgets.py`, which draw with Qt, can be read and tested with no toolkit
+loaded. § "Package map" gives each one's role. `app/formatting.py`
 uses the resolutions that `docs/INTERFACE.md` § "Displayed precision" derives.
 
 `app/control_timeline.py` reads a control record that is faithful to the run,
@@ -870,7 +871,7 @@ different treatment:
   checked type, and a `float` for each checked type that is a subclass of
   `int`, which is built from an `int` alone. For all of them, it also means a value already built as another checked
   quantity. The checked type raises before it reads the range
-  (`core/checked_number.py`). The third is the three sign-and-finiteness guards in
+  (`core/checked_number.py`). The third is the sign-and-finiteness guards in
   `core/validation.py`. They also reject an `int` past the float range by name.
   They do not let `math.isfinite` raise `OverflowError` while converting it
   (`PL-3800`). A concentration that the display builds is not a setting. If one
@@ -893,9 +894,9 @@ different treatment:
   an omission local to that compartment. `docs/VERIFICATION.md`, "Step atomicity",
   is the contract.
 
-Both timer slots pass the halt gate, as every other slot does (`halt_gate`, in
-`app/halt_gate.py`, `PL-HJKN`). The gate turns any exception raised inside a
-slot into a halt. `RunView.step_tick` steps the run and
+Both timer slots pass the halt gate, as every slot does that reads or changes a
+run (`halt_gate`, in `app/halt_gate.py`, `PL-HJKN`). The gate turns any
+exception raised inside a slot into a halt. `RunView.step_tick` steps the run and
 `SimulationView.render_tick` presents it. On any exception, the first halts its
 run and the second halts every run. They do so because a `TypeError` from a
 refactor is exactly as silent inside a Qt slot as a modeling failure is.
@@ -1089,10 +1090,11 @@ without anything having to be restarted.
 
 ## User state: the saved Workspaces
 
-The application writes two things outside its own tree: the user's saved
-Workspaces, and the user's preferences, which § "User state: the user's
-preferences" below describes. The store in `layout/store.py` keeps the whole
-set of Workspaces (`WorkspaceSet`) in a single JSON file, under one
+The application writes three things outside its own tree: the user's saved
+Workspaces, the user's preferences, which § "User state: the user's
+preferences" below describes, and `failures.log`, where `app/failures.py`
+records each failure for a developer. The store in `layout/store.py` keeps the
+whole set of Workspaces (`WorkspaceSet`) in a single JSON file, under one
 `schema_version`. For each Workspace, the set holds its layout, each View's
 saved state, and the run that the Workspace is pinned to, if any. It also holds
 the order of the Workspaces and which one is active. No run's data is saved. A
