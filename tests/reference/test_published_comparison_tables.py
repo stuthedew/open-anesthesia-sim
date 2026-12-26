@@ -48,6 +48,8 @@ from test_published_wash_in_and_elimination import (
 from test_published_wash_in_figures import _as_printed
 from test_supported_input_range_figures import DOCS, _one, _section
 
+from anesthesia_sim.core.parameters import load_agent_parameters
+
 MODEL_PATH = DOCS / "MODEL.md"
 VERIFICATION_PATH = DOCS / "VERIFICATION.md"
 
@@ -101,9 +103,14 @@ def _distance_from_printed(ratio: float, mean: str, deviation: str) -> float:
 
 
 def _printed_name(measurement: PublishedMeasurement) -> str:
-    """The agent's name as the first cell of a table row prints it."""
+    """The agent's name as the first cell of a table row prints it.
 
-    return measurement.agent_id.capitalize()
+    The name is read from the agent's own parameter file, where the simulator
+    keeps it, so a row's first cell is held to the spelling the interface
+    shows rather than to one spelled again here.
+    """
+
+    return load_agent_parameters(measurement.agent_id).display_name
 
 
 @pytest.mark.parametrize(
