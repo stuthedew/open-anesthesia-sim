@@ -136,6 +136,28 @@ def test_the_split_changed_when_the_rule_did() -> None:
     assert _session("s", created=model_review.EVEN_SPLIT).split == "one in two"
 
 
+def test_the_ended_trial_reports_each_arm_and_leaves_out_later_items() -> None:
+    """The closing counts are by arm, for the items merged before the owner ended the trial."""
+    sessions = [_session("session_a", "high"), _session("session_b", "xhigh")]
+    works = [
+        _work("PL-B1C2", 2001),
+        _work("PL-D3F4", 2002),
+        _work("PL-G5H6", 2003, sessions=("session_b",)),
+        _work("PL-J7K8", 2004, merge=Merge("c0ffee", effort_trial.TRIAL_END, "", {})),
+    ]
+    works[0].filings = [(MERGED.date() + timedelta(days=3), "PL-L9M1")]
+    after = date(2027, 1, 26)
+    said = "\n".join(model_review.trial_section(_records(works, sessions, as_of=after)))
+    assert "3 closed items merged while it ran" in said
+    assert "| high | 2 | 2 | 1 | 0 | 50.0% (" in said
+    assert "| xhigh | 1 | 1 | 0 | 0 | 0.0% (" in said
+    assert "Not yet adequate" not in said
+    # On the day it ended the report is still the blinded one that was published.
+    on_the_day = "\n".join(model_review.trial_section(_records(works, sessions)))
+    assert "closing counts" not in on_the_day
+    assert "so no comparison between the arms was made" in on_the_day
+
+
 # What counts as a failure, and when.
 
 

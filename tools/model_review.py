@@ -29,11 +29,11 @@ is left out and counted. The window runs from the merge, not from the item's
 2026-11-24 dated some of their items from `closed:`, so their counts differ
 from this script's by a few items.
 
-**What it will not print.** The trial's outcomes by arm. The plan reports only
-outcomes pooled across the arms until a look can cross its boundary (point 6),
-so this script prints how many items each arm has, the pooled outcomes, and
-whether any comparison could cross the boundary yet. When one could, it says
-that the comparison is due and must be built. The items of the trial are left
+**The effort trial, which the owner ended on 2026-12-26 (`PL-8BP3`).** For a day
+up to its end, the script prints what the trial's plan allowed: how many items
+each arm has, the outcomes pooled across the arms, and whether any comparison
+could cross its boundary yet. For a later day it prints the closing counts by
+arm, for the items merged before the end. The items of the trial are left
 out of the comparison of settings outside the trial, and `--rows` leaves their
 effort level blank, for the same reason.
 
@@ -67,9 +67,9 @@ from docket.sessions import item_sessions, read_ledger, session_ids  # noqa: E40
 from docket.store import cited_ids, read_items  # noqa: E402
 from docket.trend import EFFORT_POINTS  # noqa: E402
 from docket.vcs import (  # noqa: E402
+    LONG_GIT_TIMEOUT,
     GitRunner,
     GitUnanswered,
-    answered,
     changed_path_args,
     default_base,
     github_token,
@@ -250,16 +250,15 @@ class Records:
         return work.followed(self.as_of, lambda by: self.filed_in.get(by) == work.pr)
 
 
-def read_merges(root: Path, base: str, run: GitRunner) -> dict[int, Merge]:
+def read_merges(root: Path, base: str) -> dict[int, Merge]:
     """Every squash merge on `base`, by pull request number."""
-    log = run(
-        changed_path_args(
-            "log", "--first-parent", "--numstat", "--format=%x1e%H%x01%cI%x01%B", base
-        ),
-        root,
-    )
-    if not answered(log):
-        raise Declined(f"git did not answer a log of {base}")
+    # The whole history with its line counts took 9.6 seconds on 2026-12-26, and
+    # an ordinary git call is stopped at 10.
+    whole = ("--first-parent", "--numstat", "--format=%x1e%H%x01%cI%x01%B")
+    try:
+        log = read_git(changed_path_args("log", *whole, base), root, timeout=LONG_GIT_TIMEOUT)
+    except GitUnanswered as error:
+        raise Declined(f"the history of {base} could not be read: {error}") from error
     merges: dict[int, Merge] = {}
     for header, fields in logged_fields(log):
         commit, when, message = header.split("\x01", 2)
@@ -321,7 +320,7 @@ def sessions_on_branches(root: Path, merges: Mapping[int, Merge]) -> dict[int, t
 def unledgered_sessions(root: Path) -> list[str]:
     """Every session a merged pull request names that has no row in the ledger, oldest first."""
     with GitRunner() as run:
-        merges = read_merges(root, default_base(root, runner=run), run)
+        merges = read_merges(root, default_base(root, runner=run))
     ledger = read_ledger(root)
     if ledger.declined:
         raise Declined(ledger.declined)
@@ -473,7 +472,7 @@ def gather(root: Path, as_of: date) -> Records:
         base = default_base(root, runner=run)
         if not resolved(base):
             raise Declined(unresolved_base_cause(base))
-        merges = read_merges(root, base, run)
+        merges = read_merges(root, base)
         config = load_config(root)
         items = read_items(root / config.items_dir)
         added = item_additions(root, base, config.items_dir, run)
@@ -689,13 +688,18 @@ def outcomes_section(records: Records) -> list[str]:
 
 
 def trial_works(records: Records) -> tuple[dict[str, Place], list[Work]]:
-    """Every item merged since the trial began, and each one's place in it."""
-    since = [work for work in records.works if work.merge.merged >= effort_trial.TRIAL_START]
+    """Every item merged while the trial ran, and each one's place in it."""
+    start, end = effort_trial.TRIAL_START, effort_trial.TRIAL_END
+    since = [work for work in records.works if start <= work.merge.merged < end]
     return {work.item.identifier: place(work, records.sessions) for work in since}, since
 
 
 def trial_section(records: Records) -> list[str]:
-    """Who is in the trial, the pooled outcomes, and whether a look could decide anything."""
+    """Who is in the trial, the pooled outcomes, and what a look at the arms could show.
+
+    While the trial ran, a look said only whether a comparison could decide
+    anything. Since it ended, the closing counts by arm take its place.
+    """
     places, since = trial_works(records)
     drawn = [one for one in records.sessions.values() if one.in_trial]
     counts: dict[tuple[str, str, str, str], Counter[str]] = defaultdict(Counter)
@@ -714,7 +718,7 @@ def trial_section(records: Records) -> list[str]:
     left = Counter(at.left_out for at in places.values() if at.left_out)
     lines = [
         f"**Who is in the effort trial.** {len(drawn)} sessions drew an arm. "
-        f"{len(since)} closed items merged since it began.",
+        f"{len(since)} closed items merged while it ran.",
         "",
         *table(
             (
@@ -741,7 +745,9 @@ def trial_section(records: Records) -> list[str]:
         "",
         *_pooled(records, counted),
         "",
-        *_plan(records, counted, places),
+        *(_closing if records.as_of > effort_trial.TRIAL_END.date() else _plan)(
+            records, counted, places
+        ),
     ]
     return lines
 
@@ -879,6 +885,54 @@ def _plan(records: Records, counted: Sequence[Work], places: Mapping[str, Place]
         "",
     ]
     return lines + _look(records, counted, places, effect)
+
+
+def _closing(records: Records, counted: Sequence[Work], places: Mapping[str, Place]) -> list[str]:
+    """The ended trial's outcomes by arm, and the odds pooled within model, origin and split."""
+    rows = []
+    for arm in effort_trial.ARMS:
+        works = [work for work in counted if places[work.item.identifier].arm == arm]
+        curve = stats.survival([work.followed(records.as_of) for work in works], WINDOW)
+        share = "no items"
+        if curve is not None:
+            share = f"{percent(curve.failed_share)} ({percent(curve.low)} to {percent(curve.high)})"
+        rows.append(
+            (
+                arm,
+                len(works),
+                sum(work.closed_window(records.as_of) for work in works),
+                sum(work.failed(records.as_of) for work in works),
+                sum(only_its_own(work, records) for work in works),
+                share,
+            )
+        )
+    compared_rows: list[tuple[Hashable, bool, bool]] = []
+    for work in counted:
+        if work.closed_window(records.as_of):
+            at = places[work.item.identifier]
+            stratum = (at.model, at.origin, at.split)
+            compared_rows.append((stratum, at.arm == "high", work.failed(records.as_of)))
+    return [
+        f"**The trial's closing counts.** The owner ended it on {effort_trial.TRIAL_END.date()} "
+        "before it had the failures its plan needs, so these counts do not show that either "
+        "level is better, or that the two are alike.",
+        "",
+        *table(
+            (
+                "Arm",
+                "Implementation items",
+                "With a closed window",
+                "Did not hold",
+                "Of those, found before the merge",
+                f"Share failed by day {WINDOW} (95% CI)",
+            ),
+            rows,
+        ),
+        "",
+        "Odds that a fix did not hold at `high` against `xhigh`, within model, origin and split: "
+        f"{_odds_text(stats.pooled_odds(compared_rows))}. The interval does not allow for items "
+        "that share a session.",
+    ]
 
 
 def _up(value: float) -> int:

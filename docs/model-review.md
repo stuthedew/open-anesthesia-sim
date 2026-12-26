@@ -188,6 +188,20 @@ been read.
 21. `tools/model_review.py` carries out this plan. It prints outcomes only
     pooled across the arms until a look can cross its boundary.
 
+Ended 2026-12-26 at 14:04 UTC, by the project owner: "Stop test actually"
+(`PL-8BP3`). The run of that day had shown that the 200 failures the plan needs
+were about 45 months away. The owner was offered a commoner measure, picked it,
+and ended the trial seconds later. No comparison between the arms had been made
+when the owner decided, so the results did not prompt the decision.
+
+22. Sessions created after that time draw no arm, and items merged after it are
+    not in the trial. Work outside the safety and science classes runs at
+    `high`, as it did before the trial.
+23. The items already in the trial are followed for their full 30 days, to
+    2027-01-25. The first run after that prints the closing counts by arm. They
+    cannot answer the trial's question, and they are published so that the
+    trial does not go unreported.
+
 ## Runs
 
 ### Run of 2026-12-26

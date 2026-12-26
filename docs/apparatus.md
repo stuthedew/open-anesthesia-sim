@@ -39,7 +39,7 @@ tools/
 ├── doc_quote_check.py  # Report each recorded quotation of Claude Code's documentation that its page no longer contains.
 ├── doc_quotes.toml  # Quotations of Claude Code's documentation that this repository relies on.
 ├── duplicate_code_check.py  # Refuse a block of code copied between two modules, against a baseline that only shrinks.
-├── effort_trial.py  # Assign this cloud session's effort level for the owner's effort trial.
+├── effort_trial.py  # Keep the record of which effort level each session drew in the owner's effort trial.
 ├── email_screen.py  # Keep a person's email address out of what this repository sends to GitHub (`PL-7K31`).
 ├── fact_home_check.py  # Refuse a second reader of a fact the apparatus already answers, and say where the first is.
 ├── fixture_id_check.py  # Refuse a `PL-` literal the store could never have minted, or a second spelling of its grammar.

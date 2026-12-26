@@ -33,8 +33,7 @@ from typing import NamedTuple
 
 #: The value of `CLAUDE_CODE_ENTRYPOINT` in a Claude Projects thread, read from
 #: a thread's environment on 2026-10-26. An ordinary cloud session has
-#: another, such as `remote_desktop`. `thread_hooks.py` and
-#: `tools/effort_trial.py` both read it from here.
+#: another, such as `remote_desktop`. `thread_hooks.py` reads it from here.
 PROJECTS_ENTRYPOINT = "remote_projects"
 
 #: The values of `CLAUDE_CODE_ENTRYPOINT` in a session that loads the
