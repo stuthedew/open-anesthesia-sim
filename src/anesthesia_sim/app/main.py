@@ -73,14 +73,29 @@ Python prints them when nothing else is set. A user who opened the
 application from an icon has no terminal, and the file keeps the record for
 whoever looks into the fault. The file is capped in size, and one older file
 is kept.
+
+**Ctrl-C in the terminal closes the application** (`PL-TFLW`). By default,
+Python raises `KeyboardInterrupt` at whatever line is running. Qt prints an
+exception that a slot raises and carries on, so the window stayed open, and
+the interrupted code could be left half finished. `closing_on_interrupt`
+passes the key press to the event loop instead, which closes the window
+between two steps. It is in force from the moment the application object
+exists. A press during the launch is read when the event loop starts, a
+fraction of a second later. Raising an exception there instead is not
+reliable, because Qt calls Python methods while it builds and shows the
+window, and it drops an exception that some of them raise.
 """
 
 import os
+import signal
+import socket
 import sys
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass
+from types import FrameType
 
-from PySide6.QtCore import QStandardPaths
+from PySide6.QtCore import QCoreApplication, QSocketNotifier, QStandardPaths
 from PySide6.QtWidgets import QApplication, QMainWindow
 
 from anesthesia_sim.app.controller import BranchedCase, SimulationController
@@ -246,8 +261,94 @@ def style_application(application: QApplication) -> None:
     declare_application_colours(application)
 
 
+@contextmanager
+def closing_on_interrupt(application: QCoreApplication) -> Iterator[None]:
+    """Make Ctrl-C quit `application` through its event loop, inside a `with` block.
+
+    Python's documentation advises an application like this one to install its
+    own handler, because a `KeyboardInterrupt` can appear at any line and leave
+    the program in an unexpected state
+    (https://docs.python.org/3/library/signal.html, "Note on Signal Handlers
+    and Exceptions"). The handler installed here does nothing on the first
+    press. Python writes the signal's number to a socket
+    (`signal.set_wakeup_fd`), and the event loop reads it from the other end
+    when no slot is running. Qt describes the same route for a C++ application
+    (https://doc.qt.io/qt-6/unix-signals.html).
+
+    A second press raises `KeyboardInterrupt` as usual. It stops a slot that
+    never returns, which would otherwise keep the event loop from reading the
+    first press. The core rolls back a step that it cuts short
+    (`AgentUptakeSystem.advance`), and the application then closes.
+
+    Once the block has ended, a process that was interrupted ends itself with
+    the same signal. A script that called it can then tell that the user
+    pressed Ctrl-C, and stop too
+    (https://www.cons.org/cracauer/sigint.html, "How to be a proper program").
+    The signal ends the process at once, so the application is shut down
+    first. On X11, that is when Qt hands copied text, such as failure details,
+    to the clipboard manager.
+
+    A program that was started with interrupts ignored, as a shell starts a
+    command in the background of a script, goes on ignoring them. A handler
+    that was not installed from Python is left in place too.
+
+    Args:
+        application: The application to quit. Its event loop runs inside the
+            block. After an interrupt it is shut down, and cannot be used.
+    """
+
+    previous_handler = signal.getsignal(signal.SIGINT)
+
+    if previous_handler is signal.SIG_IGN or previous_handler is None:
+        yield
+        return
+
+    interrupted = False
+
+    def note_or_raise(number: int, frame: FrameType | None) -> None:
+        nonlocal interrupted
+
+        if interrupted:
+            signal.default_int_handler(number, frame)
+
+        interrupted = True
+
+    receiver, sender = socket.socketpair()
+
+    with receiver, sender:
+        receiver.setblocking(False)
+        sender.setblocking(False)
+
+        def quit_if_interrupted() -> None:
+            # Python writes the number of every signal that it handles. The
+            # numbers are taken out of the socket only after `quit()`, so a
+            # second press that stops this function here loses nothing: the
+            # event loop calls it again while there is something to read.
+            if signal.SIGINT in receiver.recv(4096, socket.MSG_PEEK):
+                application.quit()
+
+            receiver.recv(4096)
+
+        notifier = QSocketNotifier(receiver.fileno(), QSocketNotifier.Type.Read)
+        notifier.activated.connect(quit_if_interrupted)
+        previous_descriptor = signal.set_wakeup_fd(sender.fileno(), warn_on_full_buffer=False)
+
+        try:
+            signal.signal(signal.SIGINT, note_or_raise)
+            yield
+        finally:
+            signal.set_wakeup_fd(previous_descriptor)
+            signal.signal(signal.SIGINT, previous_handler)
+            notifier.setEnabled(False)
+
+    if interrupted:
+        application.shutdown()
+        signal.signal(signal.SIGINT, signal.SIG_DFL)
+        signal.raise_signal(signal.SIGINT)
+
+
 def main() -> None:
-    """Launch the application and run its event loop until the window closes.
+    """Launch the application and run its event loop until the window closes or Ctrl-C is pressed.
 
     Raises:
         RuntimeError: If the platform reports no primary screen. Without
@@ -256,30 +357,36 @@ def main() -> None:
     """
 
     app = QApplication(sys.argv[:1])
-    app.setOrganizationName(APP_ORGANIZATION_NAME)
-    app.setApplicationName(APP_DISPLAY_NAME)
-    style_application(app)
-    data_location = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation)
-    open_failure_log(data_location, os.environ)
-    view = open_dashboard(BranchedCase(SimulationController()), data_location, os.environ)
-    window = QMainWindow()
-    window.setWindowTitle(APP_DISPLAY_NAME)
-    window.setCentralWidget(view)
-    screen = app.primaryScreen()
 
-    if screen is None:
-        raise RuntimeError("no primary screen is available to open the window on")
-
-    # The module docstring says why the first frame comes first.
-    view.present(False)
-    window.setGeometry(
-        initial_window_geometry(
-            screen.availableGeometry(), window.minimumSizeHint(), WINDOW_SCREEN_FRACTION
+    with closing_on_interrupt(app):
+        app.setOrganizationName(APP_ORGANIZATION_NAME)
+        app.setApplicationName(APP_DISPLAY_NAME)
+        style_application(app)
+        data_location = QStandardPaths.writableLocation(
+            QStandardPaths.StandardLocation.AppDataLocation
         )
-    )
-    window.showMaximized()
-    view.start_simulation_timer()
-    sys.exit(app.exec())
+        open_failure_log(data_location, os.environ)
+        view = open_dashboard(BranchedCase(SimulationController()), data_location, os.environ)
+        window = QMainWindow()
+        window.setWindowTitle(APP_DISPLAY_NAME)
+        window.setCentralWidget(view)
+        screen = app.primaryScreen()
+
+        if screen is None:
+            raise RuntimeError("no primary screen is available to open the window on")
+
+        # The module docstring says why the first frame comes first.
+        view.present(False)
+        window.setGeometry(
+            initial_window_geometry(
+                screen.availableGeometry(), window.minimumSizeHint(), WINDOW_SCREEN_FRACTION
+            )
+        )
+        window.showMaximized()
+        view.start_simulation_timer()
+        exit_status = app.exec()
+
+    sys.exit(exit_status)
 
 
 if __name__ == "__main__":
