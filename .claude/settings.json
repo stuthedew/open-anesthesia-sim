@@ -62,7 +62,7 @@
           {
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.sh\" pre-bash",
-            "timeout": 145
+            "timeout": 155
           }
         ]
       },

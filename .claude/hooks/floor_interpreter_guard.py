@@ -139,7 +139,7 @@ STDIN_READS = ("<", "<>", "<<<")
 def bare_call_at_a_tree(command: str) -> str | None:
     """The interpreter call in `command` that aims a bare `python3` at a product tree, or None."""
     # Split the way bash splits it, by `shell_split.py` beside this file, which the
-    # four Bash guards share (`PL-PVW2`). A regex would not do, because the failing
+    # Bash guards share (`PL-PVW2`). A regex would not do, because the failing
     # shape puts the path inside a quoted argument: `python3 -c "import ast;
     # ast.parse(open(\"src/a.py\").read())"` is one command with one `;` that is
     # not a separator. The splitter keeps that string whole, so the path is visible
