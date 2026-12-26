@@ -3,7 +3,7 @@ id: PL-9WDN
 title: The interface has no written design language: no type scale, spacing scale or rule for surfaces, colour and standing text, so each View is styled on its own and the whole reads as unprofessional
 priority: P1
 effort: M
-status: ready
+status: needs-decision
 classes: ux, planning
 feature: interface-design-review
 touches: src/anesthesia_sim/app/theme.py, src/anesthesia_sim/app/stylesheets.py, docs/INTERFACE.md
@@ -458,3 +458,19 @@ version.
 The mock-up does not show two runs, the Default and Induction Workspaces, a
 stopped run or the other two agents. Each restyling item draws its own surface
 in those states.
+
+**The screen was not accepted, and the work is set aside, 2026-12-26** (project
+owner, 2026-12-26). His words were "eh. It's a polished turd. i don't have any
+more energy for this at the moment." So no token, check or restyling item is
+built from that screen. He did not say whether the eight rules still apply, so
+treat them as open too.
+
+**Do not ask him about this item until he raises it again.** He gave no reason
+beyond those words. The session's own reading, which he has not confirmed, is
+that the mock-up kept today's layout and every line of standing text, and
+changed only type, color and boxes. A round that resumes this starts with what
+the screen is for and what it can leave out or move, before it draws anything.
+
+**Decision needed (set aside 2026-12-26).** What the interface's design
+direction is. **Recommendation:** none is owed while the item is set aside,
+because the last one was not accepted and its replacement needs new design work.
