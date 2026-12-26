@@ -31,13 +31,16 @@ owner's machine draws. Between releases, the version in the image names the
 commit it was rendered from. That is usually a branch commit, which a squash
 merge leaves off `main`, so the caption names the release and the date instead.
 
-Run this script from the repository root with
-`uv run python tests/benchmarks/readme_screenshot.py`. It prints the path it
+`dashboard_screenshot.py` composes and draws the page. Run this script from the
+repository root with `uv run python tests/benchmarks/readme_screenshot.py`. It prints the path it
 wrote and the version shown in the image.
 """
 
-import os
 from pathlib import Path
+
+from dashboard_screenshot import save, shipped_dashboard
+
+from anesthesia_sim.app_metadata import APP_BUILD_VERSION
 
 #: The path to the image that `README.md` shows.
 SCREENSHOT_PATH = Path("assets/screenshots/dashboard.png")
@@ -54,36 +57,9 @@ WIDTH_PX, HEIGHT_PX = 1440, 1300
 def main() -> None:
     """Render the dashboard in the default case and save it to `SCREENSHOT_PATH`."""
 
-    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-
-    from PySide6.QtWidgets import QApplication, QPushButton
-
-    from anesthesia_sim.app.controller import BranchedCase, SimulationController
-    from anesthesia_sim.app.main import style_application
-    from anesthesia_sim.app.simulation_view import SimulationView
-    from anesthesia_sim.app_metadata import APP_BUILD_VERSION
-    from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
-
-    app = QApplication([])
-    style_application(app)
-    case = BranchedCase(SimulationController())
-    view = SimulationView((case.trunk,), case=case)
-    view.resize(WIDTH_PX, HEIGHT_PX)
-    view.show()
-    app.processEvents()
-    view.present(False)
-
-    next(b for b in view.findChildren(QPushButton) if b.text() == "Start").click()
-    for _ in range(SIMULATED_S // SIMULATION_STEP_S):
-        case.trunk.advance()
-
-    view.present(False)
-    app.processEvents()
-
-    SCREENSHOT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    if not view.grab().save(str(SCREENSHOT_PATH)):
-        raise SystemExit(f"could not write {SCREENSHOT_PATH}")
-    print(f"wrote {SCREENSHOT_PATH}, showing version {APP_BUILD_VERSION}")
+    _, view = shipped_dashboard(SIMULATED_S, (WIDTH_PX, HEIGHT_PX))
+    save(view.grab(), SCREENSHOT_PATH)
+    print(f"the image shows version {APP_BUILD_VERSION}")
 
 
 if __name__ == "__main__":

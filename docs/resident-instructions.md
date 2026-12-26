@@ -3153,3 +3153,7 @@ had no other home.
 **The docket skill** went from 201,245 bytes to 101,042 (`PL-FW2H`). What went
 was the history, a second copy of a rule, and text that a command prints when a
 session runs it.
+
+**The pull-request, run-the-app and scope-milestone skills** went from 36,178
+bytes to 31,572 (`PL-2LJ6`). The run-the-app skill then lost its two scripts to
+`tests/benchmarks/dashboard_screenshot.py`, which a test runs (`PL-PNCY`).
