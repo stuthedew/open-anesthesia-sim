@@ -130,9 +130,11 @@ belongs to against the abstract, the metadata, or `docs/VERIFICATION.md` §
 
 Every `sources` note you write or touch names **which route** you took (PubMed
 metadata, PubMed full text, the source's own page, the private corpus, or a
-document held in `docs/references/`) and **how deeply you read** (full text, or
-the abstract only). Without that sentence, a reader cannot tell a source that
-was read from one taken from a search summary. Use the data files' own wording:
+document held in `docs/references/`), the date and the passages you read. The
+entry's `read_depth` field gives **how much of the source you had**
+(`READ_DEPTHS` in `core/parameters.py` defines its values). Without them, a reader cannot tell a
+source that was read from one taken from a search summary. Use the data files'
+own wording:
 
 > Retrieved from PubMed (PMID 2001020) and verified against the abstract
 > 2026-09-04.
