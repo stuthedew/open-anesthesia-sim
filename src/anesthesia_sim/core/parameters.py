@@ -86,9 +86,9 @@ class SupportedSchemaVersions:
     each was edited for a change that had nothing to do with it.
 
     The window is inclusive. `minimum` is the oldest version still accepted,
-    and `current` is the version that a file written today declares. Every
-    family's window is one version wide today, which amounts to exact
-    equality. A window widens only on purpose.
+    and `current` is the version that a file written today declares. A window
+    whose two ends are equal amounts to exact equality. A window widens only
+    on purpose.
 
     **Widening is a claim about meaning, so it has to be stated.** A file
     older than `current` is validated against today's payload model. It is
@@ -142,14 +142,34 @@ class SupportedSchemaVersions:
 #: renamed the key from `mac_percent`, which named no age.
 MAC_STORED_AT_AGE_YEARS: Final = 40
 
+#: The first version of each family whose every `sources` entry must give
+#: `read_depth`. That version changed nothing else (`PL-Q4B2`).
+_AGENT_READ_DEPTH_FROM: Final = 6
+_PATIENT_READ_DEPTH_FROM: Final = 4
+_MACHINE_READ_DEPTH_FROM: Final = 4
+
+_WIDENED_FOR_READ_DEPTH: Final = (
+    "the version before this one lacks only `read_depth` in its `sources` entries, which "
+    "then loads as None, meaning that the file does not say; every other key means the same"
+)
+
 AGENT_SCHEMA_VERSIONS = SupportedSchemaVersions(
-    data_files="agent files (data/agents/)", minimum=5, current=5
+    data_files="agent files (data/agents/)",
+    minimum=5,
+    current=6,
+    widened_because=_WIDENED_FOR_READ_DEPTH,
 )
 PATIENT_SCHEMA_VERSIONS = SupportedSchemaVersions(
-    data_files="patient files (data/patients/)", minimum=3, current=3
+    data_files="patient files (data/patients/)",
+    minimum=3,
+    current=4,
+    widened_because=_WIDENED_FOR_READ_DEPTH,
 )
 MACHINE_SCHEMA_VERSIONS = SupportedSchemaVersions(
-    data_files="machine profiles (data/machines/)", minimum=3, current=3
+    data_files="machine profiles (data/machines/)",
+    minimum=3,
+    current=4,
+    widened_because=_WIDENED_FOR_READ_DEPTH,
 )
 
 # Two places enforce the rule that the tissue perfusion fractions sum to 1, and
@@ -251,6 +271,20 @@ def _collected_by_pydantic() -> Iterator[None]:
 #: `tests/unit/test_parameters.py` fails if the two copies ever disagree.
 SOURCE_TIERS: tuple[str, ...] = ("primary", "secondary", "reference-implementation")
 
+#: How much of a source the project's reader had when the reader wrote its
+#: entry (`PL-Q4B2`). The entry's note says when and by what route, and which
+#: passages the reader read.
+#:
+#: - `full-text`: the whole document.
+#: - `part`: some pages only, which the note names.
+#: - `abstract`: the abstract, and none of the paper's methods or tables.
+#: - `database-record`: a database's own record, which is the whole source.
+#:
+#: A figure taken from an abstract cannot be checked against the conditions
+#: under which it was measured, so a reader who weighs a value needs to see
+#: which of these the entry rests on.
+READ_DEPTHS: tuple[str, ...] = ("full-text", "part", "abstract", "database-record")
+
 
 @restored_through_checks
 @dataclass(frozen=True, slots=True)
@@ -273,6 +307,10 @@ class SourceReference:
     refuses an adopted entry that names no stored value, and it refuses an
     entry that names a stored value but is not adopted. Every path must name a
     numeric value that the same file stores and that no other entry names.
+
+    `read_depth` says how much of the document the project's reader had, as
+    `READ_DEPTHS` defines it. It is None only for a file of an older version,
+    which has no such field.
     """
 
     citation: str
@@ -281,6 +319,7 @@ class SourceReference:
     adopted: bool
     authority_for: tuple[str, ...]
     note: str
+    read_depth: str | None = None
 
 
 @restored_through_checks
@@ -792,6 +831,13 @@ def _validate_source_tier(value: object) -> str:
     return text
 
 
+def _validate_read_depth(value: object) -> str:
+    if not isinstance(value, str) or value not in READ_DEPTHS:
+        raise ValueError(f"read_depth must be one of {list(READ_DEPTHS)}, not {value!r}")
+
+    return value
+
+
 def _validate_bool(value: object) -> bool:
     """Reject anything but a JSON boolean, including 0, 1 and \"true\".
 
@@ -926,6 +972,7 @@ def _validate_mac_percent(value: object) -> float:
 NonEmptyString = Annotated[str, BeforeValidator(_validate_nonempty_string)]
 OptionalNonEmptyString = Annotated[str | None, BeforeValidator(_validate_optional_nonempty_string)]
 SourceTier = Annotated[str, BeforeValidator(_validate_source_tier)]
+ReadDepth = Annotated[str | None, BeforeValidator(_validate_read_depth)]
 DeclaredBool = Annotated[bool, BeforeValidator(_validate_bool)]
 AgentSchemaVersion = Annotated[int, BeforeValidator(_validate_agent_schema_version)]
 PatientSchemaVersion = Annotated[int, BeforeValidator(_validate_patient_schema_version)]
@@ -1103,6 +1150,11 @@ class _SourcePayload(_StrictPayload):
     leaving the two in disagreement. Checking whether each path names a value
     the file stores, and whether another entry names it too, needs the whole
     file, so `_validate_authority_for_paths` makes those checks.
+
+    `read_depth` has a default because an older version of each family has no
+    such field. Its default, None, claims nothing about the source. Whether the
+    entry must give it depends on the file's version, so
+    `_validate_read_depths_given` checks that.
     """
 
     citation: NonEmptyString
@@ -1110,6 +1162,7 @@ class _SourcePayload(_StrictPayload):
     tier: SourceTier
     adopted: DeclaredBool
     authority_for: list[NonEmptyString]
+    read_depth: ReadDepth = None
     note: NonEmptyString
 
     @model_validator(mode="after")
@@ -1236,6 +1289,33 @@ def _validate_authority_for_paths(
             claimed_by[path] = entry
 
 
+def _validate_read_depths_given(
+    payload: _AgentPayload | _ReferenceAdultPayload | _BreathingCircuitPayload,
+    data_files: str,
+    required_from: int,
+) -> None:
+    """Reject a source with no `read_depth` in a file whose version requires one.
+
+    Raises:
+        ValueError: the file's `schema_version` is `required_from` or later and
+            an entry does not say how much of its source was read. Pydantic
+            collects it, and the `parse_*` function reraises it as
+            `SimulationConfigurationError`.
+    """
+
+    if payload.schema_version < required_from:
+        return
+
+    for index, source in enumerate(payload.sources):
+        if source.read_depth is None:
+            raise ValueError(
+                f"{payload.id!r} in {data_files}: sources[{index}] "
+                f"({_short_citation(source.citation)!r}) has no read_depth, which "
+                f"schema_version {required_from} and later require; expected one of "
+                f"{list(READ_DEPTHS)}"
+            )
+
+
 def _validate_sources_nonempty(value: list[_SourcePayload]) -> list[_SourcePayload]:
     if not value:
         raise ValueError("sources must contain at least one reference")
@@ -1350,6 +1430,14 @@ class _AgentPayload(_StrictPayload):
 
         return self
 
+    @model_validator(mode="after")
+    def _read_depths_must_be_given(self) -> _AgentPayload:
+        _validate_read_depths_given(
+            self, AGENT_SCHEMA_VERSIONS.data_files, required_from=_AGENT_READ_DEPTH_FROM
+        )
+
+        return self
+
 
 class _TissueGroupPayload(_StrictPayload):
     """The file's nested form of one tissue group, which `ReferenceAdultParameters` stores flat."""
@@ -1402,6 +1490,14 @@ class _ReferenceAdultPayload(_StrictPayload):
     @model_validator(mode="after")
     def _authority_for_must_name_stored_values_once(self) -> _ReferenceAdultPayload:
         _validate_authority_for_paths(self, PATIENT_SCHEMA_VERSIONS.data_files)
+
+        return self
+
+    @model_validator(mode="after")
+    def _read_depths_must_be_given(self) -> _ReferenceAdultPayload:
+        _validate_read_depths_given(
+            self, PATIENT_SCHEMA_VERSIONS.data_files, _PATIENT_READ_DEPTH_FROM
+        )
 
         return self
 
@@ -1505,6 +1601,14 @@ class _BreathingCircuitPayload(_StrictPayload):
 
         return self
 
+    @model_validator(mode="after")
+    def _read_depths_must_be_given(self) -> _BreathingCircuitPayload:
+        _validate_read_depths_given(
+            self, MACHINE_SCHEMA_VERSIONS.data_files, _MACHINE_READ_DEPTH_FROM
+        )
+
+        return self
+
 
 def _sources_to_tuple(sources: list[_SourcePayload]) -> tuple[SourceReference, ...]:
     return tuple(
@@ -1515,6 +1619,7 @@ def _sources_to_tuple(sources: list[_SourcePayload]) -> tuple[SourceReference, .
             adopted=source.adopted,
             authority_for=tuple(source.authority_for),
             note=source.note,
+            read_depth=source.read_depth,
         )
         for source in sources
     )

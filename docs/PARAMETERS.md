@@ -2167,11 +2167,8 @@ flow-sweep point or a worked example, needs no marker.
 of the data-file format, and `make check` enforces them.** Each family of data
 file (agent, patient and machine) has its own `schema_version`, checked against
 that family's supported versions in `src/anesthesia_sim/core/parameters.py`, so
-a format change affects only its own family. Agent files must be version 4,
-because they also hold `molar_mass_g_mol` and `liquid_density`
-(§ "Agent amount"). Patient and machine files must be version 3. Each
-`sources` entry carries three required fields, and a file may carry one
-optional top-level field:
+a format change affects only its own family. Each `sources` entry carries four
+fields, and a file may carry one optional top-level field:
 
 - `tier`, on each `sources` entry: `primary`, `secondary` or
   `reference-implementation`. It says which of the three tiers in `docs/PARAMETERS.md` § "Source
@@ -2182,6 +2179,12 @@ optional top-level field:
   paths of the stored values that rest on this source, spelled as the
   provenance table spells them. The list is empty exactly when `adopted` is
   false. The per-row counts under `docs/PARAMETERS.md` § "Where this project stands" are computed from it.
+- `read_depth`, on each `sources` entry: how much of the source the project's
+  reader had. `full-text` means the whole document. `part` means only the pages
+  that the note names. `abstract` means the abstract, and none of the paper's
+  methods or tables. `database-record` means a database's own record, which is
+  the whole source. The note says when and by what route the source was read,
+  and which passages.
 - `provenance_gap`, optional and top level: why no primary source has been
   adopted, in a file where none has been.
 
