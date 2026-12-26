@@ -195,9 +195,9 @@ been read.
 Run by a Projects thread for `PL-3H3M`. `tools/model_review.py` printed every
 number and table below, with two exceptions. The blind review tables name
 their own command, and the costs and counts under "What nobody asked" were read
-from the ledger and the CI history. It counts
-what had merged when it ran, so a rerun with `--as-of 2026-12-26` can include
-a few later merges of that day.
+from the ledger and the CI history. The script counts what had merged when it
+ran, so a rerun with `--as-of 2026-12-26` can include a few later merges of
+that day.
 
 **Recommendation: change no model and no effort level this month. Choose a
 commoner measure for the effort trial, before anyone compares its arms**
@@ -284,7 +284,9 @@ pull request. Their design effect for sessions was 0.94, so 1.00 is used.
 
 111 implementation items joined the trial in the last 30 days. At that rate,
 and with 3.8% of them failing, the 200 failures the plan needs are about 45
-months away. The run of 2027-04-24 would have about 25.
+months away. The run of 2027-04-24 would have about 25. The project has slowed:
+it merged 142 implementation items from 2026-11-24 to 2026-12-26, against 621
+in the 31 days before.
 
 | Look | Failures | Share of those needed | Boundary for \|z\| |
 | --- | --- | --- | --- |
@@ -295,12 +297,12 @@ With 8 failures the test that `high` fails more often cannot exceed 3.64, and
 the test that `high` is within the margin cannot exceed 2.69. Neither can cross
 9.78, so no comparison between the arms was made.
 
-**Outside the trial, the two levels cannot be told apart.** These are implementation items
-merged since 2026-10-11, by the level the session was started at. Within week,
-origin, lane and size, the odds that a fix did not hold at `high` against
-`xhigh` or `max` on Opus 5.5 were 0.62 (95% CI 0.12 to 3.34), and the odds of a
-red CI run were 1.12 (0.47 to 2.69). Both intervals include a large difference
-either way, so they neither show nor rule out one.
+**Outside the trial, the two levels cannot be told apart.** These are
+implementation items merged since 2026-10-11, by the level the session was
+started at. Within week, origin, lane and size, the odds that a fix did not
+hold at `high` against `xhigh` or `max` on Opus 5.5 were 0.62 (95% CI 0.12 to
+3.34), and the odds of a red CI run were 1.12 (0.47 to 2.69). Both intervals
+include a large difference either way, so they neither show nor rule out one.
 
 | Model | Level | Items with a closed window | Did not hold | With a red run |
 | --- | --- | --- | --- | --- |
