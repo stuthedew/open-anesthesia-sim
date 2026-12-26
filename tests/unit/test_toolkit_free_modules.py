@@ -79,8 +79,8 @@ def test_only_the_modules_that_draw_need_qt() -> None:
     need_qt = set(json.loads(result.stdout))
 
     assert need_qt - _MODULES_THAT_NEED_QT == set(), (
-        "these modules decide what the interface shows and must load without Qt; "
-        "move the drawing code to a module that already uses Qt"
+        "these modules need Qt and are not in _MODULES_THAT_NEED_QT; add a module that "
+        "draws, and move the drawing code out of one that decides what the interface shows"
     )
     assert _MODULES_THAT_NEED_QT - need_qt == set(), (
         "these modules no longer need Qt; remove them from _MODULES_THAT_NEED_QT"

@@ -27,4 +27,6 @@ tests: tests/unit/test_toolkit_free_modules.py::test_only_the_modules_that_draw_
 
 **Built 2026-12-26.** `tests/unit/test_toolkit_free_modules.py` holds the list of the 16 modules under `app/` that need Qt, and `docs/ARCHITECTURE.md` § "Data flow" names the test. Shown to fail both ways: with a Qt import added to a module that is not on the list, and with a listed module that no longer needs Qt.
 
+**Blind review, 2026-12-26 (one pass).** Its one finding, optional, was that the failure message told a developer who adds a new drawing module to move the code elsewhere. The message now names both remedies: list a module that draws, or move the drawing code out of one that does not.
+
 **Generator check.** Not a generator: one sentence had no check, and the test covers every module under `app/`.
