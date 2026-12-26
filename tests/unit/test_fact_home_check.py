@@ -307,6 +307,55 @@ def test_a_method_argument_names_no_path(tmp_path: Path) -> None:
     assert analyze(tmp_path, distinct={}, baseline={}).errors == 0
 
 
+def _product_tree(root: Path) -> None:
+    """The simulator's package, its tests and one document, each in its real place."""
+    for name in ("src/anesthesia_sim/core/m.py", "tests/test_x.py", "docs/MODEL.md"):
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("", encoding="utf-8")
+
+
+def test_a_product_path_typed_inside_a_table_is_refused(tmp_path: Path) -> None:
+    """`us_spelling_check.PROSE_TREES` was `("src/anesthesia_sim", "tests")`, two
+    paths that `product_paths` names, and the check passed it because it did not
+    look inside a tuple (`PL-CYN9`)."""
+    _product_tree(tmp_path)
+    _tree(
+        tmp_path,
+        tools__a='TREES = (\n    "src/anesthesia_sim",\n    "tests/",\n    "tools",\n)\n',
+        tools__b='from pathlib import Path\n\nROOTS = frozenset({Path("src")})\n',
+        tools__c='SEEN = {"docs/MODEL.md": ("tests are prose here",)}\n',
+    )
+
+    report = analyze(tmp_path, distinct={}, baseline={})
+    printed = format_report(report)
+
+    assert report.errors == 3, "one for each table"
+    assert "A path that `tools/product_paths.py` names, typed again inside a table:" in printed
+    for line in (
+        'tools/a.py:2: "src/anesthesia_sim", which is `product_paths.PACKAGE_DIR`, in TREES',
+        'tools/a.py:3: "tests", which is `product_paths.TESTS`, in TREES',
+        'tools/b.py:3: "src", which is `product_paths.SOURCE_DIR`, in ROOTS',
+        'tools/c.py:1: "docs/MODEL.md", which is `product_paths.MODEL_DOC`, in SEEN',
+    ):
+        assert line in printed
+
+
+def test_a_path_table_with_no_second_copy_is_accepted(tmp_path: Path) -> None:
+    """Four tables that are not copies: one built from `product_paths`, one of paths it
+    does not name, one inside a function, and one in docket, which cannot import `tools/`."""
+    _product_tree(tmp_path)
+    _tree(
+        tmp_path,
+        tools__a='from product_paths import TESTS\n\nTREES = (TESTS, "tools")\n',
+        tools__b='BELOW = ("tests/unit", "src/anesthesia_sim/core/m.py", "anesthesia_sim")\n',
+        tools__c='def f():\n    return ("tests", "src")\n',
+        docket__arming='READ = ("src/", "tests/", "docs/MODEL.md")\n',
+    )
+
+    assert analyze(tmp_path, distinct={}, baseline={}).errors == 0
+
+
 def test_a_string_bound_under_two_names_in_two_modules_is_refused(tmp_path: Path) -> None:
     """`PL-3PKN`: the worker-run tool, since removed, spelled `"claude/"` as `BRANCH_PREFIX`
     beside `docket.claims.AGENT_BRANCH_PREFIX`. The prefix names no path in the

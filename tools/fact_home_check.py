@@ -38,8 +38,14 @@ Three rules over every tracked Python file under `tools/`,
    string or as the one argument of a constructor such as `Path`, ignoring a
    trailing slash: `doc_check.MODEL = Path("docs/MODEL.md")` sat beside
    `product_paths.MODEL_DOC` under another name, and so did two spellings
-   each of `tests` and `src` (`PL-S08Z`). A path inside a tuple or an
-   f-string is not read. A plain string bound under two names in two files
+   each of `tests` and `src` (`PL-S08Z`). Under `tools/`, a path that
+   `product_paths` names is a finding as well where a module-level tuple,
+   list or set holds it, or a dictionary has it as a key. A tool that types
+   the path there keeps reading the old place after a move, finds no files
+   and reports no errors (`PL-CYN9`). Docket and the hooks are left out of
+   that comparison, because neither imports `tools/`. A path inside an
+   f-string, or below one that `product_paths` names, is not read. A plain
+   string bound under two names in two files
    is a finding as well, unless `DISTINCT_WORDS` lists every name that binds
    it, with the reason they are different facts. The worker-run tool, since
    removed, spelled `"claude/"` beside `docket.claims.AGENT_BRANCH_PREFIX`, and no
@@ -100,6 +106,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import product_paths
 from check_support import (
     Overflow,
     ScopedVisitor,
@@ -116,6 +123,10 @@ TREES = ("tools/", "subprojects/docket/src/docket/", ".claude/hooks/")
 
 #: The one file under them this check does not read: its own. See the docstring.
 SELF = "tools/fact_home_check.py"
+
+#: The one tree whose modules can import `product_paths`, and that module itself.
+TOOLS = "tools/"
+PRODUCT_PATHS = "tools/product_paths.py"
 
 DOCKET = "subprojects/docket/src/docket/"
 HOOKS = ".claude/hooks/"
@@ -276,6 +287,8 @@ SAME_CALL = "same call"
 SAME_PATH = "same path"
 #: Rule 2's name for one plain string bound under two names, in a finding and a baseline key.
 SAME_STRING = "same string"
+#: Rule 2's name for a path `product_paths` names that a table spells again.
+LISTED_PATH = "listed path"
 
 #: Each string that more than one module binds under different names because
 #: the names are different facts that share a word. The value is every name
@@ -389,11 +402,21 @@ class Definition:
 
 
 @dataclass(frozen=True)
+class Listed:
+    """One path that a module-level table spells, and the name the table is bound to."""
+
+    line: int
+    name: str
+    spelled: str
+
+
+@dataclass(frozen=True)
 class Module:
     """What one file contributes to each rule."""
 
     sites: tuple[Site, ...]
     definitions: tuple[Definition, ...]
+    listed: tuple[Listed, ...] = ()
 
 
 class _Readers(ScopedVisitor):
@@ -603,6 +626,33 @@ def _spelled_path(value: ast.expr) -> str:
     return ""
 
 
+def _listed_paths(value: ast.expr) -> Iterator[tuple[int, str]]:
+    """The line and spelling of each string a module-level value holds in a table.
+
+    A table is a tuple, a list, a set, or the keys of a dictionary, at any depth
+    of the value, so `frozenset({"src"})` is read as `("src",)` is. A dictionary's
+    plain values are not read, because they are usually prose.
+    """
+    for node in ast.walk(value):
+        elements: Sequence[ast.expr | None] = ()
+        if isinstance(node, (ast.Tuple, ast.List, ast.Set)):
+            elements = node.elts
+        elif isinstance(node, ast.Dict):
+            elements = node.keys
+        for element in elements:
+            if element is not None and (spelled := _spelled_path(element)):
+                yield element.lineno, spelled
+
+
+def _product_paths() -> dict[str, str]:
+    """Each string `product_paths` names, without a trailing slash, with its name there."""
+    return {
+        value.rstrip("/"): name
+        for name, value in sorted(vars(product_paths).items())
+        if NAME_RE.match(name) and isinstance(value, str)
+    }
+
+
 def _tree_paths(root: Path) -> frozenset[str]:
     """Every tracked file, and every directory above one, repository-relative."""
     found: set[str] = set()
@@ -626,6 +676,7 @@ def read_module(source: str, path: str) -> Module:
     visitor = _Readers(path)
     visitor.visit(tree)
     definitions: list[Definition] = []
+    listed: list[Listed] = []
     for statement in tree.body:
         if not isinstance(statement, (ast.Assign, ast.AnnAssign)) or statement.value is None:
             continue
@@ -638,13 +689,15 @@ def read_module(source: str, path: str) -> Module:
             value.value if isinstance(value, ast.Constant) and isinstance(value.value, str) else ""
         )
         targets = statement.targets if isinstance(statement, ast.Assign) else [statement.target]
+        bound = ast.unparse(targets[0])
+        listed.extend(Listed(line, bound, path_) for line, path_ in _listed_paths(value))
         for target in targets:
             if isinstance(target, ast.Name) and NAME_RE.match(target.id):
                 if target.id.lstrip("_") not in EXEMPT_NAMES:
                     definitions.append(
                         Definition(path, statement.lineno, target.id, call, spelled, text)
                     )
-    return Module(tuple(visitor.found), tuple(definitions))
+    return Module(tuple(visitor.found), tuple(definitions), tuple(listed))
 
 
 @dataclass(frozen=True)
@@ -709,6 +762,8 @@ def analyze(
     sites: dict[tuple[str, tuple[str, str]], list[Site]] = defaultdict(list)
     definitions: list[Definition] = []
     unparsed: list[tuple[str, str]] = []
+    in_tree = _tree_paths(root)
+    owned = {path: name for path, name in _product_paths().items() if path in in_tree}
     scanned = 0
 
     for relative in sources(root):
@@ -725,6 +780,15 @@ def analyze(
             found[relative][site.key] += 1
             sites[(relative, site.key)].append(site)
         definitions.extend(module.definitions)
+        if not relative.startswith(TOOLS) or relative == PRODUCT_PATHS:
+            continue
+        for table in module.listed:
+            if (home_name := owned.get(table.spelled)) is None:
+                continue
+            detail = f'"{table.spelled}", which is `product_paths.{home_name}`,'
+            site = Site(relative, table.line, LISTED_PATH, table.name, detail)
+            found[relative][site.key] += 1
+            sites[(relative, site.key)].append(site)
 
     by_name: dict[str, list[Definition]] = defaultdict(list)
     for definition in definitions:
@@ -762,7 +826,6 @@ def analyze(
         return shared
 
     same_call = one_value(SAME_CALL, lambda definition: definition.call)
-    in_tree = _tree_paths(root)
     same_path = one_value(
         SAME_PATH, lambda definition: definition.spelled if definition.spelled in in_tree else ""
     )
@@ -885,6 +948,17 @@ def format_report(report: Report) -> str:
             "  Where a file or a tree lives is one fact. Keep one binding, in "
             "`docket.arming` or `tools/product_paths.py`, and import it everywhere else; "
             "the baseline does not grow."
+        )
+
+    if by_rule.get(LISTED_PATH):
+        lines.append("")
+        lines.append("A path that `tools/product_paths.py` names, typed again inside a table:")
+        for overflow in by_rule[LISTED_PATH]:
+            for site in overflow.found:
+                lines.append(f"  {site.path}:{site.line}: {site.detail} in {site.scope}")
+        lines.append(
+            "  A tool that types the path keeps reading the old place after a move and finds "
+            "nothing there. Import the name from `product_paths`; the baseline does not grow."
         )
 
     if by_rule.get(SAME_STRING):
