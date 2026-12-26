@@ -86,6 +86,9 @@ COMPARTMENTS: Final = ("CKT", "ALV", "VRG", "MUS", "FAT", "VEN")
 #: What Gas Man calls the breathing circuit in its settings file.
 INI_CIRCUIT_VOLUME_KEY: Final = "CKT"
 
+#: The section of Gas Man's settings file that holds the compartment volumes.
+INI_VOLUMES_SECTION: Final = "Volumes"
+
 #: The time step Gas Man is asked to take, in milliseconds. It is its own
 #: breath interval at 70 kg, so the scenarios ask for the step it is built
 #: around rather than a finer one.
@@ -330,7 +333,9 @@ def our_trajectory(
     return sampled
 
 
-def gas_man_single_precision_rate_error(agent_id: str, compartment: str, step_ms: int) -> float:
+def gas_man_single_precision_rate_error(
+    agent_id: str, compartment: str, step_ms: int, cardiac_output_l_min: float
+) -> float:
     """Return how far Gas Man's tissue rate is out at `step_ms`, through single precision.
 
     Gas Man advances a tissue compartment by `target * (1 - f) + tension * f`,
@@ -343,6 +348,12 @@ def gas_man_single_precision_rate_error(agent_id: str, compartment: str, step_ms
 
     The result is signed: positive means Gas Man's rate is too fast, so its
     tension is above the exact solution while the compartment is still filling.
+
+    The cardiac output is the scenario's own rather than the reference adult's,
+    because the exponent is proportional to it: a scenario run at another
+    cardiac output needs its own correction, and reading the stored default here
+    would have corrected it by the wrong amount with nothing to refuse the
+    mismatch.
 
     Raises:
         KeyError: `compartment` is not one of the three tissue groups. The
@@ -371,7 +382,7 @@ def gas_man_single_precision_rate_error(agent_id: str, compartment: str, step_ms
     }[compartment]
 
     effective_blood_flow_l_min = (
-        float(patient.default_cardiac_output_l_min)
+        cardiac_output_l_min
         * float(agent.blood_gas_partition_coefficient)
         * float(perfusion_fraction)
     )
@@ -414,10 +425,10 @@ def ini_differences(text: str) -> Iterator[str]:
     patient = load_reference_adult_parameters()
 
     expected: dict[tuple[str, str], float] = {
-        ("Volumes", "ALV"): float(patient.alveolar_gas_volume_l),
-        ("Volumes", "VRG"): float(patient.vessel_rich_volume_l),
-        ("Volumes", "MUS"): float(patient.muscle_volume_l),
-        ("Volumes", "FAT"): float(patient.fat_volume_l),
+        (INI_VOLUMES_SECTION, "ALV"): float(patient.alveolar_gas_volume_l),
+        (INI_VOLUMES_SECTION, "VRG"): float(patient.vessel_rich_volume_l),
+        (INI_VOLUMES_SECTION, "MUS"): float(patient.muscle_volume_l),
+        (INI_VOLUMES_SECTION, "FAT"): float(patient.fat_volume_l),
         ("Ratio", "VRG"): float(patient.vessel_rich_perfusion_fraction) * 100.0,
         ("Ratio", "MUS"): float(patient.muscle_perfusion_fraction) * 100.0,
         ("Ratio", "FAT"): float(patient.fat_perfusion_fraction) * 100.0,
@@ -463,12 +474,20 @@ def patched_ini(text: str) -> str:
 
     It is the one value a Gas Man scenario file cannot carry, so it has to be
     changed here for both programs to run the same circuit.
+
+    Raises:
+        ValueError: the file does not hold exactly one circuit-volume line to
+            change. Returning it unchanged would leave Gas Man running its own
+            8 L circuit while everything downstream reported that both programs
+            ran this simulator's 6 L, and `ini_differences` cannot catch that,
+            because the circuit volume is the one value it leaves out.
     """
 
     circuit = load_reference_circle_system_parameters()
     volume = float(circuit.circuit_volume_l)
     section = ""
     lines: list[str] = []
+    replaced = 0
 
     for line in text.splitlines():
         stripped = line.strip()
@@ -476,10 +495,19 @@ def patched_ini(text: str) -> str:
         if stripped.startswith("[") and stripped.endswith("]"):
             section = stripped[1:-1]
 
-        if section == "Volumes" and stripped.startswith(f"{INI_CIRCUIT_VOLUME_KEY}="):
+        if section == INI_VOLUMES_SECTION and stripped.startswith(f"{INI_CIRCUIT_VOLUME_KEY}="):
             lines.append(f"{INI_CIRCUIT_VOLUME_KEY}={volume}")
+            replaced += 1
         else:
             lines.append(line)
+
+    if replaced != 1:
+        raise ValueError(
+            f"Gas Man's settings file holds {replaced} lines reading "
+            f"`{INI_CIRCUIT_VOLUME_KEY}=` in its [{INI_VOLUMES_SECTION}] section, "
+            "and this comparison needs exactly one to change to "
+            f"{volume} L"
+        )
 
     return "\n".join(lines) + "\n"
 

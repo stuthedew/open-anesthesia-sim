@@ -3,13 +3,16 @@ id: PL-64NJ
 title: Compare the simulator's output with Gas Man's own engine, now that its source is public (rasman/gasmanonline, GPL-3.0)
 priority: P1
 effort: L
-status: ready
+status: done
 classes: science, test
 feature: gas-man-open-source
 touches: tests/reference, docs/MODEL.md
 deferred-from: v0.7.0 - not live: checked 2026-11-22, the item adds a comparison and names no wrong value on screen; the six tensions are still held by the published-data tests in tests/reference/, and the known differences from Gas Man are deliberate
 added: 2026-11-14
+closed: 2026-12-26
+pr: 2455
 payoff: Each difference between our curves and Gas Man for the same case is either explained in the model specification or found and fixed, so a user using both tools knows why they differ.
+tests: tests/reference/test_gasman_engine.py::test_the_difference_a_user_of_both_programs_would_see, tests/reference/test_gasman_engine.py::test_a_shrunk_venous_pool_reproduces_gas_mans_mixing, tests/reference/test_gasman_engine.py::test_muscle_and_fat_match_once_gas_mans_rounding_is_allowed_for, tests/reference/test_gasman_engine.py::test_refining_gas_mans_step_moves_it_toward_this_simulator, tests/reference/test_gasman_engine.py::test_the_venous_tension_differs_by_a_fifth_in_the_first_minute, tests/reference/test_gasman_engine.py::test_the_stored_rounding_corrections_still_match_the_parameters
 ---
 
 **Problem.** Compare the simulator's output with Gas Man's own engine, now that its source is public (rasman/gasmanonline, GPL-3.0)
@@ -298,6 +301,52 @@ jobs:
             ${{ runner.temp }}/ours
             ${{ runner.temp }}/scenarios
 ```
+
+### What the two blind review passes found, 2026-12-26
+
+Both passes read the branch with no knowledge of this item. They agreed on the
+blocking fault and on three of the others. Every finding was fixed on the
+branch, and none was filed or rejected.
+
+1. *Blocking, both passes.* The as-shipped comparison picked its limit with
+   `max`, which returns the loosest limit of every window the sample has
+   reached, so the limit was 0.33 at every sample and the five-minute and
+   ten-minute figures that `docs/MODEL.md` publishes were held by nothing.
+   `min` is the intended selection. Pass 2 added that the limits then leave
+   almost no margin, so they were re-derived from the stored output and raised
+   to 34%, 5% and 3.5%, against measured worsts of 32.1%, 4.60% and 3.28%.
+2. *Should-fix, both passes.* The new model section said the venous tension is
+   the only one of the six a user should not expect to match Gas Man even
+   approximately in the first minute, and named muscle, fat and venous as the
+   largest differences. Against Gas Man as it ships the first-minute worsts are
+   muscle 32.1%, fat 32.0%, vessel-rich 30.6% and venous 22.4%, so three
+   traces differ more than the venous one and the vessel-rich trace was left
+   out. The paragraph now names all four, and the venous claim is restated as
+   the only difference that survives running Gas Man at its smallest step.
+3. *Should-fix, pass 1.* The consequences paragraph gave two bounds for one
+   window, 7% and 3.4%, because the 7% is the venous pool's own effect against
+   Gas Man run at 100 ms, not the difference between the two programs as they
+   ship, which is 2.0% in the circuit and 3.3% at worst. The paragraph now says
+   which comparison each figure belongs to.
+4. *Should-fix, both passes.* In the patient-validation section, the inserted
+   forward pointer left "It bounds what Gas Man's lineage is worth in patients"
+   reading as the new comparison rather than as Candries' study, which would
+   hand the program-to-program comparison the one property it says it does not
+   have. The pointer moved to the end of the section as its own paragraph, and
+   says the next section says nothing about either program's agreement with a
+   patient.
+5. *Should-fix, pass 2.* `patched_ini` replaced the circuit volume only where a
+   line began exactly with `CKT=` inside `[Volumes]`, and returned the file
+   unchanged and said nothing otherwise, so a Gas Man run for its own 8 L
+   circuit could be stored as the expected values for a 6 L circuit. It now
+   counts the lines it replaced and refuses unless exactly one changed.
+6. *Optional, pass 1.* `gas_man_single_precision_rate_error` read the cardiac
+   output from the patient defaults rather than from the scenario, and the
+   exponent it corrects is proportional to that flow. It now takes the flow as
+   an argument, and the test asserts every scenario runs at 5 L/min.
+7. *Optional, both passes.* Three citations in the test file named the
+   patient-validation section as the home of the published figures, which are
+   in the new section. All three now name the new section.
 
 **Closed 2026-12-26.** Documentation swept: `docs/MODEL.md` (the Gas Man
 section's closing sentence said nothing in this project had been compared with

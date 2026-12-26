@@ -55,8 +55,11 @@ once Gas Man's rounding is allowed for, the two slow ones agree with it to
 would fail, which covers a wrong partition coefficient, compartment volume,
 blood-flow fraction or cardiac output of that size, and any dropped or
 mis-signed term. It would not catch an error below 0.4% in the first minute of
-a run, and the first comparison below is deliberately loose, because at Gas
-Man's own 6 s step its discretisation error reaches 32%.
+a run. One test here, `test_the_difference_a_user_of_both_programs_would_see`,
+compares the two programs as they ship and so cannot be that tight: its
+first-minute limit is 34%, because Gas Man's 6 s step alone moves muscle by
+32.1% there. Its five-minute and ten-minute limits, 5% and 3.5%, are close to
+the 4.60% and 3.28% measured.
 """
 
 from __future__ import annotations
@@ -171,6 +174,12 @@ COMPARTMENTS_SINGLE_PRECISION_DOES_NOT_REACH: tuple[str, ...] = ("CKT", "ALV", "
 #: The two compartments it does reach, which the corrections below allow for.
 COMPARTMENTS_SINGLE_PRECISION_REACHES: tuple[str, ...] = ("MUS", "FAT")
 
+#: The cardiac output every scenario runs at, and the one the corrections below
+#: were computed for. The corrections are proportional to it, so a scenario
+#: added at another cardiac output needs its own, which is what
+#: `test_the_stored_rounding_corrections_still_match_the_parameters` refuses.
+CORRECTED_CARDIAC_OUTPUT_L_MIN = 5.0
+
 #: What Gas Man's single precision cost each slow compartment, by agent and by
 #: the step the run took, as `gas_man_single_precision_rate_error` computed it
 #: from the parameters the two programs ran with on 2026-12-26.
@@ -206,10 +215,14 @@ SINGLE_PRECISION_RATE_ERROR: dict[tuple[str, str, int], float] = {
 AGREEMENT_WITHOUT_THE_VENOUS_POOL = 5e-3
 
 # A clinical limit, in the sense that it is what a user of both programs sees
-# rather than what either implementation can achieve. `docs/MODEL.md` § "Gas Man
-# in patients" states these three figures, so a change that breaks one has to
-# change that section too.
-AS_BOTH_PROGRAMS_SHIP = {60: 0.33, 300: 0.05, 600: 0.034}
+# rather than what either implementation can achieve. Each entry is the first
+# sample it applies from, and the limit from there on. The worst samples
+# measured are 32.1% at one minute, 4.60% from five minutes and 3.28% from ten,
+# so each limit is the next round figure above its own measurement.
+# `docs/MODEL.md` § "This simulator against Gas Man's own program" publishes
+# those measurements, so a change that breaks one of these limits has to change
+# that section too.
+AS_BOTH_PROGRAMS_SHIP = {60: 0.34, 300: 0.05, 600: 0.035}
 
 
 def _label(scenario: GasManScenario) -> str:
@@ -303,20 +316,23 @@ def test_refining_gas_mans_step_moves_it_toward_this_simulator(scenario: GasManS
 
 @pytest.mark.parametrize("scenario", SCENARIOS, ids=_label)
 def test_the_difference_a_user_of_both_programs_would_see(scenario: GasManScenario) -> None:
-    """Both programs as they ship differ by a third in the first minute and 3.4% after ten.
+    """Both programs as they ship differ by a third in the first minute and 3.3% after ten.
 
     This is the comparison a user makes: this simulator with its 1.222 L venous
     pool, against Gas Man at its 6 s breath. The first-minute difference is
     mostly Gas Man's step error and the rest is the venous pool, but a user
-    reading two screens sees only the total. `docs/MODEL.md` § "Gas Man in
-    patients" states these figures.
+    reading two screens sees only the total. `docs/MODEL.md` § "This simulator
+    against Gas Man's own program" states these figures.
     """
 
     gas_man = AT_ITS_OWN_BREATH_STEP[scenario.label]
     ours = our_trajectory(scenario)
 
     for second in scenario.sample_times_s:
-        limit = max(
+        # The tightest limit whose sample time this sample has reached. `max`
+        # would return the first and loosest at every sample, which is a limit
+        # that never tightens and a test that holds nothing after one minute.
+        limit = min(
             allowed
             for from_second, allowed in AS_BOTH_PROGRAMS_SHIP.items()
             if second >= from_second
@@ -331,10 +347,12 @@ def test_the_difference_a_user_of_both_programs_would_see(scenario: GasManScenar
 def test_the_venous_tension_differs_by_a_fifth_in_the_first_minute() -> None:
     """The venous pool's effect is the difference the model specification singles out.
 
-    `docs/MODEL.md` § "Gas Man in patients" tells a user that the venous tension
-    is the one place the two programs disagree materially, so this holds that
-    claim rather than only bounding it. If a later change makes the two agree,
-    this test fails and that section has to be rewritten.
+    `docs/MODEL.md` § "This simulator against Gas Man's own program" tells a
+    user that the venous compartment is the one difference between the two
+    models, and that at one minute into a wash-in the two venous tensions differ
+    by about a fifth. This holds that figure rather than only bounding it. If a
+    later change makes the two agree, this test fails and that section has to be
+    rewritten.
     """
 
     venous = COMPARTMENTS.index("VEN")
@@ -357,15 +375,22 @@ def test_the_stored_rounding_corrections_still_match_the_parameters() -> None:
 
     `SINGLE_PRECISION_RATE_ERROR` was computed from the partition coefficients,
     volumes, blood-flow fractions and cardiac output that both programs ran
-    with. If one of those changes, Gas Man's stored output is for a different
-    patient or a different agent and the whole comparison has to be run again.
+    with, and every scenario has to still run at that cardiac output. If one of
+    those changes, Gas Man's stored output is for a different patient or a
+    different agent, and the whole comparison has to be run again.
     This test is what says so, rather than leaving the next reader to work out
     why the comparison started failing.
     """
 
+    for scenario in SCENARIOS:
+        assert scenario.cardiac_output_l_min == CORRECTED_CARDIAC_OUTPUT_L_MIN, (
+            f"{scenario.label} runs at another cardiac output, so its muscle and fat "
+            "corrections are not the ones stored here"
+        )
+
     for (agent_id, compartment, step_ms), stored in SINGLE_PRECISION_RATE_ERROR.items():
         # A rounding limit: the two sides are the same arithmetic on the same
         # inputs, so they agree to the last place unless a parameter moved.
-        assert gas_man_single_precision_rate_error(agent_id, compartment, step_ms) == pytest.approx(
-            stored, rel=1e-12, abs=0.0
-        ), f"{agent_id} {compartment} at {step_ms} ms"
+        assert gas_man_single_precision_rate_error(
+            agent_id, compartment, step_ms, CORRECTED_CARDIAC_OUTPUT_L_MIN
+        ) == pytest.approx(stored, rel=1e-12, abs=0.0), f"{agent_id} {compartment} at {step_ms} ms"

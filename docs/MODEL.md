@@ -1513,10 +1513,9 @@ tracked worse than 51% through the first fifteen minutes, against worse than
 end-expired sevoflurane "with better relative performance for simulating
 maintenance than wash-in".
 
-The study measures Gas Man and not this implementation. The next section
-compares the two programs directly. It bounds what Gas Man's
-lineage is worth in patients, and it is worth least in the phase the simulator
-displays most: the first minutes of the $`F_A/F_I`$ rise. "Agrees with Gas
+The study measures Gas Man and not this implementation. It bounds what Gas
+Man's lineage is worth in patients, and it is worth least in the phase the
+simulator displays most: the first minutes of the $`F_A/F_I`$ rise. "Agrees with Gas
 Man" may not be read as "agrees with a patient" anywhere in a case, and least
 of all in the first fifteen minutes.
 
@@ -1526,6 +1525,10 @@ errors differ by a factor of about 1.6, with overlapping interquartile ranges
 in different patients. A percentage error is also most sensitive when its
 denominator is small and rising, which is the condition of wash-in. The study
 does not separate these.
+
+The next section compares this simulator with Gas Man's own program. That
+comparison is between two programs, so it says nothing about either one's
+agreement with a patient, which this section is the bound on.
 
 ### This simulator against Gas Man's own program
 
@@ -1544,11 +1547,13 @@ tensions were read at six times in each case.
 <!-- provenance: data/machines/reference_circle_system.json circuit_volume_l = 6 -->
 
 **What a user of both programs sees.** The two curves differ by up to a third
-in the first minute, by up to 4.6% from five minutes, and by up to 3.4% from
-ten minutes to the end of an hour. The largest differences are in the muscle,
-fat and venous tensions during the first minute, when all three are still near
-zero, and the smallest are in the circuit, which the two programs agree on to
-within 2.9% at every time in every case.
+in the first minute, by up to 4.6% from five minutes, and by up to 3.3% from
+ten minutes to the end of an hour. In the first minute the muscle, fat and
+vessel-rich tensions differ most, by 32.1%, 32.0% and 30.6%, with the venous
+tension next at 22.4%; all four are still close to zero then, so a difference
+that is large as a percentage is small as a tension. The circuit is the
+closest, and the two programs agree on it to within 2.9% at every time in every
+case.
 
 **Almost all of the first-minute difference is Gas Man's own time step.** Gas
 Man advances each compartment one breath at a time, holding the others at the
@@ -1572,12 +1577,21 @@ pool accounts for the whole of the rest.
 <!-- provenance: data/patients/reference_adult.json venous_pool_volume_l = 1.222 -->
 <!-- provenance: data/patients/reference_adult.json default_cardiac_output_l_min = 5 -->
 
-Two consequences for reading a trace. During a wash-in this simulator's
-tensions sit slightly below Gas Man's, because agent held in the venous pool
-has not yet reached the lungs; during a wash-out they sit above, by up to 7%
-at forty-five minutes, because the pool is still returning agent. And this
-simulator's venous tension is the only one of the six that a user should not
-expect to match Gas Man even approximately in the first minutes of a case.
+Two consequences for reading a trace. The first is a direction: the venous pool
+holds agent back from the lungs, so during a wash-in this simulator's tensions
+sit below Gas Man's, and during a wash-out they sit above, because the pool is
+still returning agent. The pool's own effect reaches 7% at forty-five minutes
+of a wash-out; against Gas Man as it ships the difference there is 3.3%,
+because its breath step pushes its wash-out curve the other way and cancels
+part of it.
+
+The second is which compartment to distrust, and it depends on which question
+is being asked. A user comparing the two screens sees the muscle, fat and
+vessel-rich traces differ most in the first minute, as the figures above say.
+But that part of the difference is Gas Man's breath step rather than a
+disagreement about the patient: the venous tension is the only one of the six
+whose difference survives running Gas Man finely, and so the only one where the
+two programs genuinely model something different.
 
 **One difference is Gas Man's arithmetic rather than either model.** Gas Man
 keeps the numbers that set how fast each tissue fills to about seven digits,
