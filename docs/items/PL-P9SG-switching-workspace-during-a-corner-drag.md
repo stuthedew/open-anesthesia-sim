@@ -3,12 +3,15 @@ id: PL-P9SG
 title: Switching Workspace during a corner drag crashes the app or leaves a stray line across the chart
 priority: P1
 effort: M
-status: ready
+status: done
 classes: defect, safety
 feature: implicit-state-machines
-touches: src/anesthesia_sim/app/area_layout.py, tests/integration/test_layout_adapter.py
+touches: src/anesthesia_sim/app/area_layout.py, tests/integration/test_layout_adapter.py, tests/integration/test_workspace_tabs.py
 added: 2026-12-26
+closed: 2026-12-26
+pr: 2461
 payoff: switching Workspace in the middle of a drag no longer crashes the app or leaves a line on a chart
+tests: tests/integration/test_layout_adapter.py::test_replacing_the_layout_ends_a_corner_drag, tests/integration/test_layout_adapter.py::test_new_sizes_set_in_code_end_a_border_drag, tests/integration/test_layout_adapter.py::test_new_sizes_set_in_code_end_a_keyboard_resize, tests/integration/test_workspace_tabs.py::test_switching_workspace_during_a_drag_ends_the_drag
 ---
 
 **Problem.** Switching Workspace during a corner drag crashes the app or leaves a stray line across the chart
@@ -34,3 +37,13 @@ payoff: switching Workspace in the middle of a drag no longer crashes the app or
 **Done when.** The layout holds one value for the pointer drag and one for the keyboard's border, `_build` names no drag, and tests switch Workspace during a split, a join, a swap and a border drag, in both directions, between Workspaces with and without an Area of the same number. Each finds no crash and no preview, and a later release changes nothing.
 
 **How it was found.** The search under `PL-Q370` (implicit state machines, 2026-12-26) ran this at commit `3f332290` (v0.7.5), with the real dashboard on Qt's offscreen platform under the Fusion style. It was not tried on a Mac.
+
+**Built 2026-12-26.** As designed. `AreaLayout._drag` holds a `_BorderDrag`, a `_CornerDrag` or None, and `_KeyedBorder` holds the border with the keyboard focus. Each border value carries whether the border is stopped. `preview` is now a read-only property that returns the corner drag's own preview. `_end_drag_and_resize` ends both values, and `load`, `_apply` and `set_model` call it before they write the new layout. `PL-DV2W` adds its dial step there.
+
+One case behaves differently from before, in code only: a `set_model` that changes sizes alone now ends a border drag and a keyboard resize too. Before, Escape went back to the layout from before the new sizes. No caller in `src/` uses `set_model`.
+
+A switch to a Workspace with the same layout and the same View settings, such as a fresh duplicate, does not replace the Areas (`SimulationView._change_workspaces`), so a drag goes on there. Its Area is still on screen, and the release acts on the Workspace shown, so nothing was changed for it.
+
+**Shown to fail without the fix.** The new tests were run against `src/anesthesia_sim/app/area_layout.py` as it is on `main` at `9e687856`, with `uv run pytest -q -n4 tests/integration/test_layout_adapter.py tests/integration/test_workspace_tabs.py -k "ends_a_corner_drag or end_a_ or during_a_drag"`. 22 failed and 4 passed. In six of the failures the test process crashed: the split, join and swap drags that start in Induction's Area 5, in both directions. The other corner drags failed on `assert areas.preview is None`. The four that passed are the border drags, which `_build` already ended.
+
+**Documents checked.** `docs/INTERFACE.md`, `docs/ARCHITECTURE.md`, `docs/interface-provenance.md`, `ROADMAP.md` and `.claude/rules/ui-areas.md`, at each line that `tools/doc_check.py candidates` listed for the branch. None describes when a drag ends, and none needed a change.
