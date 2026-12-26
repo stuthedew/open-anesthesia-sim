@@ -6,7 +6,7 @@ effort: M
 status: done
 classes: defect, safety
 feature: implicit-state-machines
-touches: src/anesthesia_sim/app/controller.py, src/anesthesia_sim/core/uptake_system.py, src/anesthesia_sim/core/circuit.py, src/anesthesia_sim/core/alveolar.py, src/anesthesia_sim/core/parameters.py, docs/ARCHITECTURE.md, docs/INTERFACE.md, docs/VERIFICATION.md, docs/PARAMETERS.md, docs/machine-abstraction.md, tests/integration/test_failed_start_over.py, tests/integration/controller/test_controller_branching.py, tests/integration/simulation_view, tests/unit/test_controller_branch_refusal.py
+touches: src/anesthesia_sim/app/controller.py, src/anesthesia_sim/core/uptake_system.py, src/anesthesia_sim/core/circuit.py, src/anesthesia_sim/core/alveolar.py, src/anesthesia_sim/core/parameters.py, docs/ARCHITECTURE.md, docs/INTERFACE.md, docs/VERIFICATION.md, docs/PARAMETERS.md, docs/machine-abstraction.md, tests/integration/test_failed_start_over.py, tests/integration/controller/test_controller_branching.py, tests/integration/simulation_view, tests/unit/test_controller_branch_refusal.py, tests/unit/test_controller_new_run.py
 added: 2026-12-26
 closed: 2026-12-26
 pr: 2483
@@ -53,6 +53,8 @@ tests: tests/integration/test_failed_start_over.py::test_a_failed_read_of_the_pa
 **Not changed.** Ctrl-C during the few assignments after the first write could still leave the new agent's name over the old simulation. It was reached only by placing the interruption at a chosen line. `PL-TFLW` stops Ctrl-C from arriving inside a slot.
 
 **Shown to fail without the fix.** `tests/integration/test_failed_start_over.py` was run with `src/` as it was before the change, and 7 of its 10 tests failed, which include all the new ones. Three deliberate faults in the new code were each caught: clearing the failure before the files are read, clearing the halt on a mark before they are read, and reading the files twice.
+
+**Added after the first closing check.** Thirteen small deliberate faults in the changed lines passed the unit tests, because only the slower tests cover those lines. `tests/unit/test_controller_new_run.py` and one more changed field in `tests/unit/test_controller_branch_refusal.py` now catch them. One condition that could never matter was removed: a branch is built from its parent's agent id, so comparing the two ids needs no exception.
 
 **Effort.** The build ran at `high`, because the thread was started at that level, and the fixes after the second review at `xhigh`. The reviews ran at `xhigh`.
 

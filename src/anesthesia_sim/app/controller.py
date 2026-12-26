@@ -1132,8 +1132,8 @@ class SimulationController:
 
         # Nothing above has written to this controller, so an exception there
         # leaves the run as it was. From here on the run is replaced, and every
-        # statement assigns a value that is already built or an empty one. Put anything that
-        # can raise an exception above this line.
+        # statement assigns a value that is already built or an empty one. Put
+        # anything that can raise an exception above this line.
         self._runs_discarded += 1
         # The old run's play state and the marks it reached go with it. A
         # refused change never gets here, so it leaves a playing run playing.
@@ -2312,7 +2312,8 @@ class SimulationController:
         compares, so a setting added to either class is compared here with no edit to this
         method. The second is the agent's four displayed references, which no equation reads:
         its name, its MAC, its MAC-awake and its vapor-to-liquid ratio. They are the fields
-        of `_RunAgent` other than the id that both runs were built from. The MAC is the
+        of `_RunAgent`, with its id, which both runs were built from. MAC-awake is compared
+        field by field, so a refusal names the part that differs. The MAC is the
         divisor of every MAC multiple on screen. A branch rebuilt under another MAC would show
         one concentration as two different multiples beside its parent. The ratio converts
         the delivered agent to liquid on the agent cost View, so the same holds for it
@@ -2352,7 +2353,7 @@ class SimulationController:
                     getattr(rebuilt._agent, field.name),
                 )
                 for field in fields(_RunAgent)
-                if field.name not in ("agent_id", "mac_awake")
+                if field.name != "mac_awake"
             ),
             *(
                 (
