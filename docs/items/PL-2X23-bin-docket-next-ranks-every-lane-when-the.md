@@ -3,12 +3,15 @@ id: PL-2X23
 title: bin/docket next ranks every lane when the project has declared a product focus, so a session has to remember to add the lane
 priority: P2
 effort: S
-status: ready
+status: done
 classes: infra
 feature: executable-instructions
-touches: subprojects/docket/src/docket/cli.py, subprojects/docket/tests, subprojects/docket/README.md, .claude/skills/docket/SKILL.md, .claude/skills/docket/modes/picking.md, docket.toml
+touches: subprojects/docket/src/docket/cli.py, subprojects/docket/src/docket/config.py, subprojects/docket/src/docket/render.py, subprojects/docket/tests, subprojects/docket/README.md, .claude/skills/docket/SKILL.md, .claude/skills/docket/modes/picking.md, docket.toml
 added: 2026-12-26
+closed: 2026-12-26
+pr: 2469
 payoff: a session that asks what is next gets simulator work without having to remember to ask for it
+tests: subprojects/docket/tests/test_cli.py::test_next_with_no_lane_ranks_the_lane_the_focus_declares
 ---
 
 **Problem.** bin/docket next ranks every lane when the project has declared a product focus, so a session has to remember to add the lane
@@ -28,3 +31,21 @@ queue, and a project that declares no focus gets the whole queue as before. The
 two skill passages that ask for the lane go.
 
 **Generator check.** Not a generator: the item comes from an audit the owner asked for, and each of its rules is a separate fact. No head in `bin/docket generators --misread` states this one.
+
+**Built 2026-12-26.** `docket next` given no lane reads `focus`, and its first
+line names the lane and says that `docket next all` ranks the whole queue. A
+lane named on the command line is used whatever the focus.
+
+`docket next --oldest` given no lane still reads the whole queue. It answers
+"what have we forgotten", and the lane that the focus leaves out is where owed
+work waits longest.
+
+`CLAUDE.md` still says "picks from `bin/docket next product`". The thread that
+owns that file shortens it once this is merged. Until then the two agree.
+
+**Documents checked 2026-12-26.** `.claude/skills/docket/SKILL.md` and
+`modes/picking.md` lost the passages that asked for the lane. The README, the
+comment on `focus` in `docket.toml` and the field's own comment in `config.py`
+say what the key now does. `modes/coordinator.md` asks a thread to run `docket
+next` in its lane, which still works. `docs/maintainer.md` names the command and
+nothing about a lane.
