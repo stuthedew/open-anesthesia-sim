@@ -756,8 +756,8 @@ the two reproductions.
 The third thing it does is install the git hooks in `.claude/hooks/git/` into
 the clone's hooks directory (`PL-1ZZ0`). `reference-transaction` refuses a
 session's command that would delete a remote-tracking ref, and `pre-push`
-refuses a session's push that deletes a branch on the remote or carries an
-email address in its new commits. Each checks what git is about to do, so the
+refuses a session's push that deletes a branch on the remote, sends a tag
+(`PL-FK2B`), or carries an email address in its new commits. Each checks what git is about to do, so the
 spelling of the command does not matter. A hook of the same name that this
 repository did not write is left in place, and the session is told it is
 unguarded. `git push --no-verify` skips `pre-push`, so the push guard refuses
