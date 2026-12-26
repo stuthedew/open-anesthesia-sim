@@ -738,9 +738,11 @@ A claim still live whose session has ended is taken over with `claim --over
 <branch> --reason "..."`, which records the reason in the commit's body;
 `.claude/skills/docket/modes/start.md` says what evidence that needs.
 
-**A claim ends in one of five ways:** a `Yield:`, the branch's own copy of the
-item reaching `done`, `dropped` or `blocked` (`claims.RELEASING_STATUSES`), a
-takeover, a lapse, or landing. A block counts only where the branch wrote it
+**A claim ends in one of five ways, and no ended claim comes back:** a `Yield:`,
+the branch's own copy of the item reaching `done`, `dropped` or `blocked`
+(`claims.RELEASING_STATUSES`), a takeover, a lapse, or landing. A session that
+sets a closed or blocked item back to `ready` claims it again, because another
+session may have claimed it in between (`PL-LQ6H`). A block counts only where the branch wrote it
 (`claims.releases`). One the base already shows is somebody else's, so `claim`
 accepts the item and the claim holds, because a design round on an item another
 session blocked is still working it (project owner, 2026-09-26, ratified, over
