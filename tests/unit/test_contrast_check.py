@@ -153,16 +153,25 @@ def _exemption(background: str, why: str = "a fixture") -> contrast_check.Exempt
 
 @pytest.fixture
 def declare(monkeypatch: pytest.MonkeyPatch):
-    """Substitute the requirement table, the shortfall list and the exemptions for one test."""
+    """Substitute the requirement table, the shortfall list and the exemptions for one test.
+
+    Most tests here declare only the pair they are about, and the miniature
+    theme holds more colors than that. So the check that every color is named
+    is left out unless a test asks for it with `every_colour`.
+    """
 
     def _declare(
         requirements: tuple[contrast_check.AnyRequirement, ...],
         shortfalls: dict[tuple[str, str], contrast_check.Shortfall] | None = None,
         exempt: dict[str, tuple[contrast_check.Exemption, ...]] | None = None,
+        *,
+        every_colour: bool = False,
     ) -> None:
         monkeypatch.setattr(contrast_check, "REQUIREMENTS", requirements)
         monkeypatch.setattr(contrast_check, "KNOWN_SHORTFALLS", shortfalls or {})
         monkeypatch.setattr(contrast_check, "EXEMPT", exempt or {})
+        if not every_colour:
+            monkeypatch.setattr(contrast_check, "check_every_colour_is_named", lambda root: ())
 
     return _declare
 
@@ -1518,6 +1527,72 @@ def test_a_misplaced_color_fails_the_build(tmp_path: Path, declare) -> None:
 def test_the_shipped_view_declares_no_color() -> None:
     """The real tree, which is what PL-2CS8 actually changed."""
     assert contrast_check.check_colors_live_in_the_theme(REPO_ROOT) == ()
+
+
+# --- every color the theme declares is named (PL-JXH1) ----------------------
+
+NAMING_THEME = '''"""Miniature theme whose every color one of the two tables can name."""
+
+PANEL = "#FFFFFF"
+INK = "#243B53"
+RULING = "#D9E2EC"
+FIRST_ALIAS = INK
+SECOND_ALIAS = FIRST_ALIAS
+'''
+
+
+def test_a_theme_whose_every_colour_is_named_is_quiet(tmp_path: Path, declare) -> None:
+    """A foreground, a surface, an exempt color, and an alias of an alias."""
+    declare(
+        (_requirement("INK", "PANEL", 4.5),),
+        exempt={"RULING": (_exemption("PANEL"),)},
+        every_colour=True,
+    )
+
+    report = contrast_check.analyze(_repo(tmp_path, theme=NAMING_THEME, view=""))
+
+    assert report.unnamed_colours == ()
+    assert not report.errors
+
+
+@pytest.mark.parametrize(
+    ("added", "refused"),
+    [
+        # The probe that passed with 0 errors before this check.
+        ('PROBE_COLOR = "#FEFEFE"', "PROBE_COLOR = #FEFEFE"),
+        # Writing a measured value out again is a new color. Only an alias is not.
+        ('PROBE_COLOR = "#243B53"', "PROBE_COLOR = #243B53"),
+        ('PROBE_COLOR: str = "#FEFEFE"', "PROBE_COLOR = #FEFEFE"),
+        (
+            'AGENT_COLOR_SCHEMES = {"demo": AgentColorScheme(fill="#00629B", foreground=INK)}',
+            "demo.fill = #00629B",
+        ),
+    ],
+)
+def test_a_colour_no_table_names_fails_the_build(
+    tmp_path: Path, declare, added: str, refused: str
+) -> None:
+    declare(
+        (_requirement("INK", "PANEL", 4.5),),
+        exempt={"RULING": (_exemption("PANEL"),)},
+        every_colour=True,
+    )
+
+    report = contrast_check.analyze(_repo(tmp_path, theme=f"{NAMING_THEME}{added}\n", view=""))
+
+    assert f"  {refused}" in report.unnamed_colours
+    assert report.errors
+    assert refused in contrast_check.format_report(report, matrix=False)
+
+
+def test_an_alias_of_an_unnamed_colour_is_refused_with_it(tmp_path: Path, declare) -> None:
+    declare((), exempt={"RULING": (_exemption("PANEL"),)}, every_colour=True)
+
+    unnamed = contrast_check.check_every_colour_is_named(
+        _repo(tmp_path, theme=NAMING_THEME, view="")
+    )
+
+    assert unnamed == ("  INK = #243B53", "  FIRST_ALIAS = #243B53", "  SECOND_ALIAS = #243B53")
 
 
 # --- every module under app/ is read (PL-BXB2) -------------------------------

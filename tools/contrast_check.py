@@ -39,6 +39,13 @@ line: `read_undeclared_controls` says how many control kinds nothing measures.
 Those names are the one input here a toolkit does own, and the deciding test is
 what fails on a kind the dashboard has stopped building.
 
+**A colour that neither table names is an error (PL-JXH1).** Nothing measures a
+colour that no requirement names, so `check_every_colour_is_named` refuses one
+declared in the theme until `REQUIREMENTS` or `EXEMPT` names it. An alias counts
+as the colour it names. Which surfaces the colour is drawn on stays a person's
+judgment: one entry satisfies this check, and a second surface that nobody
+declared is still measured by nothing.
+
 **The arithmetic.** WCAG 2.2's relative-luminance and contrast-ratio
 definitions, https://www.w3.org/TR/WCAG22/#dfn-relative-luminance and
 https://www.w3.org/TR/WCAG22/#dfn-contrast-ratio. Validated against three
@@ -1824,6 +1831,46 @@ def check_colors_live_in_the_theme(root: Path) -> tuple[str, ...]:
     return tuple(offenders)
 
 
+def check_every_colour_is_named(root: Path) -> tuple[str, ...]:
+    """Report each colour the theme declares that neither table names.
+
+    A colour is named when it is a candidate or the background of a
+    requirement, or is an exempt colour or its surface. An alias, such as
+    `WASH_IN_COLOR = ALVEOLAR_COLOR`, is named when the colour it stands for
+    is: it adds no value of its own to measure. A colour declared outside the
+    theme is `check_colors_live_in_the_theme`'s to refuse.
+
+    Args:
+        root: Repository root.
+
+    Returns:
+        One line for each unnamed colour, in the theme's order.
+    """
+    source = (root / THEME).read_text(encoding="utf-8")
+    aliases = {
+        target.id: statement.value.id
+        for statement in ast.parse(source, filename=THEME.as_posix()).body
+        if isinstance(statement, ast.Assign) and isinstance(statement.value, ast.Name)
+        for target in statement.targets
+        if isinstance(target, ast.Name)
+    }
+    named = {
+        name
+        for requirement in REQUIREMENTS
+        for name in (*requirement.candidates, requirement.background)
+    } | {
+        name for colour, uses in EXEMPT.items() for name in (colour, *(u.background for u in uses))
+    }
+    unnamed: list[str] = []
+    for name, value in palette_from_sources([(THEME, source)]).items():
+        stands_for = name
+        while stands_for not in named and stands_for in aliases:
+            stands_for = aliases[stands_for]
+        if stands_for not in named:
+            unnamed.append(f"  {name} = {value}")
+    return tuple(unnamed)
+
+
 def check_authored_disabled_colours_are_measured(root: Path) -> tuple[str, ...]:
     """Refuse a disabled colour this project chose and did not measure.
 
@@ -2285,6 +2332,9 @@ class Report:
     citations: tuple[str, ...]
     #: Colors declared anywhere under `app/` other than the theme (PL-2CS8).
     misplaced_colors: tuple[str, ...]
+    #: Colours in the theme that neither `REQUIREMENTS` nor `EXEMPT` names
+    #: (PL-JXH1).
+    unnamed_colours: tuple[str, ...]
     #: Sites taking the disabled colours back from the platform style, which
     #: ends this tool's scope decision about them (PL-NGF7).
     author_styled_disabled: tuple[str, ...]
@@ -2327,6 +2377,7 @@ class Report:
                 self.exempt_and_required,
                 self.citations,
                 self.misplaced_colors,
+                self.unnamed_colours,
                 self.author_styled_disabled,
                 self.undeclared_controls_errors,
                 self.below_trace_floor,
@@ -2458,6 +2509,7 @@ def analyze(root: Path, base: str | None = None) -> Report:
         exempt_and_required=exempt_and_required,
         citations=check_citations(root),
         misplaced_colors=check_colors_live_in_the_theme(root),
+        unnamed_colours=check_every_colour_is_named(root),
         author_styled_disabled=check_authored_disabled_colours_are_measured(root),
         trace_pairs=trace_pairs,
         below_trace_floor=below_trace_floor,
@@ -2545,6 +2597,17 @@ def format_report(report: Report, *, matrix: bool) -> str:
         lines.append("")
         lines.append("Colors declared outside the theme:")
         lines.extend(report.misplaced_colors)
+
+    if report.unnamed_colours:
+        lines.append("")
+        lines.append(
+            "Colours in app/theme.py that no contrast entry names, so nothing measures them:"
+        )
+        lines.extend(report.unnamed_colours)
+        lines.append(
+            "  Add a REQUIREMENTS entry for each surface the colour is drawn on, or an EXEMPT "
+            "entry for a use SC 1.4.11 does not bind (.claude/rules/ui-color.md, judgment 1)."
+        )
 
     if report.author_styled_disabled:
         lines.append("")

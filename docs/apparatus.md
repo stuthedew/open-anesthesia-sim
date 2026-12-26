@@ -162,7 +162,9 @@ build on a color declared anywhere else. That covers a named constant, and also
 a hex color written inline, whether in a call or inside a longer string such as
 a stylesheet (`PL-PXT7`). Every module is still parsed for colors as well. So a
 color put back outside the theme is measured rather than lost, which is the
-failure that `PL-2CS8` was filed for. Its `REQUIREMENTS` table is the
+failure that `PL-2CS8` was filed for. A color in the theme that no contrast
+entry names is an error too, since nothing would measure it (`PL-JXH1`). The
+tool's `REQUIREMENTS` table is the
 specification. Each entry names the colors that appear on screen together, the
 success criterion, the minimum, and the reason. The reason cites, by symbol,
 the code that draws those colors. Most entries are one foreground against one
