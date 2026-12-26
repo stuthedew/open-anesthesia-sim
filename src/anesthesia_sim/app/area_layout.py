@@ -113,7 +113,7 @@ import math
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from collections.abc import Set as AbstractSet
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
 from functools import partial
 from typing import Final, cast
@@ -526,12 +526,12 @@ class AreaLayout(QWidget):
         self._names: dict[AreaId, AreaName] = {}
         self._splitters: dict[tuple[int, ...], _AreaSplitter] = {}
         self._hovered: _AreaHandle | None = None
-        self._border_drag: _BorderDrag | None = None
+        # The drag that the pointer has in progress, or None. It is one value,
+        # because the pointer drags one thing at a time.
+        self._drag: _BorderDrag | _CornerDrag | None = None
         # The border that has the keyboard focus, and the layout it had then.
+        # The focus does not depend on the pointer, so this is a value of its own.
         self._keyed: _KeyedBorder | None = None
-        self._at_minimum = False
-        self._corner_drag: tuple[AreaId, QPoint, bool] | None = None
-        self.preview: SplitPreview | JoinPreview | SwapPreview | None = None
         self._overlay = _LayoutOverlay(self)
         # What the last settle decided: each Area's size, and which Areas are
         # too small for their View (`layout/sizing.py`).
@@ -571,6 +571,15 @@ class AreaLayout(QWidget):
         """The layout drawn now, after every drag the user has made."""
 
         return self._model
+
+    @property
+    def preview(self) -> SplitPreview | JoinPreview | SwapPreview | None:
+        """What releasing the corner drag in progress would do, or None if there is nothing to show.
+
+        The drag holds its own preview, so a preview cannot outlast its drag.
+        """
+
+        return self._drag.preview if isinstance(self._drag, _CornerDrag) else None
 
     def views(self) -> tuple[QWidget, ...]:
         """Every View drawn now, in the reading order of the Areas that show them."""
@@ -927,6 +936,7 @@ class AreaLayout(QWidget):
 
         self._copy_split_state(moved)
         kept = self._unmoved(moved)
+        self._end_drag_and_resize()
         self._model = moved
         self._build(kept)
         self.layout_changed.emit(moved)
@@ -1023,22 +1033,31 @@ class AreaLayout(QWidget):
         joining.
         """
 
-        self._corner_drag = (area_id, at, swap)
-        self._show_preview(None)
+        self._drag = _CornerDrag(area_id, at, swap)
+        self._overlay.update()
 
     def corner_moved(self, at: QPoint) -> None:
-        """Preview what releasing the corner drag at the screen position `at` would do."""
+        """Preview what releasing the corner drag at the screen position `at` would do.
 
-        if self._corner_drag is not None:
-            self._show_preview(self._preview_at(*self._corner_drag, at))
+        A move that arrives when no corner drag is in progress changes nothing.
+        One can arrive after Escape or a Workspace switch has ended the drag,
+        because the mouse button is still held.
+        """
+
+        if isinstance(self._drag, _CornerDrag):
+            self._drag = replace(self._drag, preview=self._preview_at(self._drag, at))
+            self._overlay.update()
 
     def corner_released(self, at: QPoint) -> None:
-        """Make the change that the drag previews at `at`, if that change can be made."""
+        """Make the change that the corner drag previews at `at`, if that change can be made.
 
-        if self._corner_drag is None:
+        A release that arrives when no corner drag is in progress changes nothing.
+        """
+
+        if not isinstance(self._drag, _CornerDrag):
             return
 
-        preview = self._preview_at(*self._corner_drag, at)
+        preview = self._preview_at(self._drag, at)
         self.corner_cancelled()
 
         if preview is not None and preview.result is not None:
@@ -1047,12 +1066,34 @@ class AreaLayout(QWidget):
     def corner_cancelled(self) -> None:
         """End a corner drag with nothing changed, as Escape does."""
 
-        self._corner_drag = None
-        self._show_preview(None)
+        if isinstance(self._drag, _CornerDrag):
+            self._drag = None
+            self._overlay.update()
 
-    def _show_preview(self, preview: SplitPreview | JoinPreview | SwapPreview | None) -> None:
-        self.preview = preview
+    def end_drag(self) -> None:
+        """End the pointer's drag, if there is one, and leave the layout as it is drawn now.
+
+        The dashboard calls this when the current Workspace changes, so that
+        a drag begun in one Workspace never changes another.
+        """
+
+        self._drag = None
         self._overlay.update()
+        self._relight()
+
+    def _end_drag_and_resize(self) -> None:
+        """End the pointer's drag and the keyboard's resize, and leave the layout as it is.
+
+        Every method that replaces the layout calls this first. A drag names
+        an Area or a border of the layout it started in, and the new layout
+        may hold neither. A drag that went on would draw its preview over
+        Areas it says nothing about, or ask for an Area that is not there
+        while the overlay is being painted, which ends the process
+        (`PL-P9SG`).
+        """
+
+        self._keyed = None
+        self.end_drag()
 
     def frame_rect(self, area_id: AreaId) -> QRect:
         """Where the Area `area_id` is drawn, in this widget's coordinates."""
@@ -1062,24 +1103,25 @@ class AreaLayout(QWidget):
         return QRect(frame.mapTo(self, QPoint(0, 0)), frame.size())
 
     def _preview_at(
-        self, area_id: AreaId, pressed: QPoint, swap: bool, at: QPoint
+        self, drag: _CornerDrag, at: QPoint
     ) -> SplitPreview | JoinPreview | SwapPreview | None:
-        """Return the preview of a corner drag of `area_id` from `pressed`, released at `at`.
+        """Return the preview of the corner drag `drag` if it were released at `at`.
 
         When the pointer is inside the drag's own Area, the drag splits it. The cut
         passes through the pointer, across the direction in which the pointer has
         moved further, so a sideways drag cuts the Area into left and right parts.
         Nothing is previewed until the pointer has moved the platform's drag
         distance. When the pointer is in another Area, the drag joins that Area
-        into this one, and this one keeps its View. When `swap` is true, a drag
+        into this one, and this one keeps its View. When `drag.swap` is true, a drag
         into another Area swaps the two instead, and a drag inside its own Area
         does nothing. Anywhere else, nothing is previewed.
         """
 
+        area_id = drag.area_id
         local = self.mapFromGlobal(at)
         own = self.frame_rect(area_id)
 
-        if swap:
+        if drag.swap:
             for other in self._frames:
                 if other != area_id and self.frame_rect(other).contains(local):
                     result = _attempt("", None, partial(self._model.swap, area_id, other)).result
@@ -1089,7 +1131,7 @@ class AreaLayout(QWidget):
             return None
 
         if own.contains(local):
-            moved = at - pressed
+            moved = at - drag.pressed
 
             if max(abs(moved.x()), abs(moved.y())) < QApplication.startDragDistance():
                 return None
@@ -1256,6 +1298,7 @@ class AreaLayout(QWidget):
             self._model.windows[MAIN_WINDOW].tree
         )
         kept = self._unmoved(model)
+        self._end_drag_and_resize()
         self._model = model
 
         if same_shape:
@@ -1342,7 +1385,9 @@ class AreaLayout(QWidget):
             ValueError: `model` holds more than one window.
         """
 
-        self._model = _drawable(model)
+        model = _drawable(model)
+        self._end_drag_and_resize()
+        self._model = model
         self._saved = _flattened(states)
         # The Views are deleted with the splitters that `_build` replaces, and
         # their state is not saved.
@@ -1363,12 +1408,8 @@ class AreaLayout(QWidget):
         self._notices = []
         self._frames = {}
         self._splitters = {}
+        # The border under the pointer is a handle of the splitters being replaced.
         self._hovered = None
-        # A drag in progress refers to a handle of the splitters being
-        # replaced, and so does the border that has the keyboard focus.
-        self._border_drag = None
-        self._keyed = None
-        self._at_minimum = False
         tree = self._model.windows[MAIN_WINDOW].tree
         self._names = _area_names(tree, self._title_of)
         root = self._widget_for(tree, ())
@@ -1868,11 +1909,10 @@ class AreaLayout(QWidget):
         of its line (`LayoutModel.resize`).
         """
 
-        self._border_drag = _BorderDrag(self._handle_of(handle), alone, self._model, offset_px)
+        self._drag = _BorderDrag(self._handle_of(handle), alone, self._model, offset_px)
         # A drag ends any keyboard resize, so Escape after the drag cannot go
         # back past it to the layout drawn when the border took the focus.
         self._keyed = None
-        self._at_minimum = False
         self._relight()
 
     def border_moved(self, handle: _AreaHandle, at: QPoint) -> None:
@@ -1882,12 +1922,13 @@ class AreaLayout(QWidget):
         border goes no further than the place where an Area beside a moved
         line reaches the least size it can be drawn at. Past that place the
         border stops and its line turns WARNING. A move the model refuses
-        stops the same way.
+        stops the same way. A move that arrives when no border drag is in
+        progress changes nothing.
         """
 
-        drag = self._border_drag
+        drag = self._drag
 
-        if drag is None:
+        if not isinstance(drag, _BorderDrag):
             return
 
         reach = self._position_at(handle, drag, at)
@@ -1901,26 +1942,25 @@ class AreaLayout(QWidget):
         # second case. The border does not move, so `_farthest` alone would not report that
         # the border stopped.
         moved, stopped = self._farthest(drag, reach.position)
-        self._at_minimum = stopped or reach.stopped
+        self._drag = replace(drag, stopped=stopped or reach.stopped)
         self._resized(moved)
 
     def border_released(self) -> None:
         """End the border drag where it is."""
 
-        self._border_drag = None
-        self._at_minimum = False
-        self._relight()
+        if isinstance(self._drag, _BorderDrag):
+            self._drag = None
+            self._relight()
 
     def border_cancelled(self) -> None:
         """End the border drag and return to the layout it started from, as Escape does."""
 
-        drag = self._border_drag
+        drag = self._drag
 
-        if drag is None:
+        if not isinstance(drag, _BorderDrag):
             return
 
-        self._border_drag = None
-        self._at_minimum = False
+        self._drag = None
         self._resized(drag.start)
 
     def border_focused(self, handle: _AreaHandle) -> None:
@@ -1931,7 +1971,6 @@ class AreaLayout(QWidget):
         """
 
         self._keyed = _KeyedBorder(self._handle_of(handle), self._model)
-        self._at_minimum = False
         self._relight()
 
     def border_unfocused(self, handle: _AreaHandle) -> None:
@@ -1941,7 +1980,6 @@ class AreaLayout(QWidget):
 
         if keyed is not None and keyed.handle == self._handle_of(handle):
             self._keyed = None
-            self._at_minimum = False
             self._relight()
 
     def border_stepped(self, handle: _AreaHandle, steps: int, *, alone: bool) -> None:
@@ -1961,7 +1999,7 @@ class AreaLayout(QWidget):
         if keyed is None or keyed.handle != address:
             keyed = _KeyedBorder(address, self._model)
 
-        self._keyed = _KeyedBorder(address, keyed.start, alone)
+        self._keyed = keyed = replace(keyed, alone=alone)
         # A keyboard step starts from where the border is drawn, as a drag does.
         # The drawn border can differ from the model's position while an Area is
         # held wider than its share so that its View fits. A step from the model's
@@ -1980,14 +2018,14 @@ class AreaLayout(QWidget):
             # The border is already as far as it can be drawn that way, because
             # an Area beside it is held at its need. So it stops, and nothing in
             # the layout changes.
-            self._at_minimum = reached.stopped
+            self._keyed = replace(keyed, stopped=reached.stopped)
             self._relight()
 
             return
 
         step = _BorderDrag(address, alone, self._model, 0)
         moved, stopped = self._farthest(step, reached.position)
-        self._at_minimum = stopped or reached.stopped
+        self._keyed = replace(keyed, stopped=stopped or reached.stopped)
         self._resized(moved)
 
     def border_restored(self, handle: _AreaHandle) -> None:
@@ -1999,7 +2037,6 @@ class AreaLayout(QWidget):
             return
 
         self._keyed = _KeyedBorder(keyed.handle, keyed.start)
-        self._at_minimum = False
         self._resized(keyed.start)
 
     def _resized(self, moved: LayoutModel) -> None:
@@ -2260,19 +2297,21 @@ class AreaLayout(QWidget):
         """
 
         members: tuple[Handle, ...] = ()
-        drag = self._border_drag
+        warning = False
+        drag = self._drag
         keyed = self._keyed
         hovered = self._hovered
 
-        if drag is not None:
+        if isinstance(drag, _BorderDrag):
             members = (drag.handle,) if drag.alone else drag.start.borders(drag.handle)
+            warning = drag.stopped
         elif keyed is not None:
             members = (keyed.handle,) if keyed.alone else self._model.borders(keyed.handle)
+            warning = keyed.stopped
         elif hovered is not None and self._splitters.get(hovered.owner.path) is hovered.owner:
             members = self._model.borders(self._handle_of(hovered))
 
         lit = [self._splitters[member.path].handle(member.index + 1) for member in members]
-        warning = (drag is not None or keyed is not None) and self._at_minimum
 
         for splitter in self._splitters.values():
             for index in range(1, splitter.count()):
@@ -3356,12 +3395,42 @@ _CORNER_ACCESSIBLE_DESCRIPTION: Final = (
 
 @dataclass(frozen=True)
 class _BorderDrag:
-    """A border drag in progress: the border, whether it moves alone, and where it began."""
+    """A border drag in progress.
+
+    Attributes:
+        handle: The border being dragged.
+        alone: Whether this border moves without the rest of its line, as it
+            does when the user held Shift at the press.
+        start: The layout when the drag began.
+        offset_px: How far into the border's width the user pressed.
+        stopped: Whether the last move asked for a place that the border
+            cannot be drawn at. A stopped border's line is drawn in WARNING.
+    """
 
     handle: Handle
     alone: bool
     start: LayoutModel
     offset_px: int
+    stopped: bool = False
+
+
+@dataclass(frozen=True)
+class _CornerDrag:
+    """A drag of an Area's corner in progress, which splits, joins or swaps on release.
+
+    Attributes:
+        area_id: The Area whose corner is being dragged.
+        pressed: The screen position at which the user pressed.
+        swap: Whether the drag swaps two Areas, as it does when the user held
+            Ctrl at the press.
+        preview: What releasing the drag now would do, or None if releasing
+            it would do nothing.
+    """
+
+    area_id: AreaId
+    pressed: QPoint
+    swap: bool
+    preview: SplitPreview | JoinPreview | SwapPreview | None = None
 
 
 @dataclass(frozen=True)
@@ -3389,12 +3458,15 @@ class _KeyedBorder:
     It holds the border, the layout drawn when the border took the focus, and
     how the border last moved. `alone` records whether the last step was taken
     with Shift, so that the highlighted line shows what the next step of the
-    same kind moves.
+    same kind moves. `stopped` records whether that step asked for a place
+    that the border cannot be drawn at, in which case its line is drawn in
+    WARNING.
     """
 
     handle: Handle
     start: LayoutModel
     alone: bool = False
+    stopped: bool = False
 
 
 class _AreaSplitter(QSplitter):
