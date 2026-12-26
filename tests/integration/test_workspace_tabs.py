@@ -19,7 +19,16 @@ import pytest
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QContextMenuEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QAbstractButton, QApplication, QComboBox, QLabel, QListWidget, QWidget
+from PySide6.QtWidgets import (
+    QAbstractButton,
+    QApplication,
+    QComboBox,
+    QLabel,
+    QListWidget,
+    QSlider,
+    QStyleFactory,
+    QWidget,
+)
 
 from anesthesia_sim.app import simulation_view as simulation_view_module
 from anesthesia_sim.app.area_layout import AreaFrame, JoinPreview, SplitPreview, SwapPreview
@@ -892,15 +901,10 @@ def test_a_pinned_run_dropped_while_every_frame_fails_is_stated_as_not_open(
         assert not frame.content.isVisible()
 
 
-def test_a_dial_held_on_a_pinned_branch_that_is_dropped_leaves_the_case_running(
+def _pinned_to_a_branch(
     application: QApplication, shown: list[SimulationView]
-) -> None:
-    """The branch's dials outlive it in the pinned Workspace, so its held handle is let go.
-
-    Before this, the switch of Workspace let go of the handle, which asked the
-    dashboard to end a preview on a run it no longer held. That halted the
-    trunk with a failure (blind review of `PL-DV2W`, pass 2 F1).
-    """
+) -> tuple[SimulationView, SimulationController, SimulationController, QSlider]:
+    """Return a dashboard pinned to a branch, its trunk, the branch and the branch's flow slider."""
 
     trunk = SimulationController()
     trunk.start()
@@ -916,7 +920,8 @@ def test_a_dial_held_on_a_pinned_branch_that_is_dropped_leaves_the_case_running(
     view.show()
     application.processEvents()
     view.present(False)
-    view.add_run(case.fork_here())
+    branch = case.fork_here()
+    view.add_run(branch)
     view.present(False)
     view.tab_strip.choose(_named(view.tab_strip.operations(0), "Pin Run 2"))
     controls = next(
@@ -924,7 +929,21 @@ def test_a_dial_held_on_a_pinned_branch_that_is_dropped_leaves_the_case_running(
     )
     dials = controls.rows[0].controls
     assert dials is not None
-    slider = dials._fresh_gas_flow_slider.slider
+
+    return view, trunk, branch, dials._fresh_gas_flow_slider.slider
+
+
+def test_a_dial_held_on_a_pinned_branch_that_is_dropped_leaves_the_case_running(
+    application: QApplication, shown: list[SimulationView]
+) -> None:
+    """The branch's dials outlive it in the pinned Workspace, so its held handle is let go.
+
+    Before this, the switch of Workspace let go of the handle, which asked the
+    dashboard to end a preview on a run it no longer held. That halted the
+    trunk with a failure (blind review of `PL-DV2W`, pass 2 F1).
+    """
+
+    view, trunk, _, slider = _pinned_to_a_branch(application, shown)
     slider.setSliderDown(True)
     held = slider.isSliderDown()
 
@@ -934,6 +953,41 @@ def test_a_dial_held_on_a_pinned_branch_that_is_dropped_leaves_the_case_running(
     application.processEvents()
 
     assert held, "the handle must be held for this to test it"
+    assert len(view.runs) == 1
+    assert not trunk.has_failed
+
+
+def test_a_press_held_on_a_dropped_branch_s_dial_stops_stepping_and_leaves_the_case_running(
+    application: QApplication, shown: list[SimulationView]
+) -> None:
+    """`PL-0VY7`: Fusion repeats a press held on a dial's track, also after the dial's run is gone.
+
+    The Workspace is pinned to a branch, so the branch's dials stay when a
+    Reset drops it. Before the fix, the next repeated step asked for a change
+    to a run that was gone, which halted the trunk. The wait is longer than
+    the 500 ms that Qt leaves before the first repeat.
+    """
+
+    view, trunk, branch, slider = _pinned_to_a_branch(application, shown)
+    fusion = QStyleFactory.create("Fusion")
+    fusion.setParent(slider)
+    slider.setStyle(fusion)
+    before = branch.settings().fresh_gas_flow_l_min
+    left, none = Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier
+    window = view.windowHandle()
+    track_end = slider.mapTo(view, QPoint(slider.width() - 2, slider.height() // 2))
+
+    QTest.mousePress(window, left, none, track_end)
+    stepped = branch.settings().fresh_gas_flow_l_min
+    view.runs[0]._reset_button.click()
+    # The step is work in the branch, so the Reset asks before it drops it.
+    question = view.runs[0]._reset_dialog
+    assert question is not None
+    question.discard_button.click()
+    QTest.qWait(700)
+    QTest.mouseRelease(window, left, none, track_end)
+
+    assert stepped > before, "the press must step the branch's flow"
     assert len(view.runs) == 1
     assert not trunk.has_failed
 
