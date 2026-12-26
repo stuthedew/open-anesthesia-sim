@@ -660,13 +660,13 @@ behavior is, in their own headers. So are the two git hooks in
 
 Every other check on a tool call starts at `guard.sh` (`PL-9KSJ`).
 `.claude/settings.json` wires it once for each set of tools, with the name of a
-group: `pre-edit`, `pre-bash`, `pre-mcp` or `post-bash`. `guard.sh` starts
+group: `pre-edit`, `pre-bash`, `pre-mcp`, `post-bash` or `post-message`. `guard.sh` starts
 `guard.py` with the call on standard input, and `guard.py` runs every guard of
 the group on it from one Python start. `GROUPS` in `guard.py` lists each
-group's guards and the module that holds each rule. Seven of those modules
+group's guards and the module that holds each rule. Eight of those modules
 sit beside it: `floor_interpreter_guard.py`, `gate_status_guard.py`,
 `detached_run_guard.py`, `gh_write_guard.py`, `push_check_guard.py`,
-`docket_branch_guard.py` and `owner_ask_guard.py`. The other two are `tools/regex_check.py` and
+`docket_branch_guard.py`, `owner_ask_guard.py` and `reply_words_note.py`. The other two are `tools/regex_check.py` and
 `tools/email_screen.py`. The linter, the type checker and the
 one-source-of-truth check read all of them (`PL-S3TF`). The call arrives on
 standard input because an environment variable carried it before, and Linux
@@ -682,6 +682,11 @@ call is refused (`PL-3986`). `guard.sh` gives the same note when `python3` is
 missing or dies before `guard.py` decides.
 `tests/unit/test_guard.py` fails any hook in `.claude/settings.json` that does
 not start at `guard.sh`, unless the test names the hook with its reason.
+
+One module checks a message after it is sent. When a Projects thread sends the
+owner an item id with no words beside it, or a clock time in UTC,
+`reply_words_note.py` gives the session the item's title or the time in US
+Central, and the session edits the message (`PL-K3T5`).
 
 A guard may rewrite a call instead of refusing it. The owner-ask guard adds the
 recorded question to a thread's message about a pull request that waits on the
