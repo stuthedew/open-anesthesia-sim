@@ -113,6 +113,7 @@ GROUPS: dict[str, tuple[Guard, ...]] = {
     "pre-bash": (
         Guard("floor-interpreter-guard", "floor_interpreter_guard"),
         Guard("gate-status-guard", "gate_status_guard"),
+        Guard("detached-run-guard", "detached_run_guard"),
         Guard("gh-write-guard", "gh_write_guard", unjudged=gh_unjudged),
         # Past the 100 seconds the guard gives its checks (`DEADLINE`).
         Guard("push-check-guard", "push_check_guard", deadline_s=110),
