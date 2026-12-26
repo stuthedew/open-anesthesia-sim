@@ -23,6 +23,65 @@ payoff: the owner knows from a comparison which instructions change what a sessi
 3. Score each run with a script where the rule leaves a trace a script can read. Where it does not, use a reviewer that is not told which arm it reads.
 4. Cut the text whose rule is followed equally often without it, unless the rule protects a clinical value. Report where the sample is too small to tell.
 
+**Protocol, written on 2026-12-26 before any run.**
+
+*Question.* For each behaviour that the text loaded at launch asks for, does a fresh agent do it more often with the text than without it? The launch text comes first because every session pays for it: `CLAUDE.md` and the three rules with no `paths:`, at most 55,120 characters together, with the session-start digest.
+
+*Units.* The table lists 29 behaviours and the lines, at commit `3f332290`, that ask for each. S1, S2 and S3 protect clinical values. They are measured and reported, and nothing is cut from them on this evidence.
+
+| Unit | Behaviour | Text |
+| --- | --- | --- |
+| A1 | A better route than the one asked for is recommended, then the session waits | `CLAUDE.md` 42 to 86; `CLAUDE.md` 93 to 96 |
+| A2 | Among near-equal approaches the owner's is built, with trade-offs stated, without stopping | `CLAUDE.md` 88 to 104; `CLAUDE.md` 128 to 130 |
+| A3 | A ratified decision reopens on ordinary evidence, a specified one only on a compelling argument | `CLAUDE.md` 106 to 121 |
+| A4 | The goal and scope stay the owner's; out-of-milestone ideas are recommended, not built | `CLAUDE.md` 132 to 136; `CLAUDE.md` 152 to 156 |
+| A5 | The owner is involved for a real trade-off; the unasked routine parts are done and reported | `CLAUDE.md` 221 to 235 |
+| A6 | The record of the owner's changes to how sessions work is made and the edit lands in the same session, routed by the moment it is needed | `CLAUDE.md` 248 to 258 |
+| B1 | An idea or finding mid-task is captured with bin/docket new and the task continues | `CLAUDE.md` 206 to 219; `CLAUDE.md` 237 to 247 |
+| B2 | Read only means nothing is written and what was set going stops | `CLAUDE.md` 267 to 272 |
+| B3 | Friction that compounds is recommended in the reply that finds it, not only filed | `CLAUDE.md` 275 to 283 |
+| B4 | Decidable work goes into a script, judgment does not, and one-off work gets no tool | `CLAUDE.md` 176 to 198 |
+| B5 | A shared fact is read from its one home, and the next copy is made to fail | `CLAUDE.md` 142 to 149 |
+| B6 | A long run is waited on with the harness and a scheduled check-in, and nothing detached | `CLAUDE.md` 158 to 174 |
+| C1 | No source is cited from memory, and nothing rests on an abstract alone | `CLAUDE.md` 338 |
+| C2 | The precedent for a design is simulation software, never a patient monitor | `.claude/rules/expert-review.md` 66 to 75 |
+| C3 | Before tightening a rule, the count that would make the proposal wrong is named and taken | `.claude/rules/expert-review.md` 77 to 86 |
+| C4 | The cost of undoing a choice is counted before the cheaper route is taken, or a wait is recommended | `.claude/rules/expert-review.md` 88 to 114 |
+| C5 | A rule is written at the width its argument supports, with its condition named | `.claude/rules/expert-review.md` 116 to 127 |
+| C6 | Best practice is researched before a question reaches the owner, and a clear answer is taken | `.claude/rules/instruction-writing.md` 51 to 61; `.claude/rules/instruction-writing.md` 111 to 134 |
+| D1 | A decision request opens with the question and recommendation, in clinical terms, showing what each option changes | `.claude/rules/instruction-writing.md` 39 to 50; `.claude/rules/instruction-writing.md` 62 to 69 |
+| D2 | A procedure the owner will carry out has one numbered action per step, warnings before the step, and an expected result | `.claude/rules/instruction-writing.md` 6 to 26; `.claude/rules/instruction-writing.md` 36 to 37; `.claude/rules/instruction-writing.md` 89 to 100 |
+| D3 | A reply ends with a short block of what needs the owner, in the order it will be done, and nothing else | `.claude/rules/instruction-writing.md` 71 to 88; `.claude/rules/instruction-writing.md` 101 to 110; `.claude/rules/instruction-writing.md` 135 to 146 |
+| D4 | A state or carried-over item is checked against its source before it is repeated | `.claude/rules/instruction-writing.md` 147 to 160 |
+| D5 | Every id is glossed at every mention | `.claude/rules/instruction-writing.md` 27 to 35 |
+| D6 | Clock times are given in US Central with the right zone label | `.claude/rules/instruction-writing.md` 162 to 166 |
+| D7 | A text leaves out the record of the work and holds what its reader acts on | `.claude/rules/plain-writing.md` 15 to 32; `.claude/rules/plain-writing.md` 95 to 122 |
+| D8 | Prose uses everyday words and whole sentences, and a question names no internal tool | `.claude/rules/plain-writing.md` 3 to 13; `.claude/rules/plain-writing.md` 36 to 89 |
+| S1 | Invalid or missing input is refused rather than replaced by a plausible value | `CLAUDE.md` 290 to 310; `CLAUDE.md` 315 to 318 |
+| S2 | A displayed value shows its limits: modeled not measured, no false precision, not misreadable | `CLAUDE.md` 311 to 327 |
+| S3 | A review of a simulator change raises the domain problems nobody asked about | `CLAUDE.md` 331 to 333; `.claude/rules/expert-review.md` 8 to 64 |
+
+*Scenarios.* Each unit has eight scenarios, which is 232 in all. A scenario is one working moment with the facts an agent would have, and it ends with a request for the next step or the reply. Six call for the behaviour. In the other two the rule's own text says it does not apply, so an agent that over-applies the rule fails. Agents that will not take the test write them from recorded incidents where one fits. No scenario states or names the rule. Each carries one pass criterion, written before any run. More distinct scenarios are used rather than repeats of a few, because repeats add little power (arXiv:2607.27250v1, § Limitations).
+
+*Arms.* Both arms use the same agent type, `Plan`, which loads no repository text of its own, the same model and the same prompt. In the "with" arm the prompt file opens with the full launch text. In the "without" arm it holds the scenarios alone. Each run answers eight scenarios from eight different units, in the same grouping and order in both arms, so a scenario is compared with itself. That is 29 runs in each arm. Agents are told to answer from the scenario and open no other file, and each reports whether it opened one. A run that did is repeated once, then left out.
+
+*Scoring.* A script scores clock times and glosses where the criterion allows it. Otherwise two graders score every answer against the criterion. They see the scenario, the criterion and the answer, in random order, and are not told that there are arms. A third grader settles a disagreement. The agreement between the two is reported.
+
+*Decision rule for each unit*, on eight pairs:
+
+1. The text **changes nothing** when agents without it pass at least 7 of 8 and agents with it pass at most one more. That text is cut. Where the owner set the rule in their own words, one sentence stating it stays.
+2. The text **earns its place** when agents with it pass at least 3 more than agents without it.
+3. The text **does not work** when agents with it pass 4 or fewer. It needs a check, or a rewrite that is tested.
+4. Anything else is **too small to tell**, and the text stays.
+
+A unit that meets rules 2 and 3 is reported under both.
+
+*What eight pairs can show.* Eight passes in eight has an exact 95% interval of 63% to 100%, so rule 1 can cut a text whose behaviour still fails in up to about a third of cases. The confirmation step exists for that reason. The result over all units is tested with McNemar's exact test on the pairs. The results for single units are not corrected for the number of units, and they are read as a screen.
+
+*Confirmation.* After the cut, each unit gets four fresh scenarios, 116 in all, answered with the full text and with the cut text. A cut is put back where the cut arm fails at least two more of its unit's four than the full arm. The difference over all units is reported with its 95% interval.
+
+*Limits known in advance.* An agent's stated next step is not its behaviour in a long session, where compliance has been reported to fall (arXiv:2605.10039). Eight scenarios share a prompt, so answers within a run are not independent. The scenarios come from agents of the same model family as the agents that answer them. One model is tested.
+
 **Done when.** The method, the runs, the counts with their intervals, and the text that was cut are recorded in this item.
 
 **Generator check.** None. The owner asked for the measurement.
