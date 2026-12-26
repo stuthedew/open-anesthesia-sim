@@ -1,10 +1,15 @@
 ---
 id: PL-LQ6H
 title: A claim that ended when its item was closed comes back when the item is reopened, over the session that has claimed it since
-status: untriaged
+priority: P2
+effort: M
+status: ready
+classes: defect
 feature: implicit-state-machines
-touches: subprojects/docket/src/docket/claims.py, subprojects/docket/tests/test_claims.py, subprojects/docket/tests/test_multisession.py
+touches: subprojects/docket/src/docket/claims.py, subprojects/docket/tests/test_claims.py
+deferred-from: v0.8.0 - found on 2026-12-26 by the search for implicit state machines; not safety or science, and connected to no entry on this gate's list, so it does not refill the gate
 added: 2026-12-26
+payoff: a session that claimed an item correctly is never told to give it back
 ---
 
 **Problem.** A claim that ended when its item was closed comes back when the item is reopened, over the session that has claimed it since
@@ -15,8 +20,8 @@ added: 2026-12-26
 
 **Why it matters.** Session B did everything right and loses its work. Closing an item on a branch and reopening it because a check failed is ordinary.
 
-**Recommendation.** Treat it like a lapse or a yield, so that only a new claim brings it back.
+**Design, 2026-12-26: a claim that has ended stays ended.** The module already says this of a lapse, and a yield works the same way. Read the item's status at each commit of the branch that touches its file after the claim, and not only at the branch's tip. The first commit at which `releases` is true ends the claim for good. Reopening the item then needs a new `bin/docket claim`, which is refused if another branch holds it. No new record is needed, because the commits already hold the fact. Correct the module's paragraph "A claim ends in one of five ways" to say that no ended claim comes back.
 
-**Done when.** The rule is written beside the other two, a test covers the sequence above, and the random test of several sessions also blocks, reopens and takes over items.
+**Done when.** The rule is written beside the other two and a test covers the sequence above, for a close and for a block. A session that reopens its own item with nobody else on it can claim it again. The random test of several sessions also blocks, reopens and takes over items.
 
 **How it was found.** The search under `PL-Q370` (implicit state machines, 2026-12-26) ran this at commit `3f332290` (v0.7.5), in throwaway repositories, with the real command line.

@@ -1,10 +1,15 @@
 ---
 id: PL-XMTB
 title: A mutation comparison that was stopped early passes when it is run again, without testing anything
-status: untriaged
+priority: P2
+effort: S
+status: ready
+classes: defect
 feature: implicit-state-machines
 touches: tools/diff_mutation.py, tests/unit/test_diff_mutation.py
+deferred-from: v0.8.0 - the resuming it corrects was built on 2026-12-24 under PL-1BC0, after the 2026-12-10 freeze, so the problem did not exist at the freeze
 added: 2026-12-26
+payoff: a weakened test cannot pass its check because the first run was stopped
 ---
 
 **Problem.** A mutation comparison that was stopped early passes when it is run again, without testing anything
@@ -17,6 +22,14 @@ added: 2026-12-26
 
 **Not checked.** Whether `bin/docket verify` then accepts the branch follows from reading `verify.mutation_check` and was not run.
 
-**Done when.** A comparison is resumed only from a stage that was finished, "nothing generated" is never reported as a pass, and a test stops the first run before any result exists.
+**Design, 2026-12-26: record the stage that was reached.** The two trees have three states: being built, built with no result yet, and holding results. The key file stands for all three today.
+
+1. **Write the key last**, once both trees are whole. A run stopped while they are being built then starts again from nothing.
+2. **Tell "nothing generated yet" from "everything run".** `not_checked` returns nothing for both. Where no file of the compared modules has a recorded mutant, `_compared_statuses` runs the comparison as a first run does.
+3. **A comparison with no mutant at all is not a pass.** If mutmut finishes with status 0 and no mutant is recorded, refuse and say so. `NO_TEST_REACHES_A_MUTANT` stays an answer (`PL-WYDF`).
+
+**First of the workflow items.** It is the only one in which a check passes with nothing behind it.
+
+**Done when.** The key is written after both trees, and tests stop the first run while a tree is being copied, and again after the copy and before any result. Each second run names the weakened test. A third test finds that a comparison with no mutants is refused.
 
 **How it was found.** The search under `PL-Q370` (implicit state machines, 2026-12-26) ran this at commit `3f332290` (v0.7.5), in a clone of this repository.
