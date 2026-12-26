@@ -16,8 +16,8 @@ asymmetry is the point: `CLAUDE.md` refuses to script the judgment half, and
 the half that would need judgment is exactly the one left alone here.
 
 A `**Bold.**` marker is in that half. It is often a bullet's or a paragraph's
-lead sentence as well as a title, so `` `CLAUDE.md`'s "Capture, always, and
-capture cheaply" `` quotes a sentence correctly, and `§` would cite the same
+lead sentence as well as a title, so `` `CLAUDE.md`'s "A shared fact has one
+source of truth" `` quotes a sentence correctly, and `§` would cite the same
 marker correctly - `doc_check` resolves a section mark against markers too. It
 was reported until `PL-FKH6`, a gate refusing a quotation that was right.
 
