@@ -1,4 +1,4 @@
-"""App identity/version constants, read from installed package metadata."""
+"""The application's name, and the version it shows: a commit too, where the build is no release."""
 
 import subprocess
 from collections.abc import Iterable
