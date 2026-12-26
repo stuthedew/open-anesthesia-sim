@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect
 feature: executable-instructions
+milestone: v0.7.7
 touches: tests/unit/test_toolkit_free_modules.py, docs/ARCHITECTURE.md
 deferred-from: v0.8.0 - filed 2026-12-26, after the 2026-12-10 freeze
 added: 2026-12-26

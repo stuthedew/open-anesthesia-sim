@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect
 feature: executable-instructions
+milestone: v0.7.7
 touches: docs/MODEL.md, docs/PARAMETERS.md, docs/ARCHITECTURE.md, tools/source_tier_counts.py, tests/reference/
 deferred-from: v0.8.0 - captured after the freeze, and the counts are right today
 added: 2026-12-26

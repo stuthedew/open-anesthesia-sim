@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: docs, defect
 feature: executable-instructions
+milestone: v0.7.7
 touches: .claude/rules, .claude/skills, docs/maintainer.md, tests/integration/test_dark_appearance.py, docs/items
 deferred-from: v0.8.0 - instruction text for sessions, which no v0.8.0 work waits on
 added: 2026-12-26
