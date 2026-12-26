@@ -214,6 +214,32 @@ def test_an_invalid_file_is_set_aside_and_the_previous_generation_is_rescued(
     assert set_aside.exists()
 
 
+def test_a_file_that_gives_a_workspace_two_windows_is_set_aside_with_a_notice(
+    tmp_path: Path,
+) -> None:
+    """The file is refused when it is read, so no tab offers a Workspace that cannot be opened.
+
+    Such a file once loaded with no notice, and opening the Workspace then
+    stopped every run (`PL-MWKD`).
+    """
+
+    path = tmp_path / WORKSPACES_FILE_NAME
+    document = json.loads(workspace_set_to_json(MINE))
+    layout = document["workspaces"][1]["layout"]
+    layout["windows"].append({"tree": {"area": 3, "view": "agent_accounting"}})
+    layout["next_area_id"] = 4
+    text = json.dumps(document)
+    path.write_text(text, encoding="utf-8")
+
+    loaded = a_store(tmp_path).load(SHIPPED)
+
+    assert (loaded.workspaces, loaded.source, loaded.writable) == (SHIPPED, Source.SHIPPED, True)
+    assert loaded.notice is not None
+    assert "workspaces[1]: this build draws one window, and the layout holds 2" in loaded.notice
+    assert loaded.set_aside is not None
+    assert loaded.set_aside.read_text(encoding="utf-8") == text
+
+
 def test_an_invalid_file_with_no_previous_generation_falls_back_to_the_shipped_set(
     tmp_path: Path,
 ) -> None:

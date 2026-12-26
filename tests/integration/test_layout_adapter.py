@@ -96,6 +96,7 @@ from anesthesia_sim.app.view_registry import (
     registry,
     retirements,
 )
+from anesthesia_sim.layout.exceptions import InvalidLayout
 from anesthesia_sim.layout.model import Handle, LayoutModel
 from anesthesia_sim.layout.run_identity import RunId, SessionToken
 from anesthesia_sim.layout.sizing import Apportionment, PixelSize, TooSmall, apportion
@@ -386,7 +387,7 @@ def test_a_layout_of_two_windows_is_refused() -> None:
 
     model = LayoutModel((Window(_area(1)), Window(_area(2))), AreaId(3))
 
-    with pytest.raises(ValueError, match="draws one window, and the layout holds 2"):
+    with pytest.raises(InvalidLayout, match="draws one window, and the layout holds 2"):
         AreaLayout(model, _REQUESTS, registered=_REGISTERED)
 
 
@@ -408,7 +409,7 @@ def test_a_refused_layout_leaves_no_widget_behind(application: QApplication) -> 
     model = LayoutModel((Window(_area(1)), Window(_area(2))), AreaId(3))
     before = set(QApplication.allWidgets())
 
-    with pytest.raises(ValueError, match="draws one window, and the layout holds 2") as refused:
+    with pytest.raises(InvalidLayout, match="draws one window, and the layout holds 2") as refused:
         AreaLayout(model, _REQUESTS, registered=_REGISTERED)
 
     assert [widget for widget in QApplication.allWidgets() if widget not in before] == []
