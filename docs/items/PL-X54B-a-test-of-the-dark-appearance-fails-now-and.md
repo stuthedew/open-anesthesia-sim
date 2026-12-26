@@ -23,6 +23,15 @@ dark before the change, so the likely reading is that the slider and its shadow
 were still drawn from the host's palette while the rest of the bar was not. That
 is inferred from the count, because the test does not keep the image.
 
+**Seen three times on 2026-12-26.** Each run failed with the same share,
+0.09324065196548419, so the same 389 pixels stay dark each time. The other two
+runs were on a branch that changes the launch instructions
+(https://github.com/stuthedew/open-anesthesia-sim/actions/runs/51897848997, 04:49 UTC)
+and on pull request #2462, which changes documents and comments alone
+(https://github.com/stuthedew/open-anesthesia-sim/actions/runs/51915505381, 07:35 UTC).
+A session cannot run a failed job again, because `.claude/hooks/gh_write_guard.py`
+refuses that call, so each failure holds its pull request until the next push.
+
 **What was tried.** The test alone passed 48 times out of 48 with six copies
 running at once. It passed after each of 25 of the other 26 files directly in
 `tests/integration/`, run before it in the same process. The 26th,
