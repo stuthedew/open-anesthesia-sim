@@ -1,9 +1,13 @@
 ---
 id: PL-HMT7
 title: Cut v0.7.8 from the 15 items finished since v0.7.7
-status: untriaged
+status: done
+feature: release-process
 resource: release-train
 added: 2026-12-26
+closed: 2026-12-26
+pr: 2496
+verify: grep -qF '## Current baseline: v0.7.8' ROADMAP.md
 ---
 
 **Problem.** Cut v0.7.8 from the 15 items finished since v0.7.7
