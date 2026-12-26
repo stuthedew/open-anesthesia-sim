@@ -274,18 +274,22 @@ def test_a_share_writes_a_cache_for_each_of_its_modules_after_this_one(tmp_path:
 def test_a_share_that_collects_no_test_module_exits_cleanly(tmp_path: Path) -> None:
     """A real collection of a share that holds no module exits 0, where pytest gives 5.
 
-    `tests/benchmarks` holds one test module, so one of two shares holds
-    nothing. That share runs here, and `quality.yml`'s step fails on any share
-    that exits non-zero (`PL-VMMB`). The empty share is found with the root
-    `conftest.py`'s own split, so the test does not depend on which share the
-    module's CRC-32 picks.
+    `tests/benchmarks` holds few test modules, so with one more share than
+    modules at least one share holds nothing. That share runs here, and
+    `quality.yml`'s step fails on any share that exits non-zero (`PL-VMMB`).
+    The empty share is found with the root `conftest.py`'s own split, so the
+    test does not depend on which share each module's CRC-32 picks.
     """
     root = ROOT_CONFTEST.parent
-    (module,) = (root / "tests" / "benchmarks").glob("test_*.py")
-    (empty,) = (
+    modules = list((root / "tests" / "benchmarks").glob("test_*.py"))
+    shares = len(modules) + 1
+    empty = next(
         index
-        for index in (1, 2)
-        if ROOT_HOOKS.pytest_ignore_collect(module, _config(root, (index, 2))) is True
+        for index in range(1, shares + 1)
+        if all(
+            ROOT_HOOKS.pytest_ignore_collect(module, _config(root, (index, shares))) is True
+            for module in modules
+        )
     )
     result = subprocess.run(
         [
@@ -297,7 +301,7 @@ def test_a_share_that_collects_no_test_module_exits_cleanly(tmp_path: Path) -> N
             "-p",
             "no:cacheprovider",
             "--write-assertion-cache",
-            f"{empty}/2",
+            f"{empty}/{shares}",
             "tests/benchmarks",
         ],
         cwd=root,

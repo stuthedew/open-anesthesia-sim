@@ -130,10 +130,7 @@ numbers for the same reason, because readers take a numbered list as steps to
 follow in turn. Give each idea one line: its name in bold, its catalogue
 numbers in brackets, a colon, and the reason it is left out as a short phrase
 with no final period. Keep the reasons about the same length and in the same
-grammatical form. Sources: Loranger, "7 Tips for Presenting Bulleted Lists in
-Digital Content" (Nielsen Norman Group, 2017); Google developer documentation
-style guide, "Lists", on description lists with run-in headings; Digital.gov
-plain language guide, "Lists".
+grammatical form.
 
 Give the later major updates from step 3 a second list in the same form,
 under its own heading, so that the owner sees which ideas wait for the

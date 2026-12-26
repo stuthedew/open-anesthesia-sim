@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: session-cost
 feature: executable-instructions
+milestone: v0.7.7
 touches: .claude/hooks/, .claude/rules/instruction-writing.md, docs/resident-instructions.md
 deferred-from: v0.8.0 - it changes how sessions write to the owner, not the patient model
 added: 2026-12-26

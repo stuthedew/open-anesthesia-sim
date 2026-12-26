@@ -317,11 +317,27 @@ def test_a_write_that_sends_a_title_or_a_body_is_told_to_read_it_back(command: s
     assert _note(command) == gh_write_guard.GH_API_READ_BACK_NOTE
 
 
-def test_a_body_sent_from_a_file_is_told_to_read_it_back(tmp_path: Path) -> None:
-    sent = tmp_path / "body.md"
+@pytest.mark.parametrize(
+    ("write", "published"),
+    [
+        ("-X PATCH repos/owner/name/pulls/7", "repos/owner/name/pulls/7"),
+        ("-X POST repos/owner/name/pulls", "repos/owner/name/pulls/<the new number>"),
+    ],
+    ids=["an edit", "a create"],
+)
+def test_a_body_sent_from_a_file_gets_the_command_that_compares_it(
+    tmp_path: Path, write: str, published: str
+) -> None:
+    """The other field sent from a file is not the one the command compares (`PL-NRPG`)."""
+    title, sent = tmp_path / "title.txt", tmp_path / "body.md"
+    title.write_text("A title", encoding="utf-8")
     sent.write_text("A plain body.", encoding="utf-8")
 
-    assert _note(f"gh api -X PATCH repos/owner/name/pulls/7 -F body=@{sent}") is not None
+    note = _note(f"gh api {write} -F title=@{title} -F body=@{sent}")
+
+    assert note is not None
+    assert note.startswith(gh_write_guard.GH_API_READ_BACK_NOTE)
+    assert f"`gh api {published} --jq .body | diff {sent} -`" in note
 
 
 @pytest.mark.parametrize(

@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: infra
 feature: model-review
+milestone: v0.7.7
 touches: tools/, .claude/skills/model-review/SKILL.md, docs/model-review.md, tests/unit/
 added: 2026-12-26
 closed: 2026-12-26
