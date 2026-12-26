@@ -20,58 +20,24 @@ from shared state. There is no lock, because there is nothing to lock.
 
 ## What it does
 
+`docket --help` lists every command, and `docket <command> --help` gives its
+options. These are the ones that take an item from an idea to a merge:
+
 ```bash
 docket new "The induction curve looks wrong" "Colour-blind palette check"
-docket next --effort S       # what to work on, and why
-docket next workflow         # ...confined to one half of the project, for a second session
-docket next --oldest         # owed work longest-waiting first, so what newer work outranks surfaces
-docket wave                  # which beat of the plan's cadence is due
-docket picks                 # what's left: the gate's open work by feature, and the build that can start
-docket list                  # the queue, one line per item
 docket triage                # what is untriaged, and the rules the answers must satisfy
-docket set PL-K7QX --priority P2 --effort S --classes defect   # write triage's answers; refused where check would fail them
-docket withdraw PL-K7QX PL-B2B2 --because PL-34BG   # disown a recorded filing whose match was wrong
-docket concurrent PL-K7QX    # what can be worked alongside it, and what a live branch is already changing
-docket concurrent --in-scope --limit 4   # four that can run at once from the step's scope: the gate's entries while one is open
-docket feature halted-step   # progress on one feature
-docket feature --similar     # features that read alike, and items with none
-docket gate --feature x      # every open debt item, split by feature and lane: a freeze's first cut
-docket release v0.3.0        # verify, bump the version, write the notes
-docket delegable             # what a cheaper model may work, and what proves it
-docket delegable --ids       # the same list as bare ids, one per line, for a script
-docket verify PL-K7QX        # prove one item's work stayed in its commission
-docket verify PL-K7QX --self # ...auditing your own branch, not reviewing a delegated one
-docket claim PL-K7QX         # record that this branch holds an item: one empty commit,
-                             # pushed where the remote has no copy of the branch yet;
-                             # a claim never pushed yields to one published since
-docket claim PL-K7QX --push  # ...publishing it where the remote has the branch,
-                             # once auto-merge is disarmed on its pull request
-docket claim PL-K7QX --over claude/x --reason "..."   # ...taking it over from a dead claim
-docket yield PL-K7QX         # end this branch's claim without closing the item
-docket arm                   # whether this branch's pull request may be armed: arm,
-                             # hold, behind N, landed or unknown, exiting 0, 1, 1, 1 or 2,
-                             # and 3 for a hold for the owner's read with no ask recorded
-docket arm --owner-ask       # only the line the owner may be sent, exiting 0; 3 for a hold
-                             # for the owner's read with no ask recorded, 2 where it
-                             # cannot answer, 1 otherwise
-docket arm --merge-hold claude/x      # for the required check on GitHub: whether anything
-                             # read from the commits of that branch's copy on the remote
-                             # holds its merge, exiting 0, 1, or 2 where it cannot answer
-docket ci-scope --base origin/main   # items, apparatus or full: whether this branch
-                             # changed item files alone, or apparatus files alone, for CI
-docket branch                # where this branch stands against the default one
-docket flight                # which items a branch is already carrying, and which
-                             # open pull requests wait on the owner with no ask recorded
-docket stranded              # work that exists only on a branch
-docket digest --profile      # what the session-start digest asks git, and the ref set it walked
-docket record N              # write this branch's open pull request's number onto
-                             # the closures it introduces, before the merge
-docket record N --merge SHA  # ...or onto what that merge on the base closed, for a
-                             # closure that reached it without one; restates its notes
+docket set PL-K7QX --priority P2 --effort S --classes defect   # write triage's answers
+docket next                  # what to work on, and why
+docket show PL-K7QX          # one item's brief
+docket claim PL-K7QX         # record that this branch holds the item
+docket set PL-K7QX --status done --closed 2026-12-26 --tests tests/test_run.py::test_curve
+docket verify PL-K7QX --self # audit this branch before its pull request merges
+docket arm                   # whether the pull request may be armed for auto-merge
+docket release               # cut a release from everything finished and unshipped
 docket check                 # validate the store; exits non-zero on errors
 ```
 
-Any of them can be piped into a reader that stops early: `docket next | head
+Any command can be piped into a reader that stops early: `docket next | head
 -3` prints its three lines and ends quietly. A command cut off that way exits
 141, the status a shell gives `yes | head -1`, so under `set -o pipefail` it
 reads as cut short rather than as passed or failed. One that finished writing
@@ -4178,43 +4144,20 @@ authoritative and is not.
 
 ## Configuration
 
-Everything has a working default; a project needs no config file. To change
-the defaults, add `docket.toml` at the project root:
+Every setting has a working default, so a project needs no config file. To
+change one, name it in `docket.toml` at the project root:
 
 ```toml
 [docket]
 items_dir = "docs/items"
-safety_classes = ["safety", "science"]
-process_classes = ["session-cost", "docs", "infra"]
-debt_classes = ["defect", "safety", "science", "refactor", "perf"]
-new_work_classes = ["feature", "planning"]   # what `next --oldest` leaves out
-top_band_limit = 5
-untriaged_stale_days = 14
-recheck_after_days = 14            # past this, `show` asks for an open item
-                                   # to be re-confirmed against the tree
-instruction_stale_days = 90        # a dated assertion goes this long
-                                   # unchecked before it is named
-instruction_paths = []             # the instruction files it reads;
-                                   # empty = the audit is off
-verify_required_at_close_from = 2026-09-03   # from this date a closing item
-                                   # records what shows its work; omit for off
-collected_test_paths = ["tests"]   # the trees `check_command` collects tests from
-payoff_required_from = 2026-09-20  # omit to leave the `payoff:` rule off
-recommendation_required_from = 2026-09-21   # a `needs-decision` brief
-                                   # marks a recommendation; omit for off
-minor_classes = ["feature"]
-retired_features = []              # feature names `check` refuses on an open
-                                   # item; closed items keep theirs
-features_file = ""                 # the feature registry; empty = none
-protected_paths = []
-gate_paths = ["Makefile", "pyproject.toml", ".github", ".claude", "docket.toml"]
-code_paths = ["src", "tests"]      # what `docket trend` counts as code
-product_paths = []                 # the product's side; empty = `docket trend`
-                                   # counts every other path as product
-notes_file = ""                    # a threads file `docket show` points into
-version_file = "pyproject.toml"
-roadmap_file = "ROADMAP.md"
+top_band_limit = 12
+payoff_required_from = 2026-09-20
+workflow_paths = ["Makefile", "tools"]
 ```
+
+The settings are the fields of `docket.config.Config`. The field gives the
+default, and the comment above it says what the setting does. `docket` refuses a
+key that names no field (`PL-HTHC`).
 
 ### The feature registry
 
