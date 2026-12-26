@@ -3,13 +3,16 @@ id: PL-G65L
 title: bin/docket arm can take a session's old record that it switched auto-merge off as covering the owner's later switch-off
 priority: P2
 effort: S
-status: ready
+status: done
 classes: defect
 feature: implicit-state-machines
-touches: subprojects/docket/src/docket/arming.py, subprojects/docket/tests/test_arming.py, docs/maintainer.md, subprojects/docket/README.md
+touches: subprojects/docket/src/docket/arming.py, subprojects/docket/README.md, docs/maintainer.md, subprojects/docket/tests/test_cli.py
 deferred-from: v0.8.0 - found on 2026-12-26 by the search for implicit state machines; not safety or science, and connected to no entry on this gate's list, so it does not refill the gate
 added: 2026-12-26
+closed: 2026-12-26
+pr: 2495
 payoff: a pull request the owner holds back stays held
+tests: subprojects/docket/tests/test_cli.py::test_an_owner_disarm_is_not_rearmed
 ---
 
 **Problem.** bin/docket arm can take a session's old record that it switched auto-merge off as covering the owner's later switch-off
@@ -25,3 +28,16 @@ payoff: a pull request the owner holds back stays held
 **Done when.** A record covers only the switch whose time it carries, and `bin/docket arm` prints the trailer to use. A test has the session switch off, the owner switch off later, and the session's record arrive last, and finds hold. A second test finds arm for a record of the last switch.
 
 **How it was found.** The search under `PL-Q370` (implicit state machines, 2026-12-26) ran this at commit `3f332290` (v0.7.5), in throwaway repositories, with a stand-in for GitHub.
+
+**Built 2026-12-26 as designed, with one addition.** The two times are compared
+as times and not as text, so a record written with `+00:00` in place of `Z`
+still matches the switch it names. A record that carries no time, or one that
+cannot be read as a time, covers nothing, and the answer is hold.
+
+**Also changed here.** When a branch is behind `main`, `bin/docket arm` told the
+session to call `update_pull_request_branch`, a GitHub tool that sessions no
+longer have. It now gives the git commands that do the same thing.
+
+**Documents checked:** `docs/maintainer.md` and `subprojects/docket/README.md`
+(both changed), and the `pull-request` skill, which leaves the wording of the
+record to what `bin/docket arm` prints.

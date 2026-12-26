@@ -810,9 +810,10 @@ one's checks, and the next to go green merges.
 **Switching auto-merge off holds a pull request back, and its session leaves
 it off.** GitHub names your account for every switch, including the ones a
 session makes through its tools. So a session records each switch that it
-makes itself as an `Auto-merge: off - <why>` trailer on its next commit.
-`bin/docket arm` asks GitHub for the latest switch. If auto-merge is off and
-no commit since that switch carries the record, `arm` holds the pull request.
+makes itself as an `Auto-merge: off <time of the switch> - <why>` trailer on its
+next commit. `bin/docket arm` asks GitHub for the latest switch. If auto-merge
+is off and no commit records that switch by its time, `arm` holds the pull
+request, so a session's record of an earlier switch never covers yours.
 The session then arms or merges it only when you say so (`PL-8TPV`).
 
 If a check fails after the update, the branch and the new `main` do not work

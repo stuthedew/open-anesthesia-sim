@@ -1048,8 +1048,10 @@ opens a draft pull request and prints its number, or exits non-zero with the
 reason on stderr. `set --status done` then reads the branch's open pull request
 through `open_pull_requests_command` and writes its number as `pr:` in the same
 write. A
-switch off that no `Auto-merge: off - <why>` trailer on a commit made since
-records as the session's holds the pull request.
+switch off holds the pull request unless an `Auto-merge: off <time> - <why>`
+trailer on one of the branch's commits records it as the session's. The trailer
+carries the time of the switch, which `arm` prints, so that a record of an
+earlier switch covers no later one (`PL-G65L`).
 `blind_count_command` is how `arm` counts the blind review passes a simulator
 change owes (`PL-HDRN`): the package appends nothing, and the command prints
 one whole number or exits non-zero. The pull request holds until the newest
