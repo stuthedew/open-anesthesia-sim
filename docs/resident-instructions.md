@@ -2954,7 +2954,7 @@ argument that a limit is met by deleting a rule to reach a number. The new
 evidence was the growth under that rule: the four files went from 60,199
 characters on 2026-09-19 to 92,660 on 2026-11-20.
 
-The cap is 55,120 characters, the total once the five moves of § "The sort of
+The cap was set at 55,120 characters, the total once the five moves of § "The sort of
 2026-11-21, and the history it moved here" had merged. It is a count of
 characters, where the owner was asked about a count of lines. Lines in the four
 files ran from 80 to 1,264 characters, so a line count does not bound what a
@@ -3106,6 +3106,10 @@ clinical values. Their text is unchanged.
 the full text, the shortened text or no text, and met 91, 90 and 82 of them. No
 behaviour failed two more times with the shortened text than with the full one,
 which was the rule set in advance for putting text back, so nothing went back.
+
+**The cap.** `RESIDENT_CAP` in `tools/doc_check.py` went from 55,120 characters
+to 38,100, because the four files now hold 38,062. The owner's cap was set the
+same way, at the total once the text had moved out.
 
 **What the text could not do.** Over both tests, agents put a few plain words
 beside every id in 7 of 12 answers with the full text and 4 of 12 without it.

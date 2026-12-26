@@ -6,7 +6,7 @@ effort: M
 status: done
 classes: session-cost
 feature: executable-instructions
-touches: docs/resident-instructions.md
+touches: CLAUDE.md, .claude/rules/expert-review.md, .claude/rules/instruction-writing.md, .claude/rules/plain-writing.md, .claude/rules/citation-drift.md, .claude/skills/docket/modes/triage.md, docs/resident-instructions.md, docs/interface-provenance.md, subprojects/docket/src/docket/checks.py, tools/possessive_section_check.py, tools/doc_check.py
 deferred-from: v0.8.0 - it changes how sessions are instructed, not the patient model, so the release does not wait on it
 added: 2026-12-26
 closed: 2026-12-26

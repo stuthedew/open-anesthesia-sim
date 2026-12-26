@@ -439,8 +439,9 @@ DIGEST_TIMEOUT = 120
 #: the size to the rule that each edit names what it replaces). The files had
 #: grown from 60,199 characters on 2026-09-19 to 92,660 on 2026-11-20 under
 #: that rule. Only lower it: `check_resident_cap` refuses a value above the
-#: default branch's (`PL-G3KZ`).
-RESIDENT_CAP = 55120
+#: default branch's (`PL-G3KZ`). It was lowered on 2026-12-26, when the files
+#: were shortened to 38,062 characters (`PL-19YP`).
+RESIDENT_CAP = 38100
 #: The file that holds `RESIDENT_CAP`, read at the default branch to see
 #: whether a change raised it.
 RESIDENT_CAP_HOME = "tools/doc_check.py"
