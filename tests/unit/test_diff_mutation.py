@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import fnmatch
 import json
+import shutil
 import subprocess
 import sys
 import threading
@@ -763,7 +764,9 @@ def _record_runs(
 
     monkeypatch.setattr(diff_mutation, "run", run)
     monkeypatch.setattr(diff_mutation, "statuses", lambda root: dict(found))
-    monkeypatch.setattr(diff_mutation, "recorded_exit_codes", lambda root, paths: {})
+    monkeypatch.setattr(
+        diff_mutation, "recorded_exit_codes", lambda root, paths: dict.fromkeys(found, 0)
+    )
     return ran
 
 
@@ -1885,6 +1888,169 @@ def test_a_stopped_comparison_keeps_its_trees_and_the_next_run_resumes(
 
     assert runs.resumed == [False, True, False]
     assert not (repo / COMPARISON).exists()
+
+
+#: Two display modules by path, and the mutant that a run of mutmut generates in
+#: each. The tests below record a run by writing these files' `.meta` files.
+DISPLAY_FILES = {
+    "src/anesthesia_sim/app/formatting.py": UNIT_MUTANT,
+    "src/anesthesia_sim/app/readout.py": "anesthesia_sim.app.readout.x_line__mutmut_1",
+}
+
+
+@dataclass
+class Mutmut:
+    """A stand-in for mutmut that writes the files mutmut writes, and can stop part way.
+
+    The base version of the test kills every mutant, and the branch's version
+    kills none.
+    """
+
+    #: How many files' mutants the next run generates before it is stopped, or
+    #: `None` for a run that finishes.
+    stop_after: int | None = None
+    #: How many mutants the next run leaves without a result while it exits 0,
+    #: as mutmut does when it is interrupted.
+    leaves: int = 0
+    #: The mutants each module holds.
+    generated: dict[str, str] = field(default_factory=lambda: dict(DISPLAY_FILES))
+
+    def run(
+        self,
+        tree: Path,
+        patterns: list[str],
+        table: object,
+        tests: object = None,
+        only: list[str] | None = None,
+        *,
+        keep: bool = False,
+    ) -> tuple[int, Path]:
+        if not keep:
+            shutil.rmtree(tree / MUTANTS, ignore_errors=True)
+        recorded = recorded_exit_codes(tree, only or [])
+        for written, path in enumerate(only or []):
+            if written == self.stop_after:
+                raise KeyboardInterrupt
+            name = self.generated.get(path)
+            codes = {} if name is None else {name: recorded.get(name)}
+            _write(tree, f"{MUTANTS}/{path}.meta", json.dumps({"exit_code_by_key": codes}))
+        if self.stop_after is not None:
+            raise KeyboardInterrupt
+        asked = [
+            path
+            for path, name in self.generated.items()
+            if any(fnmatch.fnmatch(name, pattern) for pattern in patterns)
+        ]
+        code = 1 if tree.name == "base" else 0
+        for path in asked[self.leaves :]:
+            text = json.dumps({"exit_code_by_key": {self.generated[path]: code}})
+            _write(tree, f"{MUTANTS}/{path}.meta", text)
+        _write(tree, "run.log", "")
+        return 0, tree / "run.log"
+
+    def statuses(self, tree: Path) -> dict[str, str]:
+        words = {None: "not checked", 0: "survived", 1: "killed"}
+        recorded = recorded_exit_codes(tree, DISPLAY_FILES)
+        return {name: words[code] for name, code in recorded.items()}
+
+
+@pytest.fixture
+def mutmut(repo: Path, monkeypatch: pytest.MonkeyPatch) -> Mutmut:
+    """`repo` with two display modules and a test of one, on a branch `work`."""
+    _write(repo, "pyproject.toml", TABLE_TOML)
+    _write(repo, "tests/unit/test_d.py", DISPLAY_TEST)
+    for path in DISPLAY_FILES:
+        _write(repo, path, "")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "display test")
+    _git(repo, "checkout", "-qb", "work")
+    stub = Mutmut()
+    monkeypatch.setattr(diff_mutation, "run", stub.run)
+    monkeypatch.setattr(diff_mutation, "statuses", stub.statuses)
+    monkeypatch.setattr(diff_mutation, "settle", lambda tree, found, codes, skipped: found)
+    monkeypatch.setattr(diff_mutation, "_clean_run", lambda tree, tests: 0)
+    monkeypatch.setattr(diff_mutation, "_mutmut", lambda root, *a, log=None: _completed(""))
+    return stub
+
+
+def _names_the_weakened_test(repo: Path, change: Change) -> bool:
+    """Whether a comparison run now reports the mutant that only the base version catches."""
+    found = compare_tests(repo, change, mutmut_table(repo)).uncaught
+    return any(f"{UNIT_MUTANT} - caught by the base version, survived" in entry for entry in found)
+
+
+def test_a_comparison_stopped_while_its_tree_is_copied_starts_from_nothing(
+    repo: Path, mutmut: Mutmut, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`PL-XMTB`: the second run took half a tree as whole, and passed a weakened test."""
+    change = _weakened(repo)
+    copy_tree = diff_mutation.copy_tree
+
+    def stopped(root: Path, tree: Path, table: dict[str, object]) -> None:
+        _write(tree, "tests/unit/test_half_copied.py", "")
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(diff_mutation, "copy_tree", stopped)
+    with pytest.raises(KeyboardInterrupt):
+        compare_tests(repo, change, mutmut_table(repo))
+    assert not (repo / COMPARISON / COMPARISON_KEY).exists()
+    monkeypatch.setattr(diff_mutation, "copy_tree", copy_tree)
+
+    assert _names_the_weakened_test(repo, change)
+
+
+@pytest.mark.parametrize("generated", [0, 1, 2], ids=["none", "half", "all"])
+def test_a_comparison_stopped_before_its_first_result_still_names_the_weakened_test(
+    repo: Path, mutmut: Mutmut, generated: int
+) -> None:
+    """`PL-XMTB`: no mutant generated yet was read as every mutant already run."""
+    change = _weakened(repo)
+    mutmut.stop_after = generated
+    with pytest.raises(KeyboardInterrupt):
+        compare_tests(repo, change, mutmut_table(repo))
+    mutmut.stop_after = None
+
+    assert _names_the_weakened_test(repo, change)
+
+
+def test_a_comparison_whose_recorded_mutants_are_cut_short_starts_again(
+    repo: Path, mutmut: Mutmut
+) -> None:
+    """mutmut writes its record in place, so a run that is ended can leave half of one."""
+    change = _weakened(repo)
+    mutmut.stop_after = 2
+    with pytest.raises(KeyboardInterrupt):
+        compare_tests(repo, change, mutmut_table(repo))
+    mutmut.stop_after = None
+    path = next(iter(DISPLAY_FILES))
+    _write(repo, f"{COMPARISON}/base/{MUTANTS}/{path}.meta", '{"exit_code_by_key": {')
+
+    assert _names_the_weakened_test(repo, change)
+
+
+def test_a_comparison_with_no_mutant_is_refused_each_time_it_runs(
+    repo: Path, mutmut: Mutmut
+) -> None:
+    """`PL-XMTB`: a comparison that ran nothing said there was "nothing to keep catching"."""
+    change = _weakened(repo)
+    mutmut.generated = {}
+
+    for _ in range(2):
+        with pytest.raises(Refusal, match="compared on nothing"):
+            compare_tests(repo, change, mutmut_table(repo))
+
+
+def test_a_mutmut_run_that_ends_early_is_refused_and_the_next_run_finishes_it(
+    repo: Path, mutmut: Mutmut
+) -> None:
+    """mutmut exits 0 when it is interrupted, so the mutants it left need asking about."""
+    change = _weakened(repo)
+    mutmut.leaves = 1
+    with pytest.raises(Refusal, match="before it had run 1 of the mutants"):
+        compare_tests(repo, change, mutmut_table(repo))
+    mutmut.leaves = 0
+
+    assert _names_the_weakened_test(repo, change)
 
 
 def test_a_comparison_whose_source_has_moved_builds_its_trees_again(repo: Path, runs: Runs) -> None:

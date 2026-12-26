@@ -3,13 +3,16 @@ id: PL-XMTB
 title: A mutation comparison that was stopped early passes when it is run again, without testing anything
 priority: P2
 effort: S
-status: ready
+status: done
 classes: defect
 feature: implicit-state-machines
-touches: tools/diff_mutation.py, tests/unit/test_diff_mutation.py
+touches: tools/diff_mutation.py, tests/unit/test_diff_mutation.py, docs/mutation-testing.md
 deferred-from: v0.8.0 - the resuming it corrects was built on 2026-12-24 under PL-1BC0, after the 2026-12-10 freeze, so the problem did not exist at the freeze
 added: 2026-12-26
+closed: 2026-12-26
+pr: 2489
 payoff: a weakened test cannot pass its check because the first run was stopped
+tests: tests/unit/test_diff_mutation.py::test_a_comparison_stopped_while_its_tree_is_copied_starts_from_nothing, tests/unit/test_diff_mutation.py::test_a_comparison_stopped_before_its_first_result_still_names_the_weakened_test, tests/unit/test_diff_mutation.py::test_a_comparison_with_no_mutant_is_refused_each_time_it_runs
 ---
 
 **Problem.** A mutation comparison that was stopped early passes when it is run again, without testing anything
@@ -33,3 +36,27 @@ payoff: a weakened test cannot pass its check because the first run was stopped
 **Done when.** The key is written after both trees, and tests stop the first run while a tree is being copied, and again after the copy and before any result. Each second run names the weakened test. A third test finds that a comparison with no mutants is refused.
 
 **How it was found.** The search under `PL-Q370` (implicit state machines, 2026-12-26) ran this at commit `3f332290` (v0.7.5), in a clone of this repository.
+
+**Built 2026-12-26, with three corrections to the design.** The first two come
+from reading the source of mutmut 3.8.1, the version this repository pins.
+
+1. **The key is written after the base tree, and not after both.** The branch's
+   tree is copied again on every run, so a stopped copy of it is never reused.
+   Only the base tree is kept between runs.
+2. **A run that stopped before mutmut had generated every mutant starts again
+   from an empty `mutants/` directory.** The design had it run "as a first run
+   does". That is not enough. mutmut treats a half-written file as one that has
+   not changed, and generates no mutants for it.
+3. **An exit status of 0 does not show that mutmut finished.** It also exits 0
+   when it is interrupted from the keyboard. The comparison is now refused when
+   any mutant it asked for still has no result, as well as when no mutant is
+   recorded at all.
+
+**Run for real on 2026-12-26, with mutmut 3.8.1.** In a clone, every assertion
+in `tests/unit/test_exponential_approach.py` was replaced with `assert True`.
+The comparison was killed after 2.2 s, run again and killed after 12 s, and
+then left to finish. The third run named the mutants that only the original
+test catches, in 166 s.
+
+**Documents checked:** `docs/mutation-testing.md` (changed), and `docket.toml`,
+whose advice to run the same command again is now safe to follow.
