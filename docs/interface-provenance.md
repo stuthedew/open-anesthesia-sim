@@ -474,7 +474,7 @@ count, and it was taken rather than estimated.
 The splitter tree is judged against the thresholds below, on the screens of
 Blender's eleven default workspaces. The thresholds were written down before
 any counting code was run, as a project rule asks (`.claude/rules/expert-review.md`
-§ "Name the number that would change your mind, then go and count it").
+§ "Count before a choice").
 
 - **A — non-slicing.** Can each screen be divided into its areas by recursive
   full-span cuts (a *slicing floorplan*)? The minimal non-slicing arrangement
