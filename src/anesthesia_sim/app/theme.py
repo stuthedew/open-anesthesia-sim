@@ -1,7 +1,4 @@
-"""Every color the interface draws, and its shared type sizes, spacing and dash patterns.
-
-This module imports no GUI toolkit.
-"""
+"""Every color the interface draws, and its shared type sizes, spacing and dash patterns."""
 
 from dataclasses import dataclass
 from typing import Final

@@ -19,6 +19,7 @@ FILES = {
     f"{PACKAGE}/__init__.py": '"""The package."""\n',
     f"{PACKAGE}/core/__init__.py": '"""The model."""\n',
     f"{PACKAGE}/core/thing.py": '#!/bin/sh\n# A comment.\n\n"""One thing.\n\nMore."""\n',
+    f"{PACKAGE}/data/__init__.py": '"""The data."""\n',
     f"{PACKAGE}/data/demo.json": "{}\n",
     f"{PACKAGE}/main.py": '"""The entry point."""\n',
     "tools/check.py": 'r"""Check \\d things."""\n',
@@ -29,7 +30,7 @@ PACKAGE_MAP = [
     f"{PACKAGE}/",
     "├── core/  # The model.",
     "│   └── thing.py  # One thing.",
-    "├── data/",
+    "├── data/  # The data.",
     "│   └── demo.json",
     "└── main.py  # The entry point.",
 ]
@@ -50,10 +51,6 @@ def _tree(root: Path, **changed: str) -> Path:
 def _refusal(root: Path, capsys: pytest.CaptureFixture[str], *arguments: str) -> str:
     assert main(["--root", str(root), *arguments]) == 1
     return capsys.readouterr().err
-
-
-def test_this_repositorys_maps_match_its_files() -> None:
-    assert main([]) == 0
 
 
 def test_a_map_gives_each_file_and_directory_its_own_summary(tmp_path: Path) -> None:
@@ -134,6 +131,23 @@ def test_a_document_without_exactly_one_map_is_refused(
 
     assert "needs exactly one" in _refusal(root, capsys, "--write")
     assert (root / "docs/ARCHITECTURE.md").read_text(encoding="utf-8") == document
+
+
+def test_a_directory_that_does_not_describe_itself_is_named(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _tree(tmp_path, **{"tools/harness/run.py": '"""Run it."""\n'})
+
+    assert "tools/harness/__init__.py: cannot be read" in _refusal(root, capsys, "--write")
+
+
+def test_a_checkout_git_cannot_list_is_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _tree(tmp_path)
+    (root / ".git").mkdir()
+
+    assert "`git ls-files` did not answer" in _refusal(root, capsys, "--write")
 
 
 def test_a_missing_document_and_an_empty_directory_are_refused(

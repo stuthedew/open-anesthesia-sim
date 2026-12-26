@@ -86,8 +86,8 @@ Each line gives a tracked file or directory and its own summary: the first line
 of a Python file's docstring, of a directory's `__init__.py` docstring, or of a
 TOML file's opening comment. A JSON file has only its name. `make check` runs
 the tool with `--write`. CI runs it without, and refuses a map that differs, a
-file with no summary, and a summary longer than one line. So a new tool needs a
-docstring and no edit here.
+Python file, TOML file or directory with no summary, and a summary longer than
+one line. So a new tool needs a docstring and no edit here.
 
 `tools/doc_check.py` checks the documents against the code. It checks the
 provenance table in `docs/PARAMETERS.md` against the data files. It

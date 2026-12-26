@@ -84,8 +84,9 @@ boundary with its reason, is `BOUNDARIES` in `tools/import_boundary_check.py`.
 
 `make check` runs `tools/package_map_check.py`, which writes this map from the
 code, so do not edit it by hand. Each line gives a file or directory and the
-first line of its docstring. To change a line, change the docstring. The rest of
-the docstring says how the module works and why.
+first line of its docstring. A JSON file has only its name. To change a line,
+change the docstring. The rest of the docstring says how the module works and
+why.
 
 ```text
 src/anesthesia_sim/
@@ -143,7 +144,7 @@ src/anesthesia_sim/
 │   ├── circuit.py  # The breathing circuit, modeled as an ideal, well-mixed gas volume.
 │   ├── concentration.py  # The dimensionless forms that one concentration is written in, and the conversions between them.
 │   ├── exceptions.py  # Exception hierarchy for errors raised by the simulation core.
-│   ├── exponential_approach.py  # The first-order approach of one compartment, on its own, toward a constant input.
+│   ├── exponential_approach.py  # One compartment's own approach toward a constant input, which is not how a run advances.
 │   ├── governing_equations.py  # The governing equations of `docs/MODEL.md` § "Equations", assembled as one system matrix.
 │   ├── liquid_agent.py  # Convert an amount of agent vapor into the volume of liquid agent it came from.
 │   ├── mac.py  # The MAC that a run divides by: one agent's 1 MAC for one patient, and the age it is for.

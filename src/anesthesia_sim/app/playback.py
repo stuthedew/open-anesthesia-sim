@@ -6,7 +6,7 @@ For a run nobody touches, playing it faster is therefore a *scheduling*
 change and never a modeling one. The same steps are taken, in the same
 order, at the same size, and more of them are taken per second of real
 time. This module is the one place that converts the rate a user selects
-into steps. This module imports no GUI toolkit.
+into steps.
 
 For a run in which a control moves, the rate has a cost, which is described
 below under "What the rate does change" (`PL-NBWP`).

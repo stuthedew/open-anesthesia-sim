@@ -3,12 +3,15 @@ id: PL-RNPK
 title: Generate the package maps in docs/ARCHITECTURE.md and docs/apparatus.md from each module's docstring
 priority: P2
 effort: M
-status: ready
+status: done
 classes: infra
 feature: executable-instructions
 touches: tools/, docs/ARCHITECTURE.md, docs/apparatus.md, Makefile, docket.toml, .github/workflows/quality.yml, .claude/skills/docket/modes/close-out.md, .claude/rules/where-new-code-goes.md, tests/unit/test_package_map_check.py, tests/unit/test_doc_check.py, src/anesthesia_sim/
 added: 2026-12-26
+closed: 2026-12-26
+pr: 2456
 payoff: a developer or session reading a package map gets each module's own description, so the map cannot say something the code no longer does
+tests: tests/unit/test_package_map_check.py::test_a_map_that_differs_from_the_files_is_refused, tests/unit/test_package_map_check.py::test_write_fills_the_maps_and_leaves_the_text_around_them, tests/unit/test_package_map_check.py::test_a_module_that_does_not_describe_itself_in_one_line_is_named
 ---
 
 **Problem.** The package maps in `docs/ARCHITECTURE.md` and `docs/apparatus.md` were written by hand. `tools/doc_check.py` compared only their file names with the tree, so nothing noticed when a line's description stopped being true. Each description also repeated what the module's own docstring says, which gave one fact two homes.

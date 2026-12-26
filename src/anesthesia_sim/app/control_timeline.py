@@ -9,7 +9,7 @@ whose units change on the way to the screen. Its recorded value is a percent
 so `format_control_value` converts the percent to a fraction first.
 `format_percent` then converts the fraction back to the percent that is
 displayed (`PL-TPXR`). So a caller passes `format_control_value` the recorded
-percent, never a fraction. This module imports no GUI toolkit.
+percent, never a fraction.
 
 This module is separate from the view for the same reason that
 `chart_frame.py` and `formatting.py` are: what the timeline *means* is a

@@ -5,7 +5,7 @@ It is the record half of a run's controls. It defines which settings exist
 its recorded spelling in `CONTROL_INPUT_UNITS`). It says which field of a
 settings record holds each control's value (`control_value`). It also defines
 `ControlChange`, one change that the running model actually saw. Nothing here
-reads simulation state, holds a setting, or formats a value. This module imports no GUI toolkit.
+reads simulation state, holds a setting, or formats a value.
 
 `app/control_timeline.py` is the display half. It turns a recorded timeline into
 the acts a user sees, and it names each control in the interface's own words.

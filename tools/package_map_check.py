@@ -24,7 +24,8 @@ statements in them were false or imprecise.
 
 **A summary must be one line**, with a blank line or the end of the docstring
 after it, so that the maps stay short. A Python file with no docstring, or
-whose first paragraph runs on, is refused by name.
+whose first paragraph runs on, is refused by name, and so is a directory with
+no `__init__.py`.
 
 Standard library only and floor-parseable, like every tool under `tools/`. It
 reads each docstring with the tokenizer rather than the parser, because the
@@ -49,7 +50,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 from docket.fences import Block, blocks  # noqa: E402
 from docket.lines import split_lines  # noqa: E402
-from docket.vcs import tracked_files  # noqa: E402
+from docket.vcs import Unlisted, tracked_files  # noqa: E402
 
 from product_paths import PACKAGE_DIR  # noqa: E402
 
@@ -94,7 +95,7 @@ def summary(root: Path, name: str) -> str:
 
     An empty string means that this kind of file holds no description. Raises
     `Unmappable` where a file that should describe itself cannot be read, or
-    does not do so in one line.
+    does not do so in one line. A directory's `__init__.py` is one of them.
     """
     readers = {".py": docstring, ".toml": opening_comment}
     reader = readers.get(PurePosixPath(name).suffix)
@@ -122,8 +123,7 @@ def _drawn(root: Path, directory: str, names: list[str], indent: str = "") -> It
         last = entry == entries[-1]
         full = f"{directory}/{entry}"
         held = [name for name in names if name.startswith(f"{full}/")]
-        described = f"{full}/{DIRECTORY_SUMMARY}" if held else full
-        text = summary(root, described) if described in names else ""
+        text = summary(root, f"{full}/{DIRECTORY_SUMMARY}" if held else full)
         branch = "└── " if last else "├── "
         yield f"{indent}{branch}{entry}{'/' if held else ''}{f'  # {text}' if text else ''}"
         yield from _drawn(root, full, held, indent + ("    " if last else "│   "))
@@ -167,7 +167,7 @@ def check_map(root: Path, document: str, directory: str, *, write: bool) -> str 
         text = path.read_text(encoding="utf-8")
         body = _held_map(text, directory).body
         expected = package_map(root, directory)
-    except (OSError, UnicodeDecodeError, Unmappable) as error:
+    except (OSError, UnicodeDecodeError, Unlisted, Unmappable) as error:
         return f"{document}: the map of {directory}/ cannot be built or found. {error}"
     lines = split_lines(text)
     held = lines[body.start : body.stop]
