@@ -3,11 +3,13 @@ id: PL-V2BK
 title: CLAUDE.md still asks every session for two things that a check and a command now do: avoid detached runs, and add the product lane to bin/docket next
 priority: P3
 effort: S
-status: ready
+status: done
 classes: housekeeping
 feature: executable-instructions
 touches: CLAUDE.md, docs/resident-instructions.md
 added: 2026-12-26
+closed: 2026-12-26
+pr: 2471
 payoff: sessions load no launch text for two rules that the tools now keep
 ---
 

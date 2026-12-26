@@ -3125,3 +3125,11 @@ refresh bullet, added 2026-09-19" and the paragraph before "Rule 15, clock times
 in Central, added 2026-09-27", keep a rule resident because "No check can read a
 reply". `.claude/hooks/owner_ask_guard.py` has read the replies of Projects
 threads since 2026-10-19. The reason still applies to every other session.
+
+**Two rules that the tools now keep, cut 2026-12-26.** The sentence that told a
+session how to start a long run is gone, because
+`.claude/hooks/detached_run_guard.py` refuses a command that leaves a process
+running and says what to use instead (`PL-789W`). The sentence on product focus
+now names `bin/docket next` without a lane, because that command ranks the lane
+that `docket.toml` declares (`PL-2X23`). No check covers the check-in before a
+wait or the `uptime` after a gap, so both stay (`PL-V2BK`).
