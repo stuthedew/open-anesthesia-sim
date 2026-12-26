@@ -7043,8 +7043,12 @@ hover either (`test_a_hidden_trace_answers_no_hover` and
 The box appears whenever the pointer is over a trace, whether the run is playing
 or paused. At high playback speed its value moves with the run, as every other
 readout does. To study a value, pause the run. Moving the pointer off the plot
-removes the box at once, so a value that moves with the run is always one that
-the user is pointing at.
+removes the box at once. When the page scrolls under a pointer that is still while
+a run plays, the next frame shows the box for what the pointer is over then, or
+removes it. So a value that moves with the run is always one that the user is
+pointing at. While every run is paused, the box scrolls with the point it names,
+and the next move of the pointer updates it. A plot that scrolls under a pointer
+that is still shows no box until the pointer moves.
 
 **For developers.** The box is built on pyqtgraph and reports the drawn points
 within the hover radius (`PL-G59B`, 2026-09-14). The code that shows it is in
@@ -7078,6 +7082,16 @@ Besides removing the box, leaving the plot discards any pointer move still waiti
 to be handled. A box left at the last point the pointer crossed would recompute
 its value every frame. While a run played, that value would climb with the run
 like a live readout, for an instant that nobody is looking at (`PL-LTKL`).
+
+Qt reports nothing to the plot when the page scrolls under a pointer that is
+still. So the box keeps the pointer's position on the screen, and works out on
+each frame what part of the plot is there. It counts only the part in view, which
+leaves out what a pinned heading covers, and the box is placed inside that part
+(`PL-386P`, `_HoverReadout.scene_position` and `show` in `app/qt_chart.py`,
+`test_the_hover_answers_only_in_the_part_of_the_plot_in_view` and
+`test_a_frame_drawn_after_the_page_scrolls_answers_for_what_the_pointer_is_over_now`
+in `tests/integration/test_qt_chart.py`). While every run is paused, no frame is
+drawn, so a box scrolls with the point it names until the pointer moves.
 
 The box answers while the run is playing
 (`test_the_hover_answers_while_the_run_is_playing`), and hides when the pointer
