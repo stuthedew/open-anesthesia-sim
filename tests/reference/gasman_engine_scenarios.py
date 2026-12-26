@@ -2,10 +2,15 @@
 
 `PL-64NJ` compares the two. Gas Man's engine is published at
 <https://github.com/rasman/gasmanonline> under GPL-3.0, and this file never
-reads or copies any of it: a throwaway GitHub job clones that repository into a
-temporary directory, builds its command-line runner `gasman_run`, and runs the
+reads or copies any of it: a throwaway GitHub job cloned that repository into a
+temporary directory, built its command-line runner `gasman_run`, and ran the
 scenarios this module writes. `test_gasman_engine.py` holds the numbers that
 job produced and compares them with this simulator's own.
+
+The job itself is not in this repository. It ran on 2026-12-26 and was removed
+again, because it builds GPL-3.0 code and nothing in a normal check needs it.
+`PL-64NJ` holds the whole of it, so that a later change to a shared parameter
+can be answered by running it again.
 
 The two programs solve the same equations. Each compartment's balance is the
 same, with the same effective blood flow `cardiac output x blood:gas
@@ -52,13 +57,17 @@ from __future__ import annotations
 
 import argparse
 import json
+import struct
 import sys
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
+from math import exp
 from pathlib import Path
 from typing import Final
 
+from anesthesia_sim.core.blood import VenousBloodCompartment
 from anesthesia_sim.core.concentration import Percent
+from anesthesia_sim.core.numerical_envelope import CompartmentVolume
 from anesthesia_sim.core.parameters import (
     load_agent_parameters,
     load_reference_adult_parameters,
@@ -66,7 +75,7 @@ from anesthesia_sim.core.parameters import (
 )
 from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S
 from anesthesia_sim.core.supported_ranges import AlveolarVentilation, CardiacOutput, FreshGasFlow
-from anesthesia_sim.core.units import SECONDS_PER_MINUTE
+from anesthesia_sim.core.units import MILLISECONDS_PER_SECOND, SECONDS_PER_MINUTE
 from anesthesia_sim.core.uptake_system import AgentUptakeSystem
 
 #: The compartments both programs report, in the order Gas Man's output names
@@ -280,14 +289,27 @@ def _clock(second: int) -> str:
     return f"{second // 3600}:{second // 60 % 60:02d}:{second % 60:02d}"
 
 
-def our_trajectory(scenario: GasManScenario) -> dict[int, tuple[float, ...]]:
+def our_trajectory(
+    scenario: GasManScenario, venous_pool_volume_l: float | None = None
+) -> dict[int, tuple[float, ...]]:
     """Return this simulator's six tensions at each of the scenario's sample times.
 
     The tensions come back as percents of one atmosphere, in `COMPARTMENTS`
     order, which is how Gas Man writes them.
+
+    `venous_pool_volume_l` replaces the reference adult's venous pool. The
+    comparison passes the smallest volume the simulator accepts, to stand in for
+    Gas Man's instant venous mixing, which has no volume at all. No patient has
+    a 0.01 L venous pool, so this is a verification setting and not a patient.
     """
 
     system = AgentUptakeSystem.for_agent(scenario.agent_id)
+
+    if venous_pool_volume_l is not None:
+        system.patient.venous_blood = VenousBloodCompartment(
+            volume_l=CompartmentVolume(venous_pool_volume_l, name="venous pool"),
+            blood_gas_partition_coefficient=system.patient.blood_gas_partition_coefficient,
+        )
     system.set_fresh_gas_flow(FreshGasFlow(scenario.fresh_gas_flow_l_min))
     system.set_alveolar_ventilation(AlveolarVentilation(scenario.alveolar_ventilation_l_min))
     system.set_cardiac_output(CardiacOutput(scenario.cardiac_output_l_min))
@@ -306,6 +328,62 @@ def our_trajectory(scenario: GasManScenario) -> dict[int, tuple[float, ...]]:
             sampled[second] = _tensions(system)
 
     return sampled
+
+
+def gas_man_single_precision_rate_error(agent_id: str, compartment: str, step_ms: int) -> float:
+    """Return how far Gas Man's tissue rate is out at `step_ms`, through single precision.
+
+    Gas Man advances a tissue compartment by `target * (1 - f) + tension * f`,
+    where `f` is `exp(-k dt)` held as a `float` (`GasDoc.cpp`, `ComputeTerms`
+    and `Calc`). A `float` near 1.0 is spaced 1.19e-7 apart, so when `k dt` is
+    smaller than that spacing the subtraction `1 - f` keeps only its first two
+    or three digits, and the compartment fills at a rate that is out by the
+    rounding rather than by the method. The muscle and fat compartments are
+    where this bites: at a 100 ms step their exponents are 2e-5 and smaller.
+
+    The result is signed: positive means Gas Man's rate is too fast, so its
+    tension is above the exact solution while the compartment is still filling.
+
+    Raises:
+        KeyError: `compartment` is not one of the three tissue groups. The
+            circuit and alveolar exponents depend on flows that change during a
+            run, and the venous tension is not computed this way at all.
+    """
+
+    agent = load_agent_parameters(agent_id)
+    patient = load_reference_adult_parameters()
+    volume, perfusion_fraction, tissue_gas = {
+        "VRG": (
+            patient.vessel_rich_volume_l,
+            patient.vessel_rich_perfusion_fraction,
+            agent.vessel_rich_tissue_gas_partition_coefficient,
+        ),
+        "MUS": (
+            patient.muscle_volume_l,
+            patient.muscle_perfusion_fraction,
+            agent.muscle_tissue_gas_partition_coefficient,
+        ),
+        "FAT": (
+            patient.fat_volume_l,
+            patient.fat_perfusion_fraction,
+            agent.fat_tissue_gas_partition_coefficient,
+        ),
+    }[compartment]
+
+    effective_blood_flow_l_min = (
+        float(patient.default_cardiac_output_l_min)
+        * float(agent.blood_gas_partition_coefficient)
+        * float(perfusion_fraction)
+    )
+    exponent = (
+        effective_blood_flow_l_min
+        * (step_ms / (MILLISECONDS_PER_SECOND * SECONDS_PER_MINUTE))
+        / (float(volume) * float(tissue_gas))
+    )
+    exact = exp(-exponent)
+    as_single_precision = float(struct.unpack("f", struct.pack("f", exact))[0])
+
+    return ((1.0 - as_single_precision) - (1.0 - exact)) / (1.0 - exact)
 
 
 def _tensions(system: AgentUptakeSystem) -> tuple[float, ...]:

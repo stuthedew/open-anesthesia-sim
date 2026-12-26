@@ -108,3 +108,203 @@ the workflow file is removed before the branch merges. This waits for the
 project owner's answer, because running third-party code is what the refusal
 above was protecting, and routing around it quietly is not the way to settle
 that.
+
+## The comparison, 2026-12-26
+
+The project owner approved the throwaway job ("sure", 2026-12-26 05:31Z). It
+built Gas Man's `gasman_run` from `rasman/gasmanonline` at commit `d3a2dd3` and
+ran five scenarios. Run 51904092558 proved the build; run 51906541205 produced
+the output the test holds, and its `gasman-output` artifact carries the CSV
+files.
+
+**The scenarios.** A wash-in of each agent at Gas Man's own defaults (fresh gas
+8 L/min, alveolar ventilation 4 L/min, cardiac output 5 L/min; sevoflurane
+2.0%, isoflurane 1.2%, desflurane 6.0%), a sevoflurane wash-in at a fresh gas
+flow of 1 L/min, and a sevoflurane wash-out after thirty minutes at 2.0%.
+Samples at 1, 2, 5, 10, 20 and 30 minutes for the wash-ins, and at 10, 30, 31,
+35, 45 and 60 minutes for the wash-out.
+
+**Making the two programs comparable.** Three of the four differences the brief
+names were removed. Gas Man's uptake correction is on by default
+(`GasDoc.cpp`, `m_bRtnEnb = m_bUptEnb = true`) and its sections-based CSV
+format cannot turn it off, so the scenarios are written in its native JSON
+format, whose `flags.uptake_enabled` can (`GasDoc.cpp`, `loadJsonFlags`). Its
+breathing-circuit volume is the one value a scenario file cannot carry, because
+its `[volumes]` block accepts only `vrg fat ven alv mus`, so the job patches
+`[Volumes] CKT` in a copy of its settings file from 8 L to this simulator's
+6.0 L. Its MAC values differ and do not enter any tension. The venous
+compartment is the one difference that cannot be removed from either side.
+
+Every other value both programs read was checked rather than assumed: the
+`ini` subcommand of `tests/reference/gasman_engine_scenarios.py` compares Gas
+Man's settings file against the stored parameters exactly, and the job fails if
+any differs. It printed "every shared value matches".
+
+**Gas Man reads `./gasman.ini` from the working directory.** Its `--ini` option
+checks that the path exists and then ignores it (`run/main.cpp`), so the first
+run refused every scenario. The job runs from the directory holding the patched
+copy.
+
+**What a user of both programs sees**, this simulator as shipped against Gas
+Man at its own 6 s breath: up to 32.1% in the first minute (muscle, the
+low-flow wash-in), 4.6% from five minutes, 3.3% from ten minutes on. By
+compartment, the worst at any time: circuit 2.9%, alveolar 8.3%, vessel-rich
+30.6%, muscle 32.1%, fat 32.0%, venous 22.4%.
+
+**Splitting that gap was the step that made the item answerable.** Gas Man
+accepts a step down to 100 ms (`GasDoc.cpp`, `applyManualDt` takes 100 to
+60,000 ms), 60 times finer than its breath. Running every scenario at both
+steps separates its own step error, which the finer run removes, from the model
+difference, which it does not. Its own output moves by up to 24.7% in the first
+minute. The 6 s run reproduced the earlier run byte for byte, so the engine is
+deterministic.
+
+**The venous pool accounts for the whole remaining difference.** With this
+simulator's pool replaced by 0.01 L, the smallest volume `core` accepts, which
+responds almost instantly as Gas Man's flow-weighted mixture does, the worst
+difference over all 180 samples falls from 40.8% to 0.42%, and to 0.16% from
+five minutes on. The sign tells the same story: this simulator sits below Gas
+Man during a wash-in, because the pool holds agent back from the lungs, and
+above it during a wash-out, by up to 7% at 45 minutes, because the pool is
+still returning agent.
+
+**One finding about Gas Man itself.** At a 100 ms step its muscle and fat
+compartments fill at a rate that is out by its own single-precision rounding.
+It holds `exp(-k dt)` as a `float` (`GasDoc.cpp`, `ComputeTerms`), and at that
+step the fat exponent is 6.6e-7 while a `float`'s spacing near 1.0 is 1.19e-7,
+so `1 - exp(-k dt)` keeps two or three digits. Predicting that rounding from
+the stored parameters accounts for all six agent-and-compartment residuals:
+
+| agent | compartment | predicted | observed |
+| --- | --- | ---: | ---: |
+| sevoflurane | muscle | +0.224% | -0.197% |
+| sevoflurane | fat | -0.543% | +0.553% |
+| isoflurane | muscle | -0.139% | +0.133% |
+| isoflurane | fat | +2.382% | -2.305% |
+| desflurane | muscle | -0.059% | +0.057% |
+| desflurane | fat | +1.654% | -1.603% |
+
+The signs are opposite because "predicted" is the error in Gas Man's rate and
+"observed" is this simulator minus Gas Man. The largest, isoflurane's fat, is
+predicted to 0.08 percentage points. At Gas Man's shipped 6 s breath the same
+calculation gives at most 0.06%, so nothing a user of Gas Man sees is affected.
+
+**Refuted: reading the gap as a half-breath lag.** A scheme that freezes its
+partners over a step might be expected to lag the exact solution by about half
+a step, in which case Gas Man's curve at time t would match this simulator's at
+t minus 3 s. It does not. Shifting by 1 to 6 s improves the worst relative
+difference at one minute from 28.7% to 25.2% at a 1 s shift and then makes it
+worse at every larger shift, and at every later sample every shift is worse
+than none. The gap is not a lag.
+
+**Why the corrections are literals in the test.** Computing the single-precision
+correction from the live parameters hid the error the comparison exists to
+catch: a 1% change to the stored fat tissue:gas coefficient or the fat volume
+moved the correction by about as much as it moved the tension, and the test
+passed. Held as literals, both changes fail. Measured detection, one stored
+value at a time: 0.2% on sevoflurane's blood:gas coefficient, 0.5% on its
+muscle or fat tissue:gas coefficient, 1% on the fat volume or the fat
+blood-flow fraction. A change to the venous pool's volume is not detected up to
+the 10% tried, because that pool is the difference being measured;
+`tests/unit/test_parameters.py` pins its stored value.
+
+**Where the work is.** `tests/reference/gasman_engine_scenarios.py` holds the
+scenarios, the settings-file check and the comparison; it runs as a module with
+`write`, `ini`, `ours` and `compare`. `tests/reference/test_gasman_engine.py`
+holds Gas Man's output for both steps and the four comparisons.
+`docs/MODEL.md` § "This simulator against Gas Man's own program" says what a
+user sees, and `docs/VERIFICATION.md` § "Reference-implementation comparison
+test" states the requirement and the limit.
+
+**The job, to run it again.** It was removed before this branch merged, because
+it builds GPL-3.0 code and no ordinary check needs it. Restoring it needs this
+file, pushed to a branch whose name the `on.push.branches` line matches:
+
+```yaml
+# Throwaway: builds Gas Man's own engine from `rasman/gasmanonline` and runs the
+# scenarios of `PL-64NJ`, so that this repository can store its output as test
+# values. Gas Man is GPL-3.0 and this tree is Apache-2.0, so the clone and the
+# build stay in the runner's temporary directory and nothing of it is copied
+# here. The job is removed again before the pull request merges.
+name: PL-64NJ Gas Man engine
+on:
+  push:
+    branches: [claude/project-thread-t3ubi2]
+    paths:
+      - .github/workflows/64nj-gasman-engine.yml
+      - tests/reference/gasman_engine_scenarios.py
+permissions:
+  contents: read
+jobs:
+  run-gasman:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v9.0.0
+      - run: uv sync --locked --dev
+      - name: Clone Gas Man outside this repository
+        run: |
+          git clone --quiet https://github.com/rasman/gasmanonline.git "$RUNNER_TEMP/gasman"
+          cd "$RUNNER_TEMP/gasman"
+          git checkout --quiet d3a2dd3
+          git log --oneline -1
+      - name: Build the command-line runner
+        run: |
+          cmake --fresh -S "$RUNNER_TEMP/gasman/gasman_api" -B "$RUNNER_TEMP/gasman-build" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/gasman-build" --target gasman_run --parallel
+      - name: Check that every shared parameter matches, and patch the circuit volume
+        run: |
+          mkdir -p "$RUNNER_TEMP/settings"
+          uv run --no-sync python -m tests.reference.gasman_engine_scenarios ini \
+            --from "$RUNNER_TEMP/gasman/gasman_api/compiled/gasman.ini" \
+            --to "$RUNNER_TEMP/settings/gasman.ini"
+          diff "$RUNNER_TEMP/gasman/gasman_api/compiled/gasman.ini" \
+            "$RUNNER_TEMP/settings/gasman.ini" || true
+      - name: Write the scenarios, at Gas Man's own step and at its smallest step
+        run: |
+          uv run --no-sync python -m tests.reference.gasman_engine_scenarios write \
+            --to "$RUNNER_TEMP/scenarios/shipped-step" --step-ms 6000
+          uv run --no-sync python -m tests.reference.gasman_engine_scenarios write \
+            --to "$RUNNER_TEMP/scenarios/smallest-step" --step-ms 100
+      # Gas Man reads its settings from `./gasman.ini`, the working directory's
+      # own copy. Its `--ini` option checks that the path exists and then
+      # ignores it, so the run has to happen in the directory holding the
+      # patched copy.
+      - name: Run each scenario through Gas Man, at both steps
+        run: |
+          cd "$RUNNER_TEMP/settings"
+          for step in shipped-step smallest-step; do
+            mkdir -p "$RUNNER_TEMP/theirs/$step"
+            for scenario in "$RUNNER_TEMP/scenarios/$step"/*.json; do
+              label=$(basename "$scenario" .json)
+              echo "=== $step $label"
+              "$RUNNER_TEMP/gasman/gasman_api/compiled/gasman_run" "$scenario" \
+                --start 0 --end 3600 --every 60 \
+                --output "$RUNNER_TEMP/theirs/$step/$label.csv"
+              head -3 "$RUNNER_TEMP/theirs/$step/$label.csv"
+            done
+          done
+      - name: Compare the two programs
+        run: |
+          uv run --no-sync python -m tests.reference.gasman_engine_scenarios compare \
+            --shipped-step "$RUNNER_TEMP/theirs/shipped-step" \
+            --smallest-step "$RUNNER_TEMP/theirs/smallest-step" \
+            --to "$RUNNER_TEMP/ours"
+      - uses: actions/upload-artifact@v6.0.0
+        with:
+          name: gasman-output
+          path: |
+            ${{ runner.temp }}/theirs
+            ${{ runner.temp }}/ours
+            ${{ runner.temp }}/scenarios
+```
+
+**Closed 2026-12-26.** Documentation swept: `docs/MODEL.md` (the Gas Man
+section's closing sentence said nothing in this project had been compared with
+a Gas Man trajectory, which this item made false; a new section follows it),
+`docs/VERIFICATION.md` (a new required test, and its list of what a
+verification test may compare against now names another program),
+`docs/PARAMETERS.md` (its claim that this simulator "can be compared with" Gas
+Man is now true and needs no change), `docs/INTERFACE.md` (nothing displayed
+changes) and `README.md` (nothing a user installs or runs changes). Verify with
+`uv run pytest -q tests/reference/test_gasman_engine.py`.
