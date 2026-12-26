@@ -5,16 +5,17 @@ listed by the tier of the `sources` entry adopted as their authority - tier 1
 (primary), 2 (secondary) or 3 (reference implementation), numbered as
 `docs/PARAMETERS.md` § "Source hierarchy" numbers them - with each entry's citation
 beside the values it covers, or under "no adopted source". Then the totals over
-all files, which are the counts that `docs/PARAMETERS.md` § "Where this project
-stands" states in prose, and how many
+all files, which are the counts that `docs/MODEL.md` § "How sources are ranked"
+and `docs/PARAMETERS.md` § "Where this project stands" state in prose, and how many
 `sources` entries are adopted, by tier, and how many are cited without being
 adopted.
 
 It prints, and never checks or edits the prose. That is the project owner's
 decision of 2026-09-13, recorded on `PL-9LXK`: a tool editing the paragraph
-would be guessing at its rounding and its phrasing, and the counts rule in
-`docs/VERIFICATION.md` § "How this document is held to the tree" says a count no check
-holds is read from the tool that prints it.
+would be guessing at its rounding and its phrasing.
+`tests/reference/test_source_tier_count_figures.py` compares both sentences with
+`totals()` instead, so a count left behind fails the test suite and no tool
+rewrites prose (`PL-WLBJ`).
 
 The link from a stored value to its source is each entry's `authority_for`
 (`PL-9LXK`, 2026-09-30), which the loader in `core/parameters.py` and
@@ -34,7 +35,7 @@ import json
 import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -44,6 +45,79 @@ from check_support import repository_root
 #: The tiers in the order `docs/PARAMETERS.md` § "Source hierarchy" numbers them.
 TIERS = tuple(enumerate(doc_check.SOURCE_TIERS, start=1))
 LABELS = {tier: f"tier {number} ({tier.replace('-', ' ')})" for number, tier in TIERS}
+
+
+class Totals(NamedTuple):
+    """How many stored values rest on an adopted source of each tier.
+
+    `tests/reference/test_source_tier_count_figures.py` compares these with the counts
+    that `docs/MODEL.md` and `docs/PARAMETERS.md` state in prose, so the prose
+    and the printed report are worked out by the same code (`PL-WLBJ`).
+    """
+
+    #: The count for each tier, keyed as `doc_check.SOURCE_TIERS` names them.
+    by_tier: Mapping[str, int]
+    #: Values no adopted entry covers.
+    with_no_adopted_source: int
+
+    @property
+    def stored(self) -> int:
+        """Every stored value, whether or not an adopted source covers it."""
+
+        return sum(self.by_tier.values()) + self.with_no_adopted_source
+
+
+def parameter_documents(root: Path) -> dict[str, Any]:
+    """Each parameter file under the package's data directory, read as JSON.
+
+    Raises `ValueError` where a file cannot be read, naming it, because a count
+    taken from the files that could be read would be wrong rather than partial.
+    """
+
+    documents: dict[str, Any] = {}
+    for data_path in doc_check.parameter_data_files(root):
+        relative = data_path.relative_to(root / doc_check.PACKAGE_ROOT).as_posix()
+        try:
+            documents[relative] = json.loads(data_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            raise ValueError(f"{relative}: cannot be read as JSON ({error})") from error
+
+    return documents
+
+
+def totals(documents: Mapping[str, Any]) -> Totals:
+    """The stored values of every file, by the tier of the source adopted for each."""
+
+    by_tier = dict.fromkeys(doc_check.SOURCE_TIERS, 0)
+    with_no_adopted_source = 0
+    for relative, document in documents.items():
+        sources = document["sources"]
+        leaves = [key_path for key_path, _value in doc_check._leaf_numbers(document)]
+        authority = {
+            path: index
+            for index, entry in enumerate(sources)
+            if entry["adopted"]
+            for path in entry["authority_for"]
+        }
+        claimed_but_not_adopted = [
+            path
+            for entry in sources
+            if not entry["adopted"]
+            for path in entry["authority_for"]
+            if path not in authority
+        ]
+        if claimed_but_not_adopted:
+            raise ValueError(
+                f"{relative}: {', '.join(claimed_but_not_adopted)} rest on an entry that is "
+                "cited and not adopted, so they belong to no tier and to no count"
+            )
+        for leaf in leaves:
+            if leaf in authority:
+                by_tier[sources[authority[leaf]]["tier"]] += 1
+            else:
+                with_no_adopted_source += 1
+
+    return Totals(by_tier=by_tier, with_no_adopted_source=with_no_adopted_source)
 
 
 def _stored(count: int) -> str:
