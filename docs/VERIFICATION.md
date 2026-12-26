@@ -1466,7 +1466,8 @@ Every required test except § "Published wash-in and elimination validation test
 **verification**. Each one asks whether the
 implementation solves the intended equations correctly. It checks this by
 comparing the implementation against an analytic solution, an independent
-integration of these same equations, a conservation identity, or the
+integration of these same equations, another program that implements the same
+equations, a conservation identity, or the
 implementation's own behavior when a run is divided into steps differently or run at
 another setting. None of these
 tests asks whether the equations describe the phenomenon. A model can be
@@ -2004,6 +2005,69 @@ absolute difference in fraction, taken as the largest over the whole run.
   ranges the model declares (`core/supported_ranges.py`), so widening the declared
   ranges cannot silently leave this test covering only part of them.
 <!-- not-restated: 5 L/min -->
+
+### Reference-implementation comparison test
+
+**Requirement.** The six tensions must agree with Gas Man's own engine, run on
+the same case with the same parameters, to within the differences between the
+two models. Gas Man is this project's reference implementation
+(`docs/MODEL.md` § "How sources are ranked"), and until 2026-12-26 no test
+compared the two programs. This is verification and not validation: both
+programs can be wrong about a patient in the same way, and
+§ "Published wash-in and elimination validation test" is the only test that
+asks about patients.
+
+**The test** is `tests/reference/test_gasman_engine.py`. Four of its cases hold
+the requirement: `test_a_shrunk_venous_pool_reproduces_gas_mans_mixing` for the
+circuit, alveolar, vessel-rich and venous tensions,
+`test_muscle_and_fat_match_once_gas_mans_rounding_is_allowed_for` for the other
+two, `test_refining_gas_mans_step_moves_it_toward_this_simulator` for the claim
+that Gas Man's own step accounts for most of the gap, and
+`test_the_difference_a_user_of_both_programs_would_see` for the difference as
+both programs ship. It holds Gas Man's own
+output as literals, produced on 2026-12-26 from its repository at commit
+`d3a2dd3` by a throwaway GitHub job that cloned, built and ran it outside this
+checkout. Its module docstring records the provenance, the five scenarios and
+the three differences the comparison found.
+`tests/reference/gasman_engine_scenarios.py` writes the scenarios in Gas Man's
+own format and refuses to run if a parameter the two programs share has stopped
+matching.
+
+**The limit is 0.5%, and it is numerical.** Two sources make it up. The larger
+is that Gas Man's venous tension responds instantly, having no volume, while
+this simulator's venous pool has 1.222 L: replacing that pool with the smallest
+volume the simulator accepts, 0.01 L, leaves a residual lag worth 0.41% at the
+sample where the venous tension climbs fastest. The smaller is Gas Man's own
+error at the 100 ms step the comparison runs it at, its step error of 0.03% and
+its single-precision arithmetic accumulated over 18,000 steps, about 0.01%. The
+worst of the 180 samples compared is 0.42%.
+<!-- provenance: data/patients/reference_adult.json venous_pool_volume_l = 1.222 -->
+<!-- provenance: core/numerical_envelope.py MINIMUM_VOLUME_L = 0.01 -->
+
+**Gas Man's muscle and fat rates have to be corrected before they are
+compared.** It holds `exp(-k dt)` for each compartment as a single-precision
+float. At a 100 ms step the muscle and fat exponents are smaller than 2e-5,
+where a float's spacing near 1.0 is 1.19e-7, so `1 - exp(-k dt)` keeps two or
+three digits. `gas_man_single_precision_rate_error` computes what that costs,
+and the test holds those twelve values as literals rather than recomputing
+them, because the rounding is a jagged function of the exponent: a 1% change to
+a stored coefficient moves the correction by about as much as it moves the
+tension, which would hide the error the comparison is for. A separate test
+checks each literal against the current parameters, so a parameter change fails
+with the reason named.
+
+**What a failure means.** The stored output is for one set of parameters. If a
+partition coefficient, compartment volume, blood-flow fraction or the reference
+cardiac output changes, this comparison has to be run again: the job is not in
+the repository, and `PL-64NJ` records how it was built.
+
+**What the test catches**, measured by changing one stored value at a time: a
+0.2% change to sevoflurane's blood:gas coefficient, 0.5% to its muscle or fat
+tissue:gas coefficient, and 1% to the fat compartment's volume or blood-flow
+fraction. It does not catch a change to the venous pool's volume, up to the 10%
+that was tried, because that pool is the difference it measures.
+`tests/unit/test_parameters.py` pins the stored 1.222 L.
+<!-- provenance: data/patients/reference_adult.json venous_pool_volume_l = 1.222 -->
 
 ### Published wash-in and elimination validation test
 

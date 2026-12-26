@@ -57,7 +57,9 @@ decision, under the rule set out after the three tiers.
    parameter set, the numbers that a working program was built to run on.
    Gas Man, a widely used teaching tool, is this project's reference
    implementation. Its parameter set is useful in two ways. The set defines
-   Gas Man's behavior, so this simulator can be compared with it. The set is
+   Gas Man's behavior, so this simulator can be compared with it, and since
+   2026-12-26 it is: `docs/MODEL.md` § "This simulator against Gas Man's own
+   program" gives what the two programs' curves do and do not share. The set is
    also complete and internally consistent, whereas the primary literature
    supplies scattered measurements made in different laboratories on
    different cohorts. **A parameter set is still not a source of
