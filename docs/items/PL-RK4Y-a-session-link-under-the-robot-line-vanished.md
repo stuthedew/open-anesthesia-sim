@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect
 feature: pr-body-integrity
+milestone: v0.7.7
 touches: .claude/skills/pull-request/SKILL.md
 deferred-from: v0.8.0 - the sentence it corrects was written on 2026-12-24, after the 2026-12-10 freeze, so the problem did not exist at the freeze
 added: 2026-12-24

@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: housekeeping
 feature: executable-instructions
+milestone: v0.7.7
 touches: CLAUDE.md, docs/resident-instructions.md
 added: 2026-12-26
 closed: 2026-12-26

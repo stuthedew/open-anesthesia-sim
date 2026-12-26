@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: infra
 feature: executable-instructions
+milestone: v0.7.7
 touches: subprojects/docket/src/docket/cli.py, subprojects/docket/tests, subprojects/docket/README.md, .claude/skills/docket/modes/close-out.md
 added: 2026-12-26
 closed: 2026-12-26

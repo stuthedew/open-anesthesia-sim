@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: defect
 feature: executable-instructions
+milestone: v0.7.7
 touches: src/anesthesia_sim/core/parameters.py, tests/unit/test_parameters.py, tests/unit/test_patient.py, .claude/rules/sources-and-docstrings.md
 deferred-from: v0.8.0 - filed 2026-12-26 from the owner's audit of agent-facing text, after the 2026-12-10 freeze
 added: 2026-12-26

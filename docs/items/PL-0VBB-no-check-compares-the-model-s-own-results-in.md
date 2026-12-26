@@ -6,6 +6,7 @@ effort: M
 status: done
 classes: defect
 feature: executable-instructions
+milestone: v0.7.7
 touches: docs/MODEL.md, docs/VERIFICATION.md, tests/reference/
 deferred-from: v0.8.0 - captured after the freeze, and the figures are right today; best done before the patient model changes them
 added: 2026-12-26

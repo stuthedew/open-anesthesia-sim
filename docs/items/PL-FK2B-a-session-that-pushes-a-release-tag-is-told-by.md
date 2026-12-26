@@ -6,6 +6,7 @@ effort: S
 status: done
 classes: infra
 feature: executable-instructions
+milestone: v0.7.7
 touches: .claude/hooks/git/pre-push, tests/unit/test_git_hooks.py, .claude/skills/docket/modes/release.md
 added: 2026-12-26
 closed: 2026-12-26
