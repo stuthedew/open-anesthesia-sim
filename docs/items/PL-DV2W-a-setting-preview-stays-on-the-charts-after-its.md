@@ -11,7 +11,7 @@ added: 2026-12-26
 closed: 2026-12-26
 pr: 2466
 payoff: a user never sees a predicted curve for a setting that nobody is choosing
-tests: tests/integration/simulation_view/test_simulation_view_controls.py::test_a_thumb_held_when_the_areas_are_replaced_is_let_go_and_leaves_no_preview, tests/integration/simulation_view/test_simulation_view_controls.py::test_letting_go_of_one_dial_keeps_the_preview_of_the_value_typed_for_another, tests/integration/simulation_view/test_simulation_view_refusals.py::test_a_refused_preview_s_notice_ends_only_with_the_dial_it_names
+tests: tests/integration/simulation_view/test_simulation_view_controls.py::test_a_thumb_held_when_the_areas_are_replaced_is_let_go_and_leaves_no_preview, tests/integration/simulation_view/test_simulation_view_controls.py::test_letting_go_of_one_dial_keeps_the_preview_of_the_value_typed_for_another, tests/integration/simulation_view/test_simulation_view_controls.py::test_a_typed_value_that_ends_gives_the_charts_back_to_the_handle_still_held, tests/integration/simulation_view/test_simulation_view_refusals.py::test_a_refused_preview_s_notice_ends_only_with_the_dial_it_names, tests/integration/test_workspace_tabs.py::test_a_dial_held_on_a_pinned_branch_that_is_dropped_leaves_the_case_running, tests/integration/test_workspace_tabs.py::test_a_border_keeps_its_line_when_the_workspace_becomes_an_unchanged_copy
 ---
 
 **Problem.** A setting preview stays on the charts after its drag has ended, when the Workspace or View changes during the drag
@@ -43,8 +43,18 @@ tests: tests/integration/simulation_view/test_simulation_view_controls.py::test_
 2. `AreaLayout.end_gestures` is the shared first step. It replaces `end_drag` and `_end_drag_and_resize`, which `PL-P9SG` added, and emits `gestures_ended` while the Areas are still whole. `load`, `_apply`, `set_model` and `SimulationView._change_workspaces` call it first. On the signal, the dashboard calls `ParameterSlider.let_go` for every dial that is drawn, which applies nothing and ends a preview that the handle had started.
 3. The box for typing is left as it was.
 
+**Changed after the blind review, which found four problems.** Three were real and are fixed.
+
+1. One preview for each control, where the design kept one for the run. With one, moving the held flow handle after typing a cardiac output replaced the typed value's preview, and the release then left the box holding 8 with no preview. `RunView._previews` holds each control's preview, and the charts draw the newest. When it ends, they draw the other again.
+2. A Workspace pinned to a branch keeps the branch's dials after a Reset has dropped the branch. Letting go of one of them asked for a change to a run that was gone, which halted the trunk. `SimulationView._handle_case_restarted` now cancels every hold on a dropped run's dials.
+3. A switch to an unchanged copy of the Workspace keeps the drawn Areas and the focus, but the line that marks the focused border went out. `end_gestures` now ends that border's resize and leaves its line lit.
+
+The fourth asked for a banner when a change of the Areas lets go of a handle, because the user may believe that the value was applied. It is declined. `PL-HPD0` settled that a gesture whose target is taken away applies nothing, and the handle goes back to the setting in force and the preview disappears at that moment. A start-over behaves in the same way and shows no banner.
+
 **Shown to fail without the fix.** The new tests were run with `src/` as it is on `main` at `4ea1ad56`: `uv run pytest -q tests/integration/simulation_view/test_simulation_view_controls.py tests/integration/simulation_view/test_simulation_view_refusals.py -k "held_when_the_areas or letting_go_of_one_dial or ends_only_with_the_dial"`. All 6 failed. The four that replace the Areas under a held handle found the flow's preview, "Preview: Fresh gas flow 8.8 L/min, not applied", still drawn. The one that types in another dial's box found no cardiac output preview.
+
+The tests added after the blind review were run with `src/` as it was when the review read it. All four failed: `test_letting_go_of_one_dial_keeps_the_preview_of_the_value_typed_for_another`, with its new second move, and `test_a_typed_value_that_ends_gives_the_charts_back_to_the_handle_still_held` found no preview, `test_a_dial_held_on_a_pinned_branch_that_is_dropped_leaves_the_case_running` found the trunk halted with "a View asked for a change to Run 2, which this dashboard does not hold", and `test_a_border_keeps_its_line_when_the_workspace_becomes_an_unchanged_copy` found the line out.
 
 **Effort.** The build ran at `high`, because the thread was started at that level. The blind review ran at `xhigh`.
 
-**Documents checked.** `docs/INTERFACE.md` § "A preview of an unapplied setting" now says that a change of the Areas lets go of the handle, and that a handle ends only its own preview. `docs/VERIFICATION.md`'s hazard table, `docs/ARCHITECTURE.md`, `docs/interface-provenance.md` and `ROADMAP.md`, at each line that `tools/doc_check.py candidates` listed for the branch, needed no change.
+**Documents checked.** `docs/INTERFACE.md` § "A preview of an unapplied setting" now says that a change of the Areas lets go of the handle, and that a handle ends only its own control's preview. `docs/VERIFICATION.md`'s hazard table, `docs/ARCHITECTURE.md`, `docs/interface-provenance.md` and `ROADMAP.md`, at each line that `tools/doc_check.py candidates` listed for the branch, needed no change.

@@ -58,7 +58,7 @@ one of the tick's presentations.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from functools import partial
 from types import MappingProxyType
 from typing import Final, cast
@@ -1479,6 +1479,12 @@ class RunDials(QWidget):
         self._column.addWidget(self.name_text)
         self._column.addWidget(self.not_shown_text)
 
+    @property
+    def run_id(self) -> RunId:
+        """The run whose dials these are."""
+
+        return self._run_id
+
     def show_dials(self, run: RunPresentation) -> None:
         """Write the run's name, then the four dials from `run.dials` or the line in their place.
 
@@ -1579,6 +1585,17 @@ class ParameterControlsView(_RunPanelsView[RunDials]):
         for row in self.rows:
             if row.controls is not None:
                 row.controls.let_go()
+
+    def cancel_holds(self, run_ids: Collection[RunId]) -> None:
+        """Let go of any held dial of these runs, applying nothing and asking for nothing.
+
+        The dashboard calls this for the runs it drops, because a request from
+        one of their dials would name a run that it no longer holds.
+        """
+
+        for row in self.rows:
+            if row.run_id in run_ids and row.controls is not None:
+                row.controls.cancel_holds()
 
 
 class _CasePanelView[W: QWidget, S](QWidget):

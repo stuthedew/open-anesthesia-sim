@@ -1205,11 +1205,12 @@ def test_a_thumb_held_when_the_areas_are_replaced_is_let_go_and_leaves_no_previe
 def test_letting_go_of_one_dial_keeps_the_preview_of_the_value_typed_for_another(
     application: QApplication,
 ) -> None:
-    """`PL-DV2W`: a dial ends only its own preview, although the four dials share the run's one.
+    """`PL-DV2W`: a dial ends only its own preview, and the charts then draw the other dial's.
 
     With the flow handle held, 8 is typed in the cardiac output box, so the
-    charts preview a cardiac output of 8.0 L/min. Before the fix, letting go
-    of the flow handle removed that preview while the box still held 8.
+    charts preview a cardiac output of 8.0 L/min. The handle then moves by one
+    step, so they preview the flow. Before the fix, letting go of the flow
+    handle left no preview, moved or not, while the box still held 8.
     """
 
     controller, view, run, control, _ = _flow_slider_at_four(application, _Platform.FUSION)
@@ -1225,7 +1226,10 @@ def test_letting_go_of_one_dial_keeps_the_preview_of_the_value_typed_for_another
     _enter_flow(output, "8")
     view.render_tick()
     while_held = _preview_labels(view)
-    QTest.mouseRelease(slider, left, none, pressed + QPoint(40, 0))
+    QTest.mouseMove(slider, pressed + QPoint(60, 0))
+    view.render_tick()
+    moved_again = _preview_labels(view)
+    QTest.mouseRelease(slider, left, none, pressed + QPoint(60, 0))
     view.render_tick()
     after_release = (output.entry.text(), _preview_labels(view))
     flow_applied = controller.settings().fresh_gas_flow_l_min
@@ -1233,9 +1237,48 @@ def test_letting_go_of_one_dial_keeps_the_preview_of_the_value_typed_for_another
     view.render_tick()
 
     assert while_held == typed
+    assert len(moved_again) == 1 and "Fresh gas flow" in moved_again.pop()
     assert after_release == ("8", typed)
     assert flow_applied > 4.0
     assert controller.settings().cardiac_output_l_min == 8.0
+    assert _preview_labels(view) == set()
+
+
+def test_a_typed_value_that_ends_gives_the_charts_back_to_the_handle_still_held(
+    application: QApplication,
+) -> None:
+    """`PL-DV2W`: Return in one dial's box leaves the preview of the handle held on another.
+
+    The flow handle is held, 8 is typed in the cardiac output box, and Return
+    applies it. The handle still stands at a flow that nothing has applied, so
+    the charts preview that flow again.
+    """
+
+    controller, view, run, control, _ = _flow_slider_at_four(application, _Platform.FUSION)
+    output = _dials(run)._cardiac_output_slider
+    slider = control.slider
+    _, handle_centre, _ = _handle_rect(slider)
+    pressed = QPoint(handle_centre, slider.height() // 2)
+    left, none = Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier
+
+    QTest.mousePress(slider, left, none, pressed)
+    QTest.mouseMove(slider, pressed + QPoint(40, 0))
+    view.render_tick()
+    held = _preview_labels(view)
+    _enter_flow(output, "8")
+    view.render_tick()
+    typed = _preview_labels(view)
+    QTest.keyClick(output.entry, Qt.Key.Key_Return)
+    view.render_tick()
+    after_return = _preview_labels(view)
+    applied = controller.settings()
+    QTest.mouseRelease(slider, left, none, pressed + QPoint(40, 0))
+    view.render_tick()
+
+    assert len(held) == 1
+    assert typed == {"Preview: Cardiac output 8.0 L/min, not applied"}
+    assert (applied.cardiac_output_l_min, applied.fresh_gas_flow_l_min) == (8.0, 4.0)
+    assert after_return == held
     assert _preview_labels(view) == set()
 
 

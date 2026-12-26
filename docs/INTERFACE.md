@@ -7146,11 +7146,11 @@ pattern, because those tell the six compartments apart.
    on Reset, on the agent selector or on a branch button is a click outside
    the box, though, so it applies a typed step before the run starts over, as
    Return and then Reset would.
-   The four controls of a run share one preview, which shows the control that
-   the user moved or typed in last. Letting go of a handle ends the preview
-   only if that handle's control made it. So a value typed for the cardiac
-   output while the flow handle is held keeps its preview when the flow
-   handle is let go.
+   The charts draw one preview for a run at a time, for the control that the
+   user moved or typed in last. Letting go of a handle ends only its own
+   control's preview. So while the flow handle is held and a cardiac output is
+   typed, the charts draw the one that changed last. When the flow handle is
+   let go, they draw the typed cardiac output until it is applied or dropped.
 
 **The preview comes from the same model and version as the run.** It starts from
 the run's state at its current time, as § "Each second has one stored state"
@@ -7400,7 +7400,7 @@ in `tests/unit/test_dashboard_frame.py`). The centered time window comes from
 
 `AreaLayout.end_gestures` lets go of a held handle before the Areas change
 (`test_a_thumb_held_when_the_areas_are_replaced_is_let_go_and_leaves_no_preview`),
-and `RunView.end_preview` names the control whose preview is over
+and `RunView` keeps one preview for each control and shows the newest
 (`test_letting_go_of_one_dial_keeps_the_preview_of_the_value_typed_for_another`).
 Both tests are in
 `tests/integration/simulation_view/test_simulation_view_controls.py`.

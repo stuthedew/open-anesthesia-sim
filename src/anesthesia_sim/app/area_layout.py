@@ -939,7 +939,7 @@ class AreaLayout(QWidget):
         if moved == self._model:
             return
 
-        self.end_gestures()
+        self._end_before_replacing()
         self._copy_split_state(moved)
         kept = self._unmoved(moved)
         self._model = moved
@@ -1079,22 +1079,37 @@ class AreaLayout(QWidget):
         """End the pointer's drag, the keyboard's resize and any gesture inside a View.
 
         The layout stays as it is drawn now. Every method that replaces the
-        layout calls this first, and so does the dashboard when the user
-        switches Workspace, so that a gesture begun in one Workspace never
-        goes on in another. A drag names an Area or a border of the layout it
-        started in, and the new layout may hold neither. A drag that went on
-        would draw its preview over Areas it says nothing about, or ask for an
-        Area that is not there while the overlay is being painted, which ends
-        the process (`PL-P9SG`). `gestures_ended` tells the dashboard to end
-        the gestures inside the Views while the Areas are still whole, because
-        ending one draws a frame (`PL-DV2W`).
+        layout calls this first (`_end_before_replacing`), and so does the
+        dashboard when the user switches Workspace, so that a gesture begun in
+        one Workspace never goes on in another. `gestures_ended` tells the
+        dashboard to end the gestures inside the Views while the Areas are
+        still whole, because ending one draws a frame (`PL-DV2W`).
+
+        A border that has the keyboard focus keeps it, and stays lit, because
+        a switch to an unchanged copy of the Workspace keeps the drawn Areas.
+        Only its resize ends: Escape then returns to the layout as it is now.
         """
 
-        self._keyed = None
+        if self._keyed is not None:
+            self._keyed = _KeyedBorder(self._keyed.handle, self._model)
+
         self._drag = None
         self._overlay.update()
         self._relight()
         self.gestures_ended.emit()
+
+    def _end_before_replacing(self) -> None:
+        """End every gesture before the layout is replaced, and forget the border with the focus.
+
+        A drag names an Area or a border of the layout it started in, and so
+        does the border with the focus. The new layout may hold neither. A
+        drag that went on would draw its preview over Areas it says nothing
+        about, or ask for an Area that is not there while the overlay is being
+        painted, which ends the process (`PL-P9SG`).
+        """
+
+        self._keyed = None
+        self.end_gestures()
 
     def frame_rect(self, area_id: AreaId) -> QRect:
         """Where the Area `area_id` is drawn, in this widget's coordinates."""
@@ -1295,7 +1310,7 @@ class AreaLayout(QWidget):
         """
 
         model = _drawable(model)
-        self.end_gestures()
+        self._end_before_replacing()
         same_shape = _shape(model.windows[MAIN_WINDOW].tree) == _shape(
             self._model.windows[MAIN_WINDOW].tree
         )
@@ -1387,7 +1402,7 @@ class AreaLayout(QWidget):
         """
 
         model = _drawable(model)
-        self.end_gestures()
+        self._end_before_replacing()
         self._model = model
         self._saved = _flattened(states)
         # The Views are deleted with the splitters that `_build` replaces, and

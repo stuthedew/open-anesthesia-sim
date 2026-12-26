@@ -892,6 +892,83 @@ def test_a_pinned_run_dropped_while_every_frame_fails_is_stated_as_not_open(
         assert not frame.content.isVisible()
 
 
+def test_a_dial_held_on_a_pinned_branch_that_is_dropped_leaves_the_case_running(
+    application: QApplication, shown: list[SimulationView]
+) -> None:
+    """The branch's dials outlive it in the pinned Workspace, so its held handle is let go.
+
+    Before this, the switch of Workspace let go of the handle, which asked the
+    dashboard to end a preview on a run it no longer held. That halted the
+    trunk with a failure (blind review of `PL-DV2W`, pass 2 F1).
+    """
+
+    trunk = SimulationController()
+    trunk.start()
+
+    for _ in range(round(60.0 / SIMULATION_STEP_S)):
+        trunk.advance()
+
+    trunk.pause()
+    case = BranchedCase(trunk)
+    view = SimulationView((trunk,), case=case, run_identities=RunIdentities(_SESSION))
+    shown.append(view)
+    view.resize(1400, 1000)
+    view.show()
+    application.processEvents()
+    view.present(False)
+    view.add_run(case.fork_here())
+    view.present(False)
+    view.tab_strip.choose(_named(view.tab_strip.operations(0), "Pin Run 2"))
+    controls = next(
+        v for v in view.layout_container.views() if isinstance(v, ParameterControlsView)
+    )
+    dials = controls.rows[0].controls
+    assert dials is not None
+    slider = dials._fresh_gas_flow_slider.slider
+    slider.setSliderDown(True)
+    held = slider.isSliderDown()
+
+    view.runs[0]._reset_button.click()
+    application.processEvents()
+    view.tab_strip.cycle(1)
+    application.processEvents()
+
+    assert held, "the handle must be held for this to test it"
+    assert len(view.runs) == 1
+    assert not trunk.has_failed
+
+
+def test_a_border_keeps_its_line_when_the_workspace_becomes_an_unchanged_copy(
+    application: QApplication, shown: list[SimulationView]
+) -> None:
+    """The border still has the keyboard focus, and its line is the only sign of it.
+
+    A switch to a copy that matches keeps the drawn Areas, and so the focus
+    (blind review of `PL-DV2W`, pass 1 F3). The resize ends, so Escape does
+    not bring back a size from the Workspace that was left.
+    """
+
+    view = _dashboard(application, shown, _ran(30.0))
+    areas = view.layout_container
+    view.activateWindow()
+    border = Handle(0, (), 0)
+    areas.focus_border(border)
+    handle = areas._handle_widget(border)
+    QTest.keyClick(handle, Qt.Key.Key_Down)
+    QTest.keyClick(handle, Qt.Key.Key_Right)
+    resized = areas.model
+    assert handle.lit
+
+    view.tab_strip.choose(_named(view.tab_strip.operations(0), DUPLICATE_LABEL))
+
+    assert areas._handle_widget(border) is handle
+    assert handle.hasFocus() and handle.lit
+
+    QTest.keyClick(handle, Qt.Key.Key_Escape)
+
+    assert areas.model == resized
+
+
 def test_a_pinned_run_that_is_not_open_is_stated_in_every_area_of_the_runs(
     application: QApplication, shown: list[SimulationView]
 ) -> None:

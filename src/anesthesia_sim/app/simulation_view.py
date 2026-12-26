@@ -1322,6 +1322,12 @@ class SimulationView(QWidget):
         dropped = tuple(zip(self._runs[1:], self._slots[1:], strict=True))
         self._runs = self._runs[:1]
         self._slots = self._slots[:1]
+        gone = [run.run_id for run, _ in dropped]
+
+        # A Workspace pinned to a dropped branch keeps the branch's dials, and
+        # the user may be holding one.
+        for view in self._dials_views():
+            view.cancel_holds(gone)
 
         for run, slots in dropped:
             self._remove_run(run, slots)
@@ -2949,9 +2955,15 @@ class SimulationView(QWidget):
         choosing (`PL-DV2W`).
         """
 
-        for view in self._areas.views():
-            if isinstance(view, ParameterControlsView):
-                view.let_go()
+        for view in self._dials_views():
+            view.let_go()
+
+    def _dials_views(self) -> tuple[ParameterControlsView, ...]:
+        """The setting controls Views in the Areas."""
+
+        return tuple(
+            view for view in self._areas.views() if isinstance(view, ParameterControlsView)
+        )
 
     @halt_gate
     def _handle_typed_setting_refusal(self, run_id: RunId, refusal: str) -> None:
