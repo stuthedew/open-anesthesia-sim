@@ -28,7 +28,9 @@ precision `docs/INTERFACE.md` § "Displayed precision" derives.
 
 **What is checked, and what this rule carries.** `tools/import_boundary_check.py`
 keeps the toolkit out of `core/` and keeps `core/` from importing `app/`, so
-the dependency runs one way. Nothing checks what a callback computes, because
+the dependency runs one way. It also refuses the modules that step the model
+everywhere under `app/` except `app/controller.py` (`PL-CD5H`). Nothing checks
+what a callback computes with the values it is given, because
 whether an expression is a simulation calculation is a judgment, and this rule
 is that half. The sentence was a bullet in `CLAUDE.md` § "Architecture and
 development discipline" from 2026-08-22 until `PL-ZYHX` moved it here (project

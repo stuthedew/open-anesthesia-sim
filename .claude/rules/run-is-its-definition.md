@@ -38,11 +38,13 @@ are the instances to copy, in `src/anesthesia_sim/app/controller.py`:
 - `_open_at` opens a branch with its parent's stored states up to the fork,
   and places the branch's system at the last of them.
 
-The step is the only code that computes the state of a reached second. A
-second reader reads the record again. It does not step again, apply a
-formula, or read a compartment back from the uptake system: 9% to 14% of the
-fractions read back from a compartment differ in the last bit from the
-fraction the step wrote (`PL-MH9J`, measured 2026-11-21).
+The step is the only code that computes the state of a reached second.
+`tools/import_boundary_check.py` lets no other module under `app/` import what
+steps the model or holds its record (`PL-CD5H`), so what is left to you is the
+controller's own code. A second reader there reads the record again rather
+than a compartment: 9% to 14% of the fractions read back from a compartment
+differ in the last bit from the fraction the step wrote (`PL-MH9J`, measured
+2026-11-21).
 
 ## Draw and show whole seconds only
 

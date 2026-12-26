@@ -16,7 +16,15 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from import_boundary_check import BOUNDARIES, Boundary, analyze, format_report, main, module_imports
+from import_boundary_check import (
+    BOUNDARIES,
+    STEPPING_MODULES,
+    Boundary,
+    analyze,
+    format_report,
+    main,
+    module_imports,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -39,7 +47,7 @@ def _boundary(*allowed: str, package: str = "pydantic") -> Boundary:
 
 
 def _allowed_modules(package: Path) -> Path:
-    """The four modules the real allowances name, each making its import, plus `layout/`.
+    """The modules the real allowances name, each making its imports, plus `layout/`.
 
     Every test that runs `main` against the real `BOUNDARIES` needs them,
     because an allowance naming a module that is absent, or one that no longer
@@ -63,6 +71,13 @@ def _allowed_modules(package: Path) -> Path:
     )
     (app / "currency_code.py").write_text(
         "from babel.numbers import get_currency_precision\n", encoding="utf-8"
+    )
+    (app / "controller.py").write_text(
+        "from anesthesia_sim.core.prediction import predicted_states\n"
+        "from anesthesia_sim.core.simulation import SimulationState\n"
+        "from anesthesia_sim.core.stored_states import StoredStates\n"
+        "from anesthesia_sim.core.uptake_system import AgentUptakeSystem\n",
+        encoding="utf-8",
     )
     return app
 
@@ -207,6 +222,10 @@ class TestAnalyze:
             "PySide6.QtWidgets.QSplitter",
             "PySide6.QtWidgets.QSplitterHandle",
             "anesthesia_sim.app",
+            "anesthesia_sim.core.prediction",
+            "anesthesia_sim.core.simulation",
+            "anesthesia_sim.core.stored_states",
+            "anesthesia_sim.core.uptake_system",
         )
         by_package = {boundary.package: boundary for boundary in BOUNDARIES}
         assert by_package["pydantic"].allowed == ("src/anesthesia_sim/core/parameters.py",)
@@ -281,6 +300,38 @@ class TestAnalyze:
         ]
         assert boundary.allowed == ()
         assert boundary.why.strip()
+
+    @pytest.mark.parametrize(
+        "statement",
+        [
+            "from anesthesia_sim.core.uptake_system import AgentUptakeSystem",
+            "from anesthesia_sim.core import prediction",
+            "import anesthesia_sim.core.simulation",
+            "from ..core.stored_states import StoredStates",
+        ],
+    )
+    def test_a_view_importing_what_steps_the_model_is_refused(
+        self, tmp_path: Path, statement: str
+    ) -> None:
+        """A View that can step the model can show a value the run did not record (`PL-CD5H`)."""
+        app = _allowed_modules(tmp_path / "src" / "anesthesia_sim")
+        (app / "playback.py").write_text(f"{statement}\n", encoding="utf-8")
+
+        (violation,) = analyze(tmp_path).violations
+
+        assert violation.path == "src/anesthesia_sim/app/playback.py"
+        assert violation.boundary.package.rpartition(".")[2] in STEPPING_MODULES
+
+    def test_the_controller_and_the_length_of_a_step_are_let_through(self, tmp_path: Path) -> None:
+        """`core/simulation_step.py` starts with a confined module's name and is not one."""
+        app = _allowed_modules(tmp_path / "src" / "anesthesia_sim")
+        (app / "playback.py").write_text(
+            "from anesthesia_sim.core.simulation_step import SIMULATION_STEP_S\n", encoding="utf-8"
+        )
+
+        report = analyze(tmp_path)
+
+        assert not report.errors, format_report(report)
 
     def test_a_boundary_permitting_no_module_admits_nothing(self, tmp_path: Path) -> None:
         """An empty `allowed` is a confinement out of the tree, not a disabled rule."""
