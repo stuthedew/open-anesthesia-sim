@@ -54,23 +54,16 @@ def test_an_unchanged_application_is_accepted(fusion: QApplication) -> None:
 
     assert look.style == FUSION_STYLE_NAME
     assert CONFTEST_MODULE.look_left_behind(look, CONFTEST_MODULE.application_look()) is None
-    assert CONFTEST_MODULE.look_left_behind(None, look) is None
-    assert CONFTEST_MODULE.look_left_behind(None, None) is None
 
 
 def test_the_interface_s_own_style_left_behind_is_refused(fusion: QApplication) -> None:
-    """The style is refused whether or not an application was running before the module.
-
-    The frame-cost harness did the second in `PL-X54B`: it started the
-    application and styled it.
-    """
+    """The frame-cost harness styles any application it starts, which was `PL-X54B`'s cause."""
 
     before = CONFTEST_MODULE.application_look()
     style_application(fusion)
     after = CONFTEST_MODULE.application_look()
 
     assert CONFTEST_MODULE.look_left_behind(before, after) == "the style '' in place of 'fusion'"
-    assert CONFTEST_MODULE.look_left_behind(None, after) == "a style that Qt does not supply"
 
 
 def test_a_palette_left_behind_is_refused(fusion: QApplication) -> None:

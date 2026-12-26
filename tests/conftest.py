@@ -136,10 +136,14 @@ counts in its summary.
 one `QApplication`, so a style or a palette that one test leaves on it changes
 what every later test draws. `--dist worksteal` decides which tests those are,
 so the failure moves from run to run and names the wrong test. So
-`pytest_runtest_teardown` compares the look before a module's first test with
-the look after its last, and fails that last test when they differ. It compares
-modules and not single tests, because a module may declare a palette for all of
-its tests and put the old one back at its end, as `test_qt_rendering.py` does.
+`pytest_runtest_setup` starts a plain application before the first test, unless
+nothing has imported Qt's widgets. Without that, whichever test needed one
+first started it, and the frame-cost harness styles the one it starts.
+`pytest_runtest_teardown` then compares the look before a module's first test
+with the look after its last, and fails that last test when they differ. It
+compares modules and not single tests, because a module may declare a palette
+for all of its tests and put the old one back at its end, as
+`test_qt_rendering.py` does.
 
 **A supported-range constant set to a wrong value, on request** (`PL-0Z0F`).
 `tools/restated_constants.py` runs the suite with one constant of
@@ -968,7 +972,7 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
 
 
 class ApplicationLook(NamedTuple):
-    """What every widget on the shared application is drawn with."""
+    """The style and the palette that the shared application gives every widget."""
 
     #: The style's own name for itself. Every style that Qt supplies has a name.
     #: The interface's own style (`app/qt_style.py`) has an empty one.
@@ -978,39 +982,30 @@ class ApplicationLook(NamedTuple):
 
 
 def application_look() -> ApplicationLook | None:
-    """Return the look of the running `QApplication`, or None where none is running.
+    """Return the shared application's look, or None where nothing has imported Qt's widgets.
 
-    Nothing from Qt is imported for a run that has not imported it.
+    The application is started plain if none is running yet.
     """
 
     widgets = sys.modules.get("PySide6.QtWidgets")
-    application = None if widgets is None else widgets.QApplication.instance()
 
-    if application is None:
+    if widgets is None:
         return None
 
     from PySide6.QtGui import QPalette
 
+    application = widgets.QApplication.instance() or widgets.QApplication([])
+
     return ApplicationLook(application.style().name(), QPalette(application.palette()))
 
 
-def look_left_behind(before: ApplicationLook | None, after: ApplicationLook | None) -> str | None:
+def look_left_behind(before: ApplicationLook, after: ApplicationLook) -> str | None:
     """Return what a module left changed on the shared application, or None for nothing.
 
     Args:
-        before: The look before the module's first test, or None where no
-            application was running yet.
+        before: The look before the module's first test.
         after: The look after the teardown of its last test.
-
-    A module that starts the application has no look before it to compare with.
-    Its application must then carry a style that Qt supplies.
     """
-
-    if after is None:
-        return None
-
-    if before is None:
-        return None if after.style else "a style that Qt does not supply"
 
     if after.style != before.style:
         return f"the style {after.style!r} in place of {before.style!r}"
@@ -1018,16 +1013,16 @@ def look_left_behind(before: ApplicationLook | None, after: ApplicationLook | No
     return None if after.palette == before.palette else "a different palette"
 
 
-#: The module whose tests are running, and the look before the first of them.
-_MODULE_LOOK = pytest.StashKey[tuple[Path, ApplicationLook | None]]()
+#: The look before the first test of the module whose tests are running.
+_LOOK_BEFORE_MODULE = pytest.StashKey[ApplicationLook | None]()
 
 
 @pytest.hookimpl(wrapper=True, tryfirst=True)
 def pytest_runtest_setup(item: pytest.Item) -> Iterator[None]:
     """Record the shared application's look before a module's first fixture runs (`PL-X54B`)."""
 
-    if _MODULE_LOOK not in item.config.stash:
-        item.config.stash[_MODULE_LOOK] = (item.path, application_look())
+    if _LOOK_BEFORE_MODULE not in item.config.stash:
+        item.config.stash[_LOOK_BEFORE_MODULE] = application_look()
 
     yield
 
@@ -1046,15 +1041,16 @@ def pytest_runtest_teardown(item: pytest.Item, nextitem: pytest.Item | None) -> 
 
     # Forgotten before the teardown runs, so that a teardown that fails cannot
     # leave this module's look behind for the next module to be compared with.
-    path, before = item.config.stash[_MODULE_LOOK]
-    del item.config.stash[_MODULE_LOOK]
+    before = item.config.stash[_LOOK_BEFORE_MODULE]
+    del item.config.stash[_LOOK_BEFORE_MODULE]
     yield
-    left = look_left_behind(before, application_look())
+    after = application_look()
+    left = None if before is None or after is None else look_left_behind(before, after)
 
     if left is not None:
         pytest.fail(
-            f"a test in {path.name} left {left} on the QApplication that every later test "
-            "in this process shares; put back the style and the palette that it found",
+            f"a test in {item.path.name} left {left} on the QApplication that every later "
+            "test in this process shares; put back the style and the palette that it found",
             pytrace=False,
         )
 

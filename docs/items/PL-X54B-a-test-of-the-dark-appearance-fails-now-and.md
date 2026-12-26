@@ -5,7 +5,7 @@ priority: P1
 effort: S
 status: done
 classes: defect, infra
-touches: tests/conftest.py, tests/benchmarks/test_frame_cost.py, tests/benchmarks/frame_cost.py, tests/unit/test_shared_application_look.py
+touches: tests/conftest.py, tests/benchmarks/frame_cost.py, tests/unit/test_shared_application_look.py
 deferred-from: v0.8.0 - filed 2026-12-26, after the 2026-12-10 freeze
 added: 2026-12-26
 closed: 2026-12-26
@@ -65,6 +65,8 @@ fixed. A first step is to make the test save the image it measured when it fails
 
 **What was ruled out.** A race while Qt draws: the check passed about 60,000 times on this container's x86 processor under load, and about 115,000 times on one of GitHub's ARM runners. A dark slider left over from the host's palette, which the paragraph above inferred from the pixel count: with any set of the ten declared roles left dark, the count is never 389. The earlier search ran the other files under `tests/integration/` before the test, and the cause is under `tests/benchmarks/`.
 
-**Fixed 2026-12-26.** `test_frame_cost.py` now starts a plain application before the harness can. `tests/conftest.py` compares the shared application's style and palette before a module's first test with those after its last, and fails that last test when they differ, naming the module. With the check alone and not the first fix, it named `test_frame_cost.py`. It compares modules and not single tests, because `test_qt_rendering.py` declares the light palette for all of its tests on purpose. A first version compared single tests and failed there. `_dark_share` and its limit are unchanged. The step of saving the image is dropped, because the check names the cause directly.
+**Fixed 2026-12-26.** `tests/conftest.py` now starts a plain application before a worker's first test, so the harness always finds one running and leaves its style alone. The conftest also compares the application's style and palette before a module's first test with those after its last, and fails that last test when they differ, naming the module. It compares modules and not single tests, because `test_qt_rendering.py` declares the light palette for all of its tests on purpose. A first version compared single tests and failed there. `_dark_share` and its limit are unchanged. The step of saving the image is dropped, because the check names the cause directly.
+
+**Blind review, 2026-12-26 (one pass).** It found that the check compared nothing but the style's name for a module that started the application itself, so a palette left behind there passed. Starting the plain application first closes that gap, and it replaced an earlier fix that started one inside `test_frame_cost.py` alone. The optional finding, to compare the application's font too, is not taken: the three test files that call `setFont` on the application each put the old font back, and no failure has come from it.
 
 **Generator check.** Not a generator: one test left one shared object changed, and the new check refuses the next one.
