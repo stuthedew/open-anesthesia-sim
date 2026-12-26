@@ -418,6 +418,12 @@ def unrecorded_milestones(
     "only the release being cut right now" where it has none.
 
     With neither, there is nothing to measure against and nothing is judged.
+
+    A cut may also have no item, because a milestone can be released with
+    nothing newly finished. Nothing is stamped then, and the version is the
+    only trace of a run that stopped before its notes, so a current version
+    with no notes file is named wherever an earlier version has one
+    (`PL-WWQR`).
     """
     floors = [version_key(name) for name in notes]
     if SEMVER_RE.match(current_version.strip()):
@@ -433,10 +439,28 @@ def unrecorded_milestones(
         for item in items
         if item.milestone and SEMVER_RE.match(item.milestone.strip())
     }
+    if SEMVER_RE.match(current_version.strip()) and any(
+        version_key(name) < version_key(current_version) for name in notes
+    ):
+        stamped.add(tag_name(current_version))
     return sorted(
         (name for name in stamped if name not in notes and version_key(name) >= floor),
         key=version_key,
     )
+
+
+def interrupted_state(name: str, stamped: int) -> str:
+    """What a cut of `name` that stopped before its notes left behind, as a clause.
+
+    `stamped` counts the items that carry the release's stamp. Where it is
+    zero, only the version field shows that the cut began.
+    """
+    left = (
+        f"{stamped} item(s) carry `milestone: {name}`"
+        if stamped
+        else f"the project's version is already {name.lstrip('v')}"
+    )
+    return f"{left} and {NOTES_DIR}/{notes_name(name)} was never written"
 
 
 def version_in(text: str) -> str:

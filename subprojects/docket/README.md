@@ -1320,6 +1320,13 @@ on a tier item is refused by the pin, in its words. Where the raised band would
 itself outrank a blocker, the write is refused with that error, naming the
 blocker to raise first; `set` writes one item.
 
+**A write that reopens a closed item empties `closed:`, `pr:` and `tests:`**,
+and prints each value that it removed (`PL-XHLZ`). Those fields say how the item
+closed. Left in place, the first two made `docket trend` count the item both as
+closed and as open, and a second close kept the first date. `docket check`
+refuses all three on an open item. `verify:` stays, because an open item may
+carry one.
+
 **A write that moves a status into `done` or `dropped` names the items that
 closure just took the last recorded blocker off.** The reverse of `blocked-by`
 is derived rather than stored: a `blocking:` field was considered and refused,
@@ -2268,8 +2275,10 @@ counts side by side (`PL-1MKQ`).
 
 So the cut of a named version is idempotent instead. `release.unrecorded_milestones`
 defines an interrupted cut once — a milestone stamped in the store that no
-notes file records — and both halves of the repair read it: `cmd_release`
-folds those items back in and re-cuts the whole release, and
+notes file records, or a current version with no notes file where an earlier
+version has one, which is the only trace that a cut with no items leaves
+(`PL-WWQR`) — and both halves of the repair read it: `cmd_release`
+folds any stamped items back in and re-cuts the whole release, and
 `checks._check_release_notes` reports the state as an error wherever the
 re-run has not happened. The digest's `Releasable:` line and `status`'s
 `Unreleased:` line read it too, through `cli._interrupted`, and name the
@@ -3100,7 +3109,9 @@ diffs behind it return nothing where no merge base resolves, so a truncated
 checkout under-reports and no branch is ever accused of an edit it did not
 make. Reopening the item is the way out and needs no flag, because an item
 whose status admits the work is unfinished is no longer claiming the record
-showed it.
+showed it. An item that a release has shipped cannot be reopened, because that
+release's notes name it, so the error says to file a new item instead
+(`PL-1C2S`).
 
 Which tree the record was true of is already recorded, and by `pr` rather
 than by a second field. The pull request outlives the squash-merge that
