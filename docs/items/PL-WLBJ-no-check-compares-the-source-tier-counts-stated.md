@@ -66,6 +66,48 @@ has moved from copied to checked still follows it; `docs/apparatus.md`, whose
 one-line summary of the tool is unchanged; and `ROADMAP.md`, where the three
 lines naming a stored amount are about the agent accounting identity.
 
+**What the two blind reviews found, 2026-12-26.** Nine findings over two passes,
+four of them the same fault seen twice. All nine are fixed.
+
+1. should-fix, both passes. The printing code of `tools/source_tier_counts.py`
+   still counted the stored values with a loop of its own, although the commit
+   message said the counting had moved into `totals()`. The two disagreed on a
+   value claimed by an entry that is cited and not adopted: the printed report
+   dropped it from every line, and `totals()` refused to count. `main` also kept
+   its own copy of the file-reading loop. Fixed: one function,
+   `stored_value_tiers()`, gives the tier of each stored value, and the printed
+   report, the totals and the test all read it. The printed report is unchanged,
+   byte for byte, against the run before the change.
+2. should-fix, both passes. The count of rows that adopt a source other than
+   Gas Man was worked out as every value minus the tier-3 values minus the
+   unsourced ones, which treats tier 3 and Gas Man as the same thing, and the
+   test's docstring said another test checked that. It did not. Fixed: a new
+   test reads the citation of every adopted tier-3 entry and fails where one
+   does not name Gas Man, which is what adopting a second simulator's parameter
+   set would look like.
+3. should-fix, pass 1. "The three blood:gas coefficients" was counted as the
+   tier-3 values of the three agent files, which is the same number only while
+   the blood:gas coefficient is the one tier-3 value in each. Fixed: the count
+   now reads the stored value named `blood_gas_partition_coefficient`.
+4. should-fix, pass 2. Nothing ran `doc_check.check_source_tiers`, which the
+   tool refuses to print a count without. The pass measured both cases: a
+   misspelt path in an `authority_for` list moves a value to no tier, and a
+   second entry naming one value moves it to another tier, each quietly. Fixed:
+   a test runs that check, so the fault is named where it is, and
+   `stored_value_tiers()` refuses a value claimed by two adopted entries.
+5. should-fix, both passes. The new sentence in `docs/ARCHITECTURE.md` claimed
+   more than was built, because several counts in the same two subsections are
+   still unchecked. Fixed: the sentence now says which counts the test reads.
+6. optional, pass 1. Two adopted entries claiming one stored value let the
+   later entry win with no complaint. Fixed with finding 4.
+
+**Detection measured again after the fixes, 2026-12-26.** The 22 changed counts
+are still caught, and so are five changes to the data: an adopted source moved
+between tiers, an adopted source no longer covering its values, a tier-3
+citation that stops naming Gas Man, a misspelt path in an `authority_for` list,
+and the blood:gas coefficient resting on a primary measurement instead of Gas
+Man. Each of the last three failed the test written for it.
+
 **What is still unchecked.** `PL-V0W7` records the seven counts inside the list
 of rows that adopt a source other than Gas Man, and four more counts of values
 and of cited papers in the same two subsections.

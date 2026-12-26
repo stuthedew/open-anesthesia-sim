@@ -85,37 +85,61 @@ def parameter_documents(root: Path) -> dict[str, Any]:
     return documents
 
 
+def stored_value_tiers(documents: Mapping[str, Any]) -> dict[str, dict[str, str | None]]:
+    """For each file, the tier of the source adopted for each stored value.
+
+    The tier is None for a value that no adopted entry covers.
+
+    Raises `ValueError` where an entry that is cited and not adopted claims a
+    value, or where two adopted entries claim the same one. Either way the value
+    belongs to no single tier, and counting it under one would be a plausible
+    wrong number. `doc_check.check_source_tiers` reports the same faults with
+    the rest of its report, and `main` runs it first.
+    """
+
+    tiers: dict[str, dict[str, str | None]] = {}
+    for relative, document in documents.items():
+        sources = document["sources"]
+        adopted: dict[str, str] = {}
+        for entry in sources:
+            if not entry["adopted"]:
+                continue
+            for path in entry["authority_for"]:
+                if path in adopted:
+                    raise ValueError(
+                        f"{relative}: {path} rests on two adopted entries, so it belongs to "
+                        "no single tier"
+                    )
+                adopted[path] = entry["tier"]
+
+        for entry in sources:
+            if entry["adopted"]:
+                continue
+            for path in entry["authority_for"]:
+                if path not in adopted:
+                    raise ValueError(
+                        f"{relative}: {path} rests on an entry that is cited and not adopted, "
+                        "so it belongs to no tier and to no count"
+                    )
+
+        tiers[relative] = {
+            leaf: adopted.get(leaf) for leaf, _value in doc_check._leaf_numbers(document)
+        }
+
+    return tiers
+
+
 def totals(documents: Mapping[str, Any]) -> Totals:
     """The stored values of every file, by the tier of the source adopted for each."""
 
     by_tier = dict.fromkeys(doc_check.SOURCE_TIERS, 0)
     with_no_adopted_source = 0
-    for relative, document in documents.items():
-        sources = document["sources"]
-        leaves = [key_path for key_path, _value in doc_check._leaf_numbers(document)]
-        authority = {
-            path: index
-            for index, entry in enumerate(sources)
-            if entry["adopted"]
-            for path in entry["authority_for"]
-        }
-        claimed_but_not_adopted = [
-            path
-            for entry in sources
-            if not entry["adopted"]
-            for path in entry["authority_for"]
-            if path not in authority
-        ]
-        if claimed_but_not_adopted:
-            raise ValueError(
-                f"{relative}: {', '.join(claimed_but_not_adopted)} rest on an entry that is "
-                "cited and not adopted, so they belong to no tier and to no count"
-            )
-        for leaf in leaves:
-            if leaf in authority:
-                by_tier[sources[authority[leaf]]["tier"]] += 1
-            else:
+    for file_tiers in stored_value_tiers(documents).values():
+        for tier in file_tiers.values():
+            if tier is None:
                 with_no_adopted_source += 1
+            else:
+                by_tier[tier] += 1
 
     return Totals(by_tier=by_tier, with_no_adopted_source=with_no_adopted_source)
 
@@ -134,38 +158,39 @@ def _refuse(problems: Sequence[str]) -> int:
 
 def _format(documents: Mapping[str, Any]) -> str:
     """The per-file groups and the totals, for documents that pass `check_source_tiers`."""
+    tiers = stored_value_tiers(documents)
+    counts = totals(documents)
     lines = [
         "Stored values by the tier of the source adopted for each, read from each sources "
         f"entry's authority_for under {doc_check.PACKAGE_ROOT}/data/.",
         "",
     ]
-    values = dict.fromkeys(doc_check.SOURCE_TIERS, 0)
-    unadopted_values = 0
     adopted = dict.fromkeys(doc_check.SOURCE_TIERS, 0)
     cited = 0
     for relative, document in documents.items():
         sources = document["sources"]
-        leaves = [key_path for key_path, _value in doc_check._leaf_numbers(document)]
+        file_tiers = tiers[relative]
         authority = {
-            path: index for index, entry in enumerate(sources) for path in entry["authority_for"]
+            path: index
+            for index, entry in enumerate(sources)
+            if entry["adopted"]
+            for path in entry["authority_for"]
         }
-        lines.append(f"{relative}: {_stored(len(leaves))}")
+        lines.append(f"{relative}: {_stored(len(file_tiers))}")
         for tier in doc_check.SOURCE_TIERS:
-            covered = [
-                (
-                    doc_check._short_citation(entry),
-                    [leaf for leaf in leaves if authority.get(leaf) == index],
-                )
-                for index, entry in enumerate(sources)
-                if entry["adopted"] and entry["tier"] == tier
-            ]
-            count = sum(len(named) for _citation, named in covered)
-            values[tier] += count
+            count = sum(1 for adopted_tier in file_tiers.values() if adopted_tier == tier)
             if count:
+                covered = [
+                    (
+                        doc_check._short_citation(entry),
+                        [leaf for leaf in file_tiers if authority.get(leaf) == index],
+                    )
+                    for index, entry in enumerate(sources)
+                    if entry["adopted"] and entry["tier"] == tier
+                ]
                 lines.append(f"  {LABELS[tier]}: {count}")
                 lines.extend(f"    {citation}: {', '.join(named)}" for citation, named in covered)
-        unnamed = [leaf for leaf in leaves if leaf not in authority]
-        unadopted_values += len(unnamed)
+        unnamed = [leaf for leaf, adopted_tier in file_tiers.items() if adopted_tier is None]
         if unnamed:
             lines.append(f"  no adopted source: {len(unnamed)}")
             lines.append(f"    {', '.join(unnamed)}")
@@ -175,12 +200,12 @@ def _format(documents: Mapping[str, Any]) -> str:
             else:
                 cited += 1
 
-    by_tier = ", ".join(f"{values[tier]} {LABELS[tier]}" for tier in doc_check.SOURCE_TIERS)
+    by_tier = ", ".join(f"{counts.by_tier[tier]} {LABELS[tier]}" for tier in doc_check.SOURCE_TIERS)
     entries = ", ".join(f"{adopted[tier]} tier {number}" for number, tier in TIERS)
     lines.append("")
     lines.append(
-        f"All files: {_stored(sum(values.values()) + unadopted_values)} - {by_tier}, "
-        f"{unadopted_values} with no adopted source."
+        f"All files: {_stored(counts.stored)} - {by_tier}, "
+        f"{counts.with_no_adopted_source} with no adopted source."
     )
     lines.append(
         f"sources entries: {sum(adopted.values()) + cited} - {sum(adopted.values())} adopted "
@@ -196,20 +221,22 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"source_tier_counts: no data directory at {data_root}", file=sys.stderr)
         return 2
 
-    documents: dict[str, Any] = {}
-    for data_path in doc_check.parameter_data_files(root):
-        relative = data_path.relative_to(root / doc_check.PACKAGE_ROOT).as_posix()
-        try:
-            documents[relative] = json.loads(data_path.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as error:
-            return _refuse([f"{relative}: cannot be read as JSON ({error})"])
+    try:
+        documents = parameter_documents(root)
+    except ValueError as error:
+        return _refuse([str(error)])
 
     report = doc_check.Report()
     doc_check.check_source_tiers(root, report)
     if report.errors:
         return _refuse(report.errors)
 
-    print(_format(documents))
+    try:
+        report_text = _format(documents)
+    except ValueError as error:
+        return _refuse([str(error)])
+
+    print(report_text)
     return 0
 
 

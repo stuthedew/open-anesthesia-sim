@@ -38,6 +38,9 @@ PARAMETERS_PATH = DOCS / "PARAMETERS.md"
 MODEL_SECTION = "### How sources are ranked"
 PARAMETERS_SECTION = "#### Where this project stands"
 
+#: The stored value that both documents count as the blood:gas coefficient.
+BLOOD_GAS_KEY = "blood_gas_partition_coefficient"
+
 #: Where each kind of parameter file sits, as `parameter_documents` names it.
 AGENT_DIRECTORY = "data/agents/"
 MACHINE_DIRECTORY = "data/machines/"
@@ -169,6 +172,42 @@ def _expected_counts() -> tuple[int, int, int, int, int]:
     return totals.stored, tier_1, tier_2, tier_3, totals.with_no_adopted_source
 
 
+def test_the_links_from_stored_values_to_sources_are_sound() -> None:
+    """Each stored value rests on one adopted source entry, or on none.
+
+    A misspelt path in an entry's `authority_for`, or a value claimed by two
+    entries, moves that value to another tier or to no tier at all. Every count
+    below would then be compared against a wrong number, and would fail saying
+    that the documents need rewording when the fault is in a data file.
+    """
+
+    report = doc_check.Report()
+    doc_check.check_source_tiers(ROOT, report)
+
+    assert report.errors == []
+
+
+def test_every_adopted_tier_3_source_is_the_gas_man_set() -> None:
+    """Both documents say that the tier-3 values all come from Gas Man.
+
+    `docs/MODEL.md` § "How sources are ranked" defines tier 3 as another
+    simulator's parameter set, and names Gas Man as this project's. The counts
+    of Gas Man rows in both documents are worked out here from the tier, so
+    adopting a second simulator's set has to fail rather than pass quietly.
+    """
+
+    tier_3 = _tiers()[2]
+    for relative, document in _documents().items():
+        for entry in document["sources"]:
+            if not (entry["adopted"] and entry["tier"] == tier_3):
+                continue
+            assert "Gas Man" in entry["citation"], (
+                f"{relative} adopts a tier-3 source that does not name Gas Man: "
+                f"{entry['citation'][:80]}. Both documents say the tier-3 values all come from "
+                "Gas Man, so they need rewording and so do the counts worked out from the tier."
+            )
+
+
 def test_the_counted_files_are_the_data_files_the_simulator_loads() -> None:
     """Every file behind the counts is one the simulator reads, and it loads."""
 
@@ -207,15 +246,22 @@ def test_the_parameters_document_states_the_counts_of_the_data_files() -> None:
 
 
 def _tier_3_split() -> tuple[int, int, int, int]:
-    """The tier-3 values in all files, in the agent files, and in the patient file,
-    then every stored value in the patient file."""
+    """The four counts both documents state about the tier-3 values: all of them,
+    the blood:gas coefficients among them, those in the patient file, and every
+    stored value in that file."""
 
     tier_3 = _tiers()[2]
+    blood_gas = sum(
+        1
+        for file_tiers in source_tier_counts.stored_value_tiers(_documents()).values()
+        for leaf, tier in file_tiers.items()
+        if leaf == BLOOD_GAS_KEY and tier == tier_3
+    )
     patient = source_tier_counts.totals(_under(PATIENT_DIRECTORY))
 
     return (
         source_tier_counts.totals(_documents()).by_tier[tier_3],
-        source_tier_counts.totals(_under(AGENT_DIRECTORY)).by_tier[tier_3],
+        blood_gas,
         patient.by_tier[tier_3],
         patient.stored,
     )
@@ -226,7 +272,10 @@ def test_the_model_document_splits_the_tier_3_values_as_the_files_do() -> None:
 
     stated = _one(MODEL_TIER_3_SPLIT, _section(MODEL_PATH, MODEL_SECTION))
 
-    assert tuple(_count(printed) for printed in stated) == _tier_3_split()
+    assert tuple(_count(printed) for printed in stated) == _tier_3_split(), (
+        "the sentence counts the tier-3 values, the blood:gas coefficients among them, and how "
+        "many of the patient parameters are tier 3"
+    )
 
 
 def test_the_parameters_document_splits_the_tier_3_rows_as_the_files_do() -> None:
@@ -234,7 +283,10 @@ def test_the_parameters_document_splits_the_tier_3_rows_as_the_files_do() -> Non
 
     stated = _one(PARAMETERS_TIER_3_SPLIT, _section(PARAMETERS_PATH, PARAMETERS_SECTION))
 
-    assert tuple(_count(printed) for printed in stated) == _tier_3_split()
+    assert tuple(_count(printed) for printed in stated) == _tier_3_split(), (
+        "the sentence counts the tier-3 rows, the blood:gas coefficients among them, and how "
+        "many of the reference adult's parameters are tier 3"
+    )
 
 
 @pytest.mark.parametrize("pattern", OTHER_SOURCE_SENTENCES, ids=("list", "developer-note"))
@@ -242,8 +294,8 @@ def test_the_parameters_document_counts_the_rows_that_adopt_another_source(patte
     """Both places that count the rows resting on a source other than Gas Man.
 
     Every tier-3 row is Gas Man's, which
-    `test_the_parameters_document_splits_the_tier_3_rows_as_the_files_do` checks,
-    and two rows adopt no source at all, so the rest adopt another source.
+    `test_every_adopted_tier_3_source_is_the_gas_man_set` checks, and two rows
+    adopt no source at all, so the rest adopt another source.
     """
 
     totals = source_tier_counts.totals(_documents())
