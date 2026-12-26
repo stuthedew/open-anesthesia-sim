@@ -5687,7 +5687,61 @@ def cmd_claim(args: argparse.Namespace) -> int:
     if written.code == claiming.CLAIMED:
         for line in _draft_at_claim(args, inv, args.ids):
             print(line)
+        for line in _start_brief(args, inv, args.ids):
+            print(line)
     return written.code
+
+
+#: What an item's own status asks for before the work, printed at its claim.
+FIRST_STEP = {
+    "untriaged": "untriaged - triage it first, in this session",
+    "needs-decision": "needs-decision - take the design round first, in item files only",
+}
+
+
+def _start_brief(args: argparse.Namespace, inv: Invocation, keys: Sequence[str]) -> list[str]:
+    """What a session has to know before it starts the items it has just claimed (`PL-Z5WB`).
+
+    Each fact is one another command already reads, and a session was asked to
+    remember the command. Printed at the claim, it arrives when it is needed:
+    the step the item's status asks for first, a status another branch moved,
+    the `RE-CONFIRM` reading of an old item, and the declared files that a live
+    branch has already changed. A line prints only where it applies, so a claim
+    with nothing to say about it prints nothing. It refuses nothing, because the
+    claim is already made.
+    """
+    _, items, config = _load(args)
+    claimed = [item for key in keys if (item := find_item(items, key)) is not None]
+    if not claimed or inv.git is None:
+        return []
+    today = args.today or date.today()
+    flight = _flight(args)
+    files = files_in_flight(inv.root, flight, runner=inv.git)
+    lines: list[str] = []
+    for item in claimed:
+        said: list[str] = []
+        if item.status in FIRST_STEP:
+            said.append(f"  {FIRST_STEP[item.status]}")
+        said.extend(render.format_status_elsewhere(_holdings(args), item.identifier, _now(args)))
+        if item.added is None or (today - item.added).days > config.recheck_after_days:
+            said.append(_since_filed(args, item, inv.root, config))
+        for entry in observed_conflicts(item, files):
+            said.append(f"  {entry.describe()} has changed files this item declares:")
+            said.extend(f"    {path}" for path in entry.paths)
+        if said:
+            lines.extend([f"claim: before you start {item.identifier}:", *said])
+    # `claiming.claim` has already named the branches it could not read. What
+    # only this read asked for, their changed files, is said here.
+    if not files.known:
+        lines.append(
+            f"claim: which files live branches have changed was not read: {files.declined}"
+        )
+    elif files.unreadable:
+        lines.append(
+            "claim: the changed files of these branches were not read: "
+            f"{', '.join(files.unreadable)}"
+        )
+    return lines
 
 
 #: The longest title a draft opened at the claim is given. The title is a

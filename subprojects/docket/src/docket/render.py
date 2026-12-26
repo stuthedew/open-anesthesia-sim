@@ -2636,6 +2636,24 @@ def format_holds(read: Holdings, item_id: str, now: datetime) -> str:
     return "\n".join(lines)
 
 
+def format_status_elsewhere(read: Holdings, item_id: str, now: datetime) -> list[str]:
+    """Each other branch that moved an item's status, for the brief `claim` prints.
+
+    `format_holds` leaves these out once the item is claimed, because a claim is
+    then what holds it. The session that has just claimed the item still has to
+    read that branch's copy, which lands over its own.
+    """
+    key = item_id.upper()
+    marked: set[str] = set()
+    lines: list[str] = []
+    for hold in read.dispositions:
+        if hold.key == key and hold.state == LIVE and not _ours(hold, read):
+            if hold.ref not in marked:
+                lines.extend(_other_hold(hold, item_id, read, now))
+            marked.add(hold.ref)
+    return lines
+
+
 def _only_on_a_branch(items: Sequence[StrandedItem]) -> str:
     """The digest's and `branch`'s one line naming items that exist only on a branch."""
     named = ", ".join(f"{item.identifier} ({_gloss(item.title)})" for item in items[:2])

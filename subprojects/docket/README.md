@@ -722,6 +722,12 @@ there: the base's own commits are never read for claims. A claim counts only
 for the branch its token names, so a branch that merged the claiming one, or
 cherry-picked its commit, holds nothing by it.
 
+**`claim` then prints what the session has to know before it starts**
+(`PL-Z5WB`): the step that the item's own status asks for first, a status that
+another branch moved, the `RE-CONFIRM` reading of an old item, and each declared
+file that a live branch has already changed. Each line prints only where it
+applies, and none of them refuses the claim.
+
 **It holds under a lease, which answers the objection that kept it derived.**
 A recorded mark was refused because a session that crashes leaves the item
 marked in progress forever (`PL-BHVM`). A claim lapses once its branch goes
