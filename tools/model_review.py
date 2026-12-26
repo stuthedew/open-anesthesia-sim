@@ -254,9 +254,11 @@ def read_merges(root: Path, base: str) -> dict[int, Merge]:
     """Every squash merge on `base`, by pull request number."""
     # The whole history with its line counts took 9.6 seconds on 2026-12-26, and
     # an ordinary git call is stopped at 10.
-    whole = ("--first-parent", "--numstat", "--format=%x1e%H%x01%cI%x01%B")
+    listing = changed_path_args(
+        "log", "--first-parent", "--numstat", "--format=%x1e%H%x01%cI%x01%B", base
+    )
     try:
-        log = read_git(changed_path_args("log", *whole, base), root, timeout=LONG_GIT_TIMEOUT)
+        log = read_git(listing, root, timeout=LONG_GIT_TIMEOUT)
     except GitUnanswered as error:
         raise Declined(f"the history of {base} could not be read: {error}") from error
     merges: dict[int, Merge] = {}
