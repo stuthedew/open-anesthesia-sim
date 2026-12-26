@@ -20,7 +20,8 @@ and however the command is spelt. The session's hooks stay as early warnings.
 restores it. The rules live in repository settings, where an edit leaves no
 commit, and a guard that trusted them unread would keep passing after one was
 switched off. `required_checks_check.py` reads the required status checks the
-same way, and this runs beside it as a step of the `checks` job.
+same way, and this runs beside it as a step of the `checks-part-1` job, so it
+adds no check name.
 
 **What GitHub is asked**, each without a credential on a public repository
 (measured 2026-11-11):

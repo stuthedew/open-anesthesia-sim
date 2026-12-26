@@ -1,4 +1,4 @@
-"""Archive, then delete, every `claude/` branch whose work is finished.
+"""Archive, then delete, every agent branch whose work is finished.
 
 **The failure** (`PL-X8SV`). GitHub deletes a head branch only when that
 branch's own pull request merges, and a session cannot delete one at all

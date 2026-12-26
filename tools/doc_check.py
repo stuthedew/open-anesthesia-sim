@@ -10,10 +10,6 @@ and a judgment on every hit, run at the end of a session, by hand. It leaks:
 The failure modes the sweep looks for that need no judgment at all are
 checked here, and never left to a session to remember:
 
-- **Package map.** Every module under `src/anesthesia_sim/` appears in the
-  matching tree in `docs/ARCHITECTURE.md`, every module under `tools/` in
-  the one in `docs/apparatus.md`, and every path those trees name still
-  exists.
 - **Provenance table.** Every scientific constant in a `data/**/*.json` file
   has exactly one row in `docs/PARAMETERS.md`'s provenance table, and every row
   names a key that file actually holds, carrying the value the table states.
@@ -475,12 +471,9 @@ GIT_UNAVAILABLE = (OSError, subprocess.SubprocessError)
 # clause itself.
 UNREADABLE = (OSError, UnicodeDecodeError)
 
-# Where the package maps live, and where the provenance table lives. The
-# simulator's map and the apparatus's are separate documents since `PL-KRGY`,
-# and each is held to the tree on its own, so neither can pass on the other's.
+# The simulator's map and the apparatus's, which are separate documents since `PL-KRGY`.
 ARCHITECTURE = Path("docs/ARCHITECTURE.md")
 APPARATUS_MAP = Path("docs/apparatus.md")
-PACKAGE_MAPS = (ARCHITECTURE, APPARATUS_MAP)
 MODEL = Path(MODEL_DOC)
 # What the interface must show and do, which was part of `docs/MODEL.md` until
 # `PL-CTXZ` moved it out.
@@ -523,8 +516,8 @@ PACKAGE_ROOT = PurePosixPath(PACKAGE_DIR)
 # (`PL-KXTL`).
 NON_PARAMETER_DATA_DIRS = frozenset({"workspaces"})
 
-# Directories that hold no reviewable source, so nothing in them belongs in a
-# package map and nothing in them answers a path citation.
+# Directories that hold no reviewable source, so nothing in them answers a path
+# citation.
 IGNORED_DIRS = frozenset(
     {
         ".git",
@@ -538,12 +531,6 @@ IGNORED_DIRS = frozenset(
         "dist",
     }
 )
-
-# What a package map is expected to account for. `__init__.py` is excluded
-# because it carries no behavior here and listing five of them would bury the
-# modules that do.
-MAPPED_SUFFIXES = frozenset({".py", ".json"})
-UNMAPPED_NAMES = frozenset({"__init__.py"})
 
 # Suffixes that make a code span a claim about a file in this repository.
 # A span without one of these is prose or an identifier (`Entry.model_guidance`,
@@ -569,18 +556,11 @@ NON_PARAMETER_KEYS = frozenset({"schema_version", "sources", "provenance_gap"})
 # and `tests/unit/test_parameters.py` fails if the two ever disagree.
 SOURCE_TIERS = ("primary", "secondary", "reference-implementation")
 
-# regex: a root line of a hand-drawn directory tree is a flat token, a path that ends in a slash,
-# and no parser reads these trees.
-TREE_ROOT_RE = re.compile(r"^(?P<path>[\w./-]+/)$")
 #: A source file's name as the reference index writes one, the whole of a code
 #: span: `name.pdf`.
 # regex: a reference file's name is a flat token of a fixed shape, a name with one of four
 # extensions.
 REFERENCE_FILE_RE = re.compile(r"[\w][\w.-]*\.(?:pdf|txt|csv|json)")
-# regex: a line of a drawn tree is a flat run of drawing characters before a name, and no parser
-# reads these trees.
-TREE_ENTRY_RE = re.compile(r"^(?P<indent>(?:(?:│   )|(?:    ))*)(?:├──|└──) (?P<name>\S+)")
-
 # A soft break (CommonMark 0.31.2 § 6.8) is `markdown.SOFT_BREAK`, imported
 # above. Every reader of a phrase the documents may wrap takes its whitespace
 # from it, rather than each meeting the wrap one capture at a time
@@ -1670,26 +1650,6 @@ class ResidentInstructions:
         return [row for row in self.deltas() if abs(row[1]) >= MATERIAL_RESIDENT_DELTA]
 
 
-@dataclass(frozen=True)
-class TreeMap:
-    """One package-map tree, as drawn in `docs/ARCHITECTURE.md` or `docs/apparatus.md`."""
-
-    root: PurePosixPath
-    line: int
-    files: frozenset[PurePosixPath]
-    # Directories drawn without any children beneath them. Such an entry
-    # stands for its whole subtree — a unit documented by its own README
-    # rather than module by module — so files under it are covered without
-    # being listed. No live tree draws one, so the two tests named in
-    # `docs/apparatus.md` hold both directions of it; the mechanism is kept
-    # because a subtree with its own documentation is the case it exists for.
-    covered_dirs: frozenset[PurePosixPath]
-
-    @property
-    def entries(self) -> frozenset[PurePosixPath]:
-        return self.files | self.covered_dirs
-
-
 def _line_of(text: str, offset: int) -> int:
     return text.count("\n", 0, offset) + 1
 
@@ -1771,110 +1731,6 @@ def _from_column(line: str, column: int) -> str:
             return line[index:]
         width = width + 4 - width % 4 if character == "\t" else width + 1
     return ""
-
-
-def parse_tree(root: Path, start_line: int, block: list[str]) -> TreeMap | None:
-    """Read one fenced block as a package-map tree, or decline it.
-
-    A block is a tree when its first line is a lone directory path that
-    exists. That is what separates the package maps from the layering and
-    data-flow diagrams drawn in the same file with the same fence.
-    """
-    body = [line for line in block if line.strip()]
-    if not body:
-        return None
-    match = TREE_ROOT_RE.match(body[0].strip())
-    if match is None:
-        return None
-    tree_root = PurePosixPath(match.group("path").rstrip("/"))
-    if not (root / tree_root).is_dir():
-        return None
-
-    files: set[PurePosixPath] = set()
-    directories: set[PurePosixPath] = set()
-    parents: set[PurePosixPath] = set()
-    stack: list[str] = []
-
-    for line in body[1:]:
-        entry = TREE_ENTRY_RE.match(line)
-        if entry is None:
-            continue
-        depth = len(entry.group("indent")) // 4
-        name = entry.group("name")
-        del stack[depth:]
-        stack.append(name.rstrip("/"))
-        for expanded in _expand_braces("/".join(stack)):
-            path = tree_root / expanded
-            if name.endswith("/"):
-                directories.add(path)
-            else:
-                files.add(path)
-            if depth:
-                parents.add(path.parent)
-
-    return TreeMap(
-        root=tree_root,
-        line=start_line,
-        files=frozenset(files),
-        covered_dirs=frozenset(directories - parents),
-    )
-
-
-def _mapped_candidates(root: Path, tree_root: PurePosixPath) -> list[PurePosixPath]:
-    """Files under a mapped root that a package map is expected to account for."""
-    base = root / tree_root
-    return [
-        tree_root / PurePosixPath(path.relative_to(base).as_posix())
-        for path in _walk(root, tree_root)
-        if path.suffix in MAPPED_SUFFIXES and path.name not in UNMAPPED_NAMES
-    ]
-
-
-def check_package_maps(root: Path, report: Report) -> None:
-    """Hold each `PACKAGE_MAPS` document's trees to the tree on disk, both ways.
-
-    Each document is read on its own and each must draw a tree, so one that
-    loses its map fails rather than passing on the other's. Read from
-    `docs/ARCHITECTURE.md` alone, as it was, the `tools/` tree would have gone
-    unchecked the moment `PL-KRGY` moved it to `docs/apparatus.md`.
-    """
-    for document in PACKAGE_MAPS:
-        _check_package_map(root, document, report)
-
-
-def _check_package_map(root: Path, document: Path, report: Report) -> None:
-    """Hold one document's trees to the tree on disk, both ways."""
-    path = root / document
-    if not path.is_file():
-        report.errors.append(f"{document}: missing; the package map cannot be checked")
-        return
-
-    text = path.read_text(encoding="utf-8")
-    trees = [
-        tree
-        for start, block in _fenced_blocks(text)
-        if (tree := parse_tree(root, start, block)) is not None
-    ]
-    if not trees:
-        report.errors.append(
-            f"{document}: no package-map tree found; either the file lost its map or the "
-            "tree format changed and this check has gone blind"
-        )
-        return
-
-    for tree in trees:
-        where = f"{document} (package map at line {tree.line})"
-
-        for entry in sorted(tree.entries):
-            if not (root / entry).exists():
-                report.errors.append(f"{where}: lists {entry}, which does not exist")
-
-        for candidate in _mapped_candidates(root, tree.root):
-            if candidate in tree.files:
-                continue
-            if any(parent in tree.covered_dirs for parent in candidate.parents):
-                continue
-            report.errors.append(f"{where}: does not list {candidate}")
 
 
 def _leaf_numbers(node: object, prefix: str = "") -> Iterator[tuple[str, float]]:
@@ -6993,11 +6849,10 @@ def _code_spans(text: str) -> list[re.Match[str]]:
     The prose is read a statement at a time (`_statement_spans`), so a span
     wrapped across a line break is one span, a fence's own backticks open none,
     and a stray backtick pairs with nothing past its own statement. CommonMark
-    reads no span inside a fence, but a package map's comments cite paths as
-    spans, and the maps in `docs/ARCHITECTURE.md` and `docs/apparatus.md` are
-    held to the tree that way; so each fenced line is then read on its own, as
-    every line was read before
-    `PL-9L39`. Offsets are the document's either way.
+    reads no span inside a fence, but the summaries in the package maps of
+    `docs/ARCHITECTURE.md` and `docs/apparatus.md` cite paths as spans; so each
+    fenced line is then read on its own, as every line was read before `PL-9L39`.
+    Offsets are the document's either way.
     """
     spans = list(_statement_spans(text))
     fenced = _fenced_lines(text)
@@ -9934,6 +9789,17 @@ GATE_ONLY: dict[str, tuple[str, str]] = {
         "title and skips silently with no token, no network or no pull request, so it "
         "can never be the merge gate's answer, and CI reads the event instead (`PL-J3BB`)",
     ),
+    "tools/package_map_check.py": (
+        "ci",
+        "the refusing mode: a gate that wrote the maps it checks would pass a branch whose "
+        "committed maps are stale, so CI refuses one, and `make check` runs `--write` below "
+        "(`PL-RNPK`)",
+    ),
+    "tools/package_map_check.py --write": (
+        "local",
+        "the writing mode: it rewrites each package map from the files' own summaries, so a "
+        "new module needs no second edit, and CI runs the refusing mode above (`PL-RNPK`)",
+    ),
     "tools/rules_paths_check.py": (
         "ci",
         "the refusing mode: CI must not rewrite the apparatus standard's `paths:`, "
@@ -11477,7 +11343,6 @@ def _analyze(root: Path, *, digest: bool) -> Report:
     if not documents:
         report.errors.append("no documentation files found; is this a repository checkout?")
         return report
-    check_package_maps(root, report)
     check_provenance(root, report)
     check_source_tiers(root, report)
     check_prose_provenance(root, report)
@@ -11596,7 +11461,7 @@ def format_check(report: Report) -> str:
         lines.extend(f"  {message}" for message in report.declined)
     if not report.errors and not report.advisories and not report.declined:
         lines.append(
-            "Package map, provenance table, citations, release train, current "
+            "Provenance table, citations, release train, current "
             "baseline, release tags, documented make targets and CI paths all resolve, as do "
             "the citations in the documentation, the queue and the source docstrings."
         )
@@ -11651,7 +11516,7 @@ def adds_a_file(patch: str) -> bool:
 
 
 # A term's shape decides how it is searched for, because the two shapes carry
-# different risk. `doc_check.py`, `changed_tokens` and `TreeMap` cannot be
+# different risk. `doc_check.py`, `changed_tokens` and `BoundFamily` cannot be
 # written by accident in an English sentence, so they are searched for as bare
 # words wherever they appear. A term that is *also* an ordinary word -
 # `settle`, `render`, `check`, `model` - is searched for only where the line

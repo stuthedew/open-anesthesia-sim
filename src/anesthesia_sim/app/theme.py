@@ -1,4 +1,4 @@
-"""Shared color and spacing constants for the interface."""
+"""Every color the interface draws, and its shared type sizes, spacing and dash patterns."""
 
 from dataclasses import dataclass
 from typing import Final

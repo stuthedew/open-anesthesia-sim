@@ -1,11 +1,11 @@
-"""The dashboard's leaf widgets, which show what `dashboard_frame` gives them and decide nothing.
+"""The dashboard's leaf widgets, which show what `dashboard_frame` gives them.
 
 These are the Qt widgets for everything on the dashboard that is not a plot:
 a readout panel and the row of panels, a setting slider, the notice banner,
 the new-case confirmation and the window's opening geometry. Each widget is
 written from a `dashboard_frame` value, such as a `Readout`, a
 `SettingReadout` or a `NewCaseQuestion`. A widget reads nothing from the
-simulation, formats no number and never chooses between two strings. So
+simulation, formats no modeled value and never chooses between two strings. So
 every claim a user sees stays where `tests/unit/test_dashboard_frame.py`
 can test it without a display (`PL-25KS`, decision D2). What a widget does
 own is layout arithmetic: how wide a panel must be, how many columns a row

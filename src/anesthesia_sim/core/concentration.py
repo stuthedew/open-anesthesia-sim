@@ -1,5 +1,4 @@
-"""The dimensionless forms in which one concentration is written, and the
-conversions between them.
+"""The dimensionless forms that one concentration is written in, and the conversions between them.
 
 This module implements `docs/VERIFICATION.md` § "Concentrations". Its scope comes from
 that section rather than from the word in the module's name. The section

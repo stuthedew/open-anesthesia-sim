@@ -219,6 +219,12 @@ check: sync
 # `workflow_paths`, so a path added to the lane needs no second edit. CI runs
 # it without `--write`, and so refuses a list nobody committed (`PL-C3K1`).
 	python3 tools/rules_paths_check.py --write
+# Bare too: it reads each docstring with the tokenizer, which the floor's
+# interpreter has for the simulator's newer syntax as well. `--write` rewrites
+# the package maps in `docs/ARCHITECTURE.md` and `docs/apparatus.md` from each
+# file's own summary line. CI runs it without `--write`, and so refuses a map
+# nobody committed (`PL-RNPK`).
+	python3 tools/package_map_check.py --write
 # Beside the guards above and, like them, bare: it reads the apparatus trees -
 # `tools/`, `subprojects/docket/src/docket/` and `.claude/hooks/` - which are
 # held to the floor themselves, so the floor interpreter parses all of it. It

@@ -1,3 +1,5 @@
+# Hold the formatter to the oldest Python that the files under `tools/` must run on.
+#
 # Everything under `tools/` runs with whatever bare `python3` is on PATH.
 # `make check` invokes the ones that parse no repository source that way
 # directly, CI's floor section runs `python3 tools/doc_check.py check` before
