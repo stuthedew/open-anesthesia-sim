@@ -313,64 +313,20 @@ meant to record what was rendered. Like the tools above, this tool decides
 nothing else. Whether an unlisted character *would* render needs a real client,
 so the tool refuses and never approves.
 
-`tools/import_boundary_check.py` measures four claims that the source makes
-about itself. First, `_StrictPayload`'s docstring says that the
-`_...Payload`/public-dataclass pairs exist so that the rest of `core/` never
-imports Pydantic. Second, `docs/VERIFICATION.md` "The reproducibility guarantee" says
-that a run is a function of its inputs and of the number of steps taken, and of
-nothing else. So the run loop reads no clock. Third, `docs/ARCHITECTURE.md`
-§ "Layering" keeps simulation code independent of the UI toolkit. That rule was
-a `CLAUDE.md` bullet until `PL-ZYHX` retired it to this tool on 2026-10-17.
-`ROADMAP.md` § "Completed: v0.4.26 - the interface moves to Qt" turned the rule
-into a figure, that exactly three modules imported Flet. That roadmap section
-reasoned from the figure while the port ran. Fourth, `docs/ARCHITECTURE.md`
-§ "Layering" says that the layers are enforced by import direction. No boundary
-measured that for `core/` reaching into `app/` until a boundary could name a
-module inside this package (`PL-YXFF`). Before that, a boundary named a root
-package, and both layers are in the same root package, `anesthesia_sim`.
-Nothing checked any of these claims. So a leak into a compartment would have
-left the paragraphs looking verified while they were false, which is worse than
-the coupling itself. The Flet count was true and unenforced until `PL-9KDK`.
-`PySide6`, `pyqtgraph` and `numpy` are kept out of `core/` from before the
-first import of any of them exists. So the port's first commit is measured,
-rather than the rule being written after it. Its `BOUNDARIES` table is the
-specification, and the tool decides nothing beyond it. Which packages ought to
-be confined, and where an exception belongs, are judgments. They are written in
-the table with the reason beside them. Three further states are errors. Each
-closes a way the check could pass while meaning nothing: an allowance naming a
-file that no longer exists, an allowance no longer used, and a declared tree
-matching no source files at all.
-
-The boundaries cover different trees, and the asymmetry is deliberate. The
-Pydantic boundary covers `app/` as well as `core/`, so the rule says *exactly
-one module in this package imports Pydantic*. The `time`, `datetime`, `random`,
-`secrets` and `uuid` boundaries stop at `core/`, and they permit no module at
-all there. They stop at `core/` because the guarantee they defend explicitly
-allows the interface its wall clock. What the guarantee forbids is a tick's
-real duration reaching the run. A test pins that asymmetry end-to-end. So
-widening the tree to the whole package would fail on an import the design
-permits, rather than passing quietly (`PL-J833`). The toolkit boundaries follow
-the clock's shape, because `app/` is where a widget belongs. The exception is
-Flet's two root packages, `flet` and `flet_charts`. Their boundaries cover the
-whole package and permit no module at all, because the port is complete
-(`PL-25KS`) and nothing under `src/` may import Flet again (`PL-7SVX`). While
-the port ran, those boundaries named the three modules that the roadmap
-counted. There were two boundaries because the Flet chart module imported
-`flet_charts` without `flet`. So one boundary on `flet` alone would have
-counted only two of the modules. The boundaries were the port's checklist,
-through the tool's own unused-entry error. Each module that the port freed of
-either package dropped its entry in the same commit, and the last module took
-the allowances with it.
+`tools/import_boundary_check.py` refuses an import that breaks a claim the source
+makes about itself, such as that a run reads no clock, or that `core/` never
+imports the interface. Unchecked, one import would leave the paragraph that
+makes the claim looking verified while it was false. The tool's `BOUNDARIES`
+table is the specification, and the tool decides nothing beyond it. Each entry
+names a package, the tree it is kept out of, the modules that may still import
+it, and the reason. Which packages to confine, and where an exception belongs,
+are judgments, so a person writes them there. Three further states are errors.
+Each closes a way the check could pass while meaning nothing: an allowance
+naming a file that no longer exists, an allowance no longer used, and a declared
+tree matching no source files at all.
 
 `tools/main_ci_status.py` gates nothing: no check fails because of what it
-prints. It is also not the only tool here that reads the network.
-`required_checks_check.py` reads the network too, and it is a gate. So do the
-`--recover` and `--compare` modes of `pr_body_check.py`. (This document said
-`main_ci_status.py` was the only one until the docs sweep in `PL-T83R`. The
-comment above it in the tree had named `required_checks_check.py` beside it
-ever since that tool landed. This document deliberately states no count,
-because the last two attempts at one both went stale.)
-A pull request's checks run on its branch, and the quality run on `main`
+prints. A pull request's checks run on its branch, and the quality run on `main`
 checks the merged tree. When that run fails, it fails on a run that no pull
 request shows. `main` was red across three consecutive merges while every
 session believed the tree was clean (`PL-0ZGK`). So the loop is closed from
@@ -684,8 +640,8 @@ before a push, and they cover what those commands never do.
 
 ## Wired hooks (`.claude/hooks/`)
 
-`.claude/settings.json` wires five scripts as hooks. They live in
-`.claude/hooks/`, not in `tools/`, and the reason is a guard rather than
+`.claude/settings.json` wires the scripts in `.claude/hooks/` as hooks. They live
+there, not in `tools/`, and the reason is a guard rather than
 tidiness. `.claude` is a *protected directory* in Claude Code's own list, so a
 write to anything under it is never approved automatically. The write prompts
 for approval, or in auto mode it goes to the classifier ([protected
