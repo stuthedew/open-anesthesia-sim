@@ -69,7 +69,7 @@ def test_a_branch_rebuilt_on_changed_data_is_refused_in_the_user_s_words(
         on_file, mac_at_age_40_percent=MacPercent(on_file.mac_at_age_40_percent + 0.1)
     )
     monkeypatch.setattr(
-        "anesthesia_sim.app.controller.load_agent_parameters", lambda agent_id: edited
+        "anesthesia_sim.core.uptake_system.load_agent_parameters", lambda agent_id: edited
     )
     panel.point_selector.setCurrentIndex(panel.point_selector.findData(60.0))
 

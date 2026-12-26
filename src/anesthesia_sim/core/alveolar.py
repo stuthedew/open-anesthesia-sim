@@ -57,7 +57,7 @@ class AlveolarCompartment:
 
     **`data/patients/reference_adult.json` is the authority for the first two
     fields, and this class is not.** Every shipped path builds the compartment
-    through `AgentUptakeSystem.for_agent()`, which reads
+    through `AgentUptakeSystem.from_parameters()`, which takes
     `alveolar_gas_volume_l` and `default_alveolar_ventilation_l_min` from that
     file and passes both. Neither field has a default, so every caller must
     state the value it means (`PL-M85T`). Before `PL-M85T`, each field

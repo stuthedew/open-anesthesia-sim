@@ -1,7 +1,7 @@
 """Couple the breathing circuit, alveolar and patient compartments into one steppable system.
 
 The module also builds that system from the agent, reference-patient and
-apparatus parameter files, through `for_agent()`.
+apparatus parameter files, through `AgentUptakeSystem.for_agent()`.
 
 The module is named for uptake rather than for anatomy. It owns the movement of
 agent from the circuit through the alveoli into blood and tissue, and that
@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from anesthesia_sim.core.agent_amount import (
     AgentAmount,
@@ -71,6 +71,9 @@ from anesthesia_sim.core.matrix_exponential import (
     squarings_for,
 )
 from anesthesia_sim.core.parameters import (
+    AgentParameters,
+    BreathingCircuitParameters,
+    ReferenceAdultParameters,
     load_agent_parameters,
     load_machine_parameters,
     load_reference_adult_parameters,
@@ -92,6 +95,48 @@ _PART_TYPES: dict[str, type] = {
     "agent_simulation_validator": AgentSimulationValidator,
 }
 """The fields of `AgentUptakeSystem` that hold its parts, each written once, and their types."""
+
+
+#: The machine a run is built on when its caller names none.
+_DEFAULT_MACHINE_ID: Final = "reference_circle_system"
+
+
+@restored_through_checks
+@dataclass(frozen=True, slots=True)
+class UptakeSystemParameters:
+    """The three data files that one `AgentUptakeSystem` is built from, each read once.
+
+    `load_uptake_system_parameters` builds this record, and
+    `AgentUptakeSystem.from_parameters` builds a system from it.
+
+    Attributes:
+        agent: The agent's partition coefficients, MAC and vaporizer maximum.
+        patient: The reference adult's volumes, flows and tissue groups.
+        machine: The breathing circuit's volume and fresh gas flow.
+    """
+
+    agent: AgentParameters
+    patient: ReferenceAdultParameters
+    machine: BreathingCircuitParameters
+
+
+def load_uptake_system_parameters(
+    agent_id: str, machine_id: str = _DEFAULT_MACHINE_ID
+) -> UptakeSystemParameters:
+    """Read the agent's, the reference adult's and the machine's data files.
+
+    Raises:
+        SimulationConfigurationError: `agent_id` or `machine_id` names no
+            built-in agent or machine, a data file cannot be read or fails its
+            schema, or a file declares an id other than the one it was loaded
+            for.
+    """
+
+    return UptakeSystemParameters(
+        agent=load_agent_parameters(agent_id),
+        patient=load_reference_adult_parameters(),
+        machine=load_machine_parameters(machine_id),
+    )
 
 
 @restored_through_checks
@@ -410,9 +455,7 @@ class AgentUptakeSystem:
         return cls.for_agent("sevoflurane")
 
     @classmethod
-    def for_agent(
-        cls, agent_id: str, machine_id: str = "reference_circle_system"
-    ) -> AgentUptakeSystem:
+    def for_agent(cls, agent_id: str, machine_id: str = _DEFAULT_MACHINE_ID) -> AgentUptakeSystem:
         """Build a system for any built-in agent on any built-in machine.
 
         `AGENT_DATA_FILENAMES` lists the agents and `MACHINE_DATA_FILENAMES`
@@ -469,32 +512,43 @@ class AgentUptakeSystem:
                 deliverable range excludes the flow the run opens at.
         """
 
-        agent = load_agent_parameters(agent_id)
-        patient_parameters = load_reference_adult_parameters()
-        circuit_parameters = load_machine_parameters(machine_id)
+        return cls.from_parameters(load_uptake_system_parameters(agent_id, machine_id))
+
+    @classmethod
+    def from_parameters(cls, parameters: UptakeSystemParameters) -> AgentUptakeSystem:
+        """Build a system from data files that the caller has already read.
+
+        `for_agent` reads the files and calls this method, and its docstring
+        says where each value of the new system comes from. A caller that also
+        shows a value from one of the files, such as the agent's 1 MAC, calls
+        `load_uptake_system_parameters` itself and then this method. What it
+        shows and the system then come from one read of the files (`PL-SZ8Y`).
+
+        Raises:
+            SimulationConfigurationError: The machine profile's deliverable
+                range excludes the flow that the run opens at.
+        """
+
+        agent, patient, machine = parameters.agent, parameters.patient, parameters.machine
         opening_fresh_gas_flow_l_min = (
             TEACHING_DEFAULT_FRESH_GAS_FLOW_L_MIN
-            if circuit_parameters.default_fresh_gas_flow_l_min is None
-            else circuit_parameters.default_fresh_gas_flow_l_min
+            if machine.default_fresh_gas_flow_l_min is None
+            else machine.default_fresh_gas_flow_l_min
         )
 
         return cls(
             circuit=BreathingCircuit(
-                circuit_volume_l=circuit_parameters.circuit_volume_l,
+                circuit_volume_l=machine.circuit_volume_l,
                 fresh_gas_flow_l_min=opening_fresh_gas_flow_l_min,
-                delivered_concentration_percent=Percent(
-                    mac_for_patient(agent, patient_parameters).percent
-                ),
+                delivered_concentration_percent=Percent(mac_for_patient(agent, patient).percent),
                 max_delivered_concentration_percent=agent.max_delivered_concentration_percent,
-                deliverable_fresh_gas_flow_range=(
-                    circuit_parameters.deliverable_fresh_gas_flow_range
-                ),
+                deliverable_fresh_gas_flow_range=machine.deliverable_fresh_gas_flow_range,
             ),
             alveoli=AlveolarCompartment(
-                gas_volume_l=patient_parameters.alveolar_gas_volume_l,
-                alveolar_ventilation_l_min=patient_parameters.default_alveolar_ventilation_l_min,
+                gas_volume_l=patient.alveolar_gas_volume_l,
+                alveolar_ventilation_l_min=patient.default_alveolar_ventilation_l_min,
             ),
-            patient=PatientCompartments.from_parameters(agent=agent, patient=patient_parameters),
+            patient=PatientCompartments.from_parameters(agent=agent, patient=patient),
         )
 
     @property

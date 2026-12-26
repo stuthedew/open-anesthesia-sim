@@ -3728,7 +3728,7 @@ already converted, or one that does not say which form it is in.
 The breathing circuit stores the dial's percent, and so do the record of control
 changes and the settings that a run records for each stretch. The model derives
 $`F_D`$ from that percent in both the circuit and the recorded settings. A new
-run's dial is set in `AgentUptakeSystem.for_agent()`.
+run's dial is set in `AgentUptakeSystem.from_parameters()`.
 
 On a 0 to 8% dial in 0.01% steps, multiplying a fraction by 100 fails to return
 the percent it came from for 126 of the 801 settings. The first failure is at

@@ -204,7 +204,7 @@ def require_one_mac_deliverable(
 ) -> None:
     """Refuse an agent whose own vaporizer cannot deliver 1 MAC, the dial a run opens at.
 
-    `AgentUptakeSystem.for_agent()` opens every run with the dial at 1 MAC
+    `AgentUptakeSystem.from_parameters()` opens every run with the dial at 1 MAC
     for the reference adult, which is the agent's MAC at age 40
     (`core/mac.py`). So that MAC must be at or below the vaporizer's maximum.
     `AgentParameters` and the agent file's schema both call this function, so
@@ -1412,7 +1412,7 @@ class _AgentPayload(_StrictPayload):
         This is a `model_validator`, not a `field_validator` that reads
         `info.data`. A field validator sees only the fields declared before
         it, so reordering the two fields above would silently turn the check
-        into a no-op. `AgentUptakeSystem.for_agent()` opens each run at 1 MAC,
+        into a no-op. `AgentUptakeSystem.from_parameters()` opens each run at 1 MAC,
         and that depends on this rule being met.
         """
 
@@ -1903,7 +1903,7 @@ MACHINE_DATA_FILENAMES: dict[str, str] = {"reference_circle_system": "reference_
 def load_machine_parameters(machine_id: str) -> BreathingCircuitParameters:
     """Load and validate one built-in machine profile by id.
 
-    This is the breathing-system part of what `AgentUptakeSystem.for_agent()`
+    This is the breathing-system part of what `AgentUptakeSystem.from_parameters()`
     builds, alongside the agent and the reference adult. A profile's file must
     declare the id it is listed under. Otherwise a run asked for one machine
     could be built from another machine's volume and flow under the name it
