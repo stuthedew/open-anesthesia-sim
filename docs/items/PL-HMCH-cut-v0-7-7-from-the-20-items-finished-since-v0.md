@@ -24,7 +24,7 @@ verify: grep -qF '## Current baseline: v0.7.7' ROADMAP.md
 6. Tag span: `#2465` (`PL-X54B`) and `#2469` (`PL-2X23`) are ancestors of `v0.7.6` (`git merge-base --is-ancestor`), and `docs/releases/v0.7.6.md` now points to both. The pull requests that closed the other 18 items are not.
 7. `tools/pr_body_check.py`: no squash commit lost its body. `bin/docket feature --similar`: the closest pairs are at 0.37 or less, and none is one goal, so no features were merged.
 
-**A correction before the merge.** The first version of the baseline section said that every computed value was the same because the diff showed only a message had changed. `ast_identity.py` had exited 1, and the release procedure does not let the notes make that claim from the code alone. So auto-merge was turned off, the runs and charts above were compared, and the section now rests on them.
+**A correction before the merge.** The first version of the baseline section said that every computed value was the same because the diff showed only a message had changed. `ast_identity.py` had exited 1, and the release procedure does not let the notes make that claim from the code alone. So auto-merge was turned off, the runs and charts above were compared, and the section now rests on them. This session made both switch-offs of auto-merge on `#2486`, at 13:07 and 13:12 UTC. The second undid its own mistake: it had armed the pull request again before the first switch-off was recorded, although `bin/docket arm` answered hold.
 
 **The cut named no file that is owed a design review.**
 
