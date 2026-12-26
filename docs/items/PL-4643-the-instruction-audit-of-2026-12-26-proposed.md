@@ -3,14 +3,17 @@ id: PL-4643
 title: The instruction audit of 2026-12-26 proposed about 60 checks that nobody has reproduced or filed, and their list is outside the repository
 priority: P3
 effort: M
-status: ready
+status: done
 classes: session-cost
 feature: executable-instructions
 touches: docs/items
 deferred-from: v0.8.0 - it changes how sessions are instructed, not the patient model
 added: 2026-12-26
+closed: 2026-12-26
+pr: 2490
 filed-pr: 2454
 payoff: each check the audit proposed is either filed or refused with its reason
+verify: grep -qF 'Decisions, 2026-12-26' docs/items/PL-4643-the-instruction-audit-of-2026-12-26-proposed.md
 ---
 
 **Problem.** The instruction audit of 2026-12-26 proposed about 60 checks that nobody has reproduced or filed, and their list is outside the repository
@@ -20,6 +23,51 @@ payoff: each check the audit proposed is either filed or refused with its reason
 **Where the list comes from.** Seven agents read every instruction file for `PL-DNNK` and each named the ten checks most worth building. Nobody has reproduced them. Each is a lead to check against the tree, and `PL-DNNK` says which ones are already filed or refused.
 
 **What to do.** Take the leads below in order. Reproduce each one, then file it or strike it here with the reason. Build a check only where the rule it replaces has failed and a script can decide it, as `.claude/rules/apparatus-standard.md` asks, and delete the text it replaces in the same change.
+
+**Decisions, 2026-12-26.** Each lead was checked against the tree, the item it names and the closures since. A lead is built where the step has gone wrong and a script can decide it, and struck where no failure is recorded, the fault has its own fix, or only judgment can decide it.
+
+*Built*
+
+1. The published pull request body is compared with the one sent: `PL-NRPG` puts the filled-in command in the note, instead of the proposed `tools/pr_text.py`, which would have been a second route to GitHub that the `gh` guard cannot see.
+2. The two scripts in the run-the-app skill: `PL-PNCY` replaces them with one tested module.
+3. The reading depth of each source: `PL-Q4B2` makes it a field of the data files.
+
+*Already done*
+
+4. `next` and `show` print an item's relation to the gate (`PL-J790`).
+5. `app/` modules that do not draw load no Qt (`PL-M9CY`).
+6. The modules in `docs/ARCHITECTURE.md`'s maps, the agent files' folder included, are written by `make check` (`PL-RNPK`).
+7. `tools/model_review.py` lists the sessions that the ledger lacks, and the monthly review adds them (`PL-3H3M`).
+8. `bin/docket stranded` prints the filled-in recovery commands. Nothing has gone wrong with them since `PL-K2C8`.
+
+*Struck: every failure it cites has its own fix, and none has recurred*
+
+9. `arm --apply`. The last of the five items it cites closed on 2026-10-26.
+10. `claim` raises the effort and says when the guards did not run. The guards have run in threads since `PL-4J4H`, 2026-11-22.
+11. Line numbers in rules, skills and open briefs. No rule or skill cites one now. Four open briefs do, and starting one of them includes checking its brief against the tree.
+
+*Struck: no failure is recorded, or one that did not recur*
+
+12. `verify --self` prints the documents and prose to read. `new_prose.py --compare` and `doc_check.py candidates` print them already, at the step that needs them.
+13. `release` refuses a milestone's number without the owner's words.
+14. `new` records the item it was filed from, and `new --housekeeping`.
+15. The session-start message says when a model review is due. It would cost every session a line for something that happens once a month.
+16. Delegated work with an added `# noqa` or `# type: ignore` is refused. `tools/type_ignore_check.py` already checks each `# type: ignore`.
+17. `bin/docket brief ID`. `show` prints the brief.
+18. `gate --markdown`, and `release` does its own last steps. Each is used once in a milestone, and what remains by hand is judgment.
+
+*Struck: a script would decide the wrong thing*
+
+19. A closure that touches `src/` names the documents it checked. 98 of the 109 such closures since 2026-11-24 do. The rest cannot be told from closures that recorded it in other words.
+20. A reason beside each test tolerance. 69 of 84 literal limits have no comment, and most came with `PL-73TD`, whose rounding limits have one shared reason. `tests/conftest.py` already refuses a limit too small to mean anything. Writing 69 reasons after the fact would state reasons that no record holds.
+21. `app/` modules that draw do no arithmetic on a model quantity. Which quantities are the model's is judgment.
+22. `core/` raises no bare `ValueError`. All 25 are in `core/parameters.py`, where Pydantic requires them and the loader converts them.
+
+23. The `merge-hold` check counts the blind passes. `tools/blind_review_report.py` finds that 340 of the pull requests merged since #1767 owed at least one pass. The only one it lists with no record is #1765, which came before them. `bin/docket arm` already refuses until the passes are recorded.
+
+**The statements that the reviewers say are wrong** are answered in `PL-XLJK` and `PL-3QCX`.
+
+**The leads as the audit wrote them.**
 
 **Leads that replace a step that a session does by hand on every pull request or review.**
 

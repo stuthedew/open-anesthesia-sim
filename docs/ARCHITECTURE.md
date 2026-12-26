@@ -226,7 +226,7 @@ in `core/` would be invisible to the check of where each value comes from
 
 Each file holds a `schema_version`, an `id`, the parameter values, and a
 `sources` array of citations. Each entry in `sources` has the fields `citation`,
-`url`, `note` and the three below (`core.parameters.SourceReference`):
+`url`, `note` and the four below (`core.parameters.SourceReference`):
 
 - `tier` is one of the three tiers that `docs/PARAMETERS.md` § "Source hierarchy"
   defines (`core.parameters.SOURCE_TIERS`).
@@ -234,6 +234,8 @@ Each file holds a `schema_version`, an `id`, the parameter values, and a
   it stores, whatever the source's tier.
 - `authority_for` lists the stored values for which the source is the
   authority, each named by the dotted key path that the provenance table uses.
+- `read_depth` says how much of the source the project's reader had
+  (`core.parameters.READ_DEPTHS`).
 
 A file that adopts no primary source carries a top-level `provenance_gap` that
 says so.
@@ -242,6 +244,8 @@ The code that reads the files (`core/parameters.py`) rejects a file that:
 
 - lacks a required field, or uses an unsupported schema version
   (`_validate_schema_version`).
+- lacks a `read_depth` at a version that requires one, or gives one outside its
+  four values.
 - gives a `tier` outside the three tiers, or an `adopted` that is not a JSON
   boolean.
 - gives an `authority_for` that is empty when `adopted` is true, or not empty
