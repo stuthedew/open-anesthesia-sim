@@ -63,6 +63,7 @@ from .release import (
     NOTES_DIR,
     SEMVER_RE,
     code_spans,
+    interrupted_state,
     notes_name,
     reference,
     replace_code_spans,
@@ -733,7 +734,8 @@ def _check_item(item: Item, report: Report, config: Config) -> None:
             f"{where}: `milestone: {item.milestone}` on a '{item.status}' item, "
             "which cannot have shipped; `milestone` records the release an item "
             "went out in and is stamped by `docket release`. Membership of a "
-            "release being planned is recorded in the roadmap's gate list, not here"
+            "release being planned is recorded in the roadmap's gate list, not here. "
+            f"Where a release did ship this item, keep it `done` and {SHIPPED_CORRECTION}"
         )
     # Required only while an item is open. Items closed before this format
     # existed have no recorded capture date and cannot acquire one, and the
@@ -947,6 +949,16 @@ def _check_item(item: Item, report: Report, config: Config) -> None:
         )
     if not item.is_open and item.closed is None:
         report.errors.append(f"{where}: marked {item.status} but records no `closed` date")
+    # Left on a reopened item, either field made `docket trend` count it both
+    # as closed and as open, and a second close kept the first one's date
+    # (`PL-XHLZ`).
+    if item.is_open:
+        for name, value in (("closed", item.closed), ("pr", item.pr)):
+            if value:
+                report.errors.append(
+                    f"{where}: is {item.status} and records `{name}: {value}`, which says how an "
+                    f"item closed; remove the line, as `docket set` does when it reopens an item"
+                )
 
 
 def _payoff_required(item: Item, config: Config) -> bool:
@@ -1098,7 +1110,14 @@ def _check_release_notes(
             stamped_by_name.setdefault(tag_name(item.milestone), []).append(item)
 
     for name in unrecorded_milestones(report.items, notes, version or ""):
-        stamped = sorted(item.identifier for item in stamped_by_name[name])
+        stamped = sorted(item.identifier for item in stamped_by_name.get(name, []))
+        if not stamped:
+            report.errors.append(
+                f"{interrupted_state(name, 0)}, so that release has no record. That is what "
+                f"an interrupted `docket release` leaves where the cut has no items; re-run "
+                f"the cut of {name}, which writes the notes"
+            )
+            continue
         report.errors.append(
             f"{len(stamped)} item(s) carry `milestone: {name}` but "
             f"{NOTES_DIR}/{notes_name(name)} was never written, so that release has no "
@@ -2915,6 +2934,25 @@ def _check_closing(report: Report, closing: ClosingReport | None) -> None:
             report.errors.append(f"{_where(item)}: closes on this branch, and {fault}")
 
 
+#: What to do about an item that a release has shipped and that turns out not
+#: to be done. Reopening it is refused, because the release's notes name it.
+SHIPPED_CORRECTION = "put the correction in a new item, with `docket new`"
+
+
+def _way_out(milestone: str) -> str:
+    """What to do where a closed item is not done, by whether a release has shipped it.
+
+    `milestone` is the base's copy's, so a branch that deletes the line gets
+    the same advice (`PL-1C2S`).
+    """
+    if milestone:
+        return (
+            f"{milestone} shipped the item, so it cannot be reopened; where it is genuinely "
+            f"not done, {SHIPPED_CORRECTION}"
+        )
+    return "where the item is genuinely not done, reopen it and the field is writable again"
+
+
 def _check_records(report: Report, records: RecordReport | None) -> None:
     """Hold a closed item's `verify:` to the command that was actually run.
 
@@ -2946,7 +2984,8 @@ def _check_records(report: Report, records: RecordReport | None) -> None:
     The escape hatch needs no flag and is deliberately visible. An item that is
     genuinely not done is reopened, and a reopened item is not `done` in the
     working tree, so the field is writable again the moment its status admits
-    the work is not finished.
+    the work is not finished. An item that a release has shipped cannot be
+    reopened, so its correction goes in a new item (`_way_out`).
     """
     if records is None:  # a caller that did not ask; every command but `check`
         return
@@ -2975,8 +3014,7 @@ def _check_records(report: Report, records: RecordReport | None) -> None:
                 f"this branch changes it to `{item.verify}`. A closed item's command is the "
                 "record of what was run, not a live command - re-pointing one replaces the "
                 "command that proved the work with one that never ran it. Restore the "
-                "recorded command; where the item is genuinely not done, reopen it and the "
-                "field is writable again"
+                f"recorded command; {_way_out(records.landings[item.identifier].milestone)}"
             )
     _check_landing_records(report, records)
 
@@ -3007,8 +3045,8 @@ def _check_landing_records(report: Report, records: RecordReport) -> None:
     Both readings are one-sided in the same direction `verify:`'s is:
     `_changed_items` returns nothing where it cannot resolve a merge base, so a
     truncated checkout under-reports and never accuses a branch of an edit it
-    did not make. The escape hatch is the same too, and needs no flag: reopen the
-    item and it is no longer `done` here, so the fields are writable again.
+    did not make. The way out differs for `milestone:`. An item that records one
+    has shipped and cannot be reopened, so its correction goes in a new item.
     """
     landed = records.landings
     for item in report.items:
@@ -3023,8 +3061,8 @@ def _check_landing_records(report: Report, records: RecordReport) -> None:
                 f"`milestone: {was.milestone}`, and this branch changes it to "
                 f"`{item.milestone or '(nothing)'}`. Which release shipped an item is a record "
                 f"`docket release` wrote - moving it makes the notes for two releases wrong and "
-                "nothing else reports it. Restore the recorded milestone; where the item is "
-                "genuinely not done, reopen it and the field is writable again"
+                "nothing else reports it. Restore the recorded milestone; "
+                f"{_way_out(was.milestone)}"
             )
         if was.closed and was.closed != item.closed:
             report.advisories.append(

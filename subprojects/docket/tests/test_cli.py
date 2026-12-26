@@ -2066,9 +2066,8 @@ def test_the_untagged_warning_names_the_commit_the_tag_script_will_tag(tmp_path:
 
     assert f"  python3 {TAG_SCRIPT} --apply" in warning, warning
     assert f"From main here, that is {cut} PL-TR4N: cut v0.2.5." in warning
-    # `PL-F23S`: the re-run is the session's, as a new dispatch read back after.
-    assert "fixed the session runs it again, as a new run on main" in warning, warning
-    assert "method run_workflow" in warning, warning
+    # A session can neither start the workflow nor push the tag, so it asks the owner.
+    assert "ask the project owner to start a new run on main\nfrom Actions" in warning, warning
     assert f"  {tag_confirmation('0.2.5')}" in warning, warning
 
 
@@ -2349,6 +2348,50 @@ def test_a_ready_milestone_is_cut_with_no_item_finished_since_the_last_tag(
     assert "No item finished after the release before this one." in notes
     assert not notes_ids(notes)
     assert 'version = "0.3.0"' in (root / "pyproject.toml").read_text(encoding="utf-8")
+
+
+def test_a_cut_of_no_items_that_stopped_before_its_notes_is_reported_and_finished(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """`PL-WWQR`: nothing was stamped, so nothing said that the cut was unfinished.
+
+    `check` and `status` were silent, and running the cut again said "Nothing
+    to release" and exited 0 while the release had no notes.
+    """
+    root = _release_repo(tmp_path, "v0.2.5")
+    (root / "ROADMAP.md").write_text(WAVE_ROADMAP, encoding="utf-8")
+    (root / "items" / "gate.md").write_text(GATE_CLEARED, encoding="utf-8")
+    _everything_shipped_in(root, "0.2.5")
+    where = ("--items", str(root / "items"))
+
+    def stop(version: str) -> str:
+        raise _ContainerLost("the container went away")
+
+    # The one call the cut makes between moving the version and writing the notes.
+    monkeypatch.setattr(cli, "notes_name", stop)
+    with pytest.raises(_ContainerLost):
+        main(["release", "0.3.0", *where])
+    monkeypatch.undo()
+    assert 'version = "0.3.0"' in (root / "pyproject.toml").read_text(encoding="utf-8")
+    left = "the project's version is already 0.3.0 and docs/releases/v0.3.0.md was never written"
+    capsys.readouterr()
+
+    assert main(["check", *where]) == 1
+    assert left in capsys.readouterr().out
+    assert main(["status", *where]) == 0
+    assert f"Unreleased: a cut of v0.3.0 was interrupted: {left}." in capsys.readouterr().out
+    assert main(["release", "0.3.1", *where]) == 1
+    refusal = capsys.readouterr().out
+    assert "Cutting v0.3.1 on top would leave v0.3.0 with no notes." in refusal
+    assert "make release VERSION=0.3.0" in refusal
+
+    assert main(["release", *where]) == 0
+
+    assert f"Resuming an interrupted cut of v0.3.0: {left}." in capsys.readouterr().out
+    notes = (root / "docs" / "releases" / "v0.3.0.md").read_text(encoding="utf-8")
+    assert "No item finished after the release before this one." in notes
+    main(["check", *where])
+    assert left not in capsys.readouterr().out
 
 
 def test_nothing_to_release_stays_the_answer_when_no_milestone_is_ready(
@@ -9197,6 +9240,35 @@ def test_new_strips_the_space_around_a_title_rather_than_refusing_it(tmp_path: P
     (written,) = store.glob("*.md")
     assert parse_item(written.read_text(encoding="utf-8")).title == "Padded title"
     assert "title: Padded title\n" in written.read_text(encoding="utf-8")
+
+
+def test_set_empties_what_records_the_close_when_it_reopens_an_item(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """`PL-XHLZ`: a reopened item kept its first closing date and pull request.
+
+    Closed a second time, it kept the first date beside the second number.
+    """
+    closed = READY.replace("status: ready", "status: done").replace(
+        "added:", "tests: tests/test_a.py::test_a\nclosed: 2026-08-02\npr: 41\nadded:"
+    )
+    store = _store(tmp_path, closed, positional=True)
+    ran = ("--no-git", "--items", str(store))
+
+    assert _run("set", "PL-B1B1", "--status", "ready", *ran) == 0
+
+    out = capsys.readouterr().out
+    assert "PL-B1B1: closed: (removed, was 2026-08-02)" in out
+    assert "PL-B1B1: pr: (removed, was 41)" in out
+    assert _item_text(store) == READY
+
+    assert _run("set", "PL-B1B1", "--status", "dropped", "--reason", "gone", *ran) == 1
+    again = ("--status", "dropped", "--reason", "gone", "--closed", "2026-08-20")
+    assert _run("set", "PL-B1B1", *again, *ran) == 0
+    text = _item_text(store)
+    assert "closed: 2026-08-20\n" in text
+    assert "2026-08-02" not in text
+    assert "pr:" not in text
 
 
 def test_set_removes_a_field_given_an_empty_value(tmp_path: Path) -> None:
