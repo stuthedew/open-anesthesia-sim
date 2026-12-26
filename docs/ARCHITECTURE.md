@@ -1137,6 +1137,9 @@ ratified) and question Q4 of `PL-WV9K` (project owner, 2026-09-27, specified).
   "Reset all layouts" (`PL-DWHG`). These three entries come last in both menus.
 
   The save writes a temporary file beside the target and `fsync`s it. It then
+  reads the current file again. If another open copy of the application, or a
+  newer version, has changed the file since this one read or saved it, the save
+  is refused and the file is left as it is (`PL-MTBY`). Otherwise the save
   copies the current file to `workspaces.json.previous`, so that one prior
   generation survives. Finally it `os.replace`s the target, and makes a best
   effort to `fsync` the directory. As a result, only a crash in the middle of
@@ -1245,7 +1248,9 @@ specifies what a price carries and what is refused. The project ships no price.
   change. Nothing is
   written until the user does one of these.
 - **How a save works.** A save takes the same atomic write as the saved
-  Workspaces, through `user_files.py`. No previous version is kept,
+  Workspaces, through `user_files.py`. It is refused in the same case, when
+  another copy of the application or a newer version has changed the file since
+  (`PL-MTBY`). No previous version is kept,
   because the file is small and the user can set a price
   again. When a save fails, the change lasts only for the session, and the agent
   cost View says so.

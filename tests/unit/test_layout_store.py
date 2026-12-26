@@ -377,6 +377,70 @@ def test_a_previous_generation_that_cannot_be_written_is_the_path_the_error_name
     )
 
 
+def test_a_save_works_after_one_that_failed_at_its_last_step(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The failed save did not change the file, so the next one does not take it for a change.
+
+    Noting what the save was about to write, before the file is replaced,
+    would refuse every later save of the session (`PL-MTBY`).
+    """
+
+    store = saved(tmp_path, MINE)
+
+    def refuse(source: str, target: str) -> None:
+        raise PermissionError(13, "refused for the test", target)
+
+    with monkeypatch.context() as refused:
+        refused.setattr(os, "replace", refuse)
+
+        with pytest.raises(WorkspaceFileError):
+            store.save(LATER)
+
+    store.save(LATER)
+
+    assert a_store(tmp_path).load(SHIPPED).workspaces == LATER
+
+
+def test_every_copy_is_on_the_disk_before_it_takes_its_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A power cut after the save would otherwise leave an empty file under a name that is trusted.
+
+    The two copies are the previous generation and the one kept of a file from
+    an older build (`PL-ZHY6`).
+    """
+
+    saved(tmp_path, MINE)
+    monkeypatch.setattr(store_module, "LAYOUT_SCHEMA_VERSION", LAYOUT_SCHEMA_VERSION + 1)
+    store = a_store(tmp_path)
+    store.load(SHIPPED)
+    real_fsync = os.fsync
+    real_replace = os.replace
+    on_the_disk: set[int] = set()
+    named: list[str] = []
+
+    def note_sync(descriptor: int) -> None:
+        real_fsync(descriptor)
+        on_the_disk.add(os.fstat(descriptor).st_ino)
+
+    def check_then_replace(source: Path, target: Path) -> None:
+        assert source.stat().st_ino in on_the_disk, f"{target.name} is not on the disk yet"
+        named.append(target.name)
+        real_replace(source, target)
+
+    monkeypatch.setattr(os, "fsync", note_sync)
+    monkeypatch.setattr(os, "replace", check_then_replace)
+
+    store.save(LATER)
+
+    assert named == [
+        kept_file_name(LAYOUT_SCHEMA_VERSION),
+        PREVIOUS_FILE_NAME,
+        WORKSPACES_FILE_NAME,
+    ]
+
+
 def test_a_directory_that_refuses_to_sync_has_still_saved(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -425,15 +489,15 @@ def test_an_unreadable_file_turns_saving_off_and_is_left_as_it_is(
     path = tmp_path / WORKSPACES_FILE_NAME
     text = workspace_set_to_json(MINE)
     path.write_text(text, encoding="utf-8")
-    real_read_text = Path.read_text
+    real_read_bytes = Path.read_bytes
 
-    def refuse_the_current_file(self: Path, *arguments: object, **options: object) -> str:
+    def refuse_the_current_file(self: Path) -> bytes:
         if self.name == WORKSPACES_FILE_NAME:
             raise PermissionError(13, "Permission denied", str(self))
 
-        return real_read_text(self, *arguments, **options)  # type: ignore[arg-type]
+        return real_read_bytes(self)
 
-    monkeypatch.setattr(Path, "read_text", refuse_the_current_file)
+    monkeypatch.setattr(Path, "read_bytes", refuse_the_current_file)
     store = a_store(tmp_path)
 
     loaded = store.load(SHIPPED)
@@ -446,7 +510,7 @@ def test_an_unreadable_file_turns_saving_off_and_is_left_as_it_is(
         store.save(MINE)
 
     assert entries(tmp_path) == [WORKSPACES_FILE_NAME]
-    assert real_read_text(path, encoding="utf-8") == text
+    assert path.read_text(encoding="utf-8") == text
 
 
 def test_an_unwritable_directory_is_reported_at_save_and_leaves_nothing_behind(
@@ -617,15 +681,12 @@ def test_a_pre_migration_copy_that_cannot_be_written_is_the_path_the_error_names
     saved(tmp_path, MINE)
     monkeypatch.setattr(store_module, "LAYOUT_SCHEMA_VERSION", LAYOUT_SCHEMA_VERSION + 1)
     kept = tmp_path / kept_file_name(LAYOUT_SCHEMA_VERSION)
-    real_copyfile = shutil.copyfile
 
-    def refuse_the_kept_copy(source: Path, target: Path, **options: object) -> Path:
-        if Path(target).name == kept.name:
-            raise PermissionError(13, "Permission denied", str(target))
+    def refuse(source: Path, target: Path) -> Path:
+        # The pre-migration copy is the first copy that a save makes.
+        raise PermissionError(13, "Permission denied", str(target))
 
-        return real_copyfile(source, target, **options)  # type: ignore[arg-type]
-
-    monkeypatch.setattr(shutil, "copyfile", refuse_the_kept_copy)
+    monkeypatch.setattr(shutil, "copyfile", refuse)
     store = a_store(tmp_path)
     store.load(SHIPPED)
 
@@ -1002,3 +1063,188 @@ def test_after_a_save_the_store_reports_the_saved_set_as_the_file_it_shows(tmp_p
         tmp_path / f"workspaces.invalid-{STAMP}.json",
         LAYOUT_SCHEMA_VERSION,
     )
+
+
+def test_a_pre_migration_copy_cut_off_part_way_never_takes_its_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A disk that fills during the copy leaves no partial copy, so a later save keeps a whole one.
+
+    A save takes the copy's name as proof that the copy is whole. The copy was
+    once written straight to that name, so a cut-off copy was kept as if it
+    were whole, and the old file was then lost (`PL-ZHY6`).
+    """
+
+    saved(tmp_path, MINE)
+    old = (tmp_path / WORKSPACES_FILE_NAME).read_bytes()
+    monkeypatch.setattr(store_module, "LAYOUT_SCHEMA_VERSION", LAYOUT_SCHEMA_VERSION + 1)
+    kept = tmp_path / kept_file_name(LAYOUT_SCHEMA_VERSION)
+    store = a_store(tmp_path)
+    store.load(SHIPPED)
+
+    def fill_the_disk(source: Path, target: Path) -> Path:
+        target.write_bytes(source.read_bytes()[:20])
+        raise OSError(28, "No space left on device", str(target))
+
+    with monkeypatch.context() as full:
+        full.setattr(shutil, "copyfile", fill_the_disk)
+
+        with pytest.raises(WorkspaceFileError, match="No space left on device") as raised:
+            store.save(LATER)
+
+    assert raised.value.path == kept
+    assert entries(tmp_path) == [WORKSPACES_FILE_NAME]
+    assert (tmp_path / WORKSPACES_FILE_NAME).read_bytes() == old
+
+    store.save(LATER)
+
+    assert kept.read_bytes() == old
+
+
+# ------------------------------------------- a file changed since it was read
+
+
+def test_a_save_refuses_to_overwrite_what_another_open_copy_saved(tmp_path: Path) -> None:
+    """The second copy to save is told, and the first copy's layouts stay in both files.
+
+    The last copy to save used to win with nothing said, and its second save
+    removed the lost layouts from the previous generation too (`PL-MTBY`).
+    """
+
+    first = a_store(tmp_path)
+    second = a_store(tmp_path)
+    first.load(SHIPPED)
+    second.load(SHIPPED)
+    first.save(MINE)
+    first.save(LATER)
+    files = {path.name: path.read_bytes() for path in tmp_path.iterdir()}
+
+    for _ in range(2):
+        with pytest.raises(LayoutRefused) as refusal:
+            second.save(MINE)
+
+        assert str(refusal.value) == (
+            f"{tmp_path / WORKSPACES_FILE_NAME} has changed since the application last read or "
+            "saved it, and saving now would lose that change. Another open copy of the "
+            "application, or a newer version of it, may have made it. To use the file as it is "
+            "now, restart the application, or open the newer version if that is what saved it. To "
+            "keep what this window has instead, move the file out of its folder, then save again"
+        )
+        assert {path.name: path.read_bytes() for path in tmp_path.iterdir()} == files
+
+    restarted = a_store(tmp_path)
+    assert restarted.load(SHIPPED).workspaces == LATER
+    restarted.save(MINE)
+
+
+def test_a_refused_save_keeps_no_copy_of_the_older_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The file is no longer the older one that was read, so a copy of it would be wrongly named."""
+
+    saved(tmp_path, MINE)
+    monkeypatch.setattr(store_module, "LAYOUT_SCHEMA_VERSION", LAYOUT_SCHEMA_VERSION + 1)
+    store = a_store(tmp_path)
+    store.load(SHIPPED)
+    (tmp_path / WORKSPACES_FILE_NAME).write_text("another copy's work", encoding="utf-8")
+
+    with pytest.raises(LayoutRefused, match="has changed since"):
+        store.save(LATER)
+
+    assert entries(tmp_path) == [WORKSPACES_FILE_NAME]
+
+
+def test_a_save_leaves_a_file_that_a_newer_build_wrote_during_the_session(tmp_path: Path) -> None:
+    """The file is newer than this build reads, so it is compared and never parsed."""
+
+    store = saved(tmp_path, MINE)
+    path = tmp_path / WORKSPACES_FILE_NAME
+    newer = b'{"schema_version": 999}'
+    path.write_bytes(newer)
+
+    with pytest.raises(LayoutRefused, match="has changed since"):
+        store.save(LATER)
+
+    assert path.read_bytes() == newer
+    assert entries(tmp_path) == [WORKSPACES_FILE_NAME]
+
+
+def test_a_save_leaves_a_previous_generation_that_a_newer_build_wrote_during_the_session(
+    tmp_path: Path,
+) -> None:
+    """The user moved the newer current file away, as the first refusal says. This one stays."""
+
+    store = saved(tmp_path, MINE)
+    (tmp_path / WORKSPACES_FILE_NAME).unlink()
+    previous = tmp_path / PREVIOUS_FILE_NAME
+    newer = json.dumps({"schema_version": LAYOUT_SCHEMA_VERSION + 1})
+    previous.write_text(newer, encoding="utf-8")
+
+    with pytest.raises(LayoutRefused) as refusal:
+        store.save(LATER)
+
+    assert str(refusal.value) == (
+        f"{previous} was written at schema version {LAYOUT_SCHEMA_VERSION + 1} by a newer version "
+        "of the application, and saving from this version would lose it. To save what this window "
+        "has, move that file out of its folder, then save again"
+    )
+    assert entries(tmp_path) == [PREVIOUS_FILE_NAME]
+    assert previous.read_text(encoding="utf-8") == newer
+
+    previous.rename(tmp_path / "moved")
+    store.save(LATER)
+
+    assert a_store(tmp_path).load(SHIPPED).workspaces == LATER
+
+
+def test_a_save_writes_the_file_again_where_it_was_removed_during_the_session(
+    tmp_path: Path,
+) -> None:
+    """A file that is gone holds nobody's work, so refusing to save would only lose the user's."""
+
+    store = saved(tmp_path, MINE)
+    (tmp_path / WORKSPACES_FILE_NAME).unlink()
+
+    store.save(LATER)
+
+    assert a_store(tmp_path).load(SHIPPED).workspaces == LATER
+
+
+def test_a_save_is_not_refused_where_the_file_already_holds_the_same_set(tmp_path: Path) -> None:
+    """Two copies that save the same set lose nothing, so neither is told of a change.
+
+    Two copies that open a file an older build wrote convert it to the same
+    set, so the second to save writes what the first one wrote.
+    """
+
+    first = a_store(tmp_path)
+    second = a_store(tmp_path)
+    first.load(SHIPPED)
+    second.load(SHIPPED)
+    first.save(MINE)
+
+    second.save(MINE)
+    second.save(LATER)
+
+    assert a_store(tmp_path).load(SHIPPED).workspaces == LATER
+
+
+def test_a_file_that_cannot_be_read_again_is_not_overwritten(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The error names the file, because whether it changed is not known."""
+
+    store = saved(tmp_path, MINE)
+
+    def refuse(self: Path) -> bytes:
+        raise PermissionError(13, "Permission denied", str(self))
+
+    with monkeypatch.context() as unreadable:
+        unreadable.setattr(Path, "read_bytes", refuse)
+
+        with pytest.raises(WorkspaceFileError, match="could not check") as raised:
+            store.save(LATER)
+
+    assert raised.value.path == tmp_path / WORKSPACES_FILE_NAME
+    assert entries(tmp_path) == [WORKSPACES_FILE_NAME]
+    assert a_store(tmp_path).load(SHIPPED).workspaces == MINE

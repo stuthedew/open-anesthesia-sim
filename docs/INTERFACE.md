@@ -7722,6 +7722,17 @@ same file, checks that every setting of every version has the words that name
 it, and `test_a_choice_that_cannot_be_saved_lasts_the_session_and_says_so` in
 `tests/integration/test_agent_cost_view.py` checks the notice in the View.
 
+**When another open copy of the application has changed the preferences file,
+a change made here is not saved, and the agent cost View says so** (`PL-MTBY`).
+The same applies to a file that a newer version has changed. The change still
+applies until the application closes. The notice says that saving now would lose
+the other change, and it gives two ways out. The user can restart, which uses the
+file as it is now. Or the user can move the file out of its folder and then
+change any setting, which saves all the settings that this window has. A
+refused entry is named in the notice only while the file still holds it. For
+developers: `test_a_refused_save_names_no_entry_that_another_copy_has_replaced`
+in `tests/integration/test_agent_cost_view.py` checks the notice.
+
 The readout never shows a cost of zero in place of one of these cases. Nor does
 it show a cost left over from an earlier instant, another agent or an earlier
 price. When the price changes, the readout redraws the cost at once, whether or

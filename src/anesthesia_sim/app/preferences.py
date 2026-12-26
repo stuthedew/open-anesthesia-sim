@@ -75,6 +75,15 @@ notice for the user. No problem with the file passes without a notice:
   repair or remove. The notice says what is wrong with the file, in the
   words the agent cost View uses, and what the user can do (`PL-W312`).
 
+- *A file that changed while the application was open.* `save` reads the file
+  again before it replaces it. If the file holds anything other than what the
+  store last read or wrote, a second open copy of the application or a newer
+  version has written it. `save` then leaves it as it is and raises
+  `PreferencesFileError`, so neither copy's prices are lost without a word
+  (`PL-MTBY`). The Workspaces file follows the same rule. The user can move
+  the file away and then change any setting, because a missing file is written
+  again and each save writes every setting.
+
 **How the file is written.** `save` uses `user_files`, which the Workspaces
 store uses as well. It writes the whole document to `preferences.json.tmp`,
 `fsync`s it and replaces the file with `os.replace`. So the file on disk is
@@ -106,7 +115,14 @@ from anesthesia_sim.app.formatting import (
 from anesthesia_sim.core.exceptions import SimulationConfigurationError
 from anesthesia_sim.core.parameters import AGENT_DATA_FILENAMES
 from anesthesia_sim.core.validation import require_positive_finite
-from anesthesia_sim.user_files import remove_quietly, sync_directory_quietly, write_synced
+from anesthesia_sim.user_files import (
+    changed_file_refusal,
+    contents_if_present,
+    remove_quietly,
+    sync_directory_quietly,
+    would_overwrite_a_change,
+    write_synced,
+)
 
 __all__ = [
     "AGENT_COST_VIEW_UNITS",
@@ -451,6 +467,32 @@ class Preferences:
 
         return replace(self, refused_prices=(), refused_unit=None)
 
+    def with_refused_entries_still_in(self, saved: Preferences) -> Preferences:
+        """Return these preferences with only the refused entries that `saved` also has.
+
+        After a save fails, `saved` is what the file holds. Another open copy
+        of the application may have replaced or discarded an entry that this
+        one refused at launch. A notice must then not say that the entry is
+        still saved, and a later save must not write it back (`PL-MTBY`). Each
+        price entry is taken from `saved`, because its reason may give its
+        place in the file's list, which can have changed.
+        """
+
+        refused_here = [entry.raw for entry in self.refused_prices]
+
+        return replace(
+            self,
+            refused_prices=tuple(
+                entry for entry in saved.refused_prices if entry.raw in refused_here
+            ),
+            refused_unit=self.refused_unit if self.refused_unit == saved.refused_unit else None,
+            refused_chart_ceiling=(
+                self.refused_chart_ceiling
+                if self.refused_chart_ceiling == saved.refused_chart_ceiling
+                else None
+            ),
+        )
+
     def with_agent_cost_unit(self, unit: AgentAmountUnit) -> Preferences:
         """Return these preferences with the agent cost View shown in `unit`.
 
@@ -519,6 +561,9 @@ class PreferencesStore:
 
         self._directory = Path(directory)
         self._loaded: LoadedPreferences | None = None
+        # What the file held when this store last read or wrote it, or `None`
+        # where there was no file.
+        self._last_seen: bytes | None = None  # pragma: no mutate
 
     @property
     def path(self) -> Path:
@@ -548,7 +593,8 @@ class PreferencesStore:
                 such as NaN, or holds itself. No entry read from the file can
                 hold such a value, so only a `RefusedEntry` built in code can.
             PreferencesFileError: nothing has been loaded, saving is off for
-                the session, or the operating system refused a step. The
+                the session, the file has changed since this store last read
+                or wrote it, or the operating system refused a step. The
                 message names the file and the reason. A failed save leaves
                 the file as it was.
         """
@@ -571,7 +617,7 @@ class PreferencesStore:
         pending = self._directory / _PENDING_FILE_NAME
 
         try:
-            text.encode("utf-8")
+            contents = text.encode()
         except UnicodeEncodeError:
             raise PreferencesFileError(
                 f"the preferences could not be saved to {self.path}: they hold text that is "
@@ -581,6 +627,16 @@ class PreferencesStore:
         try:
             self._directory.mkdir(parents=True, exist_ok=True)
             write_synced(pending, text)
+
+            if would_overwrite_a_change(self.path, self._last_seen, contents):
+                remove_quietly(pending)
+                raise PreferencesFileError(
+                    changed_file_refusal(
+                        self.path,
+                        "change a price, the unit or the axis top, which saves all your settings",
+                    )
+                )
+
             os.replace(pending, self.path)
         except OSError as error:
             remove_quietly(pending)
@@ -588,21 +644,35 @@ class PreferencesStore:
                 f"the preferences could not be saved to {self.path}: {error.strerror or error}"
             ) from None
 
+        self._last_seen = contents
         sync_directory_quietly(self._directory)
 
         return self.path
 
+    def next_launch(self) -> LoadedPreferences:
+        """Return what a launch would load from the file as it is now.
+
+        This store's own record of the file does not change. So a later `save`
+        still refuses to overwrite a change that only this method has read.
+        """
+
+        return PreferencesStore(self._directory).load()
+
     def _load(self) -> LoadedPreferences:
         try:
-            text = self.path.read_text(encoding="utf-8")
-        except FileNotFoundError:
+            self._last_seen = contents_if_present(self.path)
+        except OSError as error:
+            return self._read_only(f"the file could not be read ({error.strerror or error})")
+
+        if self._last_seen is None:
             return LoadedPreferences(Preferences(), writable=True, notice=None)
+
+        try:
+            text = self._last_seen.decode()
         except UnicodeDecodeError:
             return self._read_only(
                 "the file's text is not in UTF-8, the encoding that the application saves"
             )
-        except OSError as error:
-            return self._read_only(f"the file could not be read ({error.strerror or error})")
 
         try:
             document = json.loads(

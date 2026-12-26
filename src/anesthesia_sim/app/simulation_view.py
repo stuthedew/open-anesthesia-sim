@@ -622,7 +622,8 @@ class SimulationView(QWidget):
         self._preferences_notice = loaded.notice
         self._preferences_store = preferences_store
         # The axis top that the next launch will open at, and whether the file
-        # holds no refused top: the one loaded, and then the one last saved.
+        # holds no refused top: the one loaded, and then the one last saved, or
+        # the one in the file when a save fails.
         # While the top in force differs from it and the notice says why,
         # every chart and schematic says the top could not be saved
         # (`PL-GWSY`). A top picked and then picked back is the kept one, so
@@ -2826,9 +2827,22 @@ class SimulationView(QWidget):
             try:
                 self._preferences_store.save(self._preferences)
             except PreferencesFileError as error:
+                # Another open copy of the application may have saved the file
+                # since. So the refused entries that are still in it, and the
+                # top that the next launch opens at, are read from the file as
+                # it is now (`PL-MTBY`). Where the file cannot be used, which
+                # entries it holds is not known, so all of them are kept.
+                file = self._preferences_store.next_launch()
+
+                if file.writable:
+                    self._preferences = self._preferences.with_refused_entries_still_in(
+                        file.preferences
+                    )
+
                 unsaved = unsaved_preferences_notice(error)
                 refusals = refusals_notice(self._preferences_store.path, self._preferences)
                 self._preferences_notice = unsaved if refusals is None else f"{unsaved}. {refusals}"
+                self._kept_chart_ceiling = _chart_ceiling_kept_by(file.preferences)
             else:
                 self._kept_chart_ceiling = _chart_ceiling_kept_by(self._preferences)
                 self._preferences_notice = refusals_notice(
