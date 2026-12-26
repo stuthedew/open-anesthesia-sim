@@ -22,3 +22,6 @@ time	session	guard	rule
 2026-12-24T13:51:32.672387+00:00	7dccb1e8-da3c-5298-a1bf-8c92b9794e25	gh-write-guard	gh-write
 2026-12-24T14:01:47.214383+00:00	7dccb1e8-da3c-5298-a1bf-8c92b9794e25	git-ref-guard	delete-tracking-ref
 2026-12-24T14:35:14.274630+00:00	7dccb1e8-da3c-5298-a1bf-8c92b9794e25	gate-status-guard	status-swallowed:tools/pr_title_check.py
+2026-12-26T05:45:46.832027+00:00	7dccb1e8-da3c-5298-a1bf-8c92b9794e25	gate-status-guard	status-swallowed:ruff
+2026-12-26T06:18:32.518864+00:00	7dccb1e8-da3c-5298-a1bf-8c92b9794e25	gate-status-guard	status-swallowed:ruff
+2026-12-26T07:40:30.991562+00:00	7dccb1e8-da3c-5298-a1bf-8c92b9794e25	gate-status-guard	arm-piped
