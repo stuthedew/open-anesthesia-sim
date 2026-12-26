@@ -54,6 +54,8 @@ An agent change interrupted part way is in the item on agent changes in this fea
 
 **Measured 2026-12-26, on Linux with Qt's offscreen platform.** The real app was launched 60 times and sent one interrupt, from 0 to 590 ms after the application object was built, in steps of 10 ms. All 60 ended by the signal and printed no traceback. On the version before the last fixes, the third review left the window open in 12 of 110 launches and saw 15 crashes. It was not tried on Windows or on a Mac.
 
+**The closing check refused the branch once.** Four tests in `test_interrupt.py` were marked to be skipped on Windows, and the check counts a skip as a suppression. The marks are gone, because no job runs the suite on Windows and a failure there says more than a skip. One deliberate fault, a record stored under a key that never matches, was caught only by running out of time. `test_steps_at_the_same_settings_share_one_propagator` now catches it.
+
 **Effort.** The build ran at `high`, because the thread was started at that level, and the fixes after the reviews at `xhigh`. The reviews ran at `xhigh`.
 
 **Documents checked.** `docs/MODEL.md` and `docs/VERIFICATION.md` say how the matrix is built and when, which has not changed, and neither names where it is stored. No document described Ctrl-C.

@@ -467,6 +467,23 @@ def test_a_rollback_across_a_setting_change_rebuilds_the_propagator() -> None:
     assert unchanged._cached_propagator is cached
 
 
+def test_steps_at_the_same_settings_share_one_propagator() -> None:
+    """The matrix exponential is formed once for each stretch of constant settings.
+
+    A record stored under a key that never matches would give the right values
+    and form the exponential again at every step.
+    """
+
+    system = AgentUptakeSystem.for_agent("sevoflurane")
+    system.advance()
+    stored = system._cached_propagator
+    system.advance()
+
+    assert stored is not None
+    assert stored.key == system.settings_key()
+    assert system._cached_propagator is stored
+
+
 def test_restoring_the_system_cannot_raise_on_a_state_a_run_produced() -> None:
     """Rollback runs while a failure is already being handled.
 

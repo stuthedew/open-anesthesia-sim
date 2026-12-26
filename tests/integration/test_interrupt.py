@@ -4,7 +4,9 @@ Python raises `KeyboardInterrupt` at whatever line is running, and Qt prints an
 exception that a slot raises and carries on. So Ctrl-C once left the window
 open and the run playing, from wherever the interrupted code had stopped. These
 tests start the real application in a process of its own, because a signal
-belongs to a whole process, and send it a real interrupt.
+belongs to a whole process, and send it a real interrupt. Most of them need a
+system on which a process can be ended by a signal, as on Linux and macOS, so
+they fail on Windows.
 """
 
 import os
@@ -82,7 +84,6 @@ main.main()
 """
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="Windows cannot send one process an interrupt")
 @pytest.mark.parametrize("state", ["playing", "asking"])
 def test_ctrl_c_closes_the_application_with_no_error(state: str, tmp_path: Path) -> None:
     """The process ends as one that Ctrl-C ended, and prints no traceback.
@@ -108,7 +109,6 @@ def test_ctrl_c_closes_the_application_with_no_error(state: str, tmp_path: Path)
     assert "KeyboardInterrupt" not in errors
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="Windows cannot send one process an interrupt")
 def test_a_second_ctrl_c_closes_an_application_that_is_stuck_in_a_slot(tmp_path: Path) -> None:
     """The first press waits for the event loop, which a slot that never returns holds up."""
 
@@ -131,7 +131,6 @@ def test_a_second_ctrl_c_closes_an_application_that_is_stuck_in_a_slot(tmp_path:
     assert launched.returncode == -signal.SIGINT
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="Windows ends the process another way")
 def test_ctrl_c_during_the_launch_closes_the_application(tmp_path: Path) -> None:
     """The press arrives in a method that Qt calls, where Qt can drop an exception."""
 
@@ -164,7 +163,6 @@ print("still running", flush=True)
 """
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="Windows ends the process another way")
 def test_an_interrupted_application_is_shut_down_before_the_process_ends() -> None:
     """Qt hands copied text to the clipboard manager only when the application is destroyed."""
 
