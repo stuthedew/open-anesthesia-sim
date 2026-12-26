@@ -96,8 +96,9 @@ None of them overrides the safety-critical verification requirements below.
   against the source, not findings to rely on.
 - Use `pytest -q` while iterating, and run `make check` before committing.
 - **Wait on a long run only through the harness** (`PL-D1FD`): start it with the
-  Bash tool's `run_in_background`, and schedule a `send_later` check-in before
-  ending a turn to wait.
+  Bash tool's `run_in_background`, never with `nohup`, a trailing `&` or
+  `setsid`. Before ending a turn to wait, schedule a `send_later` check-in.
+  After a gap, run `uptime` before trusting that a run is still going.
 
 ## Prefer deterministic tooling over repeated model work
 
