@@ -38,6 +38,11 @@ cannot be read as a time, covers nothing, and the answer is hold.
 session to call `update_pull_request_branch`, a GitHub tool that sessions no
 longer have. It now gives the git commands that do the same thing.
 
+**Decision, 2026-12-26.** The project's coordinator, a Claude session, agreed
+with naming the exact switch. That is not the owner's word. The change edits
+the rule that decides what can merge, so its pull request, `#2495`, waits for
+the owner's own answer.
+
 **Documents checked:** `docs/maintainer.md` and `subprojects/docket/README.md`
 (both changed), and the `pull-request` skill, which leaves the wording of the
 record to what `bin/docket arm` prints.
