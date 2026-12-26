@@ -89,6 +89,16 @@
         ]
       },
       {
+        "matcher": "^mcp__hearthbot__(post|edit)_message$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.sh\" post-message",
+            "timeout": 15
+          }
+        ]
+      },
+      {
         "matcher": "WebFetch",
         "hooks": [
           {

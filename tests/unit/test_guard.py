@@ -63,6 +63,7 @@ WIRED = {
     ("PreToolUse", "Bash"): "pre-bash",
     ("PreToolUse", "^mcp__.*$"): "pre-mcp",
     ("PostToolUse", "Bash"): "post-bash",
+    ("PostToolUse", "^mcp__hearthbot__(post|edit)_message$"): "post-message",
     ("PostToolUseFailure", "Bash"): "post-bash",
 }
 
