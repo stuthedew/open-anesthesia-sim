@@ -91,6 +91,8 @@ dependencies = [
     # wheels are built for macOS 14, and Qt 6.12 supports macOS 14.4 or later
     # (https://doc.qt.io/qt-6/macos.html, read 2026-11-22).
     "PySide6-Essentials>=6.12,<7.0",
+    # Draws the concentration chart and the wash-in plot, inside Qt
+    # (`app/qt_chart.py`).
     "pyqtgraph>=0.13.7,<0.15",
     # The chart hands pyqtgraph its points as `numpy.ndarray`s, which is the
     # form pyqtgraph's performance guidance asks for (`app/qt_chart.py`,
@@ -100,6 +102,7 @@ dependencies = [
     # modes with `numpy.linalg.eig`, LAPACK's validated solver (`PL-921Y`).
     # `tools/import_boundary_check.py` still refuses it under `core/`.
     "numpy>=2.5.3",
+    # Checks each parameter file as it is loaded (`core/parameters.py`).
     # A floor, not an exact pin. pydantic 2.12.4 began passing
     # `prefer_fwd_module=` to `typing._eval_type`, a keyword CPython added
     # between 3.14.0rc2 and 3.14.0 final, so on the release candidate this
