@@ -3,12 +3,15 @@ id: PL-Z5WB
 title: bin/docket claim leaves a session to remember six separate steps that its own reads could print
 priority: P2
 effort: M
-status: ready
+status: done
 classes: infra
 feature: executable-instructions
-touches: subprojects/docket/src/docket/cli.py, subprojects/docket/tests, subprojects/docket/README.md, .claude/skills/docket/modes/start.md
+touches: subprojects/docket/src/docket/cli.py, subprojects/docket/src/docket/render.py, subprojects/docket/src/docket/vcs.py, subprojects/docket/tests, subprojects/docket/README.md, .claude/skills/docket/modes/start.md
 added: 2026-12-26
+closed: 2026-12-26
+pr: 2470
 payoff: a session starting an item is told the steps that item needs, instead of having to remember them
+tests: subprojects/docket/tests/test_cli.py::test_claim_names_what_another_live_branch_has_done_to_the_item
 ---
 
 **Problem.** bin/docket claim leaves a session to remember six separate steps that its own reads could print
@@ -35,3 +38,24 @@ refuses nothing new. `modes/start.md` loses the instructions that the output
 replaces.
 
 **Generator check.** Not a generator: the item comes from an audit the owner asked for, and each of its rules is a separate fact. No head in `bin/docket generators --misread` states this one.
+
+**Built 2026-12-26.** `claim` prints a block headed "before you start" with the
+first four of those facts, and prints nothing where none applies. `claim`
+already named the branches it could not read, so the block does not repeat them.
+
+**The session title is left out.** A Projects thread is titled by the goal, with
+no id in it, and one thread can hold several items. `claim` cannot tell a thread
+from a session of its own, so the line would be wrong in most of the sessions
+that read it. `modes/start.md` keeps the instruction.
+
+**A defect fixed on the way.** `vcs.files_in_flight` said that a branch holding
+nothing but its claim could not be read, because its diff is empty and it has a
+commit. `docket concurrent` therefore reported each newly claimed branch as
+unread, and this block would have done so at every claim. It now counts only
+commits that change a file.
+
+**Documents checked 2026-12-26.** `modes/start.md` lost the passage that sent a
+session to `concurrent` for the observed half, and points at the block. It keeps
+what to do about each line, which is judgment. The README's account of a claim
+describes the block. `modes/coordinator.md`, `modes/triage.md` and
+`docs/worker.md` do not name these steps.
